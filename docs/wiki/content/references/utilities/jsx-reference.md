@@ -1,156 +1,68 @@
 ---
 title: JSX/HTML Utility - Full Reference
-description: Complete reference for the JSX/HTML response helpers, defineJSXRoute, and Hono JSX component patterns
+description: Complete reference for OpenAPIResponse HTML helpers, JSX types, and Hono JSX component patterns
 difficulty: beginner
 ---
 
 # JSX/HTML Utility - Full Reference
 
-Exhaustive reference for `OpenApiResponses.htmlContent()`, `OpenApiResponses.htmlResponse()`, and `BaseRestController.defineJSXRoute()`. For a readable introduction and the common tasks, start with the [JSX/HTML overview](/references/utilities/jsx).
+Reference for `OpenAPIResponse.htmlContent()`, `OpenAPIResponse.html()`, JSX type exports, and Hono JSX patterns. For a quick introduction, see the [JSX/HTML overview](/references/utilities/jsx).
 
-**Files:**
+For `BaseRESTController.defineJSXRoute()` and `getJSXRouteConfigs()` mechanics, see [Route Definitions](/references/base/controllers/route-definitions#definejsxroute-opts).
 
-- [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts) - `OpenApiResponses.htmlContent`, `OpenApiResponses.htmlResponse`
-- [`packages/kernel/src/base/controllers/rest/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/base.ts) - `BaseRestController.defineJSXRoute`
-- [`packages/kernel/src/base/controllers/rest/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/abstract.ts) - `AbstractRestController.getJSXRouteConfigs`
-- [`packages/helpers/src/common/jsx.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/jsx.ts) - `FC`, `PropsWithChildren`, `Child` (re-exported from `hono/jsx`)
+## `OpenAPIResponse.htmlContent()`
 
-## `OpenApiResponses.htmlContent()`
-
-Creates a standard OpenAPI content object for `text/html` responses.
-
-`Source ->` [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts)
+Builds an OpenAPI content object for a `text/html` body:
 
 ```typescript
-static htmlContent(opts: { description: string; required?: boolean }) {
-  return {
-    description: opts.description,
-    content: {
-      'text/html': {
-        schema: z.string().openapi({
-          description: 'HTML content',
-          example: '<!DOCTYPE html><html><head><title>Page</title></head><body>...</body></html>',
-        }),
-      },
+{
+  description: opts.description,
+  content: {
+    'text/html': {
+      schema: z.string().openapi({
+        description: 'HTML content',
+        example: '<!DOCTYPE html><html><head><title>Page</title></head><body>...</body></html>',
+      }),
     },
-    required: opts.required ?? false,
-  };
+  },
+  required: opts.required ?? false,
 }
 ```
 
-### Parameters
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `description` | `string` | required | Description shown in the generated OpenAPI document. |
+| `required` | `boolean` | `false` | Whether the HTML content is required. |
 
-| Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `description` | `string` | Yes | - | Description of the HTML content, shown in the generated OpenAPI document |
-| `required` | `boolean` | No | `false` | Whether the content is required |
+## `OpenAPIResponse.html()`
 
-### Returns
+Builds a full OpenAPI responses map: a `200` `text/html` entry (via `OpenAPIResponse.htmlContent`) plus JSON `4XX` and `5XX` error entries (via `OpenAPIResponse.errors()`, referencing `ErrorResponse`).
 
-An OpenAPI content configuration object: `description`, `content['text/html'].schema` (a `z.string()`), and `required`.
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `description` | `string` | required | Description of the `200` HTML response. |
+| `required` | `boolean` | `false` | Whether the HTML content is required. |
 
-## `OpenApiResponses.htmlResponse()`
-
-Creates a standard OpenAPI response object for HTML endpoints. It pairs a success (`200`) HTML response with the JSON error responses of `OpenApiResponses.errorResponses()`: `4XX` and `5XX`, both referencing the `ErrorResponse` component.
-
-`Source ->` [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts)
-
-```typescript
-static htmlResponse(opts: { description: string; required?: boolean }) {
-  return {
-    [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.htmlContent({
-      description: opts.description,
-      required: opts.required,
-    }),
-    ...OpenApiResponses.errorResponses(),
-  };
-}
-```
-
-### Parameters
-
-| Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `description` | `string` | Yes | - | Description of the successful HTML response |
-| `required` | `boolean` | No | `false` | Whether the content is required |
-
-### Returns
-
-A responses object: `200` (via `OpenApiResponses.htmlContent()`) plus `4XX` and `5XX` (JSON `ErrorSchema`, from `OpenApiResponses.errorResponses()`).
-
-```typescript
-import { OpenApiResponses } from '@venizia/ignis';
+```tsx
+import { OpenAPIResponse } from '@venizia/ignis';
 
 this.defineRoute({
   configs: {
     path: '/dashboard',
     method: 'get',
-    responses: OpenApiResponses.htmlResponse({ description: 'Dashboard HTML page' }),
+    responses: OpenAPIResponse.html({ description: 'Dashboard HTML page' }),
   },
-  handler: context => context.html(<h1>Dashboard</h1>),
+  handler: (context) => {
+    return context.html(<h1>Dashboard</h1>);
+  },
 });
 ```
 
-## `BaseRestController.defineJSXRoute()`
-
-Defines and registers a JSX/HTML route in a single call - the JSX counterpart of `defineRoute()`.
-
-`Source ->` [`packages/kernel/src/base/controllers/rest/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/base.ts)
-
-```typescript
-defineJSXRoute<RouteConfig extends IAuthRouteConfig>(opts: {
-  configs: RouteConfig;
-  handler: (context: TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | TypedResponse<unknown>>;
-}): IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>
-```
-
-An optional `hook` (Hono's validation `Hook`) is also accepted, see the table.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `configs` | `RouteConfig` (extends `IAuthRouteConfig`) | Yes | Route config, same fields `defineRoute` accepts |
-| `handler` | `(context: TContextOf<RouteConfig, RouteEnv>) => ...` | Yes | Receives the route context; return `context.html(<Component />)` |
-| `hook` | `Hook<...>` | No | Same validation hook `defineRoute` accepts |
-
-`configs` carries `path`, `method`, `responses`, plus the same `authenticate`/`authorize`/`request`/`middleware` fields `defineRoute` accepts.
-
-### Behavior
-
-`defineJSXRoute` is `defineRoute` with one difference: it builds the route configuration through `getJSXRouteConfigs` instead of `getRouteConfigs`.
-
-`Source ->` [`packages/kernel/src/base/controllers/rest/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/abstract.ts)
-
-```typescript
-getJSXRouteConfigs<RouteConfig extends IAuthRouteConfig>(opts: { configs: RouteConfig }) {
-  const { restConfig, security, mws } = this.buildRouteMiddlewares(opts);
-  const { responses, tags = [] } = restConfig;
-
-  return createRoute<string, RouteConfig>(
-    Object.assign({}, restConfig, {
-      middleware: mws,
-      responses: Object.assign(
-        {},
-        OpenApiResponses.htmlResponse({ description: 'HTML page' }),
-        responses,
-      ),
-      tags: [...tags, this.scope],
-      security,
-    }),
-  );
-}
-```
-
-The reassembled object is handed to `createRoute` at a typing boundary: the framework source narrows it there, and your own code never needs to.
-
-- **Default response merged in first.** `OpenApiResponses.htmlResponse({ description: 'HTML page' })` is the base object. Your own `responses` is merged over it with `Object.assign`, so any status code you declare (typically `200`) overrides the default entry with the same key.
-- **Everything else matches `defineRoute`.** Auth middleware, tags (`this.scope` is always appended), and OpenAPI security are built the same way as JSON routes via `buildRouteMiddlewares`.
-- **Handler contract is unchanged.** The handler still returns whatever `context.html(...)` produces (a `Response`). `defineJSXRoute` only changes how the route's OpenAPI shape is computed, not how the handler runs.
-
-## JSX setup
+## JSX Setup
 
 ### `tsconfig.json`
 
-`.tsx` files compile against Hono's JSX runtime, not React's:
+Configure TypeScript to compile `.tsx` files against Hono's JSX runtime:
 
 ```json
 {
@@ -161,27 +73,21 @@ The reassembled object is handed to `createRoute` at a typing boundary: the fram
 }
 ```
 
-Verified in [`packages/core-server/tsconfig.json`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/tsconfig.json) and the JSX example app's [`examples/rpc-api-server/tsconfig.json`](https://github.com/VENIZIA-AI/ignis/blob/main/examples/rpc-api-server/tsconfig.json).
+### Component Types
 
-### Component types
-
-`FC`, `PropsWithChildren`, and `Child` are re-exported from `@venizia/ignis-helpers` (sourced from `hono/jsx`) - import them from there rather than reaching into `hono/jsx` directly. They live in `common/jsx.ts`, kept out of the `./common` barrel on purpose: `hono/jsx` types reach DOM-dependent JSX intrinsics and `hono` is an optional peer, so a Worker or hono-less consumer of `@venizia/ignis-helpers/common` must not carry that file in its type graph. The root barrel (`src/index.ts`) re-exports the file directly, which is why the three names still resolve from the package root.
-
-`Source ->` [`packages/helpers/src/common/jsx.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/jsx.ts)
+`Child`, `FC`, and `PropsWithChildren` are re-exported from `hono/jsx` at the root of `@venizia/ignis-helpers`. They are intentionally excluded from `@venizia/ignis-helpers/common`, because `hono` is an optional peer and `hono/jsx` pulls DOM-dependent JSX intrinsics into the type graph.
 
 ```typescript
-export type { Child, FC, PropsWithChildren } from 'hono/jsx';
+import type { Child, FC, PropsWithChildren } from '@venizia/ignis-helpers';
 ```
 
-### No separate renderer
+### No Separate Renderer
 
-IGNIS registers no `jsxRenderer` middleware and no template engine. A handler builds a JSX tree and calls Hono's own `context.html()` on it - that call is what triggers rendering to an HTML string.
+IGNIS registers no `jsxRenderer` middleware and no template engine. A handler builds a JSX tree and calls Hono's `context.html()`, which renders the tree to an HTML string.
 
-## Component patterns
+## Component Patterns
 
-### Layout composition
-
-A layout component takes `children` (typed via `PropsWithChildren`) and wraps them in the surrounding document shell. Page components render into a layout the same way any JSX component nests another.
+### Layout Composition
 
 ```tsx
 import type { FC, PropsWithChildren } from '@venizia/ignis-helpers';
@@ -191,40 +97,49 @@ interface MainLayoutProps {
   description?: string;
 }
 
-export const MainLayout: FC<PropsWithChildren<MainLayoutProps>> = ({ title, description, children }) => (
-  <html lang="en">
-    <head>
-      <meta charSet="UTF-8" />
-      <title>{title}</title>
-      {description && <meta name="description" content={description} />}
-    </head>
-    <body>
-      <main>{children}</main>
-    </body>
-  </html>
-);
+export const MainLayout: FC<PropsWithChildren<MainLayoutProps>> = ({
+  title,
+  description,
+  children,
+}) => {
+  return (
+    <html lang="en">
+      <head>
+        <meta charSet="UTF-8" />
+        <title>{title}</title>
+        {description && <meta name="description" content={description} />}
+      </head>
+      <body>
+        <main>{children}</main>
+      </body>
+    </html>
+  );
+};
 
 interface HomePageProps {
   timestamp?: string;
 }
 
-export const HomePage: FC<HomePageProps> = ({ timestamp }) => (
-  <MainLayout title="Home" description="Welcome to IGNIS">
-    <h1>Welcome to IGNIS!</h1>
-    {timestamp && <p>Page rendered at: {timestamp}</p>}
-  </MainLayout>
-);
+export const HomePage: FC<HomePageProps> = ({ timestamp }) => {
+  return (
+    <MainLayout title="Home" description="Welcome to IGNIS">
+      <h1>Welcome to IGNIS!</h1>
+      {timestamp && <p>Page rendered at: {timestamp}</p>}
+    </MainLayout>
+  );
+};
 ```
 
-### Wiring pages into a controller
+### Wiring Pages into a Controller
 
 ```tsx
-import { BaseRestController, controller, OpenApiResponses, type IControllerOptions, type TValueOrPromise } from '@venizia/ignis';
+import type { IControllerOptions, TValueOrPromise } from '@venizia/ignis';
+import { BaseRESTController, controller, OpenAPIResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
-import { HomePage } from '@/views/pages/home.page';
+import { HomePage } from './views/pages/home.page';
 
 @controller({ path: '/' })
-export class ViewController extends BaseRestController {
+export class ViewController extends BaseRESTController {
   constructor(opts: IControllerOptions) {
     super({ ...opts, scope: ViewController.name, path: '/' });
   }
@@ -237,11 +152,14 @@ export class ViewController extends BaseRestController {
         description: 'Home page rendered with JSX',
         tags: ['Views'],
         responses: {
-          [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.htmlContent({ description: 'Home page HTML' }),
+          [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.htmlContent({
+            description: 'Home page HTML',
+          }),
         },
       },
-      handler: context => {
+      handler: (context) => {
         const timestamp = new Date().toISOString();
+
         return context.html(<HomePage timestamp={timestamp} />);
       },
     });
@@ -251,11 +169,25 @@ export class ViewController extends BaseRestController {
 
 ### Raw HTML with `dangerouslySetInnerHTML`
 
-Hono JSX's intrinsic elements accept a `dangerouslySetInnerHTML` prop - an object with an `__html` string - matching React's escape hatch. Use it only for HTML you already trust (a stored template, sanitized markdown output) - never for unsanitized user input.
+> [!WARNING] XSS risk with raw HTML
+> `dangerouslySetInnerHTML` bypasses Hono JSX's automatic HTML escaping. Pass only trusted HTML (for example, a stored template or sanitized markdown), never unsanitized user input.
 
 ```tsx
-async previewTemplate(context: TRouteContext) {
-  const { templateId } = context.req.valid<{ templateId: string }>('param');
+import { z } from '@hono/zod-openapi';
+import type { IAuthRouteConfig, TContextOf } from '@venizia/ignis';
+import { OpenAPIResponse } from '@venizia/ignis';
+
+const TemplateRoutes = {
+  PREVIEW: {
+    path: '/templates/{templateId}',
+    method: 'get',
+    request: { params: z.object({ templateId: z.string() }) },
+    responses: OpenAPIResponse.html({ description: 'Email preview' }),
+  } satisfies IAuthRouteConfig,
+};
+
+async previewTemplate(context: TContextOf<typeof TemplateRoutes.PREVIEW>) {
+  const { templateId } = context.req.valid('param');
   const template = await this.emailService.getTemplate(templateId);
 
   return context.html(
@@ -271,41 +203,37 @@ async previewTemplate(context: TRouteContext) {
 }
 ```
 
-## Comparison with JSON utilities
+## Comparison with JSON Helpers
 
-### `OpenApiResponses.htmlContent` vs `OpenApiResponses.jsonContent`
+### `OpenAPIResponse.htmlContent` vs `OpenAPIResponse.jsonContent`
 
-| Aspect | `htmlContent()` | `jsonContent()` |
-|--------|------------------|-------------------|
+| Aspect | `OpenAPIResponse.htmlContent()` | `OpenAPIResponse.jsonContent()` |
+| --- | --- | --- |
 | Content type | `text/html` | `application/json` |
 | Schema | `z.string()` | Caller-supplied Zod schema |
 | Use case | HTML pages, JSX rendering | API responses, structured data |
 
-### `OpenApiResponses.htmlResponse` vs `OpenApiResponses.jsonResponse`
+### `OpenAPIResponse.html` vs `OpenAPIResponse.json`
 
-| Aspect | `htmlResponse()` | `jsonResponse()` |
-|--------|---------------------|----------------------|
+| Aspect | `OpenAPIResponse.html()` | `OpenAPIResponse.json()` |
+| --- | --- | --- |
 | Success type | `text/html` (`200`) | `application/json` (`200`) |
 | Error type | `application/json` (`4XX`, `5XX`) | `application/json` (`4XX`, `5XX`) |
 | Use case | Server-rendered web pages | REST APIs |
 
-See [Schema Utility](./schema.md) for `OpenApiResponses.jsonContent`/`OpenApiResponses.jsonResponse`.
-
-## Route definition choices
-
-`defineJSXRoute` is the recommended way to register a JSX route because it fills in a default HTML `200` response automatically. Two equivalent alternatives exist when you need more control:
+## Route Definition Choices
 
 | Approach | When to use |
-|----------|-------------|
-| `this.defineJSXRoute({ configs, handler })` | Default choice; override `responses[200]` only for a custom description |
-| `this.defineRoute({ configs: { responses: OpenApiResponses.htmlResponse({ description }) }, handler })` | You build the full `responses` object yourself |
-| `this.bindRoute({ configs }).to({ handler })` | Fluent two-step registration, same `configs` shape as either of the above |
+| --- | --- |
+| `this.defineJSXRoute({ configs, handler })` | Default choice; merges `OpenAPIResponse.html({ description: 'HTML page' })` under your `responses`. |
+| `this.defineRoute({ configs: { responses: OpenAPIResponse.html({ description }) }, handler })` | When you build the full `responses` object yourself. |
+| `this.bindRoute({ configs }).to({ handler })` | Fluent two-step registration using the same `configs` shape. |
 
-Authentication and authorization on a JSX route use the same `configs.authenticate` / `configs.authorize` fields as JSON routes - see [Controllers](../base/controllers.md).
+`defineJSXRoute` merges your `responses` over the default with `Object.assign`, so a status you declare (typically `200`) replaces the default entry with the same key. Auth middleware, tags and security go through the same `getRouteConfigs` as `defineRoute`, and the handler runs unchanged. See [Route Definitions](/references/base/controllers/route-definitions#definejsxroute-opts) for the options.
 
-## See also
+## See Also
 
-- [JSX/HTML overview](/references/utilities/jsx) - introduction and common tasks
-- [Schema Utility](./schema.md) - `OpenApiResponses.jsonContent`, `OpenApiResponses.jsonResponse`, and the wider response-helper family
-- [Controllers](../base/controllers.md) - `defineRoute`, `bindRoute`, route configuration, authentication
-- **External:** [Hono JSX Documentation](https://hono.dev/docs/guides/jsx)
+- [JSX/HTML Overview](/references/utilities/jsx) - Quick start and common tasks.
+- [Schema Utility](./schema.md) - `OpenAPIResponse.jsonContent`, `OpenAPIResponse.json`, and `OpenAPIResponse.errors`.
+- [Route Definitions](/references/base/controllers/route-definitions#definejsxroute-opts) - Full REST route mechanics.
+- [Hono JSX Documentation](https://hono.dev/docs/guides/jsx) - External framework guide.

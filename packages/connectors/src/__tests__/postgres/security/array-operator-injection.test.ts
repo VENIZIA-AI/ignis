@@ -1,6 +1,6 @@
+import { PostgresQueryOperators } from '#src/relational/postgres/query/operators';
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { PostgresQueryOperators } from '@/relational/postgres/query/operators';
 
 /** `contains`/`containedBy`/`overlaps` are wire-reachable with a `z.any()` operand, so these handlers must build PARAMETERIZED SQL - a concatenated value lets the caller write SQL. */
 const table = pgTable('articles', {
@@ -9,14 +9,15 @@ const table = pgTable('articles', {
 });
 
 /** A named member of a chunk the fragment carries, or `undefined` for a chunk that is not an object (a bare parameter value). */
-const readMember = (chunk: unknown, name: string): unknown =>
-  typeof chunk === 'object' && chunk !== null ? Reflect.get(chunk, name) : undefined;
+const readMember = (chunk: unknown, name: string): unknown => {
+  return typeof chunk === 'object' && chunk !== null ? Reflect.get(chunk, name) : undefined;
+};
 
 /** Renders a Drizzle SQL fragment into `{ sql, params }` exactly as the driver would receive it. */
 const render = (fragment: unknown): { sql: string; params: unknown[] } => {
-  const getSql = readMember(fragment, 'getSQL');
+  const getSQL = readMember(fragment, 'getSQL');
   const query: unknown =
-    typeof getSql === 'function' ? Reflect.apply(getSql, fragment, []) : fragment;
+    typeof getSQL === 'function' ? Reflect.apply(getSQL, fragment, []) : fragment;
   const chunks = readMember(query, 'queryChunks');
 
   if (!Array.isArray(chunks)) {

@@ -1,5 +1,5 @@
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
 import fs from 'node:fs';
-import { Execution } from '@/modules/execution';
 import {
   BUFFER_SIZE,
   ENTRY_SIZE,
@@ -14,9 +14,8 @@ import {
   OFFSET_SCOPE_LENGTH,
   type THfSink,
   type TRingState,
-} from './common';
-import { HfLogRing } from './ring';
-import { ExecutionFrames } from '@/modules/execution';
+} from './common/index.ts';
+import { HfLogRing } from './ring.ts';
 
 /** Drains the ring in bounded batches, yielding between them - see the spec's lap accounting. */
 export class HfLogFlusher {
@@ -117,7 +116,9 @@ export class HfLogFlusher {
       await this.deliverBatch({ lines, dropped });
 
       if (this.flushIndex < ring.writeIndex) {
-        await new Promise((resolve) => setImmediate(resolve));
+        await new Promise((resolve) => {
+          return setImmediate(resolve);
+        });
       }
     }
   }

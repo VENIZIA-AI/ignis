@@ -1,5 +1,5 @@
-import type { TValueOrPromise } from '@/common/types';
-import type { TUidCaseForm, TUidTokenEncoding } from './constants';
+import type { TValueOrPromise } from '#src/common/types/index';
+import type { TUIDCaseForm, TUIDTokenEncoding } from './constants.ts';
 
 /**
  * A segment an id may or may not carry. `enable` decides; `value` survives being turned off, so a
@@ -8,22 +8,22 @@ import type { TUidCaseForm, TUidTokenEncoding } from './constants';
  * An empty string is NOT the off switch. That conflates "no prefix" with "a prefix I have not filled
  * in yet", and the second one is a bug worth reporting rather than silently accepting.
  */
-export interface IUidSegment {
+export interface IUIDSegment {
   enable: boolean;
   value?: string;
 }
 
 /** Options for generating an opaque id. Every field is optional. */
-export interface IOpaqueUidOptions {
+export interface IOpaqueUIDOptions {
   /** @default { enable: false } */
-  prefix?: IUidSegment;
+  prefix?: IUIDSegment;
 
   /**
    * Meaningless without a prefix, and refused there. Enabled without a `value`, it is {@link DEFAULT_UID_DELIMITER}.
    *
    * @default { enable: false }
    */
-  delimiter?: IUidSegment;
+  delimiter?: IUIDSegment;
 
   /**
    * Characters in the BODY. The prefix and the delimiter are not counted.
@@ -35,11 +35,11 @@ export interface IOpaqueUidOptions {
   /**
    * Upper is the default because the default alphabet is uppercase-only, so anything else would widen it.
    *
-   * @default UidCaseForms.UPPER
+   * @default UIDCaseForms.UPPER
    */
-  caseForm?: TUidCaseForm;
+  caseForm?: TUIDCaseForm;
 
-  /** @default UidAlphabets.CROCKFORD */
+  /** @default UIDAlphabets.CROCKFORD */
   alphabet?: string;
 
   /**
@@ -53,9 +53,9 @@ export interface IOpaqueUidOptions {
 /**
  * `TVerdict` is what `isAvailable` returns, and it decides what `nextId` returns: a synchronous
  * check keeps the call synchronous, an asynchronous one makes it a promise. See the overloads on
- * `OpaqueUidHelper.nextId`.
+ * `OpaqueUIDHelper.nextId`.
  */
-export interface INextOpaqueUidOptions<
+export interface INextOpaqueUIDOptions<
   TVerdict extends TValueOrPromise<boolean> = TValueOrPromise<boolean>,
 > {
   /** Replaces the configured prefix for this call and turns it on. An empty string is refused - that is what the toggle is for. */
@@ -83,7 +83,7 @@ export interface INextOpaqueUidOptions<
 }
 
 /** Options for generating a secret token. Every field is optional. */
-export interface ITokenUidOptions {
+export interface ITokenUIDOptions {
   /**
    * Random bytes before encoding. At least `MIN_TOKEN_BYTES`.
    *
@@ -91,20 +91,20 @@ export interface ITokenUidOptions {
    */
   bytes?: number;
 
-  /** @default UidTokenEncodings.BASE62 */
-  encoding?: TUidTokenEncoding;
+  /** @default UIDTokenEncodings.BASE62 */
+  encoding?: TUIDTokenEncoding;
 
-  /** Same rules as {@link IOpaqueUidOptions.prefix}. @default { enable: false } */
-  prefix?: IUidSegment;
+  /** Same rules as {@link IOpaqueUIDOptions.prefix}. @default { enable: false } */
+  prefix?: IUIDSegment;
 
   /**
-   * Same rules as {@link IOpaqueUidOptions.delimiter}, checked against the characters of `encoding`:
+   * Same rules as {@link IOpaqueUIDOptions.delimiter}, checked against the characters of `encoding`:
    * `_` (the default) and `-` work with `base62` and `hex`. `base64url` holds both, so with it only a
    * character outside `A-Z a-z 0-9 - _` (for example `.`) is accepted.
    *
    * @default { enable: false }
    */
-  delimiter?: IUidSegment;
+  delimiter?: IUIDSegment;
 
   /**
    * Appends a fixed-width CRC-32 of the body, GitHub-style: 6 base62 characters (`base62`) or 8 hex
@@ -117,14 +117,14 @@ export interface ITokenUidOptions {
   checksum?: boolean;
 }
 
-/** Per-call options of `TokenUidHelper.nextId`. */
-export interface INextTokenUidOptions {
+/** Per-call options of `TokenUIDHelper.nextId`. */
+export interface INextTokenUIDOptions {
   /** Replaces the configured prefix for this call and turns it on. An empty string is refused. */
   prefix?: string;
 }
 
 /** Options for generating a numeric code. */
-export interface INumericUidOptions {
+export interface INumericUIDOptions {
   /**
    * Digits in the code. `10 ** length` must not exceed `2 ** 48`, so 14 at most.
    *

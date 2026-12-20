@@ -40,7 +40,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.5'
+          bun-version: '1.5.0'
 
       - name: Install
         id: install
@@ -103,7 +103,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.5'
+          bun-version: '1.5.0'
 
       - name: Install
         run: bun install
@@ -142,6 +142,10 @@ jobs:
       - name: Wiki build, links, anchors and API pages
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: make docs wiki-links-check wiki-anchors-check api-check api-undocumented
+
+      - name: Public surface
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: make surface-check
 
   test:
     name: Test (${{ matrix.name }})

@@ -1,6 +1,6 @@
-import type { ISqliteTransaction } from '@/relational/sqlite/datasources/common';
-import type { TSqliteConnector } from '@/relational/sqlite/drivers';
-import type { IRelationalExtraOptions } from '@/relational/core/repositories/common';
+import type { IRelationalExtraOptions } from '#src/relational/core/repositories/common/index';
+import type { ISqliteTransaction } from '#src/relational/sqlite/datasources/common/index';
+import type { TSqliteConnector } from '#src/relational/sqlite/drivers/index';
 
 /**
  * SQLite's `IRelationalExtraOptions`: narrows `transaction` to

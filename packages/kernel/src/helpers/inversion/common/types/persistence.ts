@@ -2,16 +2,16 @@ import type {
   IDataSource,
   IDataSourceOpenOptions,
   TDataSourceDriverClass,
-} from '@/base/datasources';
-import type { AbstractEntity } from '@/base/models';
+} from '#src/datasources/index';
+import type { AbstractEntity } from '#src/models/index';
 import type {
   IRepository,
   RepositoryTypes,
   TRepositoryOperationScope,
   TRepositoryType,
-} from '@/base/repositories';
+} from '#src/repositories/index';
 import type { TClass, TValueOrResolver } from '@venizia/ignis-helpers/common';
-import type { IArtifactRegistrationOptions, TDecoratorTarget } from './artifact';
+import type { IArtifactRegistrationOptions, TDecoratorTarget } from './artifact.ts';
 
 /** Metadata accepted by `@datasource`. */
 export interface IDataSourceMetadata extends IArtifactRegistrationOptions {

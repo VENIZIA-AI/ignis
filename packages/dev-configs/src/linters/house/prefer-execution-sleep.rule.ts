@@ -1,15 +1,18 @@
-import type { Linter, Rule, Scope } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import type { Rule, Scope } from 'eslint';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { ImportSupport } from './import-support';
 
 /**
  * `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is
- * `Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). Only that exact shape is reported: a callback that
- * does anything else is not a sleep.
+ * `Execution.sleep({ duration })` (`@venizia/ignis-helpers/core`). The callback may be a short arrow, or a block with the one
+ * `setTimeout(resolve, ms);` statement (or `return setTimeout(resolve, ms);`). A callback that does anything else is
+ * not a sleep.
  *
- * The fix replaces the expression and adds the import; `source` is where `Execution` comes from, `null` turns
- * the fix off.
+ * The fix replaces the expression with `{ value: <delay>, unit: DurationUnits.MILLISECOND }` and adds the `Execution`
+ * import; it needs `DurationUnits` already imported as a value, and without it the finding is reported but not fixed.
+ * `source` is where `Execution` comes from, `null` (or `false`, the spelling a `lint.toml` has) turns the fix off.
  */
 export class PreferExecutionSleepRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/prefer-execution-sleep`;
@@ -52,7 +55,9 @@ export class PreferExecutionSleepRule {
       body =
         AstNode.getType({ node: only }) === AstNodeTypes.EXPRESSION_STATEMENT
           ? AstNode.readField({ node: only, key: 'expression' })
-          : undefined;
+          : AstNode.getType({ node: only }) === AstNodeTypes.RETURN_STATEMENT
+            ? AstNode.readField({ node: only, key: 'argument' })
+            : undefined;
     }
 
     const callee = AstNode.readField({ node: body, key: 'callee' });
@@ -76,14 +81,18 @@ export class PreferExecutionSleepRule {
     return isResolver && AstNode.isNode(delay) ? delay : undefined;
   }
 
-  /** `Execution.sleep({ ms })`, with the shorthand when the delay is a variable named `ms`. */
-  private static call(opts: { context: Rule.RuleContext; delay: Rule.Node }): string {
-    const { context, delay } = opts;
+  /** `Execution.sleep({ duration: { value: <delay>, unit: DurationUnits.MILLISECOND } })`, written with the names the file imports them as. */
+  private static call(opts: {
+    context: Rule.RuleContext;
+    delay: Rule.Node;
+    units: string;
+  }): string {
+    const { context, delay, units } = opts;
     const utility =
       ImportSupport.importedAs({ context, name: 'Execution', asValue: true }) ?? 'Execution';
     const text = context.sourceCode.getText(delay);
 
-    return `${utility}.sleep({ ${text === 'ms' ? 'ms' : `ms: ${text}`} })`;
+    return `${utility}.sleep({ duration: { value: ${text}, unit: ${units}.MILLISECOND } })`;
   }
 
   /**
@@ -143,27 +152,27 @@ export class PreferExecutionSleepRule {
     return false;
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
       schema: [
         {
           type: 'object',
-          properties: { source: { type: ['string', 'null'] } },
+          properties: { source: { anyOf: [{ type: ['string', 'null'] }, { enum: [false] }] } },
           additionalProperties: false,
         },
       ],
       messages: {
         sleep:
-          "Use `await Execution.sleep({ ms })`, not a hand-written `new Promise(resolve => setTimeout(resolve, ms))`: `import { Execution } from '{{source}}';`",
+          "Use `await Execution.sleep({ duration })`, not a hand-written `new Promise(resolve => setTimeout(resolve, ms))`: `import { Execution } from '{{source}}';`",
       },
     },
     create: (context) => {
       const options: unknown = context.options[0];
       const configured = AstNode.readField({ node: options, key: 'source' });
       const source =
-        configured === null
+        configured === null || configured === false
           ? undefined
           : typeof configured === 'string'
             ? configured
@@ -218,6 +227,16 @@ export class PreferExecutionSleepRule {
                 return null;
               }
 
+              const units = ImportSupport.importedAs({
+                context,
+                name: 'DurationUnits',
+                asValue: true,
+              });
+
+              if (units === undefined) {
+                return null;
+              }
+
               const imports = ImportSupport.ensure({
                 context,
                 fixer,
@@ -228,7 +247,10 @@ export class PreferExecutionSleepRule {
 
               return imports
                 ? [
-                    fixer.replaceText(node, PreferExecutionSleepRule.call({ context, delay })),
+                    fixer.replaceText(
+                      node,
+                      PreferExecutionSleepRule.call({ context, delay, units }),
+                    ),
                     ...imports,
                   ]
                 : null;
@@ -237,9 +259,11 @@ export class PreferExecutionSleepRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity; source?: string | null } = {}): Linter.RuleEntry {
+  static build(
+    opts: { severity?: TLintSeverity; source?: string | null | false } = {},
+  ): TLintRuleEntry {
     const { severity = 'error', source } = opts;
 
     return source === undefined ? [severity] : [severity, { source }];

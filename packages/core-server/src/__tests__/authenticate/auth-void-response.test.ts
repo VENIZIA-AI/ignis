@@ -1,26 +1,26 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
-import { AuthControllerFactory } from '@/components/auth/authenticate/controllers';
+import { BaseApplication } from '#src/applications/index';
+import { AuthControllerFactory } from '#src/components/auth/authenticate/controllers/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import type { Env } from 'hono';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticationStrategyRegistry,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   ControllerTransports,
   type IApplicationConfigs,
   type IApplicationInfo,
+  type IAuthenticationStrategy,
   type IAuthService,
   type IAuthUser,
-  type IAuthenticationStrategy,
   type TChangePasswordRequest,
   type TSignInRequest,
   type TSignUpRequest,
 } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
+import type { Env } from 'hono';
 
 const CONFIGS: IApplicationConfigs = {
   host: '127.0.0.1',
@@ -29,7 +29,7 @@ const CONFIGS: IApplicationConfigs = {
   transports: [ControllerTransports.REST],
 };
 
-const SERVICE_KEY = BindingKeys.build<unknown>({
+const SERVICE_KEY = BindingKey.build<unknown>({
   namespace: BindingNamespaces.SERVICE,
   key: 'VoidAuthService',
 });

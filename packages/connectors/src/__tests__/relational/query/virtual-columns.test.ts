@@ -1,16 +1,18 @@
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
+import type { TVirtualColumnType } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
-import { pgTable, text } from 'drizzle-orm/pg-core';
-import { PgDialect } from 'drizzle-orm/pg-core';
-import type { TVirtualColumnType } from '@venizia/ignis-kernel';
-import { VirtualColumns } from '@/relational/core/query/virtual-columns';
+import { PgDialect, pgTable, text } from 'drizzle-orm/pg-core';
 
 const people = pgTable('vc_people', { first: text('first'), last: text('last') });
+
 const dialect = new PgDialect();
+
 const virtual = {
   fullName: {
-    sql: ({ table }: { table: Readonly<Record<string, unknown>> }) =>
-      sql`${table.first} || ' ' || ${table.last}`,
+    sql: ({ table }: { table: Readonly<Record<string, unknown>> }) => {
+      return sql`${table.first} || ' ' || ${table.last}`;
+    },
     type: 'text' as const,
   },
 };
@@ -83,7 +85,9 @@ describe('VirtualColumns', () => {
   for (const [title, engine, type, value] of refused) {
     test(`refuses ${title}`, () => {
       const decoder = VirtualColumns.decoderOf({ engine, mark: { name: 'x', type } });
-      expect(() => decoder.mapFromDriverValue(value)).toThrow("Virtual column 'x'");
+      expect(() => {
+        return decoder.mapFromDriverValue(value);
+      }).toThrow("Virtual column 'x'");
     });
   }
 });

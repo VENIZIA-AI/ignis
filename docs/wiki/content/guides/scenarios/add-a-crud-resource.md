@@ -8,7 +8,7 @@ There is nothing to register: the app finds decorated classes.
 
 ### 1. Install
 
-Run all commands in `services/core-api`. If you [moved the app to 0.5.0](./#move-a-preset-app-to-0-5-0), add `@venizia/ignis-connectors@next` instead:
+Run all commands in `services/core-api`:
 
 ```bash
 bun add @venizia/ignis-connectors drizzle-orm @electric-sql/pglite
@@ -112,16 +112,16 @@ The controller factory builds the routes from the repository:
 Create `src/controllers/note.controller.ts`:
 
 ```ts
-import { controller, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 import { NoteRepository } from '../repositories/note.repository';
 
-const NoteCrudController = CrudControllerFactory.build({
+const NoteCRUDController = CRUDControllerFactory.build({
   repository: NoteRepository,
-  routes: { ...CrudRoutes.READ, create: true, updateById: true, deleteById: true },
+  routes: { ...CRUDRoutes.READ, create: true, updateById: true, deleteById: true },
 });
 
 @controller({ path: '/notes' })
-export class NoteController extends NoteCrudController {}
+export class NoteController extends NoteCRUDController {}
 ```
 
 ### 6. Create the migration

@@ -13,7 +13,7 @@
  * - `AbstractDataSource` declares `name`/`settings`/`schema` as fields with no constructor to set
  *   them; a subclass assigns them itself.
  */
-import { AbstractDataSource } from '@/repository';
+import { AbstractDataSource } from '#src/repository';
 import type {
   IReadableRepository,
   TByIdFilter,
@@ -21,17 +21,17 @@ import type {
   TDataWithRange,
   TFilter,
   TWhere,
-} from '@/repository';
+} from '#src/repository';
 
 /** The transport. `configure()` is the only required METHOD; `name`/`settings`/`schema` are declared fields a subclass assigns. */
-class HttpDataSource extends AbstractDataSource<{ baseUrl: string }> {
+class HTTPDataSource extends AbstractDataSource<{ baseURL: string }> {
   override name = 'http';
-  override settings: { baseUrl: string };
+  override settings: { baseURL: string };
   override schema = {} as never;
 
-  constructor(opts: { baseUrl: string }) {
-    super({ scope: HttpDataSource.name });
-    this.settings = { baseUrl: opts.baseUrl };
+  constructor(opts: { baseURL: string }) {
+    super({ scope: HTTPDataSource.name });
+    this.settings = { baseURL: opts.baseURL };
   }
 
   async configure(): Promise<void> {}
@@ -40,8 +40,8 @@ class HttpDataSource extends AbstractDataSource<{ baseUrl: string }> {
 type TTicket = { id: string; title: string };
 
 /** The repository, on the READ contract rather than the 12-member abstract class. */
-class TicketApi implements IReadableRepository<TTicket, {}> {
-  dataSource = new HttpDataSource({ baseUrl: 'https://api.example.com' });
+class TicketAPI implements IReadableRepository<TTicket, {}> {
+  dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
 
   async count(_opts: { where: TWhere<TTicket>; options?: {} }): Promise<TCount> {
     return { count: 0 };
@@ -80,4 +80,4 @@ class TicketApi implements IReadableRepository<TTicket, {}> {
   }
 }
 
-export { HttpDataSource, TicketApi };
+export { HTTPDataSource, TicketAPI };

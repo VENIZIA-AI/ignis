@@ -267,8 +267,8 @@ Create `src/repositories/todo.repository.ts`:
 
 ```typescript
 // src/repositories/todo.repository.ts
-import { Todo, type todoTable } from '@/models/todo.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Todo, type todoTable } from '#src/models/todo.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
@@ -311,23 +311,23 @@ Dependency Injection (DI) is a design pattern where objects receive their depend
 [Learn more →](/guides/core-concepts/dependency-injection)
 :::
 
-`CrudControllerFactory` generates a full CRUD controller with automatic validation and OpenAPI docs.
+`CRUDControllerFactory` generates a full CRUD controller with automatic validation and OpenAPI docs.
 
 Create `src/controllers/todo/definitions.ts`:
 
 ```typescript
 // src/controllers/todo/definitions.ts
-import { TodoRepository } from '@/repositories/todo.repository';
-import { CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { TodoRepository } from '#src/repositories/todo.repository';
+import { CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 export const BASE_PATH = '/todos';
 
 // The factory generates a controller class with the routes you list.
 // The entity (for the OpenAPI schemas) comes from @repository({ model }) on TodoRepository.
-export const _Controller = CrudControllerFactory.build({
+export const _Controller = CRUDControllerFactory.build({
   repository: TodoRepository,
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: true,
     updateById: true,
     deleteById: true,
@@ -366,7 +366,7 @@ export * from './todo.controller';
 | DELETE | `/todos/{id}` | Delete todo by ID (deleteById) |
 | DELETE | `/todos` | Delete multiple todos by filter (deleteBy) |
 
-> **Deep Dive:** See [CrudControllerFactory Reference](/references/base/controllers#crudcontrollerfactory) for customization options.
+> **Deep Dive:** See [CRUDControllerFactory Reference](/references/base/controllers#crudcontrollerfactory) for customization options.
 
 ## Step 6: Register Components
 
@@ -591,7 +591,7 @@ Now that you've built the Todo API, try building a **User** feature on your own!
 **Requirements:**
 - Create `/api/users` endpoint
 - Users should have: `id`, `email`, `name`, `createdAt`, `modifiedAt`
-- Use `CrudControllerFactory` for CRUD operations
+- Use `CRUDControllerFactory` for CRUD operations
 
 **Challenge checklist:**
 
@@ -619,7 +619,7 @@ For complex validation or business rules, create a Service layer:
 // src/services/todo.service.ts
 import { BaseService, inject, service } from '@venizia/ignis';
 import { getError } from '@venizia/ignis-helpers';
-import { TodoRepository } from '@/repositories/todo.repository';
+import { TodoRepository } from '#src/repositories/todo.repository';
 
 @service()
 export class TodoService extends BaseService {

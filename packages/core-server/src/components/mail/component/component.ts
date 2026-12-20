@@ -1,24 +1,24 @@
-import { type BaseApplication } from '@/base/applications';
-import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/base/metadata';
-import { CoreBindings } from '@/common';
+import { type BaseApplication } from '#src/applications/index';
+import { CoreBindings } from '#src/common/index';
+import { inject } from '#src/metadata/index';
+import { HTTP, SizeMultipliers, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { BaseComponent } from '@venizia/ignis-kernel';
 import { statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
-import type { TMailQueueExecutorConfig, TMailOptions } from '../common';
-import { MailErrors, MailKeys, MailQueueExecutorTypes } from '../common';
-import type { TGetMailQueueExecutorFn, TGetMailTransportFn } from '../providers';
-import { MailQueueExecutorProvider, MailTransportProvider } from '../providers';
+import type { TMailOptions, TMailQueueExecutorConfig } from '../common/index.ts';
+import { MailErrors, MailKeys, MailQueueExecutorTypes } from '../common/index.ts';
+import type { TGetMailQueueExecutorFn, TGetMailTransportFn } from '../providers/index.ts';
+import { MailQueueExecutorProvider, MailTransportProvider } from '../providers/index.ts';
 import {
   DefaultVerificationDataGenerator,
   MailService,
   NumericCodeGenerator,
   RandomTokenGenerator,
   TemplateEngineService,
-} from '../services';
+} from '../services/index.ts';
 
-/** Registers the mail transport, queue executor, template engine, `MailService` and verification generators under `MailKeys`. Options come from `MailKeys.MAIL_OPTIONS` or from the options passed to `application.component`; boot throws when they are missing or when `attachmentRoot` or `maxAttachmentBytes` is invalid. */
+/** Registers the mail transport, queue executor, template engine, `MailService` and verification generators under `MailKeys`. Options come from `MailKeys.MAIL_OPTIONS` or from the options passed to `application.component`; boot throws when they are missing or when `attachmentRoot` or `maxAttachmentSize` is invalid. */
 export class MailComponent extends BaseComponent<TMailOptions> {
   constructor(
     @inject({ key: CoreBindings.APPLICATION_INSTANCE }) private application: BaseApplication,
@@ -45,7 +45,7 @@ export class MailComponent extends BaseComponent<TMailOptions> {
     await super.configure(opts);
   }
 
-  override binding(): void | Promise<void> {
+  override binding(): TValueOrPromise<void> {
     if (!this.application.isBound({ key: MailKeys.MAIL_OPTIONS })) {
       this.logger
         .for(this.binding.name)
@@ -103,7 +103,7 @@ export class MailComponent extends BaseComponent<TMailOptions> {
 
   /** A bad limit or root would otherwise surface on every send, as a 400 that blames the caller. */
   private validateAttachmentOptions(opts: { options: TMailOptions }): void {
-    const { attachmentRoot, maxAttachmentBytes } = opts.options;
+    const { attachmentRoot, maxAttachmentSize } = opts.options;
 
     const buildOptionError = (details: { message: string; cause?: unknown }) => {
       return getError({
@@ -114,12 +114,16 @@ export class MailComponent extends BaseComponent<TMailOptions> {
       });
     };
 
+    const maxBytes =
+      maxAttachmentSize === undefined ? undefined : SizeMultipliers.toBytes(maxAttachmentSize);
     const isValidLimit =
-      maxAttachmentBytes === undefined ||
-      (Number.isSafeInteger(maxAttachmentBytes) && maxAttachmentBytes > 0);
+      maxBytes === undefined ||
+      (maxBytes !== null && Number.isSafeInteger(maxBytes) && maxBytes > 0);
 
     if (!isValidLimit) {
-      throw buildOptionError({ message: 'maxAttachmentBytes must be a positive integer' });
+      throw buildOptionError({
+        message: `maxAttachmentSize must be a positive size { value, unit } | value: ${JSON.stringify(maxAttachmentSize)}`,
+      });
     }
 
     if (attachmentRoot === undefined) {
@@ -186,11 +190,15 @@ export class MailComponent extends BaseComponent<TMailOptions> {
     // Workers, timers and SMTP pools outlive the application unless something closes them. Executor first, so a job in flight finishes against a live transport.
     this.application.registerPostStopHook({
       identifier: 'mail.queue-executor.close',
-      hook: () => queueExecutorInstance.close?.(),
+      hook: () => {
+        return queueExecutorInstance.close?.();
+      },
     });
     this.application.registerPostStopHook({
       identifier: 'mail.transport.close',
-      hook: () => mailTransportInstance.close?.(),
+      hook: () => {
+        return mailTransportInstance.close?.();
+      },
     });
   }
 }

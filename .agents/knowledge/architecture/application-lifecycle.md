@@ -2,7 +2,7 @@
 type: Architecture
 title: Application lifecycle
 description: The four application layers, the real order in which BaseApplication configures itself and starts serving, and why each step sits where it does.
-resource: packages/kernel/src/base/applications
+resource: packages/kernel/src/applications
 tags: [architecture, lifecycle, application, bootstrap]
 ---
 
@@ -17,23 +17,24 @@ tags: [architecture, lifecycle, application, bootstrap]
 <!-- okf:generated:contents end -->
 
 An IGNIS application is a container that grows a router and then a server, one layer at a time. The
-base is a four-class chain split across two packages:
+base is a five-class chain split across two packages:
 
 | Class | Lives in | Adds |
 |---|---|---|
-| `AbstractApplication extends Container` | `packages/kernel/src/base/applications/abstract.ts` | config normalisation, project root, post-start/post-stop hooks, `init()` and `registerCoreBindings()`. No router, no server. |
-| `RestApplication` | `packages/kernel/src/base/applications/rest.ts` | the two routers (plain `Hono`; `OpenAPIHono` once `AbstractRestController` has registered itself in `RouterFactories`, or always in `ServerApplication`, whose `createRouter()` override builds one - so the application base never imports `@hono/zod-openapi` and a worker with no controller carries no zod), `getServer()`, `getRootRouter()`, `inspectRoutes()`, and the `APPLICATION_SERVER` / `APPLICATION_ROOT_ROUTER` bindings. |
-| `ServerApplication` | `packages/core-server/src/base/applications/server.ts` | the only layer that touches a socket: `getServerHost/Port/Address`, `startBunModule`, `start()`, `stop()`. |
-| `BaseApplication` | `packages/core-server/src/base/applications/base.ts` | the configuration sequence, secrets. |
+| `ArtifactApplication extends Container` | `packages/kernel/src/applications/artifact-application.ts` | the registration flow, with no router and no Hono: `component`, `configuration`, `controller`, `service`, `repository`, `dataSource`, the same-key guard, the sweeps (`registerConfigurations`, `registerDataSources`, `registerComponents`, `registerContributedDataSources`, `closeDataSources`), `registerArtifacts`, `registerDiscoveredArtifacts`, `registerConfiguredArtifacts` and `@provide` binding. The protected `getDefaultScope({ namespace })` makes service and repository TRANSIENT and every other kind SINGLETON (a stereotype scope still wins); a host overrides it once. `registerArtifact` is protected. |
+| `AbstractApplication extends ArtifactApplication` | `packages/kernel/src/applications/abstract.ts` | config normalisation, project root, post-start/post-stop hooks, `init()` and `registerCoreBindings()`. No router, no server. |
+| `RESTApplication` | `packages/kernel/src/applications/rest.ts` | the two routers (plain `Hono`; `OpenAPIHono` once `AbstractRESTController` has registered itself in `RouterFactories`, or always in `ServerApplication`, whose `createRouter()` override builds one - so the application base never imports `@hono/zod-openapi` and a worker with no controller carries no zod), `getServer()`, `getRootRouter()`, `inspectRoutes()`, and the `APPLICATION_SERVER` / `APPLICATION_ROOT_ROUTER` bindings. |
+| `ServerApplication` | `packages/core-server/src/applications/server.ts` | the only layer that touches a socket: `getServerHost/Port/Address`, `startBunModule`, `start()`, `stop()`. |
+| `BaseApplication` | `packages/core-server/src/applications/base.ts` | the configuration sequence, secrets. |
 
-The cut is deliberate. The first two layers are browser-pure and ship in `@venizia/ignis-kernel`, so
-a Worker or a gRPC-only host can extend `RestApplication` without pulling in `Bun.serve`. `packages/core-server/src/base/applications/index.ts` re-exports the kernel classes, so
+The cut is deliberate. The first three layers are browser-pure and ship in `@venizia/ignis-kernel`, so
+a browser app extends `ArtifactApplication` (import it from `@venizia/ignis-kernel/application`), and a Worker or a gRPC-only host can extend `RESTApplication` without pulling in `Bun.serve`. `packages/core-server/src/applications/index.ts` re-exports the kernel classes, so
 `@venizia/ignis` consumers see no change.
 
 The outermost order is `new Application({ scope, config })` -> `init()` -> `start()`. Artifacts come
 from `configs.artifacts` inside `start()`. **`init()` is not called for you.** It runs `registerCoreBindings()`, which binds
 `APPLICATION_INSTANCE` (on `AbstractApplication`) plus `APPLICATION_SERVER` and
-`APPLICATION_ROOT_ROUTER` (on `RestApplication`). Skip it and every `@inject`ed application reference - including the
+`APPLICATION_ROOT_ROUTER` (on `RESTApplication`). Skip it and every `@inject`ed application reference - including the
 one `registerArtifacts` hands to each `when` condition - is unresolvable. `APPLICATION_PROJECT_ROOT` is bound earlier still,
 from the constructor.
 
@@ -59,9 +60,9 @@ tripwire only: a core-server paired with a kernel that predates `getBootSequence
 instead of silently running the short kernel sequence.
 
 Step names are published constants, not loose strings: `BootSteps` in kernel
-(`packages/kernel/src/base/applications/boot-sequence.ts`) for the eleven steps the kernel defines
+(`packages/kernel/src/applications/boot-sequence.ts`) for the eleven steps the kernel defines
 methods for, `ServerBootSteps extends BootSteps` in core-server
-(`packages/core-server/src/base/applications/boot-steps.ts`) adding the five server-only ones. Both are `ConstClass`es (`values()`, `isValid()`), and the server one inherits the kernel's values, so its `values()` contains them. They are what a subclass passes as `target` to
+(`packages/core-server/src/applications/boot-steps.ts`) adding the five server-only ones. Both are `ConstClass`es (`values()`, `isValid()`), and the server one inherits the kernel's values, so its `values()` contains them. They are what a subclass passes as `target` to
 `BootSequence.insertAfter`, which refuses an unknown name and a duplicated one alike - the first
 match is never taken silently. The effective sequence for a
 server application is:
@@ -123,9 +124,9 @@ one artifact may bind more artifacts of the same kind.
 - Configurations come first, so a datasource or a component can read one already configured.
 - DataSources come next because repositories auto-resolve their datasource, so it has to exist.
 - Components follow. A component may add a datasource of its own, at any nesting depth (a
-  component registering a component registering a component...), so kernel's `RestApplication`
+  component registering a component registering a component...), so kernel's `RESTApplication`
   exposes `registerContributedDataSources()` - a second, flat `registerDataSources()` sweep run right
-  after `registerComponents()` in `RestApplication.getBootSequence()`. `BaseApplication.getBootSequence()`
+  after `registerComponents()` in `RESTApplication.getBootSequence()`. `BaseApplication.getBootSequence()`
   composes its own steps around `...super.getBootSequence()` rather than re-implementing `initialize()`,
   so this step reaches a server application too. `registerContributedDataSources()` calls
   `registerDynamicBindings` directly rather than the polymorphic `this.registerDataSources()`, so a
@@ -156,27 +157,27 @@ state - reading an instance field from one silently yields `undefined`.
 ## Transports
 
 `registerControllers()` reads `configs.transports` (defaulting to `[ControllerTransports.REST]`) and
-configures `RestComponent` and/or `GrpcComponent` accordingly. It also warns loudly when a gRPC
+configures `RESTComponent` and/or `GRPCComponent` accordingly. It also warns loudly when a gRPC
 controller was discovered but the gRPC transport was never enabled - otherwise those endpoints just
-silently do not exist.
+silently do not exist. An `ipc` controller or transport is ignored: ARDOR's `IPCComponent` serves it, never a server.
 
 ## Starting and stopping
 
-`start()`, `stop()` and `startBunModule()` all live on `ServerApplication`. IGNIS runs on Bun >= 1.4
-only: `start()` calls `BunRuntimeGuard.assert()` first and throws `IGNIS requires Bun >= 1.4 (running on
+`start()`, `stop()` and `startBunModule()` all live on `ServerApplication`. IGNIS runs on Bun >= 1.5
+only: `start()` calls `BunRuntimeGuard.assert()` first and throws `IGNIS requires Bun >= 1.5 (running on
 <runtime>)` on any other runtime, before any hook, datasource or socket is touched. `stop()` runs the
 server's `beginClosing()` (no new request), the post-stop hooks, then `stopServer()`, then `closeDataSources()` in a `finally`: datasources close even
 when the server fails to, and that error still rejects `stop()`. `stopServer()` waits for the requests in flight only
 up to the [hard limit](/architecture/grpc-timeouts-and-shutdown.md), then closes their connections.
 
-`closeDataSources()` lives on the kernel's `RestApplication`, so `WorkerApplication.stop()` calls the
+`closeDataSources()` lives on the kernel's `ArtifactApplication`, so `WorkerApplication.stop()` calls the
 same one. It closes the datasources the boot configured (`registeredBindings['datasources']`), logs
 each result and never lets one failure stop the rest. A datasource configured by hand in
-`postConfigure()` is not in that set. Each `close()` races `configs.dataSourceCloseTimeoutMs`
-(default 10 000 ms, `0` waits without limit) through `RetryUtility.runWithTimeout`, then logs
+`postConfigure()` is not in that set. Each `close()` races `configs.dataSourceCloseTimeout`
+(an `IDuration`, default 10 seconds, a `value` of `0` waits without limit) through `Execution.withTimeout`, then logs
 `Close timed out` and moves on - pg-pool's `end()` never settles while a client stays checked out.
 
-`RestApplication`'s constructor refuses a config carrying `strictPath`: the index signature on
+`RESTApplication`'s constructor refuses a config carrying `strictPath`: the index signature on
 `IApplicationConfigs` would otherwise accept it and silently ignore it. Use `path.isStrict` instead.
 
 `executePostStartHooks()` and `executePostStopHooks()` stay on `AbstractApplication`. Post-start hooks

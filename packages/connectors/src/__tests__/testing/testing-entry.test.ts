@@ -68,13 +68,16 @@ describe('@venizia/ignis-connectors/testing', () => {
 });
 
 describe('production code never imports the testing entry', () => {
-  const TESTING_IMPORT = /from\s+['"](?:@\/testing|@venizia\/ignis-connectors\/testing)['"]/;
+  const TESTING_IMPORT =
+    /from\s+['"](?:#src\/testing(?:\/index)?|@venizia\/ignis-connectors\/testing)['"]/;
 
   const findImporters = async (opts: { pattern: string }): Promise<string[]> => {
     const importers: string[] = [];
     const glob = new Glob(opts.pattern);
 
-    for await (const file of glob.scan({ cwd: path.join(PACKAGE_ROOT, 'src') })) {
+    const scanned = glob.scan({ cwd: path.join(PACKAGE_ROOT, 'src') });
+
+    for await (const file of scanned) {
       const source = await Bun.file(path.join(PACKAGE_ROOT, 'src', file)).text();
 
       if (TESTING_IMPORT.test(source)) {
@@ -87,9 +90,9 @@ describe('production code never imports the testing entry', () => {
 
   test('no file outside src/testing and __tests__ imports it', async () => {
     const importers = await findImporters({ pattern: '**/*.ts' });
-    const production = importers.filter(
-      (file) => !file.startsWith('testing/') && !file.includes('__tests__/'),
-    );
+    const production = importers.filter((file) => {
+      return !file.startsWith('testing/') && !file.includes('__tests__/');
+    });
 
     expect(production).toEqual([]);
   });

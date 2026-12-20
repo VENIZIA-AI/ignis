@@ -12,7 +12,7 @@ tags: [process, helper, helpers]
    `helper.ts` + `index.ts` (see `storage/disk/`); modules with several variants split into
    subdirectories with a shared `base.ts` (see `storage/base.ts` backing `disk/`,
    `bun-s3/`, `in-memory/`) or a shared `common/` for types/constants/interfaces (see `redis/common/`).
-2. The helper class extends `BaseHelper` (`packages/helpers/src/modules/base/base.ts`). Call `super({
+2. The helper class extends `BaseHelper` (`packages/helpers/src/modules/base.ts`). Call `super({
    scope: options.scope ?? YourHelper.name, identifier: options.identifier ?? YourHelper.name })`
    in the constructor - this is what scopes `this.logger`, an `ILogger` resolved on first read
    through the logger slot, never a provider class. Do not redeclare `logger` as a field in the
@@ -22,7 +22,7 @@ tags: [process, helper, helpers]
 3. Log through the scoped logger, not `console`: `this.logger.for('methodName').debug(...)` /
    `.info(...)` / `.warn(...)` / `.error(...)`. The scope-per-call pattern (`for(this.methodName.name)`
    or a literal method name) is what makes log lines traceable back to the call site; see
-   `redis/base/abstract.helper.ts` and `storage/base.ts` for the real pattern.
+   `redis/abstract.helper.ts` and `storage/base.ts` for the real pattern.
 4. Constructor and public methods take an options object (`fn(opts: { key: string })`, never
    `fn(key: string)`), matching every other helper in the package.
 5. `protected` members are fine on a normally-declared, named, exported class (see `BunS3Helper`'s

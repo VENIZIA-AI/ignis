@@ -1,8 +1,7 @@
-import { describe, test, expect } from 'bun:test';
-import { pgTable, serial, integer } from 'drizzle-orm/pg-core';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-
 import { PostgresFilterBuilder } from '@venizia/ignis-connectors/postgres';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
+import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
 
 describe('PostgresQueryOperators.FNS - between/notBetween invalid-value errors', () => {
   const table = pgTable('items', {
@@ -51,12 +50,12 @@ describe('PostgresQueryOperators.FNS - between/notBetween invalid-value errors',
   });
 
   test('a valid [min, max] tuple still builds the condition without throwing', () => {
-    expect(() =>
-      filterBuilder.toWhere({
+    expect(() => {
+      return filterBuilder.toWhere({
         tableName: 'items',
         schema: table,
         where: { price: { between: [10, 20] } },
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });

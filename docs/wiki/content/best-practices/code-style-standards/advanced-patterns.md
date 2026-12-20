@@ -61,13 +61,13 @@ export const TimestampMixin = <
 Generate classes dynamically with configuration:
 
 ```typescript
-class CrudControllerFactory extends BaseHelper {
-  static crud<Repository extends TClass<IRepository>>(opts: ICrudControllerOptions<Repository>) {
+class CRUDControllerFactory extends BaseHelper {
+  static crud<Repository extends TClass<IRepository>>(opts: ICRUDControllerOptions<Repository>) {
     const { repository, routes } = opts;
 
     // The entity comes from @repository({ model }) on the repository class
     const model = MetadataRegistry.getInstance().repositories.binding({ target: repository })?.model;
-    const entityClass = ResolverUtility.isClass(model) ? model : model();
+    const entityClass = Resolver.isClass(model) ? model : model();
     const entityInstance = new entityClass();
 
     // Derive request/response schemas + route configs from the entity; only listed routes get one
@@ -81,7 +81,7 @@ class CrudControllerFactory extends BaseHelper {
       },
     });
 
-    return class extends PersistableCrudController {
+    return class extends PersistableCRUDController {
       constructor(repositoryInstance: InstanceType<Repository>) {
         super({ scope: new.target.name, repository: repositoryInstance, definitions });
       }
@@ -101,9 +101,9 @@ class CrudControllerFactory extends BaseHelper {
 }
 
 // Usage - the entity comes from the repository's @repository({ model }), the path from @controller
-const UserCrudController = CrudControllerFactory.build({
+const UserCrudController = CRUDControllerFactory.build({
   repository: UserRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
 });
 
 @controller({ path: '/users' })
@@ -123,28 +123,28 @@ Support multiple input types that resolve to a single value:
 ```typescript
 export type TResolver<T> = (...args: never[]) => T;
 export type TValueOrResolver<T> = T | TResolver<T>;
-declare class ResolverUtility {
+declare class Resolver {
   static isClass<T>(target: unknown): target is TClass<T>;
 }
 ```
 
-`ResolverUtility.isClass` tells a class constructor from an arrow or regular function by testing the function's source against `/^class[\s{]/`, since every non-arrow function has a prototype. It is sound only on ES2020+ output.
+`Resolver.isClass` tells a class constructor from an arrow or regular function by testing the function's source against `/^class[\s{]/`, since every non-arrow function has a prototype. It is sound only on ES2020+ output.
 
 ```typescript
 // A resolver is anything callable that is not a class - a class is a value, never a factory
-export class ResolverUtility {
+export class Resolver {
   private static isResolver<T>(
     valueOrResolver: TValueOrResolver<T>,
   ): valueOrResolver is TResolver<T> {
-    return typeof valueOrResolver === 'function' && !ResolverUtility.isClass(valueOrResolver);
+    return typeof valueOrResolver === 'function' && !Resolver.isClass(valueOrResolver);
   }
 
-  // ResolverUtility.resolveValue is declared in @venizia/ignis-inversion
+  // Resolver.resolveValue is declared in @venizia/ignis-inversion
   static resolveValue<T>(opts: { value: TValueOrResolver<T> }): T {
     const { value } = opts;
 
     // A class constructor is returned as-is; only a plain function is called
-    return ResolverUtility.isResolver(value) ? value() : value;
+    return Resolver.isResolver(value) ? value() : value;
   }
 }
 ```
@@ -161,7 +161,7 @@ const opts1: IOptions = { entity: User };           // Direct class
 const opts2: IOptions = { entity: () => User };     // Resolver function (for lazy loading)
 
 // In consumer code
-const EntityClass = ResolverUtility.resolveValue({ value: opts.entity });
+const EntityClass = Resolver.resolveValue({ value: opts.entity });
 const instance = new EntityClass();
 ```
 

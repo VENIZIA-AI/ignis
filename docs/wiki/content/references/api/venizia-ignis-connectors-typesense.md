@@ -211,9 +211,9 @@ The declarations are on 3 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-typesense--part-2#searchmodes)
 
-## `SearchQueryParamsUtility`
+## `SearchQuery`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense--part-2#searchqueryparamsutility)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense--part-2#searchquery)
 
 ## `TCollectionCreateSchema`
 

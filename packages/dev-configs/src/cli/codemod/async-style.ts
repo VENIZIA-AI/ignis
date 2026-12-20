@@ -1,8 +1,8 @@
+import type { Linter } from 'eslint';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import type { Linter } from 'eslint';
-import { CodemodFiles } from './files';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
+import { CodemodFile } from './files';
 
 const USAGE = `Usage: devz codemod async-style [paths...] [--write | --check]
 
@@ -76,10 +76,25 @@ export interface IAsyncStyleResult {
 
 /** Runs the async-style rules, and only those, over source text with ESLint's own fixer loop. */
 export class AsyncStyle {
-  /** The `Linter` config: the TypeScript parser and the rules of `asyncRuleConfigs`, at error. */
+  /** The `Linter` config: the TypeScript parser and the async style rules that fix, at error. */
   static async createConfig(): Promise<Linter.Config[]> {
-    const { default: tseslint } = await import('typescript-eslint');
-    const { asyncRuleConfigs } = await import('../../linters/house/async-rules.js');
+    const [
+      { default: tseslint },
+      { houseEslintPlugin },
+      { NoInlineAwaitRule },
+      { NoReturnAwaitRule },
+      { NoAwaitNewChainRule },
+      { NoAwaitPromiseChainRule },
+      { NoSilentCatchRule },
+    ] = await Promise.all([
+      import('typescript-eslint'),
+      import('../../linters/house/plugin.js'),
+      import('../../linters/house/no-inline-await.rule.js'),
+      import('../../linters/house/no-return-await.rule.js'),
+      import('../../linters/house/no-await-new-chain.rule.js'),
+      import('../../linters/house/no-await-promise-chain.rule.js'),
+      import('../../linters/house/no-silent-catch.rule.js'),
+    ]);
 
     return [
       {
@@ -88,8 +103,15 @@ export class AsyncStyle {
         // Only the async-style rules run here, so a `// eslint-disable-next-line` for any other rule looks unused and
         // ESLint's fixer would delete it. A codemod never touches a directive.
         linterOptions: { reportUnusedDisableDirectives: 'off' },
+        plugins: { '@venizia': houseEslintPlugin },
+        rules: {
+          [NoInlineAwaitRule.NAME]: NoInlineAwaitRule.build(),
+          [NoReturnAwaitRule.NAME]: NoReturnAwaitRule.build(),
+          [NoAwaitNewChainRule.NAME]: NoAwaitNewChainRule.build(),
+          [NoAwaitPromiseChainRule.NAME]: NoAwaitPromiseChainRule.build(),
+          [NoSilentCatchRule.NAME]: NoSilentCatchRule.build(),
+        },
       },
-      ...asyncRuleConfigs,
     ];
   }
 
@@ -133,7 +155,9 @@ export class AsyncStyle {
     const count = (text: string): Map<string, number> => {
       const found = new Map<string, number>();
 
-      for (const message of linter.verify(text, checks, { filename })) {
+      const lintMessages = linter.verify(text, checks, { filename });
+
+      for (const message of lintMessages) {
         const key = message.ruleId ?? 'parse error';
         found.set(key, (found.get(key) ?? 0) + 1);
       }
@@ -145,8 +169,12 @@ export class AsyncStyle {
     const now = count(output);
 
     return [...now]
-      .filter(([rule, total]) => total > (was.get(rule) ?? 0))
-      .map(([rule, total]) => `${rule}: ${was.get(rule) ?? 0} before, ${total} after`);
+      .filter(([rule, total]) => {
+        return total > (was.get(rule) ?? 0);
+      })
+      .map(([rule, total]) => {
+        return `${rule}: ${was.get(rule) ?? 0} before, ${total} after`;
+      });
   }
 
   /**
@@ -165,10 +193,15 @@ export class AsyncStyle {
     const { linter, config, checks, source, filename } = opts;
     // A fix can leave a new finding behind (the try/catch of no-await-promise-chain is a silent catch when the
     // fallback is a constant), so the count is of the fixable findings, not of the findings that went away.
-    const fixable = linter
-      .verify(source, config, { filename })
-      .filter((message) => message.fix !== undefined).length;
+    const fixable = linter.verify(source, config, { filename }).filter((message) => {
+      return message.fix !== undefined;
+    }).length;
     const result = linter.verifyAndFix(source, config, { filename });
+    const loaded = new Set(
+      config.flatMap((entry) => {
+        return Object.keys(entry.rules ?? {});
+      }),
+    );
 
     if (result.output !== source) {
       const broken = AsyncStyle.selfCheck({
@@ -200,12 +233,19 @@ export class AsyncStyle {
       output: result.output,
       changed: result.output !== source,
       fixes: result.fixed ? fixable : 0,
-      reports: result.messages.map((message) => ({
-        line: message.line,
-        column: message.column,
-        ruleId: message.ruleId,
-        message: message.message,
-      })),
+      // A directive may name a rule this codemod does not load; ESLint reports that as a finding of that rule.
+      reports: result.messages
+        .filter((message) => {
+          return message.ruleId === null || loaded.has(message.ruleId);
+        })
+        .map((message) => {
+          return {
+            line: message.line,
+            column: message.column,
+            ruleId: message.ruleId,
+            message: message.message,
+          };
+        }),
     };
   }
 }
@@ -223,19 +263,29 @@ export class AsyncStyleCommand {
     const { root, args } = opts;
 
     if (args.includes(AsyncStyleFlags.HELP) || args.includes(AsyncStyleFlags.HELP_SHORT)) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
 
-    const unknown = flags.filter((flag) => !AsyncStyleFlags.isValid(flag));
+    const unknown = flags.filter((flag) => {
+      return !AsyncStyleFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
-      CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+      CLIOutput.error(
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -245,14 +295,14 @@ export class AsyncStyleCommand {
     const isCheck = flags.includes(AsyncStyleFlags.CHECK);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${AsyncStyleFlags.WRITE} and ${AsyncStyleFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'async-style',
       isWrite,
       isAll: flags.includes(AsyncStyleFlags.ALL),
@@ -260,7 +310,7 @@ export class AsyncStyleCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -268,28 +318,35 @@ export class AsyncStyleCommand {
     let linter: Linter;
 
     try {
+      await import('typescript-eslint');
       const { Linter: EslintLinter } = await import('eslint');
       linter = new EslintLinter({ cwd: root });
     } catch {
-      CliOutput.error('devz codemod: the "eslint" package is required to run the lint fixers');
+      CLIOutput.error(
+        'devz codemod: the "eslint" and "typescript-eslint" packages are required to run the lint fixers: bun add -d eslint typescript-eslint',
+      );
 
       return 1;
     }
 
-    const config = await AsyncStyle.createConfig();
-    const checks = await AsyncStyle.createChecks();
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const [config, checks] = await Promise.all([
+      AsyncStyle.createConfig(),
+      AsyncStyle.createChecks(),
+    ]);
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     let changedCount = 0;
     let fixCount = 0;
     let reportCount = 0;
     let refusedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -306,7 +363,7 @@ export class AsyncStyleCommand {
 
         for (const report of result.reports) {
           reportCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `${shown}:${report.line}:${report.column}  ${report.ruleId ?? 'parse error'}  ${report.message}`,
           );
         }
@@ -317,7 +374,7 @@ export class AsyncStyleCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -325,7 +382,7 @@ export class AsyncStyleCommand {
 
         changedCount += 1;
         fixCount += result.fixes;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.fixes} fix(es))`,
         );
 
@@ -335,13 +392,13 @@ export class AsyncStyleCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod async-style: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${fixCount} fix(es) ${isWrite ? 'applied' : 'would be applied'}, ${reportCount} left unfixed` +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(`Nothing was written. Run again with ${AsyncStyleFlags.WRITE} to apply.`);
+      CLIOutput.log(`Nothing was written. Run again with ${AsyncStyleFlags.WRITE} to apply.`);
     }
 
     if (isWrite && refusedCount > 0) {

@@ -1,4 +1,4 @@
-import type { ISearchQuery } from '@/search/core/repositories/common';
+import type { ISearchQuery } from '#src/search/core/repositories/common/index';
 
 /** Meilisearch-only search parameters. `MeilisearchQueryDialect` is the only writer. */
 export interface IMeilisearchSearchQuery extends ISearchQuery {

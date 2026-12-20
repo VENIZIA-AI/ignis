@@ -40,9 +40,9 @@ export declare class UpdateBuilder extends RelationalUpdateBuilder {
     /**
      * The path and the value are RAW, not bound: `jsonb_set` takes a `text[]` and a `jsonb`, and a
      * bound parameter arrives as untyped text. Safe only because the base has already run every path
-     * component through `JsonPathUtility.validateJsonPathComponents`, whose pattern admits no quote.
+     * component through `JSONPath.validateComponents`, whose pattern admits no quote.
      */
-    protected composeJsonSet(opts: {
+    protected composeJSONSet(opts: {
         target: SQL;
         path: string[];
         value: unknown;
@@ -51,7 +51,7 @@ export declare class UpdateBuilder extends RelationalUpdateBuilder {
     /** The document at `path`: `{}` when missing, NULL when it is a scalar nothing can be set inside. */
     private toParentNode;
     /** Serializes a JavaScript value to a PostgreSQL JSONB literal. */
-    private serializeJsonValue;
+    private serializeJSONValue;
 }
 ```
 

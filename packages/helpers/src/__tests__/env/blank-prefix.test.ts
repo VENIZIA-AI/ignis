@@ -11,6 +11,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
  * own: the slot has to be cleared for the constructor to run again.
  */
 const INSTANCE_SLOT = Symbol.for('ignis:application-environment');
+
 const MODULE_PATH = require.resolve('../../modules/env/app-env');
 
 const loadWithPrefix = (opts: { prefix: string | undefined }) => {
@@ -50,7 +51,11 @@ describe('the default environment prefix', () => {
     expect(keys.length).toBeGreaterThan(0);
     expect(keys).not.toContain('PATH');
     expect(keys).not.toContain('HOME');
-    expect(keys.filter((key) => !key.startsWith('APP_ENV'))).toEqual([]);
+    expect(
+      keys.filter((key) => {
+        return !key.startsWith('APP_ENV');
+      }),
+    ).toEqual([]);
   };
 
   test('a blank APPLICATION_ENV_PREFIX falls back to APP_ENV, it does not swallow process.env', () => {

@@ -1,26 +1,26 @@
-import { describe, test, expect } from 'bun:test';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import {
   Authorization,
   AuthorizationDecisions,
   AuthorizationEnforcerTypes,
+  authorize,
   AuthorizeBindingKeys,
+  Container,
   type TAuthorizationDecision,
 } from '@venizia/ignis-kernel';
-import { authorize } from '@venizia/ignis-kernel';
 import type {
-  IAuthorizeOptions,
   IAuthorizationSpec,
+  IAuthorizeOptions,
+  IAuthUser,
   TAuthorizationVoter,
 } from '@venizia/ignis-kernel';
-import type { IAuthUser } from '@venizia/ignis-kernel';
-import { Container } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import {
-  createMockContext,
   createFreshRegistry,
+  createMockContext,
   TestAuthorizationEnforcer,
   type TTestRule,
-} from './helpers';
+} from './helpers.ts';
 
 describe('Enforcer Registry Middleware Flow', () => {
   const setupMiddlewareTest = (opts: {
@@ -353,8 +353,9 @@ describe('Enforcer Registry Middleware Flow', () => {
 
   describe('voter execution', () => {
     test('should deny when a voter returns DENY', async () => {
-      const denyVoter: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> =>
-        AuthorizationDecisions.DENY;
+      const denyVoter: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> => {
+        return AuthorizationDecisions.DENY;
+      };
 
       const { middleware } = setupMiddlewareTest({
         spec: {
@@ -382,8 +383,9 @@ describe('Enforcer Registry Middleware Flow', () => {
     test('should allow immediately when a voter returns ALLOW', async () => {
       let hasCalledEnforcer = false;
 
-      const allowVoter: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> =>
-        AuthorizationDecisions.ALLOW;
+      const allowVoter: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> => {
+        return AuthorizationDecisions.ALLOW;
+      };
 
       const { middleware } = setupMiddlewareTest({
         spec: {
@@ -410,8 +412,9 @@ describe('Enforcer Registry Middleware Flow', () => {
     });
 
     test('should fall through to enforcer when voter returns ABSTAIN', async () => {
-      const abstainVoter: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> =>
-        AuthorizationDecisions.ABSTAIN;
+      const abstainVoter: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> => {
+        return AuthorizationDecisions.ABSTAIN;
+      };
 
       const { middleware } = setupMiddlewareTest({
         spec: {
@@ -547,10 +550,13 @@ describe('Enforcer Registry Middleware Flow', () => {
     });
 
     test('should fall through to enforcer when all voters ABSTAIN', async () => {
-      const voter1: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> =>
-        AuthorizationDecisions.ABSTAIN;
-      const voter2: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> =>
-        AuthorizationDecisions.ABSTAIN;
+      const voter1: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> => {
+        return AuthorizationDecisions.ABSTAIN;
+      };
+
+      const voter2: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> => {
+        return AuthorizationDecisions.ABSTAIN;
+      };
 
       const { middleware } = setupMiddlewareTest({
         spec: {
@@ -877,7 +883,11 @@ describe('Enforcer Registry Middleware Flow', () => {
           spec: {
             action: 'read',
             resource: 'User',
-            voters: [async (): Promise<TAuthorizationDecision> => AuthorizationDecisions.ALLOW],
+            voters: [
+              async (): Promise<TAuthorizationDecision> => {
+                return AuthorizationDecisions.ALLOW;
+              },
+            ],
           },
           options: {
             onBuildRules: () => {
@@ -904,39 +914,61 @@ describe('Enforcer Registry Middleware Flow', () => {
       {
         name: 'skip flag',
         spec: { action: 'read', resource: 'User' },
-        context: () => createMockContext({ isSkipAuthorize: true }),
+        context: () => {
+          return createMockContext({ isSkipAuthorize: true });
+        },
       },
       {
         name: 'always-allow role',
         spec: { action: 'read', resource: 'User' },
         options: { alwaysAllowRoles: ['root'] },
-        context: () => createMockContext({ user: { userId: '1', roles: ['root'] } }),
+        context: () => {
+          return createMockContext({ user: { userId: '1', roles: ['root'] } });
+        },
       },
       {
         name: 'allowed role',
         spec: { action: 'read', resource: 'User', allowedRoles: ['editor'] },
-        context: () => createMockContext({ user: { userId: '1', roles: ['editor'] } }),
+        context: () => {
+          return createMockContext({ user: { userId: '1', roles: ['editor'] } });
+        },
       },
       {
         name: 'voter allow',
-        spec: { action: 'read', resource: 'User', voters: [() => AuthorizationDecisions.ALLOW] },
-        context: () => createMockContext({ user: { userId: '1' } }),
+        spec: {
+          action: 'read',
+          resource: 'User',
+          voters: [
+            () => {
+              return AuthorizationDecisions.ALLOW;
+            },
+          ],
+        },
+        context: () => {
+          return createMockContext({ user: { userId: '1' } });
+        },
       },
       {
         name: 'enforcer allow',
         spec: { action: 'read', resource: 'User' },
         options: { rules: [{ action: 'read', resource: 'User', effect: 'allow' }] },
-        context: () => createMockContext({ user: { userId: '1' } }),
+        context: () => {
+          return createMockContext({ user: { userId: '1' } });
+        },
       },
       {
         name: 'no user',
         spec: { action: 'read', resource: 'User' },
-        context: () => createMockContext({}),
+        context: () => {
+          return createMockContext({});
+        },
       },
       {
         name: 'enforcer deny',
         spec: { action: 'read', resource: 'User' },
-        context: () => createMockContext({ user: { userId: '1' } }),
+        context: () => {
+          return createMockContext({ user: { userId: '1' } });
+        },
       },
     ];
 

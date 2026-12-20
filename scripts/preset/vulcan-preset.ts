@@ -25,7 +25,7 @@ const CATALOG_MARKER = 'catalog:';
 const WORKSPACE_MARKER = 'workspace:';
 const FILES_FOLDER = 'files';
 /** Paths of the app files a lib or shared variant takes: the lint and format configs, never the app's builders. */
-const LIB_SHARED_PATHS = ['.configs/lints', '.configs/formatters'];
+const LIB_SHARED_PATHS = ['.configs/linters', '.configs/formatters'];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

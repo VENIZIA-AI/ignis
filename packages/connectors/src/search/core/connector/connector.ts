@@ -1,7 +1,7 @@
-import type { ISynonym } from '@/search/core/models';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError, ApplicationError } from '@venizia/ignis-helpers/core';
-import { SearchConnectorInternal } from '../internal';
+import type { ISynonym } from '#src/search/core/models/index';
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ApplicationError, BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import { SearchConnectorInternal } from '../internal/index.ts';
 
 /** Outcome of a bulk import: how many rows succeeded and failed, and the engine's per-row responses. */
 export interface IImportResult<TResponse = unknown> {
@@ -55,7 +55,10 @@ export interface ISearchResult<
   found: number;
   isFoundExact: boolean;
   outOf?: number;
-  searchTimeMs?: number;
+  /** How long the engine took to run the search. */
+  searchTime?: IDuration;
+  /** Renamed to `searchTime`; refused only at compile time. */
+  searchTimeMs?: never;
   hits?: Array<{
     document: DocumentType;
     highlight?: HighlightType;
@@ -237,7 +240,9 @@ export abstract class BaseSearchConnector extends BaseHelper implements ISearchC
     const { method, subject } = opts;
 
     return {
-      when: (error) => this.isNotFoundError({ error }),
+      when: (error) => {
+        return this.isNotFoundError({ error });
+      },
       handle: () => {
         this.logger.for(method).debug('%s not found', subject);
         SearchConnectorInternal.throwNotFoundError({ method, subject });
@@ -255,7 +260,9 @@ export abstract class BaseSearchConnector extends BaseHelper implements ISearchC
     const { method, message, args, fallback } = opts;
 
     return {
-      when: (error) => this.isNotFoundError({ error }),
+      when: (error) => {
+        return this.isNotFoundError({ error });
+      },
       handle: () => {
         this.logger.for(method).debug(message, ...(args ?? []));
 

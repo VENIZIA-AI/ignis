@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class ClauseOptionsCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 12] User limit should override default limit');
 
-    const testCode = `DF_LIMIT_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_LIMIT_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create 5 products
@@ -51,7 +51,7 @@ export class ClauseOptionsCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 13] User order should override default order');
 
-    const testCode = `DF_ORDER_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_ORDER_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -75,12 +75,16 @@ export class ClauseOptionsCases extends BaseTestCases {
       if (results.length === 2 && results[0].price > results[1].price) {
         this.context.logger.info(
           '[CASE 13] PASSED | User order preserved | prices: %j',
-          results.map((r) => r.price),
+          results.map((r) => {
+            return r.price;
+          }),
         );
       } else {
         this.context.logger.error(
           '[CASE 13] FAILED | Expected DESC order | Got: %j',
-          results.map((r) => r.price),
+          results.map((r) => {
+            return r.price;
+          }),
         );
       }
     } catch (error) {
@@ -95,7 +99,7 @@ export class ClauseOptionsCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 24] Field selection should work with default filter');
 
-    const testCode = `DF_FIELDS_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_FIELDS_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({

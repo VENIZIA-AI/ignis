@@ -1,10 +1,13 @@
+import {
+  RecursiveTreeDirections,
+  RecursiveTreeSQL,
+} from '#src/relational/core/query/recursive-tree';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/pglite';
 import { PgDialect, pgSchema, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
-import { sqliteTable, SQLiteSyncDialect, text as sqliteText } from 'drizzle-orm/sqlite-core';
-import { RecursiveTreeDirections, RecursiveTreeSql } from '@/relational/core/query/recursive-tree';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+import { SQLiteSyncDialect, sqliteTable, text as sqliteText } from 'drizzle-orm/sqlite-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const commerce = pgSchema('commerce');
 
@@ -21,10 +24,10 @@ const publicTable = pgTable('merchants', {
 
 const pgDialect = new PgDialect();
 
-describe('RecursiveTreeSql.walk - the table schema is part of the identifier', () => {
+describe('RecursiveTreeSQL.walk - the table schema is part of the identifier', () => {
   test('a table in a named schema is emitted as "schema"."table" in both terms', () => {
     const { sql: sqlText } = pgDialect.sqlToQuery(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: merchantsTable,
         rootId: 'root-1',
@@ -40,7 +43,7 @@ describe('RecursiveTreeSql.walk - the table schema is part of the identifier', (
 
   test('a table in the default schema stays unqualified', () => {
     const { sql: sqlText } = pgDialect.sqlToQuery(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: publicTable,
         rootId: 'root-1',
@@ -54,10 +57,10 @@ describe('RecursiveTreeSql.walk - the table schema is part of the identifier', (
   });
 });
 
-describe('RecursiveTreeSql.walk - anchorFilter', () => {
+describe('RecursiveTreeSQL.walk - anchorFilter', () => {
   test('is ANDed into the anchor term only, and recursiveFilter into the recursive term only', () => {
     const { sql: sqlText } = pgDialect.sqlToQuery(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: merchantsTable,
         rootId: 'root-1',
@@ -75,7 +78,7 @@ describe('RecursiveTreeSql.walk - anchorFilter', () => {
 
   test('without it the anchor term is unchanged', () => {
     const { sql: sqlText } = pgDialect.sqlToQuery(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: merchantsTable,
         rootId: 'root-1',
@@ -93,7 +96,7 @@ describe('RecursiveTreeSql.walk - anchorFilter', () => {
       parentId: sqliteText('parent_id'),
     });
     const { sql: sqlText } = new SQLiteSyncDialect().sqlToQuery(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodes,
         rootId: 'root-1',
@@ -107,7 +110,7 @@ describe('RecursiveTreeSql.walk - anchorFilter', () => {
   });
 });
 
-describe('RecursiveTreeSql.walk - against a real Postgres (PGlite)', () => {
+describe('RecursiveTreeSQL.walk - against a real Postgres (PGlite)', () => {
   const client = EmptyPGlite.create();
   const database = drizzle(client);
 
@@ -116,7 +119,7 @@ describe('RecursiveTreeSql.walk - against a real Postgres (PGlite)', () => {
     recursiveFilter?: ReturnType<typeof sql>;
     rootId: string;
   }) => {
-    const walk = RecursiveTreeSql.walk({
+    const walk = RecursiveTreeSQL.walk({
       name: 'walked',
       table: merchantsTable,
       rootId: opts.rootId,
@@ -128,7 +131,9 @@ describe('RecursiveTreeSql.walk - against a real Postgres (PGlite)', () => {
 
     const result = await database.execute(sql`${walk} SELECT id FROM walked ORDER BY id`);
 
-    return result.rows.map((row) => row.id as string);
+    return result.rows.map((row) => {
+      return row.id as string;
+    });
   };
 
   beforeAll(async () => {

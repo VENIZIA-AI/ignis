@@ -1,13 +1,13 @@
+import { BaseRelationalEntity } from '#src/relational/core/models/index';
+import { PersistableRelationalRepository } from '#src/relational/core/repositories/persistable';
+import { ReadableRelationalRepository } from '#src/relational/core/repositories/readable';
+import { SoftDeletableRelationalRepository } from '#src/relational/core/repositories/soft-deletable';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { model } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
-import { model } from '@venizia/ignis-kernel';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { StubDataSource } from '../fixtures/stub-datasource.fixture';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { BaseRelationalEntity } from '@/relational/core/models';
-import { PersistableRelationalRepository } from '@/relational/core/repositories/persistable';
-import { ReadableRelationalRepository } from '@/relational/core/repositories/readable';
-import { SoftDeletableRelationalRepository } from '@/relational/core/repositories/soft-deletable';
+import { StubDataSource } from '../fixtures/stub-datasource.fixture.ts';
 
 /**
  * Two behaviours that fail in a direction that destroys or leaks data, and that nothing else
@@ -53,13 +53,34 @@ const buildRecordingConnector = () => {
   } = {};
 
   const chain: Record<string, unknown> = {};
-  chain.from = () => chain;
-  chain.$dynamic = () => chain;
-  chain.where = () => chain;
-  chain.orderBy = () => chain;
-  chain.limit = () => chain;
-  chain.offset = () => chain;
-  chain.values = () => chain;
+
+  chain.from = () => {
+    return chain;
+  };
+
+  chain.$dynamic = () => {
+    return chain;
+  };
+
+  chain.where = () => {
+    return chain;
+  };
+
+  chain.orderBy = () => {
+    return chain;
+  };
+
+  chain.limit = () => {
+    return chain;
+  };
+
+  chain.offset = () => {
+    return chain;
+  };
+
+  chain.values = () => {
+    return chain;
+  };
 
   chain.set = (payload: Record<string, unknown>) => {
     captured.setPayload = payload;
@@ -75,7 +96,9 @@ const buildRecordingConnector = () => {
 
   // Every non-`returning()` terminal resolves to an empty row set; no test here takes the
   // `shouldReturn: false` branch that would read a driver result instead.
-  chain.then = (resolve: (value: unknown) => void) => resolve([]);
+  chain.then = (resolve: (value: unknown) => void) => {
+    return resolve([]);
+  };
 
   return {
     trail,
@@ -102,12 +125,16 @@ const buildRecordingConnector = () => {
 
         return chain;
       },
-      $count: async () => 0,
+      $count: async () => {
+        return 0;
+      },
     },
   };
 };
 
-const buildDataSource = (connector: unknown) => new StubDataSource({ connector });
+const buildDataSource = (connector: unknown) => {
+  return new StubDataSource({ connector });
+};
 
 const defined = <T>(value: T | undefined, label: string): T => {
   if (value === undefined) {
@@ -151,7 +178,7 @@ describe('a "__proto__" key in a write body is a plain key, never a prototype', 
       },
     );
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repository.deleteById({ id: 1, data: proto }),
       message: /Column NOT FOUND \| key: '__proto__'/,
     });
@@ -167,7 +194,7 @@ describe('a "__proto__" key in a write body is a plain key, never a prototype', 
       },
     );
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repository.updateById({ id: 1, data: proto }),
       message: /Column NOT FOUND \| key: '__proto__'/,
     });

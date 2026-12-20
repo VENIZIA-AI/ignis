@@ -1,8 +1,8 @@
-import { BaseHelper } from '@/common/base-helper';
-import type { TBindingKey, TClass, TNullable } from '@/common/types';
-import type { IBinding } from '../binding/common/types';
-import type { MetadataRegistry } from '../registry/registry';
-import type { IContainer } from './common/types';
+import { BaseHelper } from '#src/common/base-helper';
+import type { TBindingKey, TClass, TNullable } from '#src/common/types';
+import type { IBinding } from '../binding/common/types.ts';
+import type { MetadataRegistry } from '../registry/registry.ts';
+import type { IContainer } from './common/types.ts';
 
 /** Container CONTRACT as a class, typed against `IBinding` - implementations sharing no storage start here; ones that only vary resolution start at `BaseContainer`. */
 export abstract class AbstractContainer extends BaseHelper implements IContainer {

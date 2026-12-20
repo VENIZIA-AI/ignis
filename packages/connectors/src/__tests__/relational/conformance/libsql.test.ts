@@ -1,16 +1,16 @@
-import type { ISqliteTransaction } from '@/relational/sqlite/datasources/common';
-import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
+import type { ISqliteTransaction } from '#src/relational/sqlite/datasources/common/index';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { IConformanceHarness } from './repository-conformance';
-import { runRepositoryConformance } from './repository-conformance';
+import type { IConformanceHarness } from './repository-conformance.ts';
+import { runRepositoryConformance } from './repository-conformance.ts';
 
 /**
  * The model registry is a process-wide singleton keyed by table name, so a name shared with the
@@ -48,7 +48,7 @@ class ScopedConformanceEntity extends BaseSqliteEntity {
   static override schema = conformanceTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class ConformanceSqliteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -70,6 +70,7 @@ class ConformanceSqliteDataSource extends BaseSqliteDataSource<
 
 /** ONE `:memory:` libsql database for the whole suite; every test re-seeds the single table. */
 let client: Client;
+
 let harness: IConformanceHarness<ISqliteTransaction>;
 
 beforeAll(async () => {
@@ -96,7 +97,9 @@ beforeAll(async () => {
     scopedRepository: new DefaultSqliteRepository(dataSource, {
       entityClass: ScopedConformanceEntity,
     }),
-    beginTransaction: () => dataSource.beginTransaction(),
+    beginTransaction: () => {
+      return dataSource.beginTransaction();
+    },
   };
 });
 
@@ -115,5 +118,7 @@ runRepositoryConformance({
     jsonPathAppendsPastArrayEnd: false,
     jsonPathRaisesOnScalarRoot: false,
   },
-  build: () => harness,
+  build: () => {
+    return harness;
+  },
 });

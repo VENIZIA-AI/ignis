@@ -8,9 +8,10 @@
     "server:dev": "vite",
     "compile": "sh scripts/compile.sh",
     "typecheck": "bun check",
-    "lint": "devz lint",
-    "lint:fix": "devz lint --fix",
-    "test": "bun test --max-concurrency=6 --pass-with-no-tests",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off",
+    "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
+    "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload --max-concurrency=6 --pass-with-no-tests",
     "clean": "sh scripts/clean.sh",
     "generate": "openapi-typescript http://localhost:3000/api/doc/openapi.json -o ./src/api/schema.d.ts"
   },
@@ -27,14 +28,11 @@
     "@types/react-dom": "^19.3.0",
     "@venizia/dev-configs": "workspace:*",
     "@vitejs/plugin-react": "^6.3.1",
-    "eslint": "catalog:",
     "openapi-typescript": "^7.13.0",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:",
     "vite": "^8.4.2"
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

@@ -1,4 +1,4 @@
-import { EnvKeys } from '@/common/env-keys';
+import { EnvKeys } from '#src/common/env-keys';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { defineConfig } from 'drizzle-kit';
 

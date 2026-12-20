@@ -1,6 +1,9 @@
-import { getError } from '@/modules/error';
-import { Parser } from '@/modules/parser';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
+import { HTTP } from '#src/common/constants/index';
+import { SizeMultipliers } from '#src/common/constants/size';
+import { getError } from '#src/modules/error/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { Parser } from '#src/modules/parser/index';
 import type {
   ConsumerGroupJoinPayload,
   ConsumerGroupLeavePayload,
@@ -10,18 +13,18 @@ import type {
   Offsets,
 } from '@platformatic/kafka';
 import { Consumer } from '@platformatic/kafka';
-import { HookUtility } from '../../common';
-import { BaseKafkaHelper } from '../base';
+import { QueueHook } from '../../common/index.ts';
+import { BaseKafkaHelper } from '../base.ts';
 import {
   KafkaBrokersDownReasons,
   KafkaClientEvents,
   KafkaDefaults,
   KafkaHealthStatuses,
   type TKafkaBrokersDownReason,
-} from '../common/constants';
+} from '../common/constants.ts';
 import type {
-  IKafkaConsumeStartOptions,
   IKafkaConsumerOptions,
+  IKafkaConsumeStartOptions,
   TKafkaGroupJoinCallback,
   TKafkaGroupLeaveCallback,
   TKafkaGroupRebalanceCallback,
@@ -33,7 +36,7 @@ import type {
   TKafkaMessageErrorCallback,
   TKafkaReconnectErrorCallback,
   TKafkaStreamErrorCallback,
-} from '../common/types';
+} from '../common/types/index.ts';
 
 /**
  * Wrapper around `@platformatic/kafka` Consumer with lifecycle management, health tracking, graceful shutdown, message callbacks, and lag monitoring.
@@ -52,7 +55,7 @@ export class KafkaConsumerHelper<
   protected consumeLoop: Promise<void> | null = null;
   protected consumeStartOptions: IKafkaConsumeStartOptions | null = null;
   protected lagMonitoringActive = false;
-  protected lagMonitoringOptions: { topics: string[]; interval?: number } | null = null;
+  protected lagMonitoringOptions: { topics: string[]; interval: IDuration } | null = null;
   protected sessionLikelyStale = false;
 
   protected readonly onMessage?: TKafkaMessageCallback<
@@ -151,22 +154,50 @@ export class KafkaConsumerHelper<
   >(
     opts: IKafkaConsumerOptions<KeyType, ValueType, HeaderKeyType, HeaderValueType>,
   ): Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType> {
+    const sessionTimeout = opts.sessionTimeout ?? KafkaDefaults.SESSION_TIMEOUT;
+
     return new Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType>({
       ...BaseKafkaHelper.buildConnectionOptions(opts),
       groupId: opts.groupId,
       groupInstanceId: opts.groupInstanceId,
       groupProtocol: opts.groupProtocol ?? KafkaDefaults.GROUP_PROTOCOL,
       deserializers: opts.deserializers,
-      autocommit: opts.autocommit ?? KafkaDefaults.AUTOCOMMIT,
-      sessionTimeout: opts.sessionTimeout ?? KafkaDefaults.SESSION_TIMEOUT,
-      heartbeatInterval: opts.heartbeatInterval ?? KafkaDefaults.HEARTBEAT_INTERVAL,
-      rebalanceTimeout:
-        opts.rebalanceTimeout ?? opts.sessionTimeout ?? KafkaDefaults.SESSION_TIMEOUT,
+      autocommit:
+        typeof opts.autocommit === 'object'
+          ? DurationMultipliers.requireMilliseconds({
+              duration: opts.autocommit,
+              name: 'autocommit',
+            })
+          : (opts.autocommit ?? KafkaDefaults.AUTOCOMMIT),
+      sessionTimeout: DurationMultipliers.requireMilliseconds({
+        duration: sessionTimeout,
+        name: 'sessionTimeout',
+      }),
+      heartbeatInterval: DurationMultipliers.requireMilliseconds({
+        duration: opts.heartbeatInterval ?? KafkaDefaults.HEARTBEAT_INTERVAL,
+        name: 'heartbeatInterval',
+      }),
+      rebalanceTimeout: DurationMultipliers.requireMilliseconds({
+        duration: opts.rebalanceTimeout ?? sessionTimeout,
+        name: 'rebalanceTimeout',
+      }),
       highWaterMark: opts.highWaterMark ?? KafkaDefaults.HIGH_WATER_MARK,
-      minBytes: opts.minBytes ?? KafkaDefaults.MIN_BYTES,
-      maxBytes: opts.maxBytes ?? KafkaDefaults.MAX_BYTES,
-      maxWaitTime: opts.maxWaitTime ?? KafkaDefaults.MAX_WAIT_TIME,
-      metadataMaxAge: opts.metadataMaxAge ?? KafkaDefaults.METADATA_MAX_AGE,
+      minBytes: SizeMultipliers.requireBytes({
+        size: opts.minSize ?? KafkaDefaults.MIN_SIZE,
+        name: 'minSize',
+      }),
+      maxBytes: SizeMultipliers.requireBytes({
+        size: opts.maxSize ?? KafkaDefaults.MAX_SIZE,
+        name: 'maxSize',
+      }),
+      maxWaitTime: DurationMultipliers.requireMilliseconds({
+        duration: opts.maxWaitTime ?? KafkaDefaults.MAX_WAIT_TIME,
+        name: 'maxWaitTime',
+      }),
+      metadataMaxAge: DurationMultipliers.requireMilliseconds({
+        duration: opts.metadataMaxAge ?? KafkaDefaults.METADATA_MAX_AGE,
+        name: 'metadataMaxAge',
+      }),
       registry: opts.registry,
     });
   }
@@ -198,6 +229,14 @@ export class KafkaConsumerHelper<
       mode: opts.mode ?? KafkaDefaults.CONSUME_MODE,
       fallbackMode: opts.fallbackMode ?? KafkaDefaults.CONSUME_FALLBACK_MODE,
     });
+
+    // Closed while the first consume() was in flight: no loop starts on a closed consumer.
+    if (!this.consumeStartOptions) {
+      await this.discardLateStream({ stream: result });
+
+      return;
+    }
+
     this.stream = result;
 
     // Successful consume() means we're freshly joined to the group; clear any stale-session flag set during initial broker negotiation (e.g. a transient BROKER_DISCONNECT during bootstrap).
@@ -211,11 +250,15 @@ export class KafkaConsumerHelper<
     });
 
     if (this.onMessage) {
+      const reconnectDelay = opts.reconnectDelay ?? KafkaDefaults.RECONNECT_DELAY;
+      // Refuse a bad delay here, at start, rather than in the middle of a later reconnect.
+      DurationMultipliers.requireMilliseconds({ duration: reconnectDelay, name: 'reconnectDelay' });
+
       const loop = this.startConsumeLoop({
         messageHandler: this.onMessage,
         doneHandler: this.onMessageDone,
         errorHandler: this.onMessageError,
-        reconnectDelayMs: opts.reconnectDelayMs ?? KafkaDefaults.RECONNECT_DELAY,
+        reconnectDelay,
         maxReconnectAttempts: opts.maxReconnectAttempts ?? KafkaDefaults.MAX_RECONNECT_ATTEMPTS,
       }).finally(() => {
         // A finished loop (exhausted reconnects or shutdown) no longer reports stream errors; the listeners take over.
@@ -229,7 +272,7 @@ export class KafkaConsumerHelper<
     this.logger.info('[start] Consumer started | Topics: %j', opts.topics);
   }
 
-  startLagMonitoring(opts: { topics: string[]; interval?: number }): void {
+  startLagMonitoring(opts: { topics: string[]; interval?: IDuration }): void {
     if (this.lagMonitoringActive) {
       this.logger.warn(
         '[startLagMonitoring] Lag monitoring already active, ignoring duplicate call',
@@ -239,14 +282,18 @@ export class KafkaConsumerHelper<
     }
 
     const interval = opts.interval ?? KafkaDefaults.LAG_MONITOR_INTERVAL;
-    this.client.startLagMonitoring({ topics: opts.topics }, interval);
+    const intervalMs = DurationMultipliers.requireMilliseconds({
+      duration: interval,
+      name: 'interval',
+    });
+    this.client.startLagMonitoring({ topics: opts.topics }, intervalMs);
     this.lagMonitoringActive = true;
     this.lagMonitoringOptions = { topics: opts.topics, interval };
 
     this.logger.info(
       '[startLagMonitoring] Lag monitoring STARTED | Topics: %j | Interval: %dms',
       opts.topics,
-      interval,
+      intervalMs,
     );
   }
 
@@ -266,20 +313,54 @@ export class KafkaConsumerHelper<
     return this.client.close(true);
   }
 
+  /** The client close, bounded by `shutdownTimeout`: a client that is still dialing a broker that never answers would otherwise hold `close()` for the driver's own connect timeout. Only the timeout is logged; a failure of the close itself still rejects. */
+  private async closeClientWithinTimeout(): Promise<void> {
+    try {
+      await this.gracefulCloseClient();
+    } catch (error) {
+      if (
+        !(
+          error instanceof Error &&
+          'statusCode' in error &&
+          error.statusCode === HTTP.ResultCodes.RS_5.GatewayTimeout
+        )
+      ) {
+        throw error;
+      }
+
+      this.logger.warn(
+        '[close] Client close timed out, the driver finishes it in the background | Error: %s',
+        error.message,
+      );
+    }
+  }
+
+  /**
+   * Graceful: at most one `shutdownTimeout` to end the stream, the consume loop and the client; only if that runs out, at most
+   * one more to force the client closed. Force: the client close, which closes its streams, waits at most one `shutdownTimeout`;
+   * it does not wait for the consume loop or for a `consume()` call still in flight.
+   */
   async close(opts?: { isForce?: boolean }): Promise<void> {
     const force = opts?.isForce ?? false;
 
     this.stopLagMonitoring();
-    await this.closeStream();
 
     if (force) {
-      await this.closeClient();
+      await this.closeStream({ isForce: true });
+      await this.closeClientWithinTimeout();
     } else {
       try {
-        await this.gracefulCloseClient();
+        await Execution.withTimeout({
+          call: async () => {
+            await this.closeStream({ isForce: false });
+            await this.closeClient();
+          },
+          timeout: this.shutdownTimeout,
+          message: '[close] Shutdown timed out',
+        });
       } catch (error) {
         this.logger.warn('[close] Graceful shutdown timed out, forcing close | Error: %s', error);
-        await this.closeClient();
+        await this.closeClientWithinTimeout();
       }
     }
 
@@ -291,14 +372,14 @@ export class KafkaConsumerHelper<
     messageHandler: TKafkaMessageCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     doneHandler?: TKafkaMessageDoneCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
-    reconnectDelayMs: number;
+    reconnectDelay: IDuration;
     maxReconnectAttempts: number;
   }): Promise<void> {
-    const { messageHandler, doneHandler, errorHandler, reconnectDelayMs, maxReconnectAttempts } =
+    const { messageHandler, doneHandler, errorHandler, reconnectDelay, maxReconnectAttempts } =
       opts;
 
     const messages = this.consumeMessages({
-      reconnectDelayMs,
+      reconnectDelay,
       maxReconnectAttempts,
       errorHandler,
     });
@@ -313,26 +394,32 @@ export class KafkaConsumerHelper<
           '[startConsumeLoop] Message processing error: %s',
           normalizedError.message,
         );
-        HookUtility.invoke({
+        QueueHook.invoke({
           logger: this.logger,
           scope: 'startConsumeLoop',
-          execution: () => errorHandler?.({ error: normalizedError, message }),
+          execution: () => {
+            return errorHandler?.({ error: normalizedError, message });
+          },
         });
       }
     };
 
     // The loop lives as long as the consumer, in the frame of whoever started it: each message starts from nothing.
     for await (const message of messages) {
-      await ExecutionFrames.root({ task: () => handle(message) });
+      await ExecutionFrames.root({
+        task: () => {
+          return handle(message);
+        },
+      });
     }
   }
 
   protected async *consumeMessages(opts: {
-    reconnectDelayMs: number;
+    reconnectDelay: IDuration;
     maxReconnectAttempts: number;
     errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
   }) {
-    const { reconnectDelayMs, maxReconnectAttempts, errorHandler } = opts;
+    const { reconnectDelay, maxReconnectAttempts, errorHandler } = opts;
     let consecutiveErrors = 0;
 
     while (true) {
@@ -361,7 +448,7 @@ export class KafkaConsumerHelper<
       await this.attemptReconnect({
         attempt: consecutiveErrors,
         maxAttempts: maxReconnectAttempts,
-        delayMs: reconnectDelayMs,
+        delay: reconnectDelay,
         errorHandler,
       });
 
@@ -381,20 +468,22 @@ export class KafkaConsumerHelper<
 
   /** Silent only while the consume loop is alive AND the erroring stream is the one it drains - the iterator then reports the same error once. A dead or replaced stream, or pull mode, reports here. */
   protected reportStreamError(opts: { error: Error; scope: string; stream: unknown }): void {
-    if (this.consumeLoop && this.stream === opts.stream) {
+    if (!this.consumeStartOptions || (this.consumeLoop && this.stream === opts.stream)) {
       return;
     }
 
-    HookUtility.invoke({
+    QueueHook.invoke({
       logger: this.logger,
       scope: opts.scope,
-      execution: () =>
-        ExecutionFrames.root({
-          task: () =>
-            this.onStreamError
+      execution: () => {
+        return ExecutionFrames.root({
+          task: () => {
+            return this.onStreamError
               ? this.onStreamError({ error: opts.error })
-              : this.onMessageError?.({ error: opts.error }),
-        }),
+              : this.onMessageError?.({ error: opts.error });
+          },
+        });
+      },
     });
   }
 
@@ -416,17 +505,23 @@ export class KafkaConsumerHelper<
         normalizedError.message,
         this.consumeStartOptions?.topics,
       );
-      HookUtility.invoke({
-        logger: this.logger,
-        scope: 'drainStream',
-        execution: () =>
-          ExecutionFrames.root({
-            task: () =>
-              this.onStreamError
-                ? this.onStreamError({ error: normalizedError })
-                : opts.errorHandler?.({ error: normalizedError }),
-          }),
-      });
+
+      // After close() the error is only logged: nobody is left to hear the hook.
+      if (this.consumeStartOptions) {
+        QueueHook.invoke({
+          logger: this.logger,
+          scope: 'drainStream',
+          execution: () => {
+            return ExecutionFrames.root({
+              task: () => {
+                return this.onStreamError
+                  ? this.onStreamError({ error: normalizedError })
+                  : opts.errorHandler?.({ error: normalizedError });
+              },
+            });
+          },
+        });
+      }
     }
 
     this.destroyDeadStream();
@@ -435,10 +530,14 @@ export class KafkaConsumerHelper<
   protected async attemptReconnect(opts: {
     attempt: number;
     maxAttempts: number;
-    delayMs: number;
+    delay: IDuration;
     errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
   }): Promise<void> {
-    const { attempt, maxAttempts, delayMs, errorHandler } = opts;
+    const { attempt, maxAttempts, delay, errorHandler } = opts;
+    const delayMs = DurationMultipliers.requireMilliseconds({
+      duration: delay,
+      name: 'reconnectDelay',
+    });
 
     this.logger.info(
       '[attemptReconnect] Reconnecting %d/%d in %dms | Topics: %j | ConnectedBrokers: %d',
@@ -448,7 +547,7 @@ export class KafkaConsumerHelper<
       this.consumeStartOptions?.topics,
       this.getConnectedBrokerCount(),
     );
-    await Execution.sleep({ ms: delayMs });
+    await Execution.sleep({ duration: delay });
 
     if (!this.consumeStartOptions) {
       return;
@@ -476,20 +575,15 @@ export class KafkaConsumerHelper<
           normalizedError.message,
           this.consumeStartOptions?.topics,
         );
-        HookUtility.invoke({
-          logger: this.logger,
-          scope: 'attemptReconnect',
-          execution: () =>
-            ExecutionFrames.root({
-              task: () =>
-                this.onReconnectError
-                  ? this.onReconnectError({ error: normalizedError, attempt, maxAttempts })
-                  : errorHandler?.({ error: normalizedError }),
-            }),
-        });
+        this.reportReconnectError({ error: normalizedError, attempt, maxAttempts, errorHandler });
 
         return;
       }
+    }
+
+    // Shut down during the rebuild: nothing is left to reconnect.
+    if (!this.consumeStartOptions) {
+      return;
     }
 
     try {
@@ -498,6 +592,13 @@ export class KafkaConsumerHelper<
         mode: this.consumeStartOptions.mode ?? KafkaDefaults.CONSUME_MODE,
         fallbackMode: this.consumeStartOptions.fallbackMode ?? KafkaDefaults.CONSUME_FALLBACK_MODE,
       });
+
+      if (!this.consumeStartOptions) {
+        await this.discardLateStream({ stream: result });
+
+        return;
+      }
+
       this.stream = result;
 
       // Always attached, hook or not, like the listener in start(): a stream 'error' with ZERO listeners is rethrown by EventEmitter and takes the process down.
@@ -529,18 +630,55 @@ export class KafkaConsumerHelper<
         this.consumeStartOptions?.topics,
         this.getConnectedBrokerCount(),
       );
-      HookUtility.invoke({
-        logger: this.logger,
-        scope: 'attemptReconnect',
-        execution: () =>
-          ExecutionFrames.root({
-            task: () =>
-              this.onReconnectError
-                ? this.onReconnectError({ error: normalizedError, attempt, maxAttempts })
-                : errorHandler?.({ error: normalizedError }),
-          }),
-      });
+      this.reportReconnectError({ error: normalizedError, attempt, maxAttempts, errorHandler });
     }
+  }
+
+  /** A stream `consume()` handed over after `close()`: nobody owns it, so it is closed here. The error listener goes on first, because the driver's `close()` of an already ended stream attaches none and a late failure would take the process down. */
+  private async discardLateStream(opts: {
+    stream: MessagesStream<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
+  }): Promise<void> {
+    const { stream } = opts;
+    stream.on(KafkaClientEvents.STREAM_ERROR, (error: Error) => {
+      this.logger.warn('[discardLateStream] Late stream error: %s', error.message);
+    });
+
+    try {
+      await stream.close();
+    } catch (error) {
+      this.logger.warn(
+        '[discardLateStream] Error closing late stream: %s',
+        Parser.toError({ error }).message,
+      );
+    }
+  }
+
+  /** Tells the user's hook that a reconnect failed. After `close()` nobody is left to tell: the log line is the report. */
+  private reportReconnectError(opts: {
+    error: Error;
+    attempt: number;
+    maxAttempts: number;
+    errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
+  }): void {
+    const { error, attempt, maxAttempts, errorHandler } = opts;
+
+    if (!this.consumeStartOptions) {
+      return;
+    }
+
+    QueueHook.invoke({
+      logger: this.logger,
+      scope: 'attemptReconnect',
+      execution: () => {
+        return ExecutionFrames.root({
+          task: () => {
+            return this.onReconnectError
+              ? this.onReconnectError({ error, attempt, maxAttempts })
+              : errorHandler?.({ error });
+          },
+        });
+      },
+    });
   }
 
   protected async rebuildClient(): Promise<void> {
@@ -585,8 +723,10 @@ export class KafkaConsumerHelper<
     client: Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
   }): Promise<void> {
     return Execution.withTimeout({
-      call: () => opts.client.close(true),
-      timeoutMs: this.shutdownTimeout,
+      call: () => {
+        return opts.client.close(true);
+      },
+      timeout: this.shutdownTimeout,
       message: '[closeOldClient] Timed out',
     });
   }
@@ -612,19 +752,35 @@ export class KafkaConsumerHelper<
     this.stream = null;
   }
 
-  protected async closeStream(): Promise<void> {
+  /** Ends the stream and the loop. Graceful waits for the loop; force does not. The loop's late end is caught either way. */
+  protected async closeStream(opts: { isForce: boolean }): Promise<void> {
     const stream = this.stream;
+    const loop = this.consumeLoop;
     this.stream = null;
     this.consumeStartOptions = null;
+    this.consumeLoop = null;
 
+    const ended = loop?.catch((error) => {
+      this.logger.warn(
+        '[closeStream] Consume loop ended with an error | Error: %s',
+        Parser.toError({ error }).message,
+      );
+    });
+
+    // Force leaves the stream to `client.close(true)`, which closes every stream of the client once: a second `stream.close()` here
+    // would take the driver's "already closing" path and shut the connections before pending offsets are committed.
+    if (opts.isForce) {
+      return;
+    }
+
+    // `close()` commits pending offsets and ends the iteration without an error, so no hook reports it.
     try {
       await stream?.close();
     } catch (error) {
       this.logger.warn('[closeStream] Error closing stream: %s', Parser.toError({ error }).message);
     }
 
-    await this.consumeLoop;
-    this.consumeLoop = null;
+    await ended;
   }
 
   protected override unconfigureBrokerEvents(): void {
@@ -654,15 +810,16 @@ export class KafkaConsumerHelper<
         payload.memberId,
         payload.generationId,
       );
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
-        execution: () =>
-          this.onGroupJoin?.({
+        execution: () => {
+          return this.onGroupJoin?.({
             groupId: payload.groupId,
             memberId: payload.memberId,
             generationId: payload.generationId,
-          }),
+          });
+        },
       });
     });
 
@@ -672,14 +829,15 @@ export class KafkaConsumerHelper<
         payload.groupId,
         payload.memberId,
       );
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
-        execution: () =>
-          this.onGroupLeave?.({
+        execution: () => {
+          return this.onGroupLeave?.({
             groupId: payload.groupId,
             memberId: payload.memberId,
-          }),
+          });
+        },
       });
     });
 
@@ -690,10 +848,12 @@ export class KafkaConsumerHelper<
           '[configureConsumerEvents] Group REBALANCE | GroupId: %s',
           payload.groupId,
         );
-        HookUtility.invoke({
+        QueueHook.invoke({
           logger: this.logger,
           scope: 'configureBrokerEvents',
-          execution: () => this.onGroupRebalance?.({ groupId: payload.groupId }),
+          execution: () => {
+            return this.onGroupRebalance?.({ groupId: payload.groupId });
+          },
         });
       },
     );
@@ -707,33 +867,38 @@ export class KafkaConsumerHelper<
           payload.memberId,
           payload.error,
         );
-        HookUtility.invoke({
+        QueueHook.invoke({
           logger: this.logger,
           scope: 'configureBrokerEvents',
-          execution: () =>
-            this.onHeartbeatError?.({
+          execution: () => {
+            return this.onHeartbeatError?.({
               error: payload.error,
               groupId: payload.groupId,
               memberId: payload.memberId,
-            }),
+            });
+          },
         });
       },
     );
 
     this.client.on(KafkaClientEvents.CONSUMER_LAG, (lag: Offsets) => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
-        execution: () => this.onLag?.({ lag }),
+        execution: () => {
+          return this.onLag?.({ lag });
+        },
       });
     });
 
     this.client.on(KafkaClientEvents.CONSUMER_LAG_ERROR, (error: Error) => {
       this.logger.error('[configureConsumerEvents] Lag monitoring ERROR: %s', error);
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
-        execution: () => this.onLagError?.({ error }),
+        execution: () => {
+          return this.onLagError?.({ error });
+        },
       });
     });
   }

@@ -14,9 +14,9 @@ generated:
 
 | Directory | Classes |
 |---|---|
-| `api-reference/` | `ApiReferenceComponent` |
+| `api-reference/` | `APIReferenceComponent` |
 | `auth/` | `AuthenticateComponent` · `AuthorizeComponent` |
-| `controller/` | `GrpcComponent` |
+| `controller/` | `GRPCComponent` |
 | `health-check/` | `HealthCheckComponent` |
 | `mail/` | `MailComponent` |
 | `request-tracker/` | `RequestTrackerComponent` |

@@ -1,21 +1,28 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
-import { houseConfigs } from '../linters/house';
 import { PADDING_OFF } from './padding-off';
+import { houseConfigs } from './support/flat-configs';
 
 const CONFIGS = [...houseConfigs, PADDING_OFF];
+
 const RULE = '@venizia/no-await-new-chain';
 
 /** The findings of the rule on `code`, as if it lived in `filename`. */
-const findings = (code: string, filename = 'src/subject.ts') =>
-  new Linter().verify(code, CONFIGS, { filename }).filter((message) => message.ruleId === RULE);
+const findings = (code: string, filename = 'src/subject.ts') => {
+  return new Linter().verify(code, CONFIGS, { filename }).filter((message) => {
+    return message.ruleId === RULE;
+  });
+};
 
 /** The code after ESLint applied every fix of every house rule (up to ten passes, as `eslint --fix` does). */
-const fixed = (code: string) =>
-  new Linter().verifyAndFix(code, CONFIGS, { filename: 'src/subject.ts' });
+const fixed = (code: string) => {
+  return new Linter().verifyAndFix(code, CONFIGS, { filename: 'src/subject.ts' });
+};
 
 /** A function body around a statement, so the statement is where real code has it. */
-const inFunction = (statement: string) => `async function run() {\n  ${statement}\n}\n`;
+const inFunction = (statement: string) => {
+  return `async function run() {\n  ${statement}\n}\n`;
+};
 
 describe('@venizia/no-await-new-chain: what it reports', () => {
   test.each([
@@ -174,6 +181,10 @@ describe('@venizia/no-await-new-chain: where it is configured', () => {
       filename: 'src/subject.ts',
     });
 
-    expect(messages.find((message) => message.ruleId === RULE)?.severity).toBe(2);
+    expect(
+      messages.find((message) => {
+        return message.ruleId === RULE;
+      })?.severity,
+    ).toBe(2);
   });
 });

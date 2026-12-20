@@ -1,6 +1,5 @@
-import { EchoUtility } from '@/common/internal';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { Echo, getError } from '@venizia/ignis-helpers/core';
 
 /** Longest part of a refused value an error message quotes. */
 const ECHO_MAX_LENGTH = 64;
@@ -13,12 +12,12 @@ const ISO_8601 =
   /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-](\d{2}):(\d{2})))?$/;
 
 /** A filter value for a column Drizzle maps from a `Date` (`timestamp`, `date`, SQLite `integer({ mode: 'timestamp' })`). */
-export class DateOperandUtility {
+export class DateOperand {
   static readonly ACCEPTED =
     'an ISO 8601 string (YYYY-MM-DD, or a date-time with T and an offset or Z), a finite number of epoch milliseconds, a Date or null';
 
   /** A Drizzle column that takes a `Date`. A column with its own driver mapping (a custom type) or a string mode is not one. */
-  static isDateColumn(opts: { column: unknown }): boolean {
+  static isColumn(opts: { column: unknown }): boolean {
     const { column } = opts;
 
     return (
@@ -80,14 +79,14 @@ export class DateOperandUtility {
       const quoted =
         value.length > ECHO_MAX_LENGTH ? `${value.slice(0, ECHO_MAX_LENGTH)}...` : value;
 
-      return `'${EchoUtility.toSafeEcho({ value: quoted })}'`;
+      return `'${Echo.text({ value: quoted })}'`;
     }
 
     if (typeof value === 'number' || typeof value === 'boolean') {
-      return EchoUtility.toSafeEcho({ value: String(value) });
+      return Echo.text({ value: String(value) });
     }
 
-    return EchoUtility.toSafeEcho({
+    return Echo.text({
       value: value instanceof Date ? 'an invalid Date' : `a value of type ${typeof value}`,
     });
   }
@@ -95,7 +94,7 @@ export class DateOperandUtility {
   /** One operand as the `Date` the column maps, or a 400 that names the table, the column and the accepted forms. */
   static toDate(opts: { value: unknown; key: string; tableName: string }): Date {
     const { value, key, tableName } = opts;
-    const date = DateOperandUtility.parse({ value });
+    const date = DateOperand.parse({ value });
 
     if (date) {
       return date;
@@ -103,7 +102,7 @@ export class DateOperandUtility {
 
     throw getError({
       statusCode: HTTP.ResultCodes.RS_4.BadRequest,
-      message: `[FilterBuilder][toWhere] Table: ${tableName} | Column: '${key}' is a timestamp column | expected: ${DateOperandUtility.ACCEPTED} | got: ${DateOperandUtility.echo({ value })}`,
+      message: `[FilterBuilder][toWhere] Table: ${tableName} | Column: '${key}' is a timestamp column | expected: ${DateOperand.ACCEPTED} | got: ${DateOperand.echo({ value })}`,
     });
   }
 }

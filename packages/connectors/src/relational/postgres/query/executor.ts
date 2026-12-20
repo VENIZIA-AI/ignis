@@ -7,12 +7,12 @@ import type {
   ISelectOptions,
   IUpdateOptions,
   IWriteResult,
-} from '@/relational/core/query/common';
-import type { TRelationalConnector } from '@/relational/postgres/drivers';
+} from '#src/relational/core/query/common/index';
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { IncludeStatement } from '@/relational/core/query/include-statement';
-import { VirtualColumns } from '@/relational/core/query/virtual-columns';
 import type { AnyColumn } from 'drizzle-orm';
 import { is, SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
@@ -185,7 +185,11 @@ export class PostgresQueryExecutor implements IRelationalQueryExecutor<TRelation
   private toConflictTarget(opts: { columns: AnyColumn[] }): PgColumn[] {
     const { columns } = opts;
 
-    if (!columns.every((column): column is PgColumn => is(column, PgColumn))) {
+    if (
+      !columns.every((column): column is PgColumn => {
+        return is(column, PgColumn);
+      })
+    ) {
       throw getError({
         message: '[insert] Invalid conflict target | every target column must be a Postgres column',
       });
@@ -204,7 +208,9 @@ export class PostgresQueryExecutor implements IRelationalQueryExecutor<TRelation
   }): Record<string, PgColumn | SQL | SQL.Aliased> {
     const fields: Record<string, PgColumn | SQL | SQL.Aliased> = {};
 
-    for (const [key, value] of Object.entries(opts.columns)) {
+    const columnEntries = Object.entries(opts.columns);
+
+    for (const [key, value] of columnEntries) {
       const mark = VirtualColumns.find({ node: value });
 
       // A virtual column is read as its declared type says.

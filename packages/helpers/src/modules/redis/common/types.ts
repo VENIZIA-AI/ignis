@@ -1,5 +1,5 @@
 import type { Cluster, Redis } from 'ioredis';
-import type { IRedisHelper } from './interfaces';
+import type { IRedisHelper } from './interfaces.ts';
 
 /** The ioredis client a helper wraps: a single or Sentinel `Redis`, or a `Cluster`. */
 export type TRedisClient = Redis | Cluster;
@@ -30,7 +30,7 @@ export interface IRedisHelperCallbacks {
 /**
  * `ioredis` is an optional peer, loaded when a client is built. A `bun build --compile` binary
  * carries no `node_modules` to load it from: pass the module here, or register it once with
- * `ModuleUtility.register({ modules: { ioredis } })` at the entry.
+ * `Modular.register({ modules: { ioredis } })` at the entry.
  */
 export interface IRedisModuleOption {
   module?: typeof import('ioredis');

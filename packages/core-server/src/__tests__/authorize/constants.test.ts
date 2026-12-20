@@ -1,10 +1,10 @@
-import { describe, test, expect } from 'bun:test';
 import {
   Authorization,
   AuthorizationActions,
   AuthorizationDecisions,
   AuthorizeBindingKeys,
 } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 describe('Authorization Constants', () => {
   describe('AuthorizationActions', () => {

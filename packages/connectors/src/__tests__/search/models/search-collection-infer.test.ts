@@ -1,7 +1,6 @@
-import { describe, test, expect } from 'bun:test';
-
-import type { TSearchDocument } from '@/search/core/models';
-import { SearchCollectionFactory, field } from '@/search/core/models';
+import type { TSearchDocument } from '#src/search/core/models/index';
+import { field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { describe, expect, test } from 'bun:test';
 
 /** Compile-time document-type inference: `tsc --noEmit` is the real gate here - a misused `@ts-expect-error` fails the build, not `bun test`. */
 const collection = SearchCollectionFactory.define({

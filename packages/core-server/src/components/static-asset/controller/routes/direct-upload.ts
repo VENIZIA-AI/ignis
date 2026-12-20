@@ -1,4 +1,4 @@
-import type { TRouteContext } from '@/base/controllers';
+import type { TRouteContext } from '#src/controllers/index';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -8,20 +8,21 @@ import {
   StaticAssetRouteKeys,
   type TStaticAssetUploadPolicyFile,
   type TStaticAssetUploadPolicyRequest,
-} from '../../common';
+} from '../../common/index.ts';
+import { StaticAssetLimit } from '../../common/limits.ts';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
-  StaticAssetRouteUtility,
-} from './context';
-import { StaticAssetDefinition } from './definition';
-import { StaticAssetLabelsUtility, UploadLabelsSchema } from './labels';
-import { MetaLinkOutcomeSchema } from './upload';
+  StaticAssetRoute,
+} from './context.ts';
+import { StaticAssetDefinition } from './definition.ts';
+import { StaticAssetLabel, UploadLabelsSchema } from './labels.ts';
+import { MetaLinkOutcomeSchema } from './upload.ts';
 
 class StaticAssetDirectUploadGuard {
   static require(opts: { env: IStaticAssetRouteEnv }) {
-    return StaticAssetRouteUtility.requireFeature({
+    return StaticAssetRoute.requireFeature({
       value: opts.env.directUpload,
       feature: StaticAssetFeatures.DIRECT_UPLOAD,
     });
@@ -85,16 +86,14 @@ const uploadPolicy: IStaticAssetRoute = {
         method: HTTP.Methods.POST,
         path: '/upload-policy',
         body: z.object({
-          files: z
-            .array(
-              z.object({
-                fileName: z.string().min(1),
-                contentType: z.string().optional(),
-                size: z.number().int().nonnegative().optional(),
-                metadata: z.record(z.string(), z.string()).optional(),
-              }),
-            )
-            .max(direct.maxFiles ?? StaticAssetDefaults.MAX_UPLOAD_FILES),
+          files: z.array(
+            z.object({
+              fileName: z.string().min(1),
+              contentType: z.string().optional(),
+              size: z.number().int().nonnegative().optional(),
+              metadata: z.record(z.string(), z.string()).optional(),
+            }),
+          ),
         }),
         response: z.array(
           z.object({
@@ -110,9 +109,25 @@ const uploadPolicy: IStaticAssetRoute = {
       handler: async (ctx) => {
         const owner = await StaticAssetDirectUploadGuard.guard({ ctx, direct });
         const { files } = ctx.req.valid<TStaticAssetUploadPolicyRequest>('json');
+        const maxFiles = await StaticAssetLimit.resolveCount({
+          limit: direct.maxFiles ?? StaticAssetDefaults.MAX_UPLOAD_FILES,
+          context: ctx,
+          name: 'directUpload.maxFiles',
+        });
+
+        if (files.length > maxFiles) {
+          throw getError({
+            error: StaticAssetErrors.UPLOAD_TOO_MANY_FILES,
+            message: `${files.length} files named, over the ${maxFiles} this request may name`,
+          });
+        }
 
         const resolved = await StaticAssetDirectUploadGuard.resolveFiles({ ctx, direct, files });
-        const policies = await direct.policyService.issuePolicies({ files: resolved, owner });
+        const policies = await direct.policyService.issuePolicies({
+          files: resolved,
+          owner,
+          context: ctx,
+        });
 
         return ctx.json(policies, HTTP.ResultCodes.RS_2.Ok);
       },
@@ -146,7 +161,7 @@ const uploadCommit: IStaticAssetRoute = {
       handler: async (ctx) => {
         const owner = await StaticAssetDirectUploadGuard.guard({ ctx, direct });
         const { commitToken, ...fields } = ctx.req.valid<{ commitToken: string }>('json');
-        const labels = StaticAssetLabelsUtility.parse({ fields });
+        const labels = StaticAssetLabel.parse({ fields });
         const result = await direct.commitService.commit({
           token: commitToken,
           owner,
@@ -165,7 +180,7 @@ const uploadValidate: IStaticAssetRoute = {
   feature: StaticAssetFeatures.VALIDATION,
   build: (env) => {
     const direct = StaticAssetDirectUploadGuard.require({ env });
-    const validation = StaticAssetRouteUtility.requireFeature({
+    const validation = StaticAssetRoute.requireFeature({
       value: direct.validation,
       feature: StaticAssetFeatures.VALIDATION,
     });

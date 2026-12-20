@@ -1,9 +1,9 @@
-import { RelationTypes, model, datasource } from '@venizia/ignis-kernel';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
 import { SQLiteSyncDialect } from 'drizzle-orm/sqlite-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
 
 /**
  * Reads with `include` through the repository: each level's conditions mean what they mean in a plain read, hidden columns
@@ -63,11 +63,18 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
   });
   // The same column names as the item table: a condition on this table must stay on this table.
   const grant = tableOf('wire_grant', { id: integer('id').primaryKey(), flag: integer('flag') });
-  const allowed = () => ({
-    id: { inSql: sql`select ${grant.id} from ${grant} where ${grant.flag} = 1` },
-  });
+
+  const allowed = () => {
+    return {
+      id: { inSql: sql`select ${grant.id} from ${grant} where ${grant.flag} = 1` },
+    };
+  };
+
   // An empty scope would deny every row.
-  const everyRow = () => ({ id: { gt: 0 } });
+  const everyRow = () => {
+    return { id: { gt: 0 } };
+  };
+
   let scopeNow: () => object = everyRow;
 
   const ownerRelations = [
@@ -96,7 +103,9 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
 
   class Owner extends Entity {
     static schema = owner;
-    static relations = () => ownerRelations;
+    static relations = () => {
+      return ownerRelations;
+    };
   }
   model({ name: 'wire_owner', type: 'entity', settings: { properties: { hidden: ['secret'] } } })(
     Owner,
@@ -104,14 +113,20 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
 
   class Item extends Entity {
     static schema = item;
-    static relations = () => itemRelations;
+    static relations = () => {
+      return itemRelations;
+    };
   }
   model({
     name: 'wire_item',
     type: 'entity',
     settings: {
       properties: { hidden: ['secret'] },
-      access: { resolve: () => scopeNow() },
+      access: {
+        resolve: () => {
+          return scopeNow();
+        },
+      },
       query: { filter: { where: { removed: null } } },
     },
   })(Item);
@@ -170,10 +185,19 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
     };
   };
 
-  const itemsOf = (row: any): number[] => row.items.map((one: any) => one.id).sort();
-  const withItems = (scope: object = {}) => ({
-    filter: { where: { id: 1 }, include: [{ relation: 'items', scope }] },
-  });
+  const itemsOf = (row: any): number[] => {
+    return row.items
+      .map((one: any) => {
+        return one.id;
+      })
+      .sort();
+  };
+
+  const withItems = (scope: object = {}) => {
+    return {
+      filter: { where: { id: 1 }, include: [{ relation: 'items', scope }] },
+    };
+  };
 
   describe(`include wiring [${engine}]`, () => {
     beforeEach(() => {
@@ -190,7 +214,12 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
           return rows[0];
         },
       ],
-      ['findOne', async ({ owners, filter }) => owners.findOne({ filter })],
+      [
+        'findOne',
+        async ({ owners, filter }) => {
+          return owners.findOne({ filter });
+        },
+      ],
       [
         'find in a transaction',
         async ({ owners, filter }) => {
@@ -231,7 +260,11 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
       const row = await opened.owners.findOne(withItems());
       expect(Object.keys(row).sort()).toEqual(['id', 'items', 'name', 'parentId']);
       expect(itemsOf(row)).toEqual([11, 12]);
-      expect(row.items.every((one: any) => !('secret' in one))).toBe(true);
+      expect(
+        row.items.every((one: any) => {
+          return !('secret' in one);
+        }),
+      ).toBe(true);
       await opened.close();
     });
 
@@ -239,56 +272,81 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
     const selections: Array<[string, (query: any) => void, string[], string[] | undefined]> = [
       [
         'a false entry that is not hidden, at the root',
-        (query) => (query.columns = { name: false }),
+        (query) => {
+          return (query.columns = { name: false });
+        },
         ['id', 'items', 'parentId'],
         undefined,
       ],
       [
         'a false entry that is not hidden, below the root',
-        (query) => (query.with.items = { columns: { name: false } }),
+        (query) => {
+          return (query.with.items = { columns: { name: false } });
+        },
         ['id', 'items', 'name', 'parentId'],
         ['flag', 'id', 'mark', 'ownerId', 'removed'],
       ],
       [
         'false only at the root',
-        (query) => (query.columns = { name: false, secret: false }),
+        (query) => {
+          return (query.columns = { name: false, secret: false });
+        },
         ['id', 'items', 'parentId'],
         undefined,
       ],
       [
         'a false hidden entry alone',
-        (query) => (query.columns = { secret: false }),
+        (query) => {
+          return (query.columns = { secret: false });
+        },
         ['id', 'items', 'name', 'parentId'],
         undefined,
       ],
       [
         'true and false at the root',
-        (query) => (query.columns = { name: true, secret: false }),
+        (query) => {
+          return (query.columns = { name: true, secret: false });
+        },
         ['items', 'name'],
         undefined,
       ],
-      ['nothing selected at the root', (query) => (query.columns = {}), ['items'], undefined],
+      [
+        'nothing selected at the root',
+        (query) => {
+          return (query.columns = {});
+        },
+        ['items'],
+        undefined,
+      ],
       [
         'every column below the root',
-        (query) => (query.with.items = {}),
+        (query) => {
+          return (query.with.items = {});
+        },
         ['id', 'items', 'name', 'parentId'],
         ['flag', 'id', 'mark', 'name', 'ownerId', 'removed'],
       ],
       [
         'false only below the root',
-        (query) => (query.with.items = { columns: { name: false, secret: false } }),
+        (query) => {
+          return (query.with.items = { columns: { name: false, secret: false } });
+        },
         ['id', 'items', 'name', 'parentId'],
         ['flag', 'id', 'mark', 'ownerId', 'removed'],
       ],
       [
         'true and false below the root',
-        (query) => (query.with.items = { columns: { id: true, secret: false } }),
+        (query) => {
+          return (query.with.items = { columns: { id: true, secret: false } });
+        },
         ['id', 'items', 'name', 'parentId'],
         ['id'],
       ],
       [
         'a hidden column an override asks for by name',
-        (query) => (query.columns = { id: true, secret: true }),
+        (query) => {
+          return (query.columns = { id: true, secret: true });
+        },
         ['id', 'items', 'secret'],
         undefined,
       ],
@@ -310,7 +368,9 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
 
     test('empty extras and a key the query does not read change nothing', async () => {
       const opened = await open({
-        override: (query) => Object.assign(query, { extras: {}, unread: 1 }),
+        override: (query) => {
+          return Object.assign(query, { extras: {}, unread: 1 });
+        },
       });
       const row = await opened.owners.findOne(withItems());
       expect(itemsOf(row)).toEqual([11, 12]);
@@ -321,18 +381,24 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
       const opened = await open();
       const include = [{ relation: 'children', scope: { include: [{ relation: 'parent' }] } }];
       const row = await opened.owners.findOne({ filter: { where: { id: 1 }, include } });
-      expect(row.children.map((one: any) => [one.id, one.parent.id])).toEqual([[2, 1]]);
+      expect(
+        row.children.map((one: any) => {
+          return [one.id, one.parent.id];
+        }),
+      ).toEqual([[2, 1]]);
       await opened.close();
     });
 
     if (engine === 'sqlite') {
       test('an include on a UTF-16 database is refused, in a transaction too', async () => {
         const opened = await open({ encoding: 'UTF-16le' });
-        const outside = await captureRejection(() => opened.owners.find(withItems()));
+        const outside = await captureRejection(() => {
+          return opened.owners.find(withItems());
+        });
         const transaction = await opened.owners.beginTransaction();
-        const inside = await captureRejection(() =>
-          opened.owners.find({ ...withItems(), options: { transaction } }),
-        );
+        const inside = await captureRejection(() => {
+          return opened.owners.find({ ...withItems(), options: { transaction } });
+        });
         await transaction.rollback();
         expect(String(outside)).toContain('UTF-16');
         expect(String(inside)).toContain('UTF-16');
@@ -352,11 +418,19 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
           return original(statement);
         });
 
-        return { sent, restore: () => spy.mockRestore() };
+        return {
+          sent,
+          restore: () => {
+            return spy.mockRestore();
+          },
+        };
       };
 
       const PROBE = 'json_group_array(x order by x)';
-      const ordered = () => withItems({ order: ['id DESC'], limit: 2 });
+
+      const ordered = () => {
+        return withItems({ order: ['id DESC'], limit: 2 });
+      };
 
       const refuseOrderInAggregate = (connector: any) => {
         const original = connector.all.bind(connector);
@@ -377,8 +451,14 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
         const sending = sentBy(opened.source.getConnector());
         const rows = await opened.owners.find(ordered());
         sending.restore();
-        const read = sending.sent.find((written) => written.includes('__ignis_a0'));
-        expect(rows[0].items.map((one: any) => one.id)).toEqual([12, 11]);
+        const read = sending.sent.find((written) => {
+          return written.includes('__ignis_a0');
+        });
+        expect(
+          rows[0].items.map((one: any) => {
+            return one.id;
+          }),
+        ).toEqual([12, 11]);
         expect(read).not.toContain('row_number');
         expect(read).toContain('order by');
         await opened.close();
@@ -392,8 +472,14 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
         const rows = await opened.owners.find(ordered());
         sending.restore();
         refusing.mockRestore();
-        const read = sending.sent.find((written) => written.includes('__ignis_a0'));
-        expect(rows[0].items.map((one: any) => one.id)).toEqual([12, 11]);
+        const read = sending.sent.find((written) => {
+          return written.includes('__ignis_a0');
+        });
+        expect(
+          rows[0].items.map((one: any) => {
+            return one.id;
+          }),
+        ).toEqual([12, 11]);
         expect(read).toContain('row_number');
         await opened.close();
       });
@@ -410,10 +496,12 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
           sending.restore();
           // A refused probe never reaches the client, an accepted one does: either way it is asked once.
           const asked = refusing
-            ? refusing.mock.calls.filter(([one]: any[]) =>
-                new SQLiteSyncDialect().sqlToQuery(one).sql.includes(PROBE),
-              ).length
-            : sending.sent.filter((written) => written.includes(PROBE)).length;
+            ? refusing.mock.calls.filter(([one]: any[]) => {
+                return new SQLiteSyncDialect().sqlToQuery(one).sql.includes(PROBE);
+              }).length
+            : sending.sent.filter((written) => {
+                return written.includes(PROBE);
+              }).length;
           refusing?.mockRestore();
           expect(asked).toBe(1);
           await opened.close();
@@ -436,11 +524,19 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
         sending.restore();
 
         for (const rows of [firstInside, secondInside, firstOutside, secondOutside]) {
-          expect(rows[0].items.map((one: any) => one.id)).toEqual([12, 11]);
+          expect(
+            rows[0].items.map((one: any) => {
+              return one.id;
+            }),
+          ).toEqual([12, 11]);
         }
 
         // Two reads in the transaction and two outside: its connector is asked once and the root connector once.
-        expect(sending.sent.filter((written) => written.includes(PROBE)).length).toBe(2);
+        expect(
+          sending.sent.filter((written) => {
+            return written.includes(PROBE);
+          }).length,
+        ).toBe(2);
         await opened.close();
       });
 
@@ -453,11 +549,17 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
           .mockImplementationOnce(() => {
             throw new Error('the server went away');
           });
-        const first = await captureRejection(() => opened.owners.find(ordered()));
+        const first = await captureRejection(() => {
+          return opened.owners.find(ordered());
+        });
         failing.mockRestore();
         expect(String(first)).toContain('the server went away');
         const rows = await opened.owners.find(ordered());
-        expect(rows[0].items.map((one: any) => one.id)).toEqual([12, 11]);
+        expect(
+          rows[0].items.map((one: any) => {
+            return one.id;
+          }),
+        ).toEqual([12, 11]);
         await opened.close();
       });
 
@@ -465,23 +567,34 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
         const opened = await open();
         const connector = opened.source.getConnector();
         const original = connector.all.bind(connector);
-        const isEncodingCheck = (statement: any) =>
-          new SQLiteSyncDialect().sqlToQuery(statement).sql.includes('as blob');
+
+        const isEncodingCheck = (statement: any) => {
+          return new SQLiteSyncDialect().sqlToQuery(statement).sql.includes('as blob');
+        };
+
         const check = spyOn(connector, 'all').mockImplementation((statement: any) => {
           if (
             isEncodingCheck(statement) &&
-            check.mock.calls.filter(([one]: any[]) => isEncodingCheck(one)).length === 1
+            check.mock.calls.filter(([one]: any[]) => {
+              return isEncodingCheck(one);
+            }).length === 1
           ) {
             throw new Error('the check failed');
           }
 
           return original(statement);
         });
-        const first = await captureRejection(() => opened.owners.find(withItems()));
+        const first = await captureRejection(() => {
+          return opened.owners.find(withItems());
+        });
         expect(String(first)).toContain('the check failed');
         await opened.owners.find(withItems());
         await opened.owners.find(withItems());
-        expect(check.mock.calls.filter(([one]: any[]) => isEncodingCheck(one)).length).toBe(2);
+        expect(
+          check.mock.calls.filter(([one]: any[]) => {
+            return isEncodingCheck(one);
+          }).length,
+        ).toBe(2);
         check.mockRestore();
         await opened.close();
       });
@@ -497,13 +610,19 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
           [OWNER]: owner,
           [ITEM]: twin,
           [GRANT]: grant,
-          ownerRelations: drizzle.relations(owner, ({ many }: any) => ({ items: many(twin) })),
-          twinRelations: drizzle.relations(twin, ({ one }: any) => ({
-            owner: one(owner, { fields: [twin.ownerId], references: [owner.id] }),
-          })),
+          ownerRelations: drizzle.relations(owner, ({ many }: any) => {
+            return { items: many(twin) };
+          }),
+          twinRelations: drizzle.relations(twin, ({ one }: any) => {
+            return {
+              owner: one(owner, { fields: [twin.ownerId], references: [owner.id] }),
+            };
+          }),
         },
       });
-      const error = await captureRejection(() => opened.owners.find(withItems()));
+      const error = await captureRejection(() => {
+        return opened.owners.find(withItems());
+      });
       expect(String(error)).toContain("Relation 'items' resolves to another table");
       expect(Object(error).statusCode).toBe(500);
       await opened.close();
@@ -525,11 +644,15 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
           ownerRelations: RelationsFactory.create({ source: owner, relations: extra as any })
             .relations,
         },
-        override: (query) => (query.with = { ...query.with, sameOwner: true }),
+        override: (query) => {
+          return (query.with = { ...query.with, sameOwner: true });
+        },
       });
-      const error = await captureRejection(() =>
-        opened.owners.findOne({ filter: { where: { id: 2 }, include: [{ relation: 'parent' }] } }),
-      );
+      const error = await captureRejection(() => {
+        return opened.owners.findOne({
+          filter: { where: { id: 2 }, include: [{ relation: 'parent' }] },
+        });
+      });
       expect(String(error)).toContain("'sameOwner' is not declared by the model");
       expect(Object(error).statusCode).toBe(500);
       await opened.close();
@@ -540,9 +663,9 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
       isBroken = true;
       decoded = 0;
       const retry = { maxAttempts: 3 };
-      const error = await captureRejection(() =>
-        opened.owners.find({ ...withItems(), options: { retry } }),
-      );
+      const error = await captureRejection(() => {
+        return opened.owners.find({ ...withItems(), options: { retry } });
+      });
       isBroken = false;
       expect(String(error)).toContain('mark cannot be read');
       expect(decoded).toBe(1);
@@ -551,20 +674,24 @@ export const defineIncludeWiringCases = ({ context }: { context: IIncludeWiringE
 
     test('a database error keeps its class', async () => {
       const opened = await open();
-      const error = await captureRejection(() =>
-        opened.owners.find(
+      const error = await captureRejection(() => {
+        return opened.owners.find(
           withItems({ where: { id: { inSql: sql`select missing from wire_grant` } } }),
-        ),
-      );
+        );
+      });
       expect(Object(error).constructor.name).toBe('DrizzleQueryError');
       await opened.close();
     });
 
     test('a selection of nothing without an include is refused as before', async () => {
-      const opened = await open({ override: (query) => (query.columns = {}) });
-      const error = await captureRejection(() =>
-        opened.owners.find({ filter: { fields: ['id'] } }),
-      );
+      const opened = await open({
+        override: (query) => {
+          return (query.columns = {});
+        },
+      });
+      const error = await captureRejection(() => {
+        return opened.owners.find({ filter: { fields: ['id'] } });
+      });
       expect(String(error)).toContain('No fields selected');
       await opened.close();
     });

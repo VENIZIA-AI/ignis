@@ -1,25 +1,37 @@
 /** Bytes of an included row decode where there is no global `Buffer`, as a browser build has none. */
+
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import { expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
 import { customType, integer, pgTable } from 'drizzle-orm/pg-core';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
-import { IncludeStatement } from '@/relational/core/query/include-statement';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
-const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({ dataType: () => 'bytea' });
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => {
+    return 'bytea';
+  },
+});
+
 const parent = pgTable('bytes_parent', { id: integer('id').primaryKey() });
+
 const child = pgTable('bytes_child', {
   id: integer('id').primaryKey(),
   up: integer('up'),
   data: bytea('data'),
 });
+
 const schema = {
   parent,
   child,
-  parentRelations: drizzle.relations(parent, ({ many }) => ({ children: many(child) })),
-  childRelations: drizzle.relations(child, ({ one }) => ({
-    parent: one(parent, { fields: [child.up], references: [parent.id] }),
-  })),
+  parentRelations: drizzle.relations(parent, ({ many }) => {
+    return { children: many(child) };
+  }),
+  childRelations: drizzle.relations(child, ({ one }) => {
+    return {
+      parent: one(parent, { fields: [child.up], references: [parent.id] }),
+    };
+  }),
 };
 
 test('an included bytea value is a Uint8Array without a global Buffer, as a plain read gives it', async () => {

@@ -1,4 +1,4 @@
-import { UUID_HEX_OCTETS } from './common/constants';
+import { UUID_HEX_OCTETS } from './common/constants.ts';
 
 /**
  * One sequence per realm, so the CJS and ESM copies - and two helpers versions - never interleave two
@@ -7,10 +7,11 @@ import { UUID_HEX_OCTETS } from './common/constants';
 const SHARED_SLOT = Symbol.for('@venizia/ignis-helpers:uuid-v7');
 
 const POOL_SIZE = 8 * 256;
+
 const MAX_COUNTER = 0xfff;
 
 /** Time-ordered UUID v7 generator. Use `generate()` for the shared instance or `create()` for one with its own clock state and counter. */
-export class UuidV7Generator {
+export class UUIDV7Generator {
   /**
    * Builds a v7 generator with its own clock state and counter. Never `Bun.randomUUIDv7`: it is
    * slower, and it reads `(encoding, timestamp)` from whatever it is called with.
@@ -100,7 +101,7 @@ export class UuidV7Generator {
   /** The realm's one generator: the one in the shared slot when another copy of this module put it there, else a new one that fills the slot. */
   private static resolveShared(): () => string {
     const shared: (() => string) | undefined = Reflect.get(globalThis, SHARED_SLOT);
-    const resolved = shared ?? UuidV7Generator.create();
+    const resolved = shared ?? UUIDV7Generator.create();
 
     if (!shared) {
       Reflect.set(globalThis, SHARED_SLOT, resolved);
@@ -109,13 +110,13 @@ export class UuidV7Generator {
     return resolved;
   }
 
-  private static readonly shared: () => string = UuidV7Generator.resolveShared();
+  private static readonly shared: () => string = UUIDV7Generator.resolveShared();
 
   /**
    * Mints a time-ordered UUID v7 - the default for a string primary key. Forwards no argument: the
    * shared slot may hold another helpers version's generator.
    */
   static generate(): string {
-    return UuidV7Generator.shared();
+    return UUIDV7Generator.shared();
   }
 }

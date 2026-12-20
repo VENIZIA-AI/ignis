@@ -1,12 +1,12 @@
-import { HTTP } from '@/common/constants';
-import { getError } from '../../error';
+import { HTTP } from '#src/common/constants/index';
+import { getError } from '../../error/index.ts';
 
 /**
  * The one place the `uid` module draws randomness. Internal: not exported from the barrel, so it is
- * not API. Every helper here (`OpaqueUidHelper`, `TokenUidHelper`, `NumericUidHelper`) draws through it, which is
+ * not API. Every helper here (`OpaqueUIDHelper`, `TokenUIDHelper`, `NumericUIDHelper`) draws through it, which is
  * what keeps `Math.random` out of an identifier.
  */
-export class UidRandom {
+export class UIDRandom {
   /** `crypto.getRandomValues` refuses more than this per call (a browser throws `QuotaExceededError`). */
   private static readonly MAX_BYTES_PER_CALL = 65_536;
 
@@ -14,8 +14,8 @@ export class UidRandom {
   private static readonly DRAW_BYTES = 6;
   private static readonly BYTE_RANGE = 256;
 
-  /** The largest `max` {@link UidRandom.below} accepts. */
-  static readonly MAX_BELOW = 2 ** (UidRandom.DRAW_BYTES * 8);
+  /** The largest `max` {@link UIDRandom.below} accepts. */
+  static readonly MAX_BELOW = 2 ** (UIDRandom.DRAW_BYTES * 8);
 
   /**
    * `crypto.getRandomValues`, never `Math.random`. Unlike `crypto.randomUUID`, this one is NOT
@@ -28,15 +28,15 @@ export class UidRandom {
     if (typeof source?.getRandomValues !== 'function') {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${UidRandom.name}] No Web Crypto available | \`crypto.getRandomValues\` is required and \`Math.random\` is not an acceptable substitute for an identifier`,
+        message: `[${UIDRandom.name}] No Web Crypto available | \`crypto.getRandomValues\` is required and \`Math.random\` is not an acceptable substitute for an identifier`,
       });
     }
 
     const result = new Uint8Array(opts.count);
 
-    for (let offset = 0; offset < opts.count; offset += UidRandom.MAX_BYTES_PER_CALL) {
+    for (let offset = 0; offset < opts.count; offset += UIDRandom.MAX_BYTES_PER_CALL) {
       source.getRandomValues(
-        result.subarray(offset, Math.min(offset + UidRandom.MAX_BYTES_PER_CALL, opts.count)),
+        result.subarray(offset, Math.min(offset + UIDRandom.MAX_BYTES_PER_CALL, opts.count)),
       );
     }
 
@@ -59,8 +59,8 @@ export class UidRandom {
     let body = '';
 
     while (body.length < length) {
-      const bytes = UidRandom.bytes({
-        count: (length - body.length) * UidRandom.SAMPLING_OVERDRAW,
+      const bytes = UIDRandom.bytes({
+        count: (length - body.length) * UIDRandom.SAMPLING_OVERDRAW,
       });
 
       for (const byte of bytes) {
@@ -81,11 +81,11 @@ export class UidRandom {
     return body;
   }
 
-  /** Whether `max` is a usable bound for {@link UidRandom.below}: an integer from 1 to {@link UidRandom.MAX_BELOW}. */
+  /** Whether `max` is a usable bound for {@link UIDRandom.below}: an integer from 1 to {@link UIDRandom.MAX_BELOW}. */
   static isValidMax(opts: { max: number }): boolean {
     const { max } = opts;
 
-    return Number.isSafeInteger(max) && max > 0 && max <= UidRandom.MAX_BELOW;
+    return Number.isSafeInteger(max) && max > 0 && max <= UIDRandom.MAX_BELOW;
   }
 
   /**
@@ -95,20 +95,22 @@ export class UidRandom {
   static below(opts: { max: number }): number {
     const { max } = opts;
 
-    if (!UidRandom.isValidMax({ max })) {
+    if (!UIDRandom.isValidMax({ max })) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${UidRandom.name}][below] Invalid max | must be an integer from 1 to ${UidRandom.MAX_BELOW} | Got: ${max}`,
+        message: `[${UIDRandom.name}][below] Invalid max | must be an integer from 1 to ${UIDRandom.MAX_BELOW} | Got: ${max}`,
       });
     }
 
-    const limit = UidRandom.MAX_BELOW - (UidRandom.MAX_BELOW % max);
+    const limit = UIDRandom.MAX_BELOW - (UIDRandom.MAX_BELOW % max);
 
     for (;;) {
       let value = 0;
 
-      for (const byte of UidRandom.bytes({ count: UidRandom.DRAW_BYTES })) {
-        value = value * UidRandom.BYTE_RANGE + byte;
+      const drawnBytes = UIDRandom.bytes({ count: UIDRandom.DRAW_BYTES });
+
+      for (const byte of drawnBytes) {
+        value = value * UIDRandom.BYTE_RANGE + byte;
       }
 
       if (value < limit) {

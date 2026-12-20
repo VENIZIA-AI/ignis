@@ -1,21 +1,22 @@
-// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
+// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-
+import type {
+  ISearchCollectionDefinition,
+  TSearchDocument,
+} from '#src/search/core/models/common/index';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import {
   BaseAppErrorMiddleware,
   controller,
-  CrudControllerFactory,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   model,
   repository,
 } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import type { ISearchCollectionDefinition, TSearchDocument } from '@/search/core/models/common';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-
-import { FakeSearchDataSource } from '../repositories/fake-search-connector';
+import { describe, expect, test } from 'bun:test';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 // Own datasource class (not reused from another test file): the model registry is a process-wide singleton keyed by class name.
 class VariantSearchDataSource extends FakeSearchDataSource {}
@@ -40,13 +41,13 @@ class VariantSearchRepository extends DefaultSearchRepository<
   TSearchDocument<ISearchCollectionDefinition>
 > {}
 
-const VariantCrudController = CrudControllerFactory.build({
+const VariantCRUDController = CRUDControllerFactory.build({
   repository: VariantSearchRepository,
-  routes: { ...CrudRoutes.READ, create: true, updateById: true },
+  routes: { ...CRUDRoutes.READ, create: true, updateById: true },
 });
 
 @controller({ path: '/variants' })
-class VariantController extends VariantCrudController {}
+class VariantController extends VariantCRUDController {}
 
 const openRoutes = async () => {
   const dataSource = new VariantSearchDataSource({ name: 'crud-body-search-ds', config: {} });
@@ -66,7 +67,7 @@ const openRoutes = async () => {
   return { send, engine: dataSource.fakeConnector };
 };
 
-describe('CrudControllerFactory.build over a search entity keeps the audit-named fields', () => {
+describe('CRUDControllerFactory.build over a search entity keeps the audit-named fields', () => {
   test('POST keeps the required createdAt and hands it to the engine', async () => {
     const { send, engine } = await openRoutes();
     const document = {

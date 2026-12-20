@@ -1,14 +1,14 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
-import { SingletonRealm } from '../singleton-realm';
+import { SingletonRealm } from '../singleton-realm.ts';
 import {
   ArtifactRegistry,
   ControllerRegistry,
   DatasourceRegistry,
   ModelRegistry,
   RepositoryRegistry,
-} from './registries';
+} from './registries/index.ts';
 
 /** Central metadata registry: one property per concern, each the single home of its records. */
 export class MetadataRegistry extends _MetadataRegistry {
@@ -45,11 +45,15 @@ export class MetadataRegistry extends _MetadataRegistry {
   static getInstance(): MetadataRegistry {
     const instance = SingletonRealm.resolve({
       key: MetadataRegistry.SINGLETON_REAL_KEY,
-      create: () => new MetadataRegistry(),
+      create: () => {
+        return new MetadataRegistry();
+      },
     });
 
     // A registry made by an older copy of the kernel lacks the namespaces that came after it: that copy would keep writing to its own stores while this one reads the namespaces, and discovery, bindings and routes would split without a sign.
-    const missing = MetadataRegistry.NAMESPACES.filter((name) => !Reflect.has(instance, name));
+    const missing = MetadataRegistry.NAMESPACES.filter((name) => {
+      return !Reflect.has(instance, name);
+    });
 
     if (missing.length > 0) {
       throw getError({

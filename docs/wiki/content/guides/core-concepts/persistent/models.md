@@ -244,10 +244,10 @@ A repository's `upsert` finds the existing row by a unique key. Declare the key 
 // src/models/entities/self-order-cache.model.ts
 import { model, ScopeWriteGuards } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { UniqueKeys } from '@venizia/ignis-connectors/relational';
+import { UniqueKey } from '@venizia/ignis-connectors/relational';
 import { sql } from 'drizzle-orm';
 import { jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 
 export const selfOrderCacheTable = pgTable(
   'SelfOrderCache',
@@ -276,7 +276,7 @@ export const selfOrderCacheTable = pgTable(
 })
 export class SelfOrderCache extends ModelFactory.defineEntity({ table: selfOrderCacheTable }) {
   static readonly keys = {
-    merchantCacheKey: UniqueKeys.of({
+    merchantCacheKey: UniqueKey.of({
       table: selfOrderCacheTable,
       index: 'self_order_cache_merchant_key',
     }),
@@ -284,7 +284,7 @@ export class SelfOrderCache extends ModelFactory.defineEntity({ table: selfOrder
 }
 ```
 
-`UniqueKeys.of` reads the index from the Drizzle declaration when the module loads. It throws at boot when:
+`UniqueKey.of` reads the index from the Drizzle declaration when the module loads. It throws at boot when:
 
 - no index, unique constraint or `.unique()` column of the table has that name;
 - the index is not unique;
@@ -351,7 +351,7 @@ IGNIS generates no migrations. `drizzle-kit` reads the schema file you give it (
 ```typescript
 // scripts/migrated-tables.ts
 import { MetadataRegistry } from '@venizia/ignis';
-import '@/models/entities'; // importing the models registers them
+import '#src/models/entities'; // importing the models registers them
 
 const migrated = [...MetadataRegistry.getInstance().models.list()]
   .filter(([, entry]) => entry.metadata?.migration?.use !== false)

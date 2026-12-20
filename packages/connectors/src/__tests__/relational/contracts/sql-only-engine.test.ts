@@ -1,20 +1,20 @@
-import { describe, expect, spyOn, test } from 'bun:test';
+import type { IConnectorDriver, IRelationalDataSource } from '#src/relational/core/index';
+import { AbstractRelationalDataSource } from '#src/relational/core/index';
+import type { IApplicationInfo, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import {
-  BindingKeys,
+  BindingKey,
+  datasource,
+  inject,
   MetadataRegistry,
   repository,
   RepositoryTypes,
-  RestApplication,
+  RESTApplication,
+  service,
 } from '@venizia/ignis-kernel';
-import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import { captureRejection } from '../fixtures/fake-engine.fixture';
-import type { IRelationalDataSource } from '@/relational/core';
-// ---- the example of docs/wiki/content/guides/core-concepts/persistent/raw-sql.md starts here ----
-import { datasource, inject, service } from '@venizia/ignis-kernel';
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { AbstractRelationalDataSource } from '@/relational/core';
-import type { IConnectorDriver } from '@/relational/core';
+import { describe, expect, spyOn, test } from 'bun:test';
+import { captureRejection } from '../fixtures/fake-engine.fixture.ts';
 
+// ---- the example of docs/wiki/content/guides/core-concepts/persistent/raw-sql.md starts here ----
 /** The engine's own client: it takes SQL text and answers with rows. */
 class GizmoClient {
   constructor(readonly opts: { url: string }) {}
@@ -95,7 +95,7 @@ class RevenueRepository {
 @datasource({ driver: GizmoDriver, open: { on: 'first-use' } })
 class FirstUseGizmoDataSource extends GizmoDataSource {}
 
-class GizmoApplication extends RestApplication {
+class GizmoApplication extends RESTApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'gizmo-app', version: '0.0.0', description: '' };
   }
@@ -129,12 +129,12 @@ describe('an engine that only runs SQL extends AbstractRelationalDataSource', ()
     await application.registerDataSources();
 
     const dataSource = application.get({
-      key: BindingKeys.build<GizmoDataSource>({ key: 'datasources.GizmoDataSource' }),
+      key: BindingKey.build<GizmoDataSource>({ key: 'datasources.GizmoDataSource' }),
     });
     // @ts-expect-error a SQL-only datasource has no connection string, dialect or executor
     const relational: IRelationalDataSource = dataSource;
     const revenue = application.get({
-      key: BindingKeys.build<RevenueService>({ key: 'services.RevenueService' }),
+      key: BindingKey.build<RevenueService>({ key: 'services.RevenueService' }),
     });
     const rows = await revenue.readDaily();
     const close = spyOn(dataSource.getClient(), 'close');
@@ -159,7 +159,9 @@ describe('an engine that only runs SQL extends AbstractRelationalDataSource', ()
     const application = buildApplication();
     application.dataSource(FirstUseGizmoDataSource);
 
-    const error = await captureRejection(() => application.registerDataSources());
+    const error = await captureRejection(() => {
+      return application.registerDataSources();
+    });
 
     expect(String(error)).toContain("open: 'first-use' is not supported");
   });
@@ -175,7 +177,9 @@ describe('an engine that only runs SQL extends AbstractRelationalDataSource', ()
 
     const dataSource = new NoSchemaDataSource({ name: NoSchemaDataSource.name, config: {} });
 
-    expect(() => dataSource.configure()).toThrow('Schema not initialized');
+    expect(() => {
+      return dataSource.configure();
+    }).toThrow('Schema not initialized');
   });
 });
 
@@ -183,7 +187,7 @@ describe(`a ${RepositoryTypes.RAW} repository over a SQL-only datasource`, () =>
   const readThrough = async (application: GizmoApplication) => {
     await application.registerDataSources();
     const revenue = application.get({
-      key: BindingKeys.build<RevenueRepository>({ key: 'repositories.RevenueRepository' }),
+      key: BindingKey.build<RevenueRepository>({ key: 'repositories.RevenueRepository' }),
     });
     const rows = await revenue.readDaily();
     await application.stop();

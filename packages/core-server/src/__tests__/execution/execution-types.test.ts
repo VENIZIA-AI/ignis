@@ -1,4 +1,4 @@
-import { Execution, ExecutionModes, ExecutionRunner } from '@/index';
+import { Execution, ExecutionModes, ExecutionRunner } from '#src/index';
 import type {} from '@venizia/ignis';
 import { describe, expect, test } from 'bun:test';
 
@@ -10,7 +10,9 @@ declare module '@venizia/ignis' {
 
 /** Compile checks: each expected error is a call an application must not be able to write. */
 const refused = async (mode: 'scoped' | 'system') => {
-  const task = () => undefined;
+  const task = () => {
+    return undefined;
+  };
 
   // @ts-expect-error a system run needs a reason
   Execution.run({ mode: ExecutionModes.SYSTEM, task });
@@ -33,7 +35,9 @@ describe('the types of Execution.run through the framework entry point', () => {
     const tenantIds = Execution.run({
       mode: ExecutionModes.SCOPED,
       values: { tenantIds: ['a'] },
-      task: () => Execution.current()?.values.tenantIds,
+      task: () => {
+        return Execution.current()?.values.tenantIds;
+      },
     });
 
     expect(tenantIds).toEqual(['a']);

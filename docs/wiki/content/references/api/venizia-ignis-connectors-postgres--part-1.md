@@ -416,7 +416,7 @@ export declare class PostgresDataTypeEnricher {
             driverParam: unknown;
             enumValues: undefined;
         }>;
-        jValue: import("drizzle-orm").$Type<import("drizzle-orm/pg-core").PgJsonbBuilderInitial<"j_value">, TJsonValue>;
+        jValue: import("drizzle-orm").$Type<import("drizzle-orm/pg-core").PgJsonbBuilderInitial<"j_value">, TJSONValue>;
         boValue: import("drizzle-orm/pg-core").PgBooleanBuilderInitial<"bo_value">;
     };
     static enrich(opts: {
@@ -434,7 +434,7 @@ export declare class PostgresDataTypeEnricher {
             driverParam: unknown;
             enumValues: undefined;
         }>;
-        jValue: import("drizzle-orm").$Type<import("drizzle-orm/pg-core").PgJsonbBuilderInitial<"j_value">, TJsonValue>;
+        jValue: import("drizzle-orm").$Type<import("drizzle-orm/pg-core").PgJsonbBuilderInitial<"j_value">, TJSONValue>;
         boValue: import("drizzle-orm/pg-core").PgBooleanBuilderInitial<"bo_value">;
     };
 }
@@ -451,7 +451,7 @@ Adds the Postgres operator table and `#>>`/`#>` JSON-path syntax to the neutral 
 ```ts
 export declare class PostgresFilterBuilder extends FilterBuilder {
     protected get operators(): TQueryOperatorHandlers;
-    protected buildJsonWhereCondition(opts: {
+    protected buildJSONWhereCondition(opts: {
         key: string;
         value: unknown;
         columns: TTableColumns;
@@ -459,13 +459,13 @@ export declare class PostgresFilterBuilder extends FilterBuilder {
     }): SQL[];
     /** One flat fragment: every nested `SQL` level costs a render pass. */
     private toSafeNumericCast;
-    protected buildJsonOrderBy(opts: {
+    protected buildJSONOrderBy(opts: {
         key: string;
         direction: TConstValue<typeof Sorts>;
         columns: TTableColumns;
         tableName: string;
     }): SQL;
-    protected buildJsonOrderValue(opts: {
+    protected buildJSONOrderValue(opts: {
         key: string;
         columns: TTableColumns;
         tableName: string;
@@ -644,7 +644,7 @@ Source: `packages/connectors/src/relational/postgres/query/executor.ts`
 Drizzle-backed handlers for the neutral QueryOperators vocabulary (SQL branch only); the operator NAMES live in `QueryOperators` of `@venizia/ignis-filter`, shared with the Search dialects.
 
 ```ts
-export declare class PostgresQueryOperators extends SqlQueryOperators {
+export declare class PostgresQueryOperators extends SQLQueryOperator {
     static readonly FNS: {
         contains: (opts: IQueryHandlerOptions) => SQL<unknown>;
         containedBy: (opts: IQueryHandlerOptions) => SQL<unknown>;
@@ -828,8 +828,8 @@ export type TDataTypeEnricherOptions = {
         nValue: number;
         tValue: string;
         bValue: Buffer;
-        jValue: TJsonValue[] | {
-            [key: string]: TJsonValue;
+        jValue: TJSONValue[] | {
+            [key: string]: TJSONValue;
         };
         boValue: boolean;
     }>;

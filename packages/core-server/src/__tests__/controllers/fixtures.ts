@@ -20,7 +20,7 @@ export const applyMethodDecorator = (opts: {
 };
 
 /** Minimal repository stand-in: an uninitialised instance of the real repository class whose verbs are replaced by the ones the generated CRUD handlers call. */
-export const fakeCrudRepository = <Repository extends object>(opts: {
+export const fakeCRUDRepository = <Repository extends object>(opts: {
   repository: abstract new (...args: never[]) => Repository;
   records: Array<Record<string, unknown>>;
 }): Repository => {
@@ -30,17 +30,35 @@ export const fakeCrudRepository = <Repository extends object>(opts: {
   return Object.assign(instance, {
     // The real filter check needs a datasource; the stand-in has no hidden fields to hold a filter to.
     assertRequestFilter: () => {},
-    count: async () => ({ count: records.length }),
-    find: async () => ({
-      data: records,
-      range: { start: 0, end: records.length, total: records.length },
-    }),
-    findOne: async () => records[0],
-    findById: async (findOpts: { id: unknown }) => ({ ...records[0], resolvedId: findOpts.id }),
-    create: async (createOpts: { data: object }) => ({ count: 1, data: createOpts.data }),
-    updateById: async () => ({ count: 1, data: records[0] }),
-    updateBy: async () => ({ count: 1, data: records }),
-    deleteById: async () => ({ count: 1, data: records[0] }),
-    deleteBy: async () => ({ count: 1, data: records }),
+    count: async () => {
+      return { count: records.length };
+    },
+    find: async () => {
+      return {
+        data: records,
+        range: { start: 0, end: records.length, total: records.length },
+      };
+    },
+    findOne: async () => {
+      return records[0];
+    },
+    findById: async (findOpts: { id: unknown }) => {
+      return { ...records[0], resolvedId: findOpts.id };
+    },
+    create: async (createOpts: { data: object }) => {
+      return { count: 1, data: createOpts.data };
+    },
+    updateById: async () => {
+      return { count: 1, data: records[0] };
+    },
+    updateBy: async () => {
+      return { count: 1, data: records };
+    },
+    deleteById: async () => {
+      return { count: 1, data: records[0] };
+    },
+    deleteBy: async () => {
+      return { count: 1, data: records };
+    },
   });
 };

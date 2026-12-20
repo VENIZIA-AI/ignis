@@ -1,5 +1,5 @@
+import { RedisDefaults, RedisSingleHelper } from '#src/modules/redis/index';
 import { afterEach, describe, expect, it } from 'bun:test';
-import { RedisDefaults, RedisSingleHelper } from '@/modules/redis';
 
 describe('RedisSingleHelper', () => {
   let helper: RedisSingleHelper | undefined;
@@ -74,14 +74,15 @@ describe('RedisSingleHelper', () => {
 });
 
 describe('Redis reconnect policy', () => {
-  const build = (opts: { maxRetry?: number }) =>
-    new RedisSingleHelper({
+  const build = (opts: { maxRetry?: number }) => {
+    return new RedisSingleHelper({
       name: 'retry-test',
       host: '127.0.0.1',
       port: 6379,
       autoConnect: false,
       ...opts,
     });
+  };
 
   it('defaults to 5 attempts', () => {
     const helper = build({});
@@ -119,7 +120,9 @@ describe('Redis reconnect policy', () => {
   it.each([-2, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
     'refuses maxRetry %p at construction',
     (maxRetry) => {
-      expect(() => build({ maxRetry })).toThrow(/maxRetry must be 0/);
+      expect(() => {
+        return build({ maxRetry });
+      }).toThrow(/maxRetry must be 0/);
     },
   );
 });

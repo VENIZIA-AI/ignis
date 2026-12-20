@@ -1,47 +1,57 @@
 /** The shared subquery cases on libsql. */
-import { createClient, type Client } from '@libsql/client';
+
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import {
+  DefaultSqliteRepository,
+  SoftDeletableSqliteRepository,
+} from '#src/relational/sqlite/repositories/index';
+import { type Client, createClient } from '@libsql/client';
+import type { TNullable } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   MetadataRegistry,
   model,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import type { TNullable } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { alias, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import {
-  DefaultSqliteRepository,
-  SoftDeletableSqliteRepository,
-} from '@/relational/sqlite/repositories';
 import {
   defineFieldsSubqueryCases,
   FIELDS_SUBQUERY_SEED,
   subqueryWhere,
   type TSubqueryForm,
-} from './fields-subquery-cases';
+} from './fields-subquery-cases.ts';
 
-const columnsOf = () => ({
-  id: integer('id').primaryKey(),
-  ref: integer('ref'),
-  level: integer('level'),
-  deletedAt: text('deleted_at'),
-});
-const recordTableOf = () => sqliteTable('fields_sub_record', columnsOf());
+const columnsOf = () => {
+  return {
+    id: integer('id').primaryKey(),
+    ref: integer('ref'),
+    level: integer('level'),
+    deletedAt: text('deleted_at'),
+  };
+};
+
+const recordTableOf = () => {
+  return sqliteTable('fields_sub_record', columnsOf());
+};
+
 const softTable = sqliteTable('fields_sub_soft', columnsOf());
+
 const links = sqliteTable('fields_sub_link', {
   id: integer('id').primaryKey(),
   ref: integer('ref'),
   level: integer('level'),
 });
+
 const marks = sqliteTable('fields_sub_mark', {
   id: integer('id').primaryKey(),
   ref: integer('ref'),
   level: integer('level'),
 });
+
 const tables = { links, marks };
 
 let caller: { form: TSubqueryForm; level: TNullable<number> } = { form: 'inSql', level: 1 };
@@ -54,24 +64,39 @@ const resolve = () => {
   return subqueryWhere({ tables, form: caller.form, level: caller.level });
 };
 
-const byDefault = (form: TSubqueryForm) => ({
-  query: { filter: { where: subqueryWhere({ tables, form, level: 1 }) } },
-});
-const unmarked = (level: number) => ({
-  id: { ninSql: sql`select ${marks.ref} from ${marks} where ${marks.level} = ${level}` },
-});
+const byDefault = (form: TSubqueryForm) => {
+  return {
+    query: { filter: { where: subqueryWhere({ tables, form, level: 1 }) } },
+  };
+};
+
+const unmarked = (level: number) => {
+  return {
+    id: { ninSql: sql`select ${marks.ref} from ${marks} where ${marks.level} = ${level}` },
+  };
+};
 
 // A schema key equal to the table name, then one that differs from it.
 const sameKey = 'fields_sub_record';
+
 const scopedSame = recordTableOf();
+
 const scopedOther = recordTableOf();
+
 const inSame = recordTableOf();
+
 const inOther = recordTableOf();
+
 const orSame = recordTableOf();
+
 const orOther = recordTableOf();
+
 const openSame = recordTableOf();
+
 const openOther = recordTableOf();
+
 const combinedTable = recordTableOf();
+
 const defaultFieldsTable = recordTableOf();
 
 @model({ name: 'ScopedRecord_libsql', type: 'entity', settings: { access: { resolve } } })
@@ -96,7 +121,14 @@ class OpenRecord extends BaseSqliteEntity<typeof openOther> {
 
 @model({
   type: 'entity',
-  settings: { access: { resolve: () => unmarked(1) }, query: { filter: { where: unmarked(5) } } },
+  settings: {
+    access: {
+      resolve: () => {
+        return unmarked(1);
+      },
+    },
+    query: { filter: { where: unmarked(5) } },
+  },
 })
 class CombinedRecord extends BaseSqliteEntity<typeof combinedTable> {
   static override schema = combinedTable;
@@ -135,7 +167,7 @@ const sameNamed = (schema: typeof scopedSame, settings: object) => {
   return SameRecord;
 };
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class SubqueryDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -149,10 +181,13 @@ class SubqueryDataSource extends BaseSqliteDataSource<
 
   override configure(): void {}
 }
+
 const client = createClient({ url: ':memory:' });
 
-const sourceOf = (name: string, schema: TAnyDataSourceSchema) =>
-  new SubqueryDataSource({ client, name, schema });
+const sourceOf = (name: string, schema: TAnyDataSourceSchema) => {
+  return new SubqueryDataSource({ client, name, schema });
+};
+
 const others = sourceOf('SubqueryOthers', {
   ['ScopedRecord_libsql']: scopedOther,
   InRecord: inOther,
@@ -162,14 +197,16 @@ const others = sourceOf('SubqueryOthers', {
   DefaultFieldsRecord: defaultFieldsTable,
   SoftRecord: softTable,
 });
+
 const repositoryOf = (
   entityClass: ReturnType<typeof sameNamed>,
   schema: typeof scopedSame,
   name: string,
-) =>
-  new DefaultSqliteRepository<typeof scopedSame>(sourceOf(name, { [sameKey]: schema }), {
+) => {
+  return new DefaultSqliteRepository<typeof scopedSame>(sourceOf(name, { [sameKey]: schema }), {
     entityClass,
   });
+};
 
 // A subquery referring to the outer row, and one reading the outer table under another name.
 const ownTableWheres = (table: typeof openOther) => {
@@ -254,4 +291,6 @@ afterAll(() => {
   client.close();
 });
 
-defineFieldsSubqueryCases(() => context);
+defineFieldsSubqueryCases(() => {
+  return context;
+});

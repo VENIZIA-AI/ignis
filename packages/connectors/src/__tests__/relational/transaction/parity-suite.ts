@@ -1,6 +1,6 @@
-import type { ITransaction } from '@venizia/ignis-kernel';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import type { ITransaction } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
 /** The two statements that end a transaction; the probe injects a failure on one of them. */
@@ -36,6 +36,7 @@ export interface ITransactionParityProbe {
 }
 
 export const ALREADY_ENDED_COMMIT = '[Transaction][commit] Transaction already ended';
+
 export const ALREADY_ENDED_ROLLBACK = '[Transaction][rollback] Transaction already ended';
 
 /** Settles a promise into the value it rejected with, or `undefined` when it resolved. */
@@ -150,7 +151,11 @@ const PARITY_CASES: ITransactionParityCase[] = [
         handle.transaction.rollback(),
       ]);
 
-      expect(outcomes.map((outcome) => outcome.status)).toEqual(['fulfilled', 'rejected']);
+      expect(
+        outcomes.map((outcome) => {
+          return outcome.status;
+        }),
+      ).toEqual(['fulfilled', 'rejected']);
       expect(outcomes[1]).toMatchObject({ reason: { message: ALREADY_ENDED_ROLLBACK } });
       expect(handle.countEndStatements()).toBe(1);
     },

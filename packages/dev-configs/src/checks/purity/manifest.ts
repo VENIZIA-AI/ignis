@@ -69,24 +69,40 @@ export interface IPurityOptions {
 const DEFAULT_WORKSPACE_SCOPE = '@venizia/';
 
 /** The one place this engine builds an `Error`: `getError` would make dev-configs depend on inversion, which depends on dev-configs. */
-// eslint-disable-next-line @venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
-const purityError = (message: string): Error => new Error(message);
+const purityError = (message: string): Error => {
+  // eslint-disable-next-line @venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
+  return new Error(message);
+};
 
 /** `types` describes the entry, it is not a runtime target; `./package.json` is not code. */
 const NON_RUNTIME_CONDITION = 'types';
+
 const NON_CODE_SUBPATH = './package.json';
 
 type TExportsTarget = string | Record<string, string>;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isObject = (value: unknown): value is Record<string, unknown> => {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+};
 
-const isExportsTarget = (value: unknown): value is TExportsTarget =>
-  typeof value === 'string' ||
-  (isObject(value) && Object.values(value).every((file) => typeof file === 'string'));
+const isExportsTarget = (value: unknown): value is TExportsTarget => {
+  return (
+    typeof value === 'string' ||
+    (isObject(value) &&
+      Object.values(value).every((file) => {
+        return typeof file === 'string';
+      }))
+  );
+};
 
-const isExportsMap = (value: unknown): value is Record<string, TExportsTarget> =>
-  isObject(value) && Object.values(value).every((target) => isExportsTarget(target));
+const isExportsMap = (value: unknown): value is Record<string, TExportsTarget> => {
+  return (
+    isObject(value) &&
+    Object.values(value).every((target) => {
+      return isExportsTarget(target);
+    })
+  );
+};
 
 const readExportsMap = (opts: {
   root: string;
@@ -199,7 +215,9 @@ export class PurityManifest {
   static deriveEntries(opts: { claim: IPurityClaim; root: string }): IPurityEntry[] {
     const { claim, root } = opts;
     const exportsMap = readExportsMap({ root, package: claim.package });
-    const published = Object.keys(exportsMap).filter((subpath) => subpath !== NON_CODE_SUBPATH);
+    const published = Object.keys(exportsMap).filter((subpath) => {
+      return subpath !== NON_CODE_SUBPATH;
+    });
 
     const subpathsList = claim.subpaths ?? [];
 
@@ -251,13 +269,21 @@ export class PurityManifest {
       const conditions = claim.impure?.[subpath] ?? [];
 
       for (const condition of conditions) {
-        if (targets.some((target) => target.condition === condition)) {
+        if (
+          targets.some((target) => {
+            return target.condition === condition;
+          })
+        ) {
           continue;
         }
 
         throw purityError(
           `[purity][manifest] '${claim.package}' waives '${subpath}' under condition '${condition}', ` +
-            `which its \`exports\` map does not publish | Published: ${targets.map((t) => t.condition).join(', ')}`,
+            `which its \`exports\` map does not publish | Published: ${targets
+              .map((t) => {
+                return t.condition;
+              })
+              .join(', ')}`,
         );
       }
 
@@ -297,7 +323,10 @@ export class PurityManifest {
     for (const claim of claims) {
       const exportsMap = readExportsMap({ root, package: claim.package });
       const claimed =
-        claim.subpaths ?? Object.keys(exportsMap).filter((s) => s !== NON_CODE_SUBPATH);
+        claim.subpaths ??
+        Object.keys(exportsMap).filter((s) => {
+          return s !== NON_CODE_SUBPATH;
+        });
 
       for (const subpath of claimed) {
         const target = exportsMap[subpath];
@@ -305,13 +334,19 @@ export class PurityManifest {
         const runtimeTargets =
           typeof target === 'object' && target !== null
             ? Object.entries(target)
-                .filter(([condition]) => condition !== NON_RUNTIME_CONDITION)
-                .map(([, file]) => file)
+                .filter(([condition]) => {
+                  return condition !== NON_RUNTIME_CONDITION;
+                })
+                .map(([, file]) => {
+                  return file;
+                })
             : [];
 
         if (
           runtimeTargets.length > 0 &&
-          runtimeTargets.every((file) => file.startsWith(esmEntryPrefix))
+          runtimeTargets.every((file) => {
+            return file.startsWith(esmEntryPrefix);
+          })
         ) {
           continue;
         }
@@ -342,7 +377,9 @@ export class PurityManifest {
         : PurityManifest.assertBrowserEsmEntry({ claims, root, esmEntryPrefix });
 
     return PurityManifest.assertNoWorkspaceExternal({
-      manifest: checked.flatMap((claim) => PurityManifest.deriveEntries({ claim, root })),
+      manifest: checked.flatMap((claim) => {
+        return PurityManifest.deriveEntries({ claim, root });
+      }),
       workspaceScope,
     });
   }

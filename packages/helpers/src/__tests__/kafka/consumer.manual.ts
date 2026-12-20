@@ -1,7 +1,7 @@
+import { DurationUnits } from '#src/common/constants/duration';
 /** Kafka Consumer Integration Test */
-
 import { deserializersFrom, jsonDeserializer, stringDeserializer } from '@platformatic/kafka';
-import { KafkaConsumerHelper } from '../../modules/queue/kafka';
+import { KafkaConsumerHelper } from '../../modules/queue/kafka/index.ts';
 
 // --- Configuration - fill in your broker addresses and credentials ---
 
@@ -14,7 +14,9 @@ const SASL = {
 };
 
 const TOPIC = 'kaf-t1';
+
 const CLIENT_ID = process.argv[2] ?? 'ignis-test-consumer';
+
 const GROUP_ID = process.argv[3] ?? 'ignis-test-consumer-group';
 
 // --- Consumer ---
@@ -26,10 +28,10 @@ async function main() {
     groupId: GROUP_ID,
     deserializers: { ...deserializersFrom(jsonDeserializer), key: stringDeserializer },
     sasl: SASL,
-    connectTimeout: 60_000,
-    requestTimeout: 60_000,
-    sessionTimeout: 90_000,
-    heartbeatInterval: 10_000,
+    connectTimeout: { value: 60, unit: DurationUnits.SECOND },
+    requestTimeout: { value: 60, unit: DurationUnits.SECOND },
+    sessionTimeout: { value: 90, unit: DurationUnits.SECOND },
+    heartbeatInterval: { value: 10, unit: DurationUnits.SECOND },
     autocommit: true,
     onMessage: async ({ message }) => {
       console.log(
@@ -44,7 +46,9 @@ async function main() {
             headers: Object.fromEntries(message.headers ?? new Map()),
             timestamp: message.timestamp,
           },
-          (_key, value) => (typeof value === 'bigint' ? value.toString() : value),
+          (_key, value) => {
+            return typeof value === 'bigint' ? value.toString() : value;
+          },
         ),
       );
     },

@@ -30,14 +30,14 @@ SOFTWARE.
 
 This monorepo contains the following packages, all licensed under MIT:
 
-| Package | Description |
-|---------|-------------|
-| `@venizia/ignis` | Core framework - controllers, services, decorators |
-| `@venizia/ignis-boot` | Application bootstrapping & artifact auto-discovery |
-| `@venizia/ignis-helpers` | Utility helpers - logging, cron, Redis, queues, storage |
-| `@venizia/ignis-inversion` | Dependency Injection & IoC container |
-| `@venizia/dev-configs` | Shared oxlint, ESLint, TypeScript configurations |
-| `@venizia/ignis-docs` | Documentation site content |
+| Package                    | Description                                             |
+| -------------------------- | ------------------------------------------------------- |
+| `@venizia/ignis`           | Core framework - controllers, services, decorators      |
+| `@venizia/ignis-boot`      | Application bootstrapping & artifact auto-discovery     |
+| `@venizia/ignis-helpers`   | Utility helpers - logging, cron, Redis, queues, storage |
+| `@venizia/ignis-inversion` | Dependency Injection & IoC container                    |
+| `@venizia/dev-configs`     | Shared oxlint, ESLint, TypeScript configurations        |
+| `@venizia/ignis-docs`      | Documentation site content                              |
 
 ---
 
@@ -47,38 +47,38 @@ Ignis uses the following open-source libraries. We are grateful to the authors a
 
 ### Core Dependencies
 
-| Library | License | Description |
-|---------|---------|-------------|
-| [Hono](https://github.com/honojs/hono) | MIT | Ultrafast web framework |
-| [Zod](https://github.com/colinhacks/zod) | MIT | TypeScript-first schema validation |
-| [Drizzle ORM](https://github.com/drizzle-team/drizzle-orm) | Apache-2.0 | TypeScript ORM |
-| [Jose](https://github.com/panva/jose) | MIT | JavaScript Object Signing and Encryption |
+| Library                                                    | License    | Description                              |
+| ---------------------------------------------------------- | ---------- | ---------------------------------------- |
+| [Hono](https://github.com/honojs/hono)                     | MIT        | Ultrafast web framework                  |
+| [Zod](https://github.com/colinhacks/zod)                   | MIT        | TypeScript-first schema validation       |
+| [Drizzle ORM](https://github.com/drizzle-team/drizzle-orm) | Apache-2.0 | TypeScript ORM                           |
+| [Jose](https://github.com/panva/jose)                      | MIT        | JavaScript Object Signing and Encryption |
 
 ### Helpers Dependencies
 
-| Library | License | Description |
-|---------|---------|-------------|
-| [Winston](https://github.com/winstonjs/winston) | MIT | Universal logging library |
-| [BullMQ](https://github.com/taskforcesh/bullmq) | MIT | Message queue and job scheduling |
-| [IORedis](https://github.com/redis/ioredis) | MIT | Redis client for Node.js |
-| [MinIO](https://github.com/minio/minio-js) | Apache-2.0 | S3-compatible object storage client |
-| [Axios](https://github.com/axios/axios) | MIT | HTTP client |
-| [Day.js](https://github.com/iamkun/dayjs) | MIT | Date manipulation library |
-| [Cron](https://github.com/kelektiv/node-cron) | MIT | Cron job scheduler |
-| [Socket.IO](https://github.com/socketio/socket.io) | MIT | Real-time bidirectional communication |
-| [MQTT.js](https://github.com/mqttjs/MQTT.js) | MIT | MQTT client |
+| Library                                            | License    | Description                           |
+| -------------------------------------------------- | ---------- | ------------------------------------- |
+| [Winston](https://github.com/winstonjs/winston)    | MIT        | Universal logging library             |
+| [BullMQ](https://github.com/taskforcesh/bullmq)    | MIT        | Message queue and job scheduling      |
+| [IORedis](https://github.com/redis/ioredis)        | MIT        | Redis client for Node.js              |
+| [MinIO](https://github.com/minio/minio-js)         | Apache-2.0 | S3-compatible object storage client   |
+| [Axios](https://github.com/axios/axios)            | MIT        | HTTP client                           |
+| [Day.js](https://github.com/iamkun/dayjs)          | MIT        | Date manipulation library             |
+| [Cron](https://github.com/kelektiv/node-cron)      | MIT        | Cron job scheduler                    |
+| [Socket.IO](https://github.com/socketio/socket.io) | MIT        | Real-time bidirectional communication |
+| [MQTT.js](https://github.com/mqttjs/MQTT.js)       | MIT        | MQTT client                           |
 
 ### Utility Dependencies
 
-| Library | License | Description |
-|---------|---------|-------------|
+| Library                                                          | License    | Description             |
+| ---------------------------------------------------------------- | ---------- | ----------------------- |
 | [reflect-metadata](https://github.com/rbuckton/reflect-metadata) | Apache-2.0 | Metadata reflection API |
 
 ### Documentation Dependencies
 
-| Library | License | Description |
-|---------|---------|-------------|
-| [VitePress](https://github.com/vuejs/vitepress) | MIT | Static site generator |
+| Library                                         | License | Description           |
+| ----------------------------------------------- | ------- | --------------------- |
+| [VitePress](https://github.com/vuejs/vitepress) | MIT     | Static site generator |
 
 ---
 

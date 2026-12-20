@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import type { IApplicationConfigs } from '@/index';
+import type { IApplicationConfigs } from '#src/index';
 import type { IApplicationConfigs as IKernelApplicationConfigs } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
@@ -36,10 +36,15 @@ type TIsAny<TTarget> = 0 extends 1 & TTarget ? true : false;
 
 /** Compile-time assertions: a mismatch is a build error, and the runtime body only proves the file ran. */
 const SERVER_IS_A_REAL_TYPE: TIsAny<IApplicationConfigs> = false;
+
 const KERNEL_IS_A_REAL_TYPE: TIsAny<IKernelApplicationConfigs> = false;
+
 const SERVER_DECLARES_HOST: THasDeclaredKey<IApplicationConfigs, 'host'> = true;
+
 const SERVER_DECLARES_PORT: THasDeclaredKey<IApplicationConfigs, 'port'> = true;
+
 const KERNEL_DECLARES_HOST: THasDeclaredKey<IKernelApplicationConfigs, 'host'> = false;
+
 const KERNEL_DECLARES_PORT: THasDeclaredKey<IKernelApplicationConfigs, 'port'> = false;
 
 /** A consumer application's `createAppConfig`, reduced to the shape that must keep compiling. */

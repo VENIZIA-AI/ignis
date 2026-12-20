@@ -1,5 +1,5 @@
+import type { TSearchScopeResolver } from '#src/search/core/controllers/index';
 import { describe, expect, test } from 'bun:test';
-import type { TSearchScopeResolver } from '@/search/core/controllers';
 
 /**
  * `SearchControllerFactory.build` returns a class whose type mentions `TSearchScopeResolver`. A consumer
@@ -9,7 +9,9 @@ import type { TSearchScopeResolver } from '@/search/core/controllers';
  */
 describe('the search controllers barrel', () => {
   test('exports TSearchScopeResolver', () => {
-    const resolver: TSearchScopeResolver = () => ({ status: 'active' });
+    const resolver: TSearchScopeResolver = () => {
+      return { status: 'active' };
+    };
 
     expect(resolver({ context: {} as never, input: {} as never, injected: {} })).toEqual({
       status: 'active',

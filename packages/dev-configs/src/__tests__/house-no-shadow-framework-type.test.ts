@@ -1,17 +1,14 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import { Linter } from 'eslint';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import {
-  FrameworkExports,
-  houseConfigs,
-  houseEslintPlugin,
-  NoShadowFrameworkTypeRule,
-} from '../linters/house';
+import { FrameworkExports, houseEslintPlugin, NoShadowFrameworkTypeRule } from '../linters/house';
+import { houseConfigs } from './support/flat-configs';
 
 const NAME = NoShadowFrameworkTypeRule.NAME;
+
 const roots: Array<string> = [];
 
 afterAll(() => {
@@ -87,7 +84,7 @@ const buildProject = (opts?: { name?: string; dependsOn?: string; umbrellaOnly?:
   write({
     root,
     path: join(installed, 'dist', 'types.d.ts'),
-    content: `export type TNullable<T> = T | undefined | null;\nexport interface IApplicationInfo { name: string }\nexport type T<X> = X;\nexport type TValueOrPromise<T> = T | Promise<T>;\nexport declare class Logger {}\nexport declare const HttpStatus: { OK: 200 };\nexport declare enum Mode { A }\n`,
+    content: `export type TNullable<T> = T | undefined | null;\nexport interface IApplicationInfo { name: string }\nexport type T<X> = X;\nexport type TValueOrPromise<T> = T | Promise<T>;\nexport declare class Logger {}\nexport declare const HTTPStatus: { OK: 200 };\nexport declare enum Mode { A }\n`,
   });
   write({
     root,
@@ -141,7 +138,7 @@ describe('FrameworkExports', () => {
     const { root } = buildProject();
     const names = FrameworkExports.of({ directory: join(root, 'src') });
 
-    for (const value of ['Runner', 'Tools', 'VERSION', 'Logger', 'HttpStatus', 'Mode']) {
+    for (const value of ['Runner', 'Tools', 'VERSION', 'Logger', 'HTTPStatus', 'Mode']) {
       expect(names.has(value)).toBe(false);
     }
   });
@@ -163,7 +160,9 @@ describe('FrameworkExports', () => {
       '{ not json',
     );
 
-    expect(() => FrameworkExports.of({ directory: join(broken.root, 'src') })).not.toThrow();
+    expect(() => {
+      return FrameworkExports.of({ directory: join(broken.root, 'src') });
+    }).not.toThrow();
     expect(FrameworkExports.of({ directory: join(installed.root, 'src') }).size).toBe(0);
   });
 
@@ -180,7 +179,9 @@ describe('FrameworkExports', () => {
       content: 'module.exports = {};',
     });
 
-    expect(() => FrameworkExports.of({ directory: join(root, 'src') })).not.toThrow();
+    expect(() => {
+      return FrameworkExports.of({ directory: join(root, 'src') });
+    }).not.toThrow();
   });
 
   test('a project that depends on no @venizia package, or whose package is not installed, has no names', () => {
@@ -240,7 +241,7 @@ describe('@venizia/no-shadow-framework-type', () => {
     expect(
       lint({
         project,
-        code: `interface Logger { log(): void }\ntype HttpStatus = 200 | 404;\ntype Mode = 'a';\n`,
+        code: `interface Logger { log(): void }\ntype HTTPStatus = 200 | 404;\ntype Mode = 'a';\n`,
       }),
     ).toHaveLength(0);
   });
@@ -294,7 +295,9 @@ describe('@venizia/no-shadow-framework-type', () => {
         filename: project.filename,
       },
     );
-    const finding = messages.find((message) => message.ruleId === NAME);
+    const finding = messages.find((message) => {
+      return message.ruleId === NAME;
+    });
 
     expect(finding?.severity).toBe(2);
   });

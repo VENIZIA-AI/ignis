@@ -1,5 +1,7 @@
-import { ConstClass } from '@/common/const-class';
-import type { TConstValue } from '@/common';
+import { ConstClass } from '#src/common/const-class';
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
+import { type ISize, SizeUnits } from '#src/common/constants/size';
+import type { TConstValue } from '#src/common/index';
 
 /** Consumer group protocol: `classic` or `consumer`. */
 export class KafkaGroupProtocol extends ConstClass {
@@ -53,11 +55,11 @@ export class KafkaClientEvents {
   static readonly STREAM_ERROR = 'error';
 }
 
-/** The option values the Kafka helpers use for a field the caller leaves unset. Timeouts, delays and intervals are in milliseconds; `MAX_BYTES` is in bytes. */
+/** The option values the Kafka helpers use for a field the caller leaves unset. Timeouts, delays and intervals are `IDuration`. */
 export class KafkaDefaults {
   // Shared
   static readonly RETRIES = 3;
-  static readonly RETRY_DELAY = 1_000;
+  static readonly RETRY_DELAY: IDuration = { value: 1, unit: DurationUnits.SECOND };
 
   // Producer
   static readonly STRICT = true;
@@ -65,22 +67,22 @@ export class KafkaDefaults {
 
   // Consumer
   static readonly AUTOCOMMIT = false;
-  static readonly SESSION_TIMEOUT = 60_000;
-  static readonly HEARTBEAT_INTERVAL = 10_000;
+  static readonly SESSION_TIMEOUT: IDuration = { value: 60, unit: DurationUnits.SECOND };
+  static readonly HEARTBEAT_INTERVAL: IDuration = { value: 10, unit: DurationUnits.SECOND };
   static readonly HIGH_WATER_MARK = 1024;
-  static readonly MIN_BYTES = 1;
-  static readonly MAX_BYTES = 1_048_576 * 10; // 10 MB
-  static readonly MAX_WAIT_TIME = 5_000;
-  static readonly METADATA_MAX_AGE = 300_000;
+  static readonly MIN_SIZE: ISize = { value: 1, unit: SizeUnits.BYTE };
+  static readonly MAX_SIZE: ISize = { value: 10, unit: SizeUnits.MEGABYTE };
+  static readonly MAX_WAIT_TIME: IDuration = { value: 5, unit: DurationUnits.SECOND };
+  static readonly METADATA_MAX_AGE: IDuration = { value: 5, unit: DurationUnits.MINUTE };
   static readonly GROUP_PROTOCOL = KafkaGroupProtocol.CLASSIC;
 
   static readonly CONSUME_MODE = 'committed';
   static readonly CONSUME_FALLBACK_MODE = 'latest';
 
-  static readonly RECONNECT_DELAY = 2_000;
+  static readonly RECONNECT_DELAY: IDuration = { value: 2, unit: DurationUnits.SECOND };
   static readonly MAX_RECONNECT_ATTEMPTS = 5;
-  static readonly SHUTDOWN_TIMEOUT = 30_000;
-  static readonly LAG_MONITOR_INTERVAL = 30_000;
+  static readonly SHUTDOWN_TIMEOUT: IDuration = { value: 30, unit: DurationUnits.SECOND };
+  static readonly LAG_MONITOR_INTERVAL: IDuration = { value: 30, unit: DurationUnits.SECOND };
 }
 
 /** Why every broker of a consumer is gone: DISCONNECTED (the connections closed) or FAILED (they errored). */

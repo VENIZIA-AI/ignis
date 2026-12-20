@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -16,35 +16,35 @@ export class ContainsCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `ARRAY_TEST_A_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_TEST_A_${UUIDHelper.getInstance().v4()}`,
             name: 'Product A',
             description: 'ARRAY_OPERATOR_TEST',
             price: 100,
             tags: ['electronics', 'featured', 'sale'],
           },
           {
-            code: `ARRAY_TEST_B_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_TEST_B_${UUIDHelper.getInstance().v4()}`,
             name: 'Product B',
             description: 'ARRAY_OPERATOR_TEST',
             price: 200,
             tags: ['electronics', 'premium'],
           },
           {
-            code: `ARRAY_TEST_C_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_TEST_C_${UUIDHelper.getInstance().v4()}`,
             name: 'Product C',
             description: 'ARRAY_OPERATOR_TEST',
             price: 300,
             tags: ['clothing', 'featured'],
           },
           {
-            code: `ARRAY_TEST_D_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_TEST_D_${UUIDHelper.getInstance().v4()}`,
             name: 'Product D',
             description: 'ARRAY_OPERATOR_TEST',
             price: 400,
             tags: ['furniture'],
           },
           {
-            code: `ARRAY_TEST_E_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_TEST_E_${UUIDHelper.getInstance().v4()}`,
             name: 'Product E',
             description: 'ARRAY_OPERATOR_TEST',
             price: 500,
@@ -111,7 +111,11 @@ export class ContainsCases extends BaseTestCases {
       });
 
       if (results.length === 2) {
-        const names = results.map((r) => r.name).sort();
+        const names = results
+          .map((r) => {
+            return r.name;
+          })
+          .sort();
 
         if (names.includes('Product A') && names.includes('Product C')) {
           this.context.logger.info('[CASE 3] PASSED | Found 2 products with featured tag');
@@ -182,7 +186,11 @@ export class ContainsCases extends BaseTestCases {
       // Product B: [electronics, premium] ⊆ superset ✓
       // Product E: [] ⊆ superset ✓ (empty is subset of everything)
       if (results.length === 3) {
-        const names = results.map((r) => r.name).sort();
+        const names = results
+          .map((r) => {
+            return r.name;
+          })
+          .sort();
         this.context.logger.info('[CASE 5] PASSED | Found 3 products that are subsets');
         this.context.logger.info('[CASE 5] Products: %j', names);
       } else {
@@ -192,7 +200,9 @@ export class ContainsCases extends BaseTestCases {
         );
         this.context.logger.error(
           '[CASE 5] Products: %j',
-          results.map((r) => ({ name: r.name, tags: r.tags })),
+          results.map((r) => {
+            return { name: r.name, tags: r.tags };
+          }),
         );
       }
     } catch (error) {

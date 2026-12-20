@@ -9,27 +9,27 @@ description: "Every export of @venizia/ignis/mail, from the built declarations (
 
 Part 1 of 2 of [`@venizia/ignis/mail`](/references/api/venizia-ignis-mail).
 
-## `AmazonSesTransportHelper`
+## `AmazonSESTransportHelper`
 
 *class*
 
 Amazon SES transport over the HTTPS API (`@aws-sdk/client-sesv2`), sending each message as a raw MIME body.
 
 ```ts
-export declare class AmazonSesTransportHelper extends BaseHelper implements IMailTransport {
+export declare class AmazonSESTransportHelper extends BaseHelper implements IMailTransport {
     private client;
     private sendEmailCommandConstructor;
     private getAccountCommandConstructor;
     private module?;
     constructor(opts: {
-        config: TAmazonSesConfig;
-        module?: TAmazonSesModule;
+        config: TAmazonSESConfig;
+        module?: TAmazonSESModule;
     });
     send(message: IMailMessage): Promise<IMailSendResult>;
     verify(): Promise<boolean>;
     close(): Promise<void>;
-    configure(config: TAmazonSesConfig): void;
-    protected buildClient(config: TAmazonSesConfig): TAmazonSesClient;
+    configure(config: TAmazonSESConfig): void;
+    protected buildClient(config: TAmazonSESConfig): TAmazonSESClient;
     private validateConfig;
 }
 ```
@@ -79,12 +79,12 @@ export declare class BullMQMailExecutorHelper extends BaseHelper implements IMai
     setProcessor(processor: (email: string) => Promise<IMailProcessorResult>, opts?: {
         numberOfWorkers?: number;
         concurrencyPerWorker?: number;
-        lockDuration?: number;
+        lockDuration?: IDuration;
     }): Promise<void>;
     addWorker(opts: {
         workerIdentifier: string;
         concurrency?: number;
-        lockDuration?: number;
+        lockDuration?: IDuration;
     }): void;
     removeWorker(index: number): Promise<boolean>;
     /** Closes every worker without stopping at the first failure, always empties the list, and returns failures instead of throwing so teardown can continue. */
@@ -134,14 +134,14 @@ export declare class DirectMailExecutorHelper extends BaseHelper implements IMai
 
 Source: `packages/core-server/src/components/mail/helpers/executors/direct-executor.helper.ts`
 
-## `IAmazonSesClient`
+## `IAmazonSESClient`
 
 *interface*
 
 The part of an `@aws-sdk/client-sesv2` client the transport calls; `send` resolves with the command's output.
 
 ```ts
-export interface IAmazonSesClient {
+export interface IAmazonSESClient {
     send(command: object): Promise<unknown>;
     destroy?(): void;
 }
@@ -149,30 +149,30 @@ export interface IAmazonSesClient {
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
 
-## `IAmazonSesMailOptions`
+## `IAmazonSESMailOptions`
 
 *interface*
 
 Mail options for the `amazon-ses` provider (SES HTTPS API); use `nodemailer` for SES over SMTP.
 
 ```ts
-export interface IAmazonSesMailOptions extends IBaseMailOptions {
+export interface IAmazonSESMailOptions extends IBaseMailOptions {
     provider: 'amazon-ses';
-    config: TAmazonSesConfig;
-    module?: TAmazonSesModule;
+    config: TAmazonSESConfig;
+    module?: TAmazonSESModule;
 }
 ```
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
 
-## `IAmazonSesSendEmailInput`
+## `IAmazonSESSendEmailInput`
 
 *interface*
 
 The input of a `SendEmailCommand`: the sender, the recipients and the raw MIME body.
 
 ```ts
-export interface IAmazonSesSendEmailInput {
+export interface IAmazonSESSendEmailInput {
     FromEmailAddress?: string;
     Destination: {
         ToAddresses: string[];
@@ -211,11 +211,13 @@ export interface IBaseMailOptions {
      */
     attachmentRoot?: string;
     /**
-     * Bytes of attachment content one message may carry, all attachments together.
+     * Attachment content one message may carry, all attachments together. A positive size.
      *
-     * @default MailDefaults.MAX_ATTACHMENT_BYTES
+     * @default MailDefaults.MAX_ATTACHMENT_SIZE
      */
-    maxAttachmentBytes?: number;
+    maxAttachmentSize?: ISize;
+    /** Renamed `maxAttachmentSize`: the old key is refused. */
+    maxAttachmentBytes?: never;
 }
 ```
 
@@ -400,7 +402,9 @@ Result a queue processor returns for one verification mail; returning `success: 
 export interface IMailProcessorResult {
     success: boolean;
     message: string;
-    expiresInMinutes: number;
+    expiresIn: IDuration;
+    /** Renamed `expiresIn`: the old key is refused at compile time only. */
+    expiresInMinutes?: never;
     nextResendAt?: string;
 }
 ```
@@ -428,16 +432,16 @@ Source: `packages/core-server/src/components/mail/common/types/queue.ts`
 
 *interface*
 
-Per-job options for a queued verification mail. `delay` and `backoff.delay` are milliseconds; `attempts` is the total number of tries, first included.
+Per-job options for a queued verification mail. `attempts` is the total number of tries, first included.
 
 ```ts
 export interface IMailQueueOptions {
     priority?: number;
-    delay?: number;
+    delay?: IDuration;
     attempts?: number;
     backoff?: {
         type: TMailBackoffType;
-        delay: number;
+        delay: IDuration;
     };
 }
 ```
@@ -708,15 +712,21 @@ Source: `packages/core-server/src/components/mail/common/types/verification.ts`
 
 *interface*
 
-Sizes and lifetimes for generated verification data: code digits, token bytes, code lifetime in minutes, token lifetime in hours.
+Sizes and lifetimes for generated verification data: code digits, token length, code lifetime, token lifetime.
 
 ```ts
 export interface IVerificationGenerationOptions {
     codeLength: number;
-    /** Random bytes of the verification token; an integer of at least 16 (128 bits), or generation throws. */
-    tokenBytes: number;
-    codeExpiryMinutes: number;
-    tokenExpiryHours: number;
+    /** Length of the verification token in bytes of randomness; an integer of at least 16 (128 bits), or generation throws. */
+    tokenLength: number;
+    /** Renamed `tokenLength`: the old key is refused at compile time only. */
+    tokenBytes?: never;
+    codeExpiry: IDuration;
+    /** Renamed `codeExpiry`: the old key is refused at compile time only. */
+    codeExpiryMinutes?: never;
+    tokenExpiry: IDuration;
+    /** Renamed `tokenExpiry`: the old key is refused at compile time only. */
+    tokenExpiryHours?: never;
 }
 ```
 
@@ -735,29 +745,6 @@ export interface IVerificationTokenGenerator {
 ```
 
 Source: `packages/core-server/src/components/mail/common/types/verification.ts`
-
-## `MailAddressUtility`
-
-*class*
-
-Helpers for mailbox address strings.
-
-```ts
-export declare class MailAddressUtility {
-    /**
-     * Splits one or more RFC 5322 mailbox strings into individual addresses. A caller-supplied `to`
-     * is frequently a single comma-separated string (`"a@x.com, b@y.com"`), not an array - treating
-     * it as one opaque address turns it into a single malformed recipient. Splitting only at
-     * top-level commas (outside a quoted display name) keeps `"Doe, Jane" <jane@x.com>` intact while
-     * still separating `"Doe, Jane" <jane@x.com>, bob@y.com` into its two mailboxes.
-     */
-    static splitList(opts: {
-        value: string | string[];
-    }): string[];
-}
-```
-
-Source: `packages/core-server/src/components/mail/utilities/address.utility.ts`
 
 ## `MailBackoffTypes`
 
@@ -778,7 +765,7 @@ Source: `packages/core-server/src/components/mail/common/constants.ts`
 
 *class*
 
-Registers the mail transport, queue executor, template engine, `MailService` and verification generators under `MailKeys`. Options come from `MailKeys.MAIL_OPTIONS` or from the options passed to `application.component`; boot throws when they are missing or when `attachmentRoot` or `maxAttachmentBytes` is invalid.
+Registers the mail transport, queue executor, template engine, `MailService` and verification generators under `MailKeys`. Options come from `MailKeys.MAIL_OPTIONS` or from the options passed to `application.component`; boot throws when they are missing or when `attachmentRoot` or `maxAttachmentSize` is invalid.
 
 ```ts
 export declare class MailComponent extends BaseComponent<TMailOptions> {
@@ -786,7 +773,7 @@ export declare class MailComponent extends BaseComponent<TMailOptions> {
     constructor(application: BaseApplication);
     /** `application.component(MailComponent, { options })` lands here; the call site outranks a key bound earlier. */
     configure(opts?: TMailOptions): Promise<void>;
-    binding(): void | Promise<void>;
+    binding(): TValueOrPromise<void>;
     initGenerators(): void;
     initProviders(): void;
     initServices(): void;
@@ -808,13 +795,14 @@ Fallbacks for mail sending: the batch concurrency, the `from` address used when 
 export declare class MailDefaults {
     static readonly BATCH_CONCURRENCY = 5;
     static readonly FALLBACK_FROM = "noreply@example.com";
-    /** Bytes of attachment content one message may carry, all attachments together. */
-    static readonly MAX_ATTACHMENT_BYTES: number;
+    /** Attachment content one message may carry, all attachments together. */
+    static readonly MAX_ATTACHMENT_SIZE: ISize;
     /** The subject of a template mail that has none of its own. */
     static readonly SUBJECT = "No Subject";
     /** Tries per queued mail, the first included, unless the job options say otherwise. */
     static readonly ATTEMPTS = 3;
-    static readonly BACKOFF_DELAY_MS = 1000;
+    /** The delay between two tries of a queued mail, unless the job options say otherwise. */
+    static readonly BACKOFF_DELAY: IDuration;
     /** How long a failed BullMQ mail job stays in Redis (it holds a recipient address), and the most that stay. */
     static readonly FAILED_JOB_RETENTION: {
         age: number;
@@ -936,6 +924,25 @@ export declare class MailExecutorErrors {
 
 Source: `packages/core-server/src/components/mail/common/constants.ts`
 
+## `MailGuard`
+
+*class*
+
+Type guards for the mail component. Each takes its value as a positional parameter, not an options
+object (V-C-02): a type predicate narrows its own parameter, so `{ value }` could not narrow the
+caller's variable.
+
+```ts
+export declare class MailGuard {
+    /** Whether `value` is a transport: `send` and `verify` are functions, and `close` is a function or absent. */
+    static isTransport(value: unknown): value is IMailTransport;
+    /** Whether `options` has a string `provider` and a truthy `config`; the shape of `config` is not checked. */
+    static isValidOptions(options: unknown): options is TMailOptions;
+}
+```
+
+Source: `packages/core-server/src/components/mail/common/guard.ts`
+
 ## `MailgunTransportHelper`
 
 *class*
@@ -963,28 +970,6 @@ export declare class MailgunTransportHelper extends BaseHelper implements IMailT
 
 Source: `packages/core-server/src/components/mail/helpers/transporters/mailgun-transporter.helper.ts`
 
-## `MailHeaderUtility`
-
-*class*
-
-The one place a message is checked for header injection, before any transport sees it. A transport called directly skips it.
-
-```ts
-export declare class MailHeaderUtility {
-    /** `value` is `unknown`: the message types end in `[key: string]: unknown`, so nothing stops a controller forwarding a request body from putting an array where a string is declared. */
-    static assertValue(opts: {
-        field: string;
-        value: unknown;
-    }): void;
-    /** Every address field, the subject and the custom headers, names included. */
-    static assert(opts: {
-        message: IMailMessage;
-    }): void;
-}
-```
-
-Source: `packages/core-server/src/components/mail/utilities/header.utility.ts`
-
 ## `MailKeys`
 
 *class*
@@ -1009,14 +994,51 @@ export declare class MailKeys {
 
 Source: `packages/core-server/src/components/mail/common/keys.ts`
 
-## `MailMimeUtility`
+## `MailMessage`
+
+*class*
+
+Checks and splits the parts of a mail message. The header checks are the one place a message is checked for header injection, before any transport sees it; a transport called directly skips them.
+
+```ts
+export declare class MailMessage {
+    /** `value` is `unknown`: the message types end in `[key: string]: unknown`, so nothing stops a controller forwarding a request body from putting an array where a string is declared. */
+    static assertHeaderValue(opts: {
+        field: string;
+        value: unknown;
+    }): void;
+    /** Every address field, the subject and the custom headers, names included. */
+    static assertHeaders(opts: {
+        message: IMailMessage;
+    }): void;
+    /**
+     * Splits one or more RFC 5322 mailbox strings into individual addresses. A caller-supplied `to`
+     * is frequently a single comma-separated string (`"a@x.com, b@y.com"`), not an array - treating
+     * it as one opaque address turns it into a single malformed recipient. Splitting only at
+     * top-level commas (outside a quoted display name) keeps `"Doe, Jane" <jane@x.com>` intact while
+     * still separating `"Doe, Jane" <jane@x.com>, bob@y.com` into its two mailboxes.
+     */
+    static splitAddresses(opts: {
+        value: string | string[];
+    }): string[];
+    private static pushTrimmed;
+    /** nodemailer reads a `text`/`html` given as `{ path }` or `{ href }`, so only a string may pass; `null` counts as absent. */
+    static assertText(opts: {
+        message: IMailMessage;
+    }): void;
+}
+```
+
+Source: `packages/core-server/src/components/mail/message/message.ts`
+
+## `MailMIME`
 
 *class*
 
 Builds the MIME pieces the Amazon SES transport sends: the raw message and RFC 5322 address headers.
 
 ```ts
-export declare class MailMimeUtility {
+export declare class MailMIME {
     /** Escapes `\` and `"` so a value can sit inside a quoted string: a display name, a MIME parameter. */
     static escapeQuotedString(opts: {
         value: string;
@@ -1045,7 +1067,7 @@ export declare class MailMimeUtility {
 }
 ```
 
-Source: `packages/core-server/src/components/mail/utilities/mime.utility.ts`
+Source: `packages/core-server/src/components/mail/message/mime.ts`
 
 ## `MailProviders`
 
@@ -1207,7 +1229,7 @@ export declare class MailTemplateRenderer {
 }
 ```
 
-Source: `packages/core-server/src/components/mail/utilities/template-renderer.ts`
+Source: `packages/core-server/src/components/mail/template/renderer.ts`
 
 ## `MailTransportProvider`
 
@@ -1221,35 +1243,16 @@ export declare class MailTransportProvider extends BaseProvider<TGetMailTranspor
     value(_container: Container): TGetMailTransportFn;
     private createNodemailerTransport;
     private createMailgunTransport;
-    private createAmazonSesTransport;
+    private createAmazonSESTransport;
     private createCustomTransport;
     private isNodemailerOptions;
     private isMailgunOptions;
-    private isAmazonSesOptions;
+    private isAmazonSESOptions;
     private isCustomOptions;
 }
 ```
 
 Source: `packages/core-server/src/components/mail/providers/mail-transporter.provider.ts`
-
-## `MailTypeUtility`
-
-*class*
-
-Type guards for the mail component. Each takes its value as a positional parameter, not an options
-object (V-C-02): a type predicate narrows its own parameter, so `{ value }` could not narrow the
-caller's variable.
-
-```ts
-export declare class MailTypeUtility {
-    /** Whether `value` is a transport: `send` and `verify` are functions, and `close` is a function or absent. */
-    static isTransport(value: unknown): value is IMailTransport;
-    /** Whether `options` has a string `provider` and a truthy `config`; the shape of `config` is not checked. */
-    static isValidOptions(options: unknown): options is TMailOptions;
-}
-```
-
-Source: `packages/core-server/src/components/mail/utilities/type.utility.ts`
 
 ## `NodemailerTransportHelper`
 
@@ -1280,7 +1283,7 @@ Source: `packages/core-server/src/components/mail/helpers/transporters/nodemail-
 
 *class*
 
-Generates zero-padded numeric codes through `NumericUidHelper`, uniformly distributed. `generateCode` throws unless `10 ** length` is an integer up to 2 ** 48.
+Generates zero-padded numeric codes through `NumericUIDHelper`, uniformly distributed. `generateCode` throws unless `10 ** length` is an integer up to 2 ** 48.
 
 ```ts
 export declare class NumericCodeGenerator extends BaseHelper implements IVerificationCodeGenerator {
@@ -1295,7 +1298,7 @@ Source: `packages/core-server/src/components/mail/services/generators/numeric-co
 
 *class*
 
-Generates base64url tokens from random bytes, through `TokenUidHelper`. `generateToken` throws
+Generates base64url tokens from random bytes, through `TokenUIDHelper`. `generateToken` throws
 unless `bytes` is an integer of at least 16 (128 bits): a shorter token can be guessed offline.
 
 ```ts
@@ -1307,28 +1310,28 @@ export declare class RandomTokenGenerator extends BaseHelper implements IVerific
 
 Source: `packages/core-server/src/components/mail/services/generators/random-token.ts`
 
-## `TAmazonSesClient`
+## `TAmazonSESClient`
 
 *type*
 
 An Amazon SES client with the command classes the transport sends and verifies with.
 
 ```ts
-export type TAmazonSesClient = Pick<TAmazonSesModule, 'SendEmailCommand' | 'GetAccountCommand'> & {
-    client: IAmazonSesClient;
+export type TAmazonSESClient = Pick<TAmazonSESModule, 'SendEmailCommand' | 'GetAccountCommand'> & {
+    client: IAmazonSESClient;
 };
 ```
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
 
-## `TAmazonSesConfig`
+## `TAmazonSESConfig`
 
 *type*
 
 Amazon SES client configuration: `region` is required; `credentials` and `endpoint` are optional.
 
 ```ts
-export type TAmazonSesConfig = {
+export type TAmazonSESConfig = {
     region: string;
     credentials?: {
         accessKeyId: string;
@@ -1341,64 +1344,18 @@ export type TAmazonSesConfig = {
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
 
-## `TAmazonSesModule`
+## `TAmazonSESModule`
 
 *type*
 
 Same story as {@link TNodemailerModule} - a compiled binary hands this over explicitly since there is no `node_modules` to resolve `@aws-sdk/client-sesv2` against.
 
 ```ts
-export type TAmazonSesModule<TConfig = TAmazonSesConfig, TClient extends IAmazonSesClient = IAmazonSesClient> = {
+export type TAmazonSESModule<TConfig = TAmazonSESConfig, TClient extends IAmazonSESClient = IAmazonSESClient> = {
     SESv2Client: new (config: TConfig) => TClient;
-    SendEmailCommand: new (input: IAmazonSesSendEmailInput) => object;
+    SendEmailCommand: new (input: IAmazonSESSendEmailInput) => object;
     GetAccountCommand: new (input: object) => object;
 };
 ```
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
-
-## `TemplateEngineService`
-
-*class*
-
-In-memory template store and renderer. Templates registered here are lost on restart.
-
-```ts
-export declare class TemplateEngineService extends BaseService implements IMailTemplateEngine {
-    private templates;
-    constructor();
-    registerTemplate(opts: {
-        name: string;
-        content: string;
-        options?: Partial<ITemplate>;
-    }): void;
-    render(opts: {
-        templateData?: string;
-        templateName?: string;
-        data: Record<string, unknown>;
-        requireValidate?: boolean;
-        missing?: TMailTemplateMissing;
-        format?: TMailTemplateFormat;
-    }): string;
-    getTemplate(name: string): ITemplate | undefined;
-    listTemplates(): ITemplate[];
-    hasTemplate(name: string): boolean;
-    removeTemplate(name: string): boolean;
-    clearTemplates(): void;
-    validateTemplateData(opts: {
-        template: string;
-        data: Record<string, unknown>;
-    }): {
-        isValid: boolean;
-        missingKeys: string[];
-        allKeys: string[];
-    };
-    renderSimpleTemplate(template: string, data: Record<string, unknown>, opts?: {
-        requireValidate?: boolean;
-        missing?: TMailTemplateMissing;
-        format?: TMailTemplateFormat;
-    }): string;
-}
-```
-
-Source: `packages/core-server/src/components/mail/services/template.service.ts`

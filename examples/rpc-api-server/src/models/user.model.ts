@@ -1,7 +1,7 @@
 import { model } from '@venizia/ignis';
 import {
-  PostgresIdEnricher,
   ModelFactory,
+  PostgresIdEnricher,
   type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
 import { pgTable, text } from 'drizzle-orm/pg-core';

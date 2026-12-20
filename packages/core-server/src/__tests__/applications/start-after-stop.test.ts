@@ -1,7 +1,8 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Execution, getError } from '@venizia/ignis-helpers/core';
 import { CoreBindings, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { describe, expect, spyOn, test } from 'bun:test';
@@ -40,11 +41,11 @@ class RestartApplication extends BaseApplication {
   override postConfigure() {}
 
   override setupMiddlewares() {
-    this.getServer().get('/events', (context) =>
-      streamSSE(context, async (stream) => {
+    this.getServer().get('/events', (context) => {
+      return streamSSE(context, async (stream) => {
         await stream.writeSSE({ event: 'ready', data: '' });
-      }),
-    );
+      });
+    });
   }
 
   override startBunModule() {
@@ -74,6 +75,7 @@ const create = () => {
 };
 
 const REFUSAL = '[RestartApplication] cannot start again after stop() | create a new application';
+
 const INTERRUPTED = '[RestartApplication] stopped before start() completed';
 
 const rejectionOf = async (task: Promise<unknown>) => {
@@ -96,7 +98,13 @@ const gate = () => {
     await released.promise;
   };
 
-  return { hook, entered: entered.promise, release: () => released.resolve() };
+  return {
+    hook,
+    entered: entered.promise,
+    release: () => {
+      return released.resolve();
+    },
+  };
 };
 
 /** Holds `preConfigure` of an application until released. */
@@ -128,7 +136,9 @@ describe('start() after stop()', () => {
     },
     {
       title: 'on an application stopped before it ever started',
-      arrange: (application: RestartApplication) => application.stop(),
+      arrange: (application: RestartApplication) => {
+        return application.stop();
+      },
     },
     {
       title: 'while stop() runs',
@@ -183,7 +193,11 @@ describe('start() after stop()', () => {
   test('a start() that fails without a stop() rejects with its own error and runs no post-stop hook', async () => {
     const application = create();
     const failure = getError({ message: 'boot broke' });
-    application.duringBoot = () => Promise.reject(failure);
+
+    application.duringBoot = () => {
+      return Promise.reject(failure);
+    };
+
     closerOf(application, 'closer');
 
     const error = await rejectionOf(application.start());
@@ -309,7 +323,11 @@ describe('stop() before start() completed', () => {
     const { application, boot } = heldBoot();
     const failure = getError({ message: 'cannot close' });
     const unhandled: unknown[] = [];
-    const listener = (reason: unknown) => unhandled.push(reason);
+
+    const listener = (reason: unknown) => {
+      return unhandled.push(reason);
+    };
+
     process.on('unhandledRejection', listener);
     const starting = rejectionOf(application.start());
     await boot.entered;
@@ -318,7 +336,7 @@ describe('stop() before start() completed', () => {
     boot.release();
 
     const error = await starting;
-    await Execution.sleep({ ms: 20 });
+    await Execution.sleep({ duration: { value: 20, unit: DurationUnits.MILLISECOND } });
     process.off('unhandledRejection', listener);
 
     expect(stopped).toBe(failure);

@@ -1,4 +1,5 @@
-import type { TRetryBackoffStrategy, TRetryJitterMode } from './constants';
+import type { IDuration } from '#src/common/constants/duration';
+import type { TRetryBackoffStrategy, TRetryJitterMode } from './constants.ts';
 
 /** Retry delay settings; every field is optional. */
 export interface IRetryBackoffOptions {
@@ -6,11 +7,14 @@ export interface IRetryBackoffOptions {
   strategy?: TRetryBackoffStrategy;
 
   /**
-   * First delay in milliseconds. LINEAR adds it per attempt; EXPONENTIAL multiplies from it.
+   * First delay. LINEAR adds it per attempt; EXPONENTIAL multiplies from it.
    *
-   * @default 250
+   * @default { value: 250, unit: DurationUnits.MILLISECOND }
    */
-  initialDelayMs?: number;
+  initialDelay?: IDuration;
+
+  /** Renamed `initialDelay`: the old key is refused at compile time only. */
+  initialDelayMs?: never;
 
   /**
    * EXPONENTIAL growth factor. Ignored by other strategies.
@@ -20,22 +24,28 @@ export interface IRetryBackoffOptions {
   multiplier?: number;
 
   /**
-   * Upper cap in milliseconds, applied BEFORE jitter.
+   * Upper cap, applied BEFORE jitter.
    *
-   * @default 30_000
+   * @default { value: 30, unit: DurationUnits.SECOND }
    */
-  maxDelayMs?: number;
+  maxDelay?: IDuration;
+
+  /** Renamed `maxDelay`: the old key is refused at compile time only. */
+  maxDelayMs?: never;
 
   /** Required when strategy is SCHEDULE; the last entry repeats for later attempts. */
-  scheduleMs?: readonly number[];
+  schedule?: readonly IDuration[];
+
+  /** Renamed `schedule`: the old key is refused at compile time only. */
+  scheduleMs?: never;
 
   /** @default RetryJitterModes.FULL */
   jitter?: TRetryJitterMode;
 }
 
-/** State passed to retry callbacks: the attempt number, the error that triggered the retry and the elapsed time in milliseconds. */
+/** State passed to retry callbacks: the attempt number, the error that triggered the retry and the time elapsed since the call began. */
 export interface IRetryContext {
   attempt: number;
   error: unknown;
-  elapsedMs: number;
+  elapsed: IDuration;
 }

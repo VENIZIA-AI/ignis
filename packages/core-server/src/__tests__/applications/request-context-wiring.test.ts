@@ -1,19 +1,19 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
-import { PostgresUserAuditEnricher } from '@/connectors';
-import { RequestTrackerComponent } from '@/components';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
+import { RequestTrackerComponent } from '#src/components/index';
+import { PostgresUserAuditEnricher } from '#src/connectors/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   Authentication,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   BindingScopes,
   RequestContextRegistry,
 } from '@venizia/ignis-kernel';
-import { pgTable } from 'drizzle-orm/pg-core';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { pgTable } from 'drizzle-orm/pg-core';
 
 const auditTable = pgTable('request_context_wiring_audit', {
   ...PostgresUserAuditEnricher.generateColumnDefs({
@@ -23,7 +23,9 @@ const auditTable = pgTable('request_context_wiring_audit', {
 });
 
 /** What drizzle calls per inserted row - the value that actually lands in `created_by`. */
-const stampCreatedBy = (): unknown => auditTable.createdBy.defaultFn?.();
+const stampCreatedBy = (): unknown => {
+  return auditTable.createdBy.defaultFn?.();
+};
 
 const AUDIT_USER_ID = 7;
 
@@ -33,7 +35,7 @@ class AuditContextApplication extends BaseApplication {
     await super.registerDefaultMiddlewares();
 
     this.bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.COMPONENT,
         key: RequestTrackerComponent.name,
       }),

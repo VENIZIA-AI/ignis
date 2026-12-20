@@ -1,8 +1,9 @@
+import type { IBFFRequestEnvelope } from '#src/envelope/common/index';
+import { BFFEnvelope } from '#src/envelope/encode';
+import { ChannelMessageTypes } from '#src/transport/shared/common/index';
+import { BFFRoles, SharedBFFTransport } from '#src/transport/shared/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { BffEnvelope } from '@/envelope/encode';
-import type { IBffRequestEnvelope } from '@/envelope/common';
-import { BffRoles, SharedBffTransport } from '@/transport/shared';
-import { ChannelMessageTypes } from '@/transport/shared/common';
 
 /**
  * A `Worker` stand-in that answers envelopes the way `WorkerApplication.listen()` does, so a leader
@@ -37,7 +38,7 @@ class AnsweringWorker {
   }
 
   postMessage(message: unknown): void {
-    const envelope = message as IBffRequestEnvelope;
+    const envelope = message as IBFFRequestEnvelope;
 
     const dispatch = (data: unknown): void => {
       const listenersList = this.listeners.get('message') ?? [];
@@ -47,18 +48,21 @@ class AnsweringWorker {
       }
     };
 
-    this.handler(BffEnvelope.decodeRequest({ envelope }))
-      .then((response) => BffEnvelope.encodeResponse({ response, id: envelope.id }))
+    this.handler(BFFEnvelope.decodeRequest({ envelope }))
+      .then((response) => {
+        return BFFEnvelope.encodeResponse({ response, id: envelope.id });
+      })
       .then(dispatch)
       // A thrown handler comes back as an ERROR envelope, which is what `WorkerApplication.listen()`
       // does. A fake that simply went quiet would make every failure look like a timeout.
       .catch((error: unknown) => {
-        dispatch(BffEnvelope.encodeError({ id: envelope.id, error }));
+        dispatch(BFFEnvelope.encodeError({ id: envelope.id, error }));
       });
   }
 }
 
 type TLockCallback = (lock: unknown) => Promise<unknown>;
+
 type TLockOptions = { ifAvailable?: boolean; signal?: AbortSignal };
 
 /**
@@ -125,7 +129,9 @@ class LockManagerStub {
     // `LockManager` does whether the callback resolved or threw.
     this.holder = held
       // eslint-disable-next-line @venizia/no-silent-catch -- the caller sees the rejection through `held`; this chain only releases the lock, so nothing is lost here
-      .catch(() => undefined)
+      .catch(() => {
+        return undefined;
+      })
       .finally(() => {
         this.holder = undefined;
         this.queue.shift()?.();
@@ -154,11 +160,18 @@ const removeLockManager = (): void => {
   });
 };
 
-const flush = (ms = 30): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const flush = (ms = 30): Promise<void> => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 /** Every suite gets its own channel, so a leaked transport cannot answer another test's requests. */
 let channelSequence = 0;
-const nextChannelName = (): string => `ignis.bff.test.${++channelSequence}`;
+
+const nextChannelName = (): string => {
+  return `ignis.bff.test.${++channelSequence}`;
+};
 
 const echoHandler = async (request: Request): Promise<Response> => {
   return Response.json({
@@ -168,19 +181,20 @@ const echoHandler = async (request: Request): Promise<Response> => {
   });
 };
 
-describe('SharedBffTransport', () => {
-  const opened: SharedBffTransport[] = [];
+describe('SharedBFFTransport', () => {
+  const opened: SharedBFFTransport[] = [];
 
   const open = (opts: {
     channelName: string;
     handler?: (request: Request) => Promise<Response>;
     timeoutMs?: number;
-  }): SharedBffTransport => {
-    const transport = new SharedBffTransport({
+  }): SharedBFFTransport => {
+    const transport = new SharedBFFTransport({
       channelName: opts.channelName,
-      timeoutMs: opts.timeoutMs ?? 2_000,
-      createWorker: () =>
-        new AnsweringWorker({ handler: opts.handler ?? echoHandler }) as unknown as Worker,
+      timeout: { value: opts.timeoutMs ?? 2_000, unit: DurationUnits.MILLISECOND },
+      createWorker: () => {
+        return new AnsweringWorker({ handler: opts.handler ?? echoHandler }) as unknown as Worker;
+      },
     });
 
     opened.push(transport);
@@ -213,19 +227,19 @@ describe('SharedBffTransport', () => {
     await flush();
 
     expect(AnsweringWorker.createdCount).toBe(0);
-    expect(early.getRole()).not.toBe(BffRoles.LEADER);
+    expect(early.getRole()).not.toBe(BFFRoles.LEADER);
 
     // The proof that the lock was released rather than held: the next tab leads.
     const next = open({ channelName });
     await flush();
 
-    expect(next.getRole()).toBe(BffRoles.LEADER);
+    expect(next.getRole()).toBe(BFFRoles.LEADER);
     expect(locks.queueLength).toBe(0);
   });
 
   /**
-   * `WorkerBffTransport.close()` deliberately leaves its worker running - it did not create it.
-   * `SharedBffTransport` DID, so it must terminate it, and BEFORE releasing the lock: the promoted
+   * `WorkerBFFTransport.close()` deliberately leaves its worker running - it did not create it.
+   * `SharedBFFTransport` DID, so it must terminate it, and BEFORE releasing the lock: the promoted
    * tab opens the same OPFS database, and an access handle the old worker still holds fails it.
    */
   test('closing a leader terminates the Worker it created', async () => {
@@ -246,9 +260,9 @@ describe('SharedBffTransport', () => {
   test('a Worker that cannot start fails the caller instead of hanging', async () => {
     installLockManager();
 
-    const transport = new SharedBffTransport({
+    const transport = new SharedBFFTransport({
       channelName: nextChannelName(),
-      timeoutMs: 2_000,
+      timeout: { value: 2, unit: DurationUnits.SECOND },
       createWorker: () => {
         throw new Error('blocked by Content-Security-Policy');
       },
@@ -266,7 +280,12 @@ describe('SharedBffTransport', () => {
     const channelName = nextChannelName();
 
     // A leader that never answers, so only the abort can settle the request.
-    open({ channelName, handler: () => new Promise<Response>(() => {}) });
+    open({
+      channelName,
+      handler: () => {
+        return new Promise<Response>(() => {});
+      },
+    });
     await flush();
     const follower = open({ channelName });
     await flush();
@@ -288,7 +307,7 @@ describe('SharedBffTransport', () => {
     const transport = open({ channelName: nextChannelName() });
     await flush();
 
-    expect(transport.getRole()).toBe(BffRoles.LEADER);
+    expect(transport.getRole()).toBe(BFFRoles.LEADER);
 
     const response = await transport.fetch({ request: new Request('http://app.test/api/notes') });
     const result = await response.json();
@@ -304,8 +323,8 @@ describe('SharedBffTransport', () => {
     const second = open({ channelName });
     await flush();
 
-    expect(first.getRole()).toBe(BffRoles.LEADER);
-    expect(second.getRole()).toBe(BffRoles.FOLLOWER);
+    expect(first.getRole()).toBe(BFFRoles.LEADER);
+    expect(second.getRole()).toBe(BFFRoles.FOLLOWER);
   });
 
   /** The whole point: only one tab may hold the OPFS handle, so only one may start a Worker. */
@@ -324,8 +343,11 @@ describe('SharedBffTransport', () => {
   /** The channel as any other tab sees it: what is posted on it, and what arrives. */
   const tab = (channelName: string) => {
     const channel = new BroadcastChannel(channelName);
-    const received: Array<{ type: string; envelope: IBffRequestEnvelope }> = [];
-    channel.onmessage = (event) => received.push(event.data);
+    const received: Array<{ type: string; envelope: IBFFRequestEnvelope }> = [];
+
+    channel.onmessage = (event) => {
+      return received.push(event.data);
+    };
 
     return { channel, received };
   };
@@ -353,7 +375,14 @@ describe('SharedBffTransport', () => {
     test(`a follower fails its request at once on a malformed ${type}`, async () => {
       installLockManager();
       const channelName = nextChannelName();
-      open({ channelName, handler: () => new Promise<Response>(() => undefined) });
+      open({
+        channelName,
+        handler: () => {
+          return new Promise<Response>(() => {
+            return undefined;
+          });
+        },
+      });
       await flush();
       const follower = open({ channelName, timeoutMs: 5_000 });
       await flush();
@@ -361,13 +390,22 @@ describe('SharedBffTransport', () => {
 
       const task = follower.fetch({ request: new Request('http://example.test/slow') });
       const outcome = task.then(
-        () => 'resolved',
-        (error: unknown) => String(error),
+        () => {
+          return 'resolved';
+        },
+        (error: unknown) => {
+          return String(error);
+        },
       );
       await flush();
       channel.postMessage({ type, envelope: { id: received[0]?.envelope.id } });
 
-      const settled = await Promise.race([outcome, flush(500).then(() => 'pending')]);
+      const settled = await Promise.race([
+        outcome,
+        flush(500).then(() => {
+          return 'pending';
+        }),
+      ]);
       expect(settled).toContain('could not be decoded');
       channel.close();
     });
@@ -425,13 +463,13 @@ describe('SharedBffTransport', () => {
     const follower = open({ channelName });
     await flush();
 
-    expect(follower.getRole()).toBe(BffRoles.FOLLOWER);
+    expect(follower.getRole()).toBe(BFFRoles.FOLLOWER);
     expect(AnsweringWorker.createdCount).toBe(1);
 
     leader.close();
     await flush(60);
 
-    expect(follower.getRole()).toBe(BffRoles.LEADER);
+    expect(follower.getRole()).toBe(BFFRoles.LEADER);
     // Only now does the promoted tab start a Worker - never before.
     expect(AnsweringWorker.createdCount).toBe(2);
 
@@ -445,7 +483,12 @@ describe('SharedBffTransport', () => {
     const channelName = nextChannelName();
 
     // A leader that never answers, so the follower's request stays in flight.
-    open({ channelName, handler: () => new Promise<Response>(() => {}) });
+    open({
+      channelName,
+      handler: () => {
+        return new Promise<Response>(() => {});
+      },
+    });
     await flush();
 
     const follower = open({ channelName });
@@ -493,7 +536,12 @@ describe('SharedBffTransport', () => {
     installLockManager();
     const channelName = nextChannelName();
 
-    open({ channelName, handler: () => new Promise<Response>(() => {}) });
+    open({
+      channelName,
+      handler: () => {
+        return new Promise<Response>(() => {});
+      },
+    });
     await flush();
 
     const follower = open({ channelName, timeoutMs: 120 });

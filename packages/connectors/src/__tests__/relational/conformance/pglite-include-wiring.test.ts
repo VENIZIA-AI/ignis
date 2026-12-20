@@ -1,11 +1,12 @@
 /** The include wiring cases on a real Postgres engine (PGlite). */
+
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import { customType, integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import { defineIncludeWiringCases } from './include-wiring-cases';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { defineIncludeWiringCases } from './include-wiring-cases.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 defineIncludeWiringCases({
   context: {
@@ -13,10 +14,14 @@ defineIncludeWiringCases({
     tableOf: pgTable,
     integer,
     text,
-    custom: ({ name, fromDriver }) =>
-      customType<{ data: unknown; driverData: unknown }>({ dataType: () => 'text', fromDriver })(
-        name,
-      ),
+    custom: ({ name, fromDriver }) => {
+      return customType<{ data: unknown; driverData: unknown }>({
+        dataType: () => {
+          return 'text';
+        },
+        fromDriver,
+      })(name);
+    },
     Entity: BasePostgresEntity,
     DataSource: BasePostgresDataSource,
     driver: PGliteDriver,
@@ -28,7 +33,12 @@ defineIncludeWiringCases({
         await client.exec(statement);
       }
 
-      return { client, close: () => client.close() };
+      return {
+        client,
+        close: () => {
+          return client.close();
+        },
+      };
     },
   },
 });

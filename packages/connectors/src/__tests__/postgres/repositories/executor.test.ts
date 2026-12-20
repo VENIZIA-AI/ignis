@@ -1,11 +1,11 @@
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
+import { PostgresQueryExecutor } from '#src/relational/postgres/query/executor';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/pglite';
-import type { TRelationalConnector } from '@/relational/postgres/drivers';
-import { EmptyPGlite } from '../../relational/fixtures/empty-pglite';
+import { EmptyPGlite } from '../../relational/fixtures/empty-pglite.ts';
 
 const usersTable = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -41,8 +41,9 @@ const createFakeConnector = () => {
   // Read paths (select) expect an array; write paths without `.returning()` expect a driver
   // result shape (`pg.QueryResult`-like). A non-zero `rowCount` makes the `shouldReturn: false`
   // count assertions discriminating - a hardcoded `count: 0` return would fail against this.
-  (chain as { then?: unknown }).then = (resolve: (value: unknown) => void) =>
-    resolve({ rows: [], rowCount: 3 });
+  (chain as { then?: unknown }).then = (resolve: (value: unknown) => void) => {
+    return resolve({ rows: [], rowCount: 3 });
+  };
 
   return {
     trail,
@@ -79,9 +80,11 @@ const createFakeConnector = () => {
 };
 
 /** Fake connector whose `query` only lists the registered entities: the executors check that list and read nothing else of it. */
-const createFakeQueryConnector = (opts: { entries: Record<string, unknown> }) => ({
-  connector: { query: { ...opts.entries } },
-});
+const createFakeQueryConnector = (opts: { entries: Record<string, unknown> }) => {
+  return {
+    connector: { query: { ...opts.entries } },
+  };
+};
 
 describe('PostgresQueryExecutor', () => {
   test('select applies where, orderBy, limit and offset in order', async () => {
@@ -140,7 +143,7 @@ describe('PostgresQueryExecutor', () => {
     const { connector } = createFakeConnector();
     const postgresQueryExecutor = new PostgresQueryExecutor();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: postgresQueryExecutor.update({
         connector: connector as never,
         table: usersTable,
@@ -158,7 +161,7 @@ describe('PostgresQueryExecutor', () => {
     const { connector } = createFakeConnector();
     const postgresQueryExecutor = new PostgresQueryExecutor();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: postgresQueryExecutor.select({
         connector: connector as never,
         table: usersTable,
@@ -275,9 +278,9 @@ describe('PostgresQueryExecutor', () => {
 
   test('findMany runs the query as one Core select of the registered table', async () => {
     const query = { orderBy: [sql`id desc`], limit: 5 };
-    const rows = await withUsers((connector) =>
-      new PostgresQueryExecutor().findMany({ connector, entityName: 'users', query }),
-    );
+    const rows = await withUsers((connector) => {
+      return new PostgresQueryExecutor().findMany({ connector, entityName: 'users', query });
+    });
 
     expect(rows).toEqual([
       { id: 2, email: 'b' },
@@ -305,7 +308,7 @@ describe('PostgresQueryExecutor', () => {
   test('findMany throws a schema key mismatch error naming the entity and available keys', async () => {
     const { connector } = createFakeQueryConnector({ entries: { articles: {} } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: new PostgresQueryExecutor().findMany({
         connector: connector as never,
         entityName: 'users',
@@ -319,7 +322,7 @@ describe('PostgresQueryExecutor', () => {
   test('a caller-supplied scope names the thrown error instead of the executor class', async () => {
     const { connector } = createFakeQueryConnector({ entries: { articles: {} } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: new PostgresQueryExecutor().findFirst({
         connector: connector as never,
         entityName: 'users',

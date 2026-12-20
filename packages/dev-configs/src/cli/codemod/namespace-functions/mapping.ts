@@ -28,7 +28,7 @@
  * So `toDelimitedArray(value, ';')` becomes `Parser.toDelimitedArray({ input: value, separator: ';' })`,
  * and `toDelimitedArray(input)` becomes `Parser.toDelimitedArray({ input })`. Add the entry in the pull request that adds the class
  * and removes the old export, never before: the codemod would rewrite callers to a method that does not
- * exist yet. `NamespaceMappings.validate` checks every entry in the test suite.
+ * exist yet. `NamespaceMapping.validate` checks every entry in the test suite.
  */
 
 /** One old positional parameter, and the key it becomes in the options object. */
@@ -54,7 +54,7 @@ export interface INamespaceMapping {
   /**
    * The old function already takes ONE options object and the method takes the same one, so a call
    * keeps its arguments and only the callee changes: `isEmpty({ value })` becomes
-   * `ObjectUtility.isEmpty({ value })`. `params` is empty and `restKey` unset for such an entry.
+   * `Value.isEmpty({ value })`. `params` is empty and `restKey` unset for such an entry.
    */
   keepsOptions?: boolean;
   /** What a report tells a person to write instead of `Class.method`. Printed only: it changes no match and no rewrite. */
@@ -70,7 +70,7 @@ export interface INamespaceMapping {
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
 /** Checks a mapping table. */
-export class NamespaceMappings {
+export class NamespaceMapping {
   /** What is wrong with the table, one line per problem; empty when every entry is usable. */
   static validate(opts: { mappings: ReadonlyArray<INamespaceMapping> }): string[] {
     const { mappings } = opts;
@@ -90,7 +90,12 @@ export class NamespaceMappings {
         }
       }
 
-      if (mapping.modules.length === 0 || mapping.modules.some((module) => module.trim() === '')) {
+      if (
+        mapping.modules.length === 0 ||
+        mapping.modules.some((module) => {
+          return module.trim() === '';
+        })
+      ) {
         problems.push(`${label}: modules must list at least one module specifier, none empty`);
       }
 

@@ -1,4 +1,4 @@
-import type { TConstValue } from '@/common/types';
+import type { TConstValue } from '#src/common/types';
 
 /** Declared here, not imported from helpers' `LogLevels` (browser-safe); a helpers guard pins them equal. */
 export class ErrorLogLevels {

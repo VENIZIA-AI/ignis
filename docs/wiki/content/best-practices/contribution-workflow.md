@@ -56,21 +56,21 @@ The main chain is:
 dev-configs -> inversion -> {filter, helpers} -> kernel -> connectors -> core-server
 ```
 
-`boot` and `core-worker` hang off that chain rather than sitting in it. `core-server` depends on neither, so `make build-all` names them separately.
+`boot` and `core-worker` hang off that chain rather than sitting in it. `core-server` does not depend on `core-worker`, and depends on `boot` only for its tests (a dev dependency). `core-worker` must be named in `make build-all`; `boot` is built before `core-server` anyway and is named for clarity.
 
 **The nine packages.** The directory name and the npm name often differ:
 
 | Directory | npm name | Depends on | Purpose |
 |-----------|----------|------------|---------|
-| `dev-configs` | `@venizia/dev-configs` | - | Shared oxlint, ESLint, TypeScript configs |
+| `dev-configs` | `@venizia/dev-configs` | - | Shared lint presets, TypeScript configs |
 | `inversion` | `@venizia/ignis-inversion` | dev-configs | IoC container, DI primitives |
 | `filter` | `@venizia/ignis-filter` | inversion | Isomorphic filter language. Deliberately not after helpers |
 | `helpers` | `@venizia/ignis-helpers` | inversion | Utilities, loggers, crypto, Redis, sockets |
 | `kernel` | `@venizia/ignis-kernel` | helpers, filter | Browser-pure tree: DI, base classes, REST controllers, auth seam |
 | `connectors` | `@venizia/ignis-connectors` | kernel | Postgres, SQLite, Typesense, Meilisearch |
-| `core-server` | `@venizia/ignis` | connectors | The server framework. `make core` is an alias for `make core-server` |
+| `core-server` | `@venizia/ignis` | connectors; boot for its tests | The server framework. `make core` is an alias for `make core-server` |
 | `core-worker` | `@venizia/ignis-worker` | kernel | Browser Worker host. Sits beside connectors, never depends on core-server |
-| `boot` | `@venizia/ignis-boot` | helpers | The `ignis-artifacts` generator, consumed by applications |
+| `boot` | `@venizia/ignis-boot` | helpers | The artifact scanner and the Bun and Vite plugins, consumed by applications |
 
 **Why this matters:**
 - If you modify `kernel`, you must rebuild `connectors` and `core-server`
@@ -99,7 +99,7 @@ The project uses a Makefile for common development tasks:
 **Individual package builds** (dependencies are automatically resolved):
 ```bash
 make core          # Alias for core-server: dev-configs -> inversion -> {filter, helpers}
-                   #   -> kernel -> connectors -> core-server. It does NOT build boot.
+                   #   -> kernel -> connectors -> core-server, and boot (its tests use it).
 make core-worker   # @venizia/ignis-worker, through kernel
 make connectors    # @venizia/ignis-connectors, through kernel
 make kernel        # @venizia/ignis-kernel, through helpers and filter

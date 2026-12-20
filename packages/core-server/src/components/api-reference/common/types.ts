@@ -1,10 +1,10 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
-import type { Context, Next } from 'hono';
-import type { DocumentUITypes } from './constants';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
+import type { Context, Next } from 'hono';
+import type { DocumentUITypes } from './constants.ts';
 
 /** An OpenAPI security scheme (`apiKey`, `http`, `oauth2`, `openIdConnect`) or a reference to one, as the document registry takes it. */
-export type TApiReferenceSecurityScheme = Parameters<
+export type TAPIReferenceSecurityScheme = Parameters<
   typeof OpenAPIRegistry.prototype.registerComponent<'securitySchemes'>
 >[2];
 
@@ -16,16 +16,16 @@ export type TDocumentUIType = TConstValue<typeof DocumentUITypes>;
  *
  * @example
  * ```typescript
- * import { ApiReferenceBindingKeys, type BaseApplication, type IApiReferenceOptions } from '@venizia/ignis';
+ * import { APIReferenceBindingKeys, type BaseApplication, type IAPIReferenceOptions } from '@venizia/ignis';
  *
- * export const bindApiReference = (application: BaseApplication) => {
+ * export const bindAPIReference = (application: BaseApplication) => {
  *   application
- *     .bind({ key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS })
+ *     .bind({ key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS })
  *     .toValue({ restOptions: { base: { path: '/docs' }, ui: { type: 'swagger' } } });
  * };
  * ```
  */
-export interface IApiReferenceOptions {
+export interface IAPIReferenceOptions {
   restOptions?: {
     base?: { path?: string };
     doc?: { path?: string };
@@ -45,7 +45,7 @@ export interface IApiReferenceOptions {
     }>;
   };
   uiConfig?: Record<string, unknown>;
-  securitySchemes?: Record<string, TApiReferenceSecurityScheme>;
+  securitySchemes?: Record<string, TAPIReferenceSecurityScheme>;
 }
 
 /** Renders the interactive API documentation page for the OpenAPI document. Register an implementation on `UIProviderFactory` to serve a custom UI. */

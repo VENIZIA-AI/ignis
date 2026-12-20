@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import { SocketIOBindingKeys, SocketIOComponent } from '@/components/socket-io';
-import { WebSocketBindingKeys, WebSocketComponent } from '@/components/websocket';
+import { BaseApplication } from '#src/applications/index';
+import { SocketIOBindingKeys, SocketIOComponent } from '#src/components/socket-io/index';
+import { WebSocketBindingKeys, WebSocketComponent } from '#src/components/websocket/index';
 import {
   AbstractRedisHelper,
   type TRedisClient,
   WebSocketServerHelper,
 } from '@venizia/ignis-helpers';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
@@ -22,13 +22,34 @@ const SHUTDOWN_TIMEOUT_MS = 5_000;
 /** What the helpers and the Socket.IO Redis adapter call on a client, answered at once. */
 class FakeRedisClient extends EventEmitter {
   status = 'ready';
-  connect = () => Promise.resolve();
-  duplicate = () => new FakeRedisClient();
-  subscribe = () => Promise.resolve();
-  psubscribe = () => Promise.resolve();
-  unsubscribe = () => Promise.resolve();
-  punsubscribe = () => Promise.resolve();
-  publish = () => Promise.resolve(0);
+  connect = () => {
+    return Promise.resolve();
+  };
+
+  duplicate = () => {
+    return new FakeRedisClient();
+  };
+
+  subscribe = () => {
+    return Promise.resolve();
+  };
+
+  psubscribe = () => {
+    return Promise.resolve();
+  };
+
+  unsubscribe = () => {
+    return Promise.resolve();
+  };
+
+  punsubscribe = () => {
+    return Promise.resolve();
+  };
+
+  publish = () => {
+    return Promise.resolve(0);
+  };
+
   quitCalls = 0;
   quit = () => {
     this.quitCalls += 1;
@@ -41,7 +62,9 @@ class FakeRedisClient extends EventEmitter {
 const duplicatedClients: FakeRedisClient[] = [];
 
 const toRedisClient = (client: FakeRedisClient): TRedisClient => {
-  const isRedisClient = (value: unknown): value is TRedisClient => value instanceof EventEmitter;
+  const isRedisClient = (value: unknown): value is TRedisClient => {
+    return value instanceof EventEmitter;
+  };
 
   if (!isRedisClient(client)) {
     throw getError({ message: '[toRedisClient] The fake is not an event emitter' });
@@ -74,7 +97,9 @@ class SocketApplication extends BaseApplication {
         host: '127.0.0.1',
         port: 0,
         path: { base: '/', isStrict: true },
-        server: { shutdownTimeout: SHUTDOWN_TIMEOUT_MS },
+        server: {
+          shutdownTimeout: { value: SHUTDOWN_TIMEOUT_MS, unit: DurationUnits.MILLISECOND },
+        },
       },
     });
   }
@@ -88,16 +113,20 @@ class SocketApplication extends BaseApplication {
   preConfigure(): void {
     if (this.transport === 'websocket') {
       this.bind({ key: WebSocketBindingKeys.REDIS_CONNECTION }).toValue(new FakeRedisHelper());
-      this.bind({ key: WebSocketBindingKeys.AUTHENTICATE_HANDLER }).toValue(() => ({
-        userId: 'u',
-      }));
+      this.bind({ key: WebSocketBindingKeys.AUTHENTICATE_HANDLER }).toValue(() => {
+        return {
+          userId: 'u',
+        };
+      });
       this.component(WebSocketComponent);
 
       return;
     }
 
     this.bind({ key: SocketIOBindingKeys.REDIS_CONNECTION }).toValue(new FakeRedisHelper());
-    this.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(() => true);
+    this.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(() => {
+      return true;
+    });
     this.bind({ key: SocketIOBindingKeys.CLIENT_CONNECTED_HANDLER }).toValue(() => {
       ioClientConnected.resolve();
     });
@@ -122,7 +151,9 @@ class SocketApplication extends BaseApplication {
 const restores: Array<() => void> = [];
 
 afterEach(() => {
-  for (const restore of restores.splice(0)) {
+  const pendingRestores = restores.splice(0);
+
+  for (const restore of pendingRestores) {
     restore();
   }
 });
@@ -143,7 +174,9 @@ describe('stop() closes the sockets of a started socket component', () => {
     'websocket: a connected client is closed with 1001 as stop() starts, and shutdown() runs once',
     async () => {
       const shutdown = spyOn(WebSocketServerHelper.prototype, 'shutdown');
-      restores.push(() => shutdown.mockRestore());
+      restores.push(() => {
+        return shutdown.mockRestore();
+      });
       const application = await boot('websocket');
 
       const client = new WebSocket(`ws://127.0.0.1:${application.port()}/ws`);
@@ -159,11 +192,14 @@ describe('stop() closes the sockets of a started socket component', () => {
           }
         };
 
-        client.onerror = () => reject(getError({ message: 'client failed to connect' }));
+        client.onerror = () => {
+          return reject(getError({ message: 'client failed to connect' }));
+        };
       });
       const closed = new Promise<{ code: number; reason: string; at: number }>((resolve) => {
-        client.onclose = (event) =>
-          resolve({ code: event.code, reason: event.reason, at: performance.now() });
+        client.onclose = (event) => {
+          return resolve({ code: event.code, reason: event.reason, at: performance.now() });
+        };
       });
 
       const stopStartedAt = performance.now();
@@ -184,7 +220,9 @@ describe('stop() closes the sockets of a started socket component', () => {
     'socket.io: a connected client is disconnected by the server as stop() starts, and shutdown() runs once',
     async () => {
       const shutdown = spyOn(SocketIOServerHelper.prototype, 'shutdown');
-      restores.push(() => shutdown.mockRestore());
+      restores.push(() => {
+        return shutdown.mockRestore();
+      });
       ioClientConnected = Promise.withResolvers<void>();
       const application = await boot('socket-io');
 
@@ -193,11 +231,17 @@ describe('stop() closes the sockets of a started socket component', () => {
         transports: ['websocket'],
         reconnection: false,
       });
-      client.on('connect', () => client.emit('authenticate'));
-      client.on('connect_error', (error) => ioClientConnected.reject(error));
+      client.on('connect', () => {
+        return client.emit('authenticate');
+      });
+      client.on('connect_error', (error) => {
+        return ioClientConnected.reject(error);
+      });
       await ioClientConnected.promise;
       const disconnected = new Promise<{ reason: string; at: number }>((resolve) => {
-        client.on('disconnect', (reason) => resolve({ reason, at: performance.now() }));
+        client.on('disconnect', (reason) => {
+          return resolve({ reason, at: performance.now() });
+        });
       });
 
       const stopStartedAt = performance.now();
@@ -227,8 +271,12 @@ describe('a socket component whose helper fails to configure', () => {
       );
       const shutdown = spyOn(prototype, 'shutdown');
       restores.push(
-        () => configure.mockRestore(),
-        () => shutdown.mockRestore(),
+        () => {
+          return configure.mockRestore();
+        },
+        () => {
+          return shutdown.mockRestore();
+        },
       );
       const application = new SocketApplication(transport);
       application.init();
@@ -245,8 +293,14 @@ describe('a socket component whose helper fails to configure', () => {
       expect(failure).toMatchObject({ message: expect.stringContaining('configure failed') });
       expect(shutdown).toHaveBeenCalledTimes(1);
       expect(duplicatedClients.length).toBeGreaterThan(0);
-      expect(duplicatedClients.map((client) => client.quitCalls)).toEqual(
-        duplicatedClients.map(() => 1),
+      expect(
+        duplicatedClients.map((client) => {
+          return client.quitCalls;
+        }),
+      ).toEqual(
+        duplicatedClients.map(() => {
+          return 1;
+        }),
       );
 
       await application.stop();
@@ -266,8 +320,12 @@ describe('a socket component whose helper fails to configure', () => {
         getError({ message: 'shutdown failed' }),
       );
       restores.push(
-        () => configure.mockRestore(),
-        () => shutdown.mockRestore(),
+        () => {
+          return configure.mockRestore();
+        },
+        () => {
+          return shutdown.mockRestore();
+        },
       );
       const application = new SocketApplication(transport);
       application.init();

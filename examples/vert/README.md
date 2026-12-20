@@ -61,14 +61,14 @@ To stop the services and drop their data, run `docker compose down -v`.
 | Relations | `sale-channel-product.model.ts`: `one(productTable)` reads its columns off the foreign key. `configuration.model.ts`: `modifier` names its columns, because `modified_by` has no foreign key |
 | Hidden columns, default filter | `user.model.ts` (`properties.hidden`), `product.model.ts` (`query.filter`) |
 | Repositories | `src/repositories/*.repository.ts` - `@repository({ model, dataSource })` over an empty class, plus custom queries |
-| CRUD routes | `src/controllers/configuration.controller.ts` - `CrudControllerFactory.build` with per-route authentication, a custom create body, and two overridden handlers |
+| CRUD routes | `src/controllers/configuration.controller.ts` - `CRUDControllerFactory.build` with per-route authentication, a custom create body, and two overridden handlers |
 | Hand-written routes | `src/controllers/test/` (`defineRoute`, `bindRoute`, `@get`, `@post`) and `src/controllers/authorization-example/` |
 | Sign-in, sign-up, change password | `src/services/authentication.service.ts` behind the framework's `/auth` routes |
 | JWKS, Basic auth, upload and health options | `src/components/platform.component.ts` - one `@provide` method per option key |
 | Scoped Casbin RBAC | `application.ts` (`registerAuthorizationEnforcer`) and `authorizeOptions` in `platform.component.ts`: the domain is the user's organization |
 | File uploads | `/assets` (writes a MetaLink row per upload) and `/resources`, both on disk under `app_data/` |
 | Transactions and row locks | `src/services/tests/transaction/` and `src/services/tests/row-locking/` |
-| Registration | `src/generated/artifacts.ts`, passed as `artifacts` in `application.ts`. After adding a decorated class, run `bun run generate:artifacts`; `bun run lint` fails while the file is stale |
+| Registration | `artifacts: AutoArtifacts` in `application.ts`: every decorated class under `src/` is registered; the compile script lists them with `IgnisArtifactsPlugin` |
 
 ## Endpoints
 

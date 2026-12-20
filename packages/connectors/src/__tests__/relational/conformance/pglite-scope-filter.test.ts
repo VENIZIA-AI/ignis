@@ -1,18 +1,18 @@
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   model,
   ScopeFilterMissingBehaviors,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
-import type { PGlite } from '@electric-sql/pglite';
-import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories.ts';
 
 /**
  * End-to-end proof, against a real Postgres engine (PGlite), that `@model` settings.access
@@ -61,7 +61,9 @@ let allowTenant: TNullable<string> = null;
   type: 'entity',
   settings: {
     access: {
-      resolve: () => (allowTenant === null ? allowTenant : { tenant: allowTenant }),
+      resolve: () => {
+        return allowTenant === null ? allowTenant : { tenant: allowTenant };
+      },
       onMissing: ScopeFilterMissingBehaviors.ALLOW,
     },
   },
@@ -94,8 +96,11 @@ class ScopeFilterDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSch
 }
 
 let client: PGlite;
+
 let dataSource: ScopeFilterDataSource;
+
 let repository: PGliteSoftDeletableRepository<typeof scopeTable>;
+
 let allowRepository: PGliteDefaultRepository<typeof scopeTable>;
 
 beforeAll(async () => {
@@ -159,7 +164,11 @@ beforeEach(async () => {
 describe('scopeFilter - read verbs are scoped to the current tenant', () => {
   test('find hides every other tenant entirely', async () => {
     const rows = await repository.find({ filter: { order: ['id asc'] } });
-    expect(rows.map((row) => row.name)).toEqual(['a-active']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active']);
   });
 
   test('findOne / findById scope the same way as find', async () => {
@@ -185,7 +194,13 @@ describe('scopeFilter - read verbs are scoped to the current tenant', () => {
     });
 
     // Both of tenant-a's rows (soft-deleted included), never tenant-b's.
-    expect(rows.map((row) => row.name).sort()).toEqual(['a-active', 'a-deleted']);
+    expect(
+      rows
+        .map((row) => {
+          return row.name;
+        })
+        .sort(),
+    ).toEqual(['a-active', 'a-deleted']);
   });
 });
 
@@ -283,14 +298,22 @@ describe("scopeFilter - onMissing: 'allow' applies no scope", () => {
     allowTenant = null;
 
     const rows = await allowRepository.find({ filter: { order: ['id asc'] } });
-    expect(rows.map((row) => row.name)).toEqual(['a-active', 'a-deleted', 'b-active', 'b-deleted']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active', 'a-deleted', 'b-active', 'b-deleted']);
   });
 
   test('the same model still scopes normally once the resolver returns a value', async () => {
     allowTenant = 'tenant-a';
 
     const rows = await allowRepository.find({ filter: { order: ['id asc'] } });
-    expect(rows.map((row) => row.name)).toEqual(['a-active', 'a-deleted']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active', 'a-deleted']);
   });
 });
 

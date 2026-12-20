@@ -1,5 +1,5 @@
-import type { ISearchQuery } from '@/search/core/repositories/common';
-import type { TConstValue } from '@venizia/ignis-helpers/common';
+import type { ISearchQuery } from '#src/search/core/repositories/common/index';
+import type { IDuration, TConstValue } from '@venizia/ignis-helpers/common';
 
 /** The values of Typesense's `OperationMode`. */
 export class TypesenseOperationModes {
@@ -39,8 +39,10 @@ export interface ITypesenseTuning {
   textMatchType?: TTypesenseTextMatchType;
   rerankHybridMatches?: boolean;
   useCache?: boolean;
-  /** Seconds a cached result is served. */
-  cacheTtl?: number;
+  /** How long a cached result is served; Typesense reads whole seconds, so it is rounded to the nearest second. */
+  cacheTTL?: IDuration;
+  /** Renamed to `cacheTTL` in 0.5.1. */
+  cacheTtl?: never;
   /** How many candidate documents Typesense considers for a typo or prefix match; a positive integer. */
   maxCandidates?: number;
   /**

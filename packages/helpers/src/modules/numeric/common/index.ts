@@ -1,2 +1,2 @@
-export * from './constants';
-export * from './errors';
+export * from './constants.ts';
+export * from './errors.ts';

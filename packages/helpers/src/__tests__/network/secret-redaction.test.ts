@@ -1,11 +1,11 @@
+import { Redact, REDACTED } from '#src/common/redact';
+import { LogFormat } from '#src/modules/logger/formatting/deep-splat';
 import { describe, expect, test } from 'bun:test';
-import { REDACTED, RedactUtility } from '@/common/redact';
-import { LogFormatUtility } from '@/modules/logger/formatting/deep-splat';
 
 /** Secrets in a log line ship to an aggregator and outlive the process; pins the two shapes a secret arrives in - a KEY in an options object, and the authority section of a URL. */
-describe('redactUrlCredentials', () => {
+describe('Redact.urlCredentials', () => {
   test('a broker URL keeps its host and user but loses the password', () => {
-    const redacted = RedactUtility.redactUrlCredentials({
+    const redacted = Redact.urlCredentials({
       url: 'mqtts://ingest:hunter2@broker.internal:8883',
     });
 
@@ -19,18 +19,16 @@ describe('redactUrlCredentials', () => {
   test('a URL with no password is returned untouched', () => {
     const url = 'mqtt://broker.internal:1883';
 
-    expect(RedactUtility.redactUrlCredentials({ url })).toBe(url);
+    expect(Redact.urlCredentials({ url })).toBe(url);
   });
 
   test('a non-URL string is returned untouched, not blanked', () => {
     // Blanking it would hide the very value the operator opened the log to see.
-    expect(RedactUtility.redactUrlCredentials({ url: 'not a url at all' })).toBe(
-      'not a url at all',
-    );
+    expect(Redact.urlCredentials({ url: 'not a url at all' })).toBe('not a url at all');
   });
 
   test('a postgres-style URL is handled the same way', () => {
-    const redacted = RedactUtility.redactUrlCredentials({
+    const redacted = Redact.urlCredentials({
       url: 'postgresql://app:s3cr3t@db:5432/main',
     });
 
@@ -39,9 +37,9 @@ describe('redactUrlCredentials', () => {
   });
 });
 
-describe('redactSecrets - the shapes a TLS/MQTT options object actually takes', () => {
+describe('Redact.secrets - the shapes a TLS/MQTT options object actually takes', () => {
   test('a TLS private key, passphrase and cert are all redacted, host is kept', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         host: '10.0.0.7',
         port: 8883,
@@ -65,7 +63,7 @@ describe('redactSecrets - the shapes a TLS/MQTT options object actually takes', 
 
   test('a Buffer under a NON-secret key is summarized, not serialized', () => {
     // The key must not be one SECRET_KEY_PATTERN already matches (`key`, `ca`, `cert`...), or the value is replaced before the Buffer branch is ever reached and this test proves nothing.
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         payload: Buffer.from('-----BEGIN CERTIFICATE-----'),
       },
@@ -76,7 +74,7 @@ describe('redactSecrets - the shapes a TLS/MQTT options object actually takes', 
   });
 
   test('a secret nested inside another object is still found', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         connection: { tls: { privateKey: 'leak-me' } },
       },
@@ -86,9 +84,9 @@ describe('redactSecrets - the shapes a TLS/MQTT options object actually takes', 
   });
 });
 
-describe('redactSecrets - the Vault wire spellings the key list must now cover', () => {
+describe('Redact.secrets - the Vault wire spellings the key list must now cover', () => {
   test('the X-Vault-Token header value is redacted', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         config: { headers: { 'X-Vault-Token': 'live-token-must-never-log' } },
       },
@@ -99,7 +97,7 @@ describe('redactSecrets - the Vault wire spellings the key list must now cover',
   });
 
   test('AppRole client_token, secret_id and role_id are redacted', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         ['client_token']: 'client-token-leak',
         ['secret_id']: 'secret-id-leak',
@@ -113,7 +111,7 @@ describe('redactSecrets - the Vault wire spellings the key list must now cover',
   });
 
   test('any *_token / *Token style key is redacted', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         ['access_token']: 'a-leak',
         ['refresh_token']: 'r-leak',
@@ -129,7 +127,7 @@ describe('redactSecrets - the Vault wire spellings the key list must now cover',
   });
 
   test('credential, credentials and any *_credential / *Credential key are redacted', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         credential: 'c-leak',
         credentials: 'cs-leak',
@@ -141,13 +139,15 @@ describe('redactSecrets - the Vault wire spellings the key list must now cover',
       },
     }) as Record<string, unknown>;
 
-    for (const key of Object.keys(redacted)) {
+    const fieldKeys = Object.keys(redacted);
+
+    for (const key of fieldKeys) {
       expect(redacted[key]).toBe(REDACTED);
     }
   });
 
   test('a key that ends in credential is redacted even as a flag, like *Token and *Secret', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: { hasCredential: 'yes', noCredentials: false },
     }) as Record<string, unknown>;
 
@@ -156,7 +156,7 @@ describe('redactSecrets - the Vault wire spellings the key list must now cover',
   });
 
   test('an ordinary key that only contains "credential" is NOT redacted', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         credentialType: 'oauth2',
         credentialed: true,
@@ -171,7 +171,7 @@ describe('redactSecrets - the Vault wire spellings the key list must now cover',
 
   test('an innocent key that merely ends in "id" is NOT redacted', () => {
     // role_id/secret_id are named secrets; userId/orderId/id are not - the pattern must not swallow ordinary identifier fields.
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         userId: 'user-42',
         orderId: 'order-7',
@@ -187,10 +187,17 @@ describe('redactSecrets - the Vault wire spellings the key list must now cover',
   });
 });
 
-describe('redactSecrets - a function is named, never carried', () => {
+describe('Redact.secrets - a function is named, never carried', () => {
   test('an own toJSON cannot add keys after the walk', () => {
-    const redacted = RedactUtility.redactSecrets({
-      value: { blob: { toJSON: () => ({ apiKey: 'TOJSON_SECRET' }) }, ok: 1 },
+    const redacted = Redact.secrets({
+      value: {
+        blob: {
+          toJSON: () => {
+            return { apiKey: 'TOJSON_SECRET' };
+          },
+        },
+        ok: 1,
+      },
     });
 
     expect(JSON.stringify(redacted)).not.toContain('TOJSON_SECRET');
@@ -198,7 +205,7 @@ describe('redactSecrets - a function is named, never carried', () => {
   });
 });
 
-describe('redactSecrets - Error awareness keeps the diagnosis, drops the secret', () => {
+describe('Redact.secrets - Error awareness keeps the diagnosis, drops the secret', () => {
   test('an AxiosError-shaped object keeps its message but redacts the nested token', () => {
     const axiosError = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:8200'), {
       config: {
@@ -207,7 +214,7 @@ describe('redactSecrets - Error awareness keeps the diagnosis, drops the secret'
       },
     });
 
-    const redacted = RedactUtility.redactSecrets({ value: axiosError }) as {
+    const redacted = Redact.secrets({ value: axiosError }) as {
       name: string;
       message: string;
       stack?: string;
@@ -248,28 +255,28 @@ describe('APP_ENV_LOGGER_DO_REDACT=false - the reveal kill-switch', () => {
     }
   };
 
-  test('the literal string false reveals: redactSecrets becomes the identity function', () => {
+  test('the literal string false reveals: Redact.secrets becomes the identity function', () => {
     const options = { host: 'db', password: 'hunter2', nested: { token: 'tok_live' } };
 
     flip('false', () => {
       // Identity, not a copy - the raw reference flows to the sink untouched.
-      expect(RedactUtility.redactSecrets({ value: options })).toBe(options);
+      expect(Redact.secrets({ value: options })).toBe(options);
     });
   });
 
-  test('the literal string false reveals: redactUrlCredentials passes the URL through', () => {
+  test('the literal string false reveals: Redact.urlCredentials passes the URL through', () => {
     const url = 'postgresql://app:s3cr3t@db:5432/main';
 
     flip('false', () => {
-      expect(RedactUtility.redactUrlCredentials({ url })).toBe(url);
+      expect(Redact.urlCredentials({ url })).toBe(url);
     });
   });
 
-  test('force: true masks redactSecrets even with the switch set to false', () => {
+  test('force: true masks Redact.secrets even with the switch set to false', () => {
     const options = { host: 'db', password: 'hunter2', nested: { token: 'tok_live' } };
 
     flip('false', () => {
-      const masked = RedactUtility.redactSecrets({ value: options, force: true }) as {
+      const masked = Redact.secrets({ value: options, force: true }) as {
         host: string;
         password: string;
         nested: { token: string };
@@ -280,31 +287,31 @@ describe('APP_ENV_LOGGER_DO_REDACT=false - the reveal kill-switch', () => {
       expect(masked.password).toBe(REDACTED);
       expect(masked.nested.token).toBe(REDACTED);
       // The logger path passes no force and still follows the switch.
-      expect(RedactUtility.redactSecrets({ value: options })).toBe(options);
+      expect(Redact.secrets({ value: options })).toBe(options);
     });
   });
 
-  test('force: true strips redactUrlCredentials and masks toJsonSafe with the switch set to false', () => {
+  test('force: true strips Redact.urlCredentials and masks toJSONSafe with the switch set to false', () => {
     const url = 'postgresql://app:s3cr3t@db:5432/main';
 
     flip('false', () => {
-      expect(RedactUtility.redactUrlCredentials({ url, force: true })).not.toContain('s3cr3t');
-      expect(RedactUtility.redactUrlCredentials({ url })).toBe(url);
+      expect(Redact.urlCredentials({ url, force: true })).not.toContain('s3cr3t');
+      expect(Redact.urlCredentials({ url })).toBe(url);
 
-      const safe = RedactUtility.toJsonSafe({ value: { apiKey: 'k-live' }, force: true }) as {
+      const safe = Redact.toJSONSafe({ value: { apiKey: 'k-live' }, force: true }) as {
         apiKey: string;
       };
 
       expect(safe.apiKey).toBe(REDACTED);
       expect(
-        (RedactUtility.toJsonSafe({ value: { apiKey: 'k-live' } }) as { apiKey: string }).apiKey,
+        (Redact.toJSONSafe({ value: { apiKey: 'k-live' } }) as { apiKey: string }).apiKey,
       ).toBe('k-live');
     });
   });
 
   test('force: true with the switch unset masks, as it does without force', () => {
     flip(undefined, () => {
-      const masked = RedactUtility.redactSecrets({ value: { token: 'tok_live' }, force: true }) as {
+      const masked = Redact.secrets({ value: { token: 'tok_live' }, force: true }) as {
         token: string;
       };
 
@@ -317,7 +324,7 @@ describe('APP_ENV_LOGGER_DO_REDACT=false - the reveal kill-switch', () => {
     const note = 'a'.repeat(3000);
 
     flip('false', () => {
-      const out = RedactUtility.redactSecrets({
+      const out = Redact.secrets({
         value: { billing: address, shipping: address, note, number: '4111', password: 'p' },
         force: true,
       }) as Record<string, unknown>;
@@ -335,13 +342,13 @@ describe('APP_ENV_LOGGER_DO_REDACT=false - the reveal kill-switch', () => {
     flip('false', () => {
       const options = { password: 'hunter2' };
 
-      expect(RedactUtility.redactSecrets({ value: options, force: false })).toBe(options);
+      expect(Redact.secrets({ value: options, force: false })).toBe(options);
     });
   });
 
   test("unset keeps redaction ON - today's default behavior is unchanged", () => {
     flip(undefined, () => {
-      const redacted = RedactUtility.redactSecrets({ value: { password: 'hunter2' } }) as {
+      const redacted = Redact.secrets({ value: { password: 'hunter2' } }) as {
         password: string;
       };
 
@@ -354,7 +361,7 @@ describe('APP_ENV_LOGGER_DO_REDACT=false - the reveal kill-switch', () => {
 
     for (const value of items) {
       flip(value, () => {
-        const redacted = RedactUtility.redactSecrets({ value: { token: 'tok_live' } }) as {
+        const redacted = Redact.secrets({ value: { token: 'tok_live' } }) as {
           token: string;
         };
 
@@ -365,19 +372,19 @@ describe('APP_ENV_LOGGER_DO_REDACT=false - the reveal kill-switch', () => {
 
   test('the switch is read per call - flipping back re-enables redaction immediately', () => {
     flip('false', () => {
-      expect(
-        (RedactUtility.redactSecrets({ value: { secret: 's' } }) as { secret: string }).secret,
-      ).toBe('s');
+      expect((Redact.secrets({ value: { secret: 's' } }) as { secret: string }).secret).toBe('s');
     });
 
-    const redacted = RedactUtility.redactSecrets({ value: { secret: 's' } }) as { secret: string };
+    const redacted = Redact.secrets({ value: { secret: 's' } }) as { secret: string };
 
     expect(redacted.secret).toBe(REDACTED);
   });
 });
 
-describe('redactSecrets - more credential names and the credentials inside string values', () => {
-  const mask = (value: unknown) => RedactUtility.redactSecrets({ value, force: true });
+describe('Redact.secrets - more credential names and the credentials inside string values', () => {
+  const mask = (value: unknown) => {
+    return Redact.secrets({ value, force: true });
+  };
 
   test.each([
     'secretAccessKey',
@@ -488,7 +495,7 @@ describe('redactSecrets - more credential names and the credentials inside strin
     try {
       const value = { target: 'postgres://app:hunter2@db/main' };
 
-      expect(RedactUtility.redactSecrets({ value })).toBe(value);
+      expect(Redact.secrets({ value })).toBe(value);
     } finally {
       if (previous === undefined) {
         delete process.env.APP_ENV_LOGGER_DO_REDACT;
@@ -500,7 +507,9 @@ describe('redactSecrets - more credential names and the credentials inside strin
 });
 
 describe('scrubbing strings - bounded cost and the forms a first pass missed', () => {
-  const scrub = (value: string) => RedactUtility.scrubText({ value, force: true });
+  const scrub = (value: string) => {
+    return Redact.scrubText({ value, force: true });
+  };
 
   test.each([
     ['a long run of letters then @', `${'a'.repeat(1e6)}@`],
@@ -539,19 +548,14 @@ describe('scrubbing strings - bounded cost and the forms a first pass missed', (
     'xApiKey',
   ])('the key %s is masked', (key) => {
     expect(
-      (
-        RedactUtility.redactSecrets({ value: { [key]: 'V' }, force: true }) as Record<
-          string,
-          string
-        >
-      )[key],
+      (Redact.secrets({ value: { [key]: 'V' }, force: true }) as Record<string, string>)[key],
     ).toBe(REDACTED);
   });
 });
 
 describe('the logger scrubs a string argument', () => {
   test('a url in a %s argument loses its password', () => {
-    const line = LogFormatUtility.formatMessage({
+    const line = LogFormat.message({
       message: 'connecting to %s',
       args: ['postgres://u:hunter2@h/db'],
     });
@@ -560,9 +564,9 @@ describe('the logger scrubs a string argument', () => {
   });
 });
 
-describe('redactSecrets - a signed assertion header', () => {
+describe('Redact.secrets - a signed assertion header', () => {
   test('x-service-assertion and any *-assertion header are redacted, a plain word is not', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         headers: {
           'x-service-assertion': 'signed.jwt.value',

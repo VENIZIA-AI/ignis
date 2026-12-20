@@ -1,21 +1,19 @@
 // Import order guard: see controllers/route-registration.test.ts.
-import '@/base/applications';
+import '#src/applications/index';
 
+import { controller, get, model, post, repository, unary } from '#src/metadata/index';
+import { z } from '@hono/zod-openapi';
+import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
+import { ControllerTransports, MetadataRegistry, OpenAPIResponse } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
+import { applyMethodDecorator } from '../controllers/fixtures.ts';
 
-import { ControllerTransports } from '@venizia/ignis-kernel';
-import { controller, get, model, post, repository, unary } from '@/base/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
-import { z } from '@hono/zod-openapi';
-import { applyMethodDecorator } from '../controllers/fixtures';
-
-const okResponse = OpenApiResponses.jsonResponse({
+const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });
+
 const registry = MetadataRegistry.getInstance();
 
 // --- Route metadata across a class hierarchy -------------------------------------------------
@@ -37,11 +35,13 @@ applyMethodDecorator({
   target: RegistryBaseController.prototype,
   methodName: 'baseRoute',
 });
+
 applyMethodDecorator({
   decorator: get({ configs: { path: '/first', responses: okResponse } }),
   target: RegistryFirstController.prototype,
   methodName: 'firstRoute',
 });
+
 applyMethodDecorator({
   decorator: post({ configs: { path: '/second', responses: okResponse } }),
   target: RegistrySecondController.prototype,
@@ -49,23 +49,24 @@ applyMethodDecorator({
 });
 
 // Same shape, gRPC branch.
-class RegistryBaseRpcController {
-  baseRpc() {}
+class RegistryBaseRPCController {
+  baseRPC() {}
 }
 
-class RegistryChildRpcController extends RegistryBaseRpcController {
-  childRpc() {}
+class RegistryChildRPCController extends RegistryBaseRPCController {
+  childRPC() {}
 }
 
 applyMethodDecorator({
-  decorator: unary({ configs: { name: 'BaseRpc' } }),
-  target: RegistryBaseRpcController.prototype,
-  methodName: 'baseRpc',
+  decorator: unary({ configs: { name: 'BaseRPC' } }),
+  target: RegistryBaseRPCController.prototype,
+  methodName: 'baseRPC',
 });
+
 applyMethodDecorator({
-  decorator: unary({ configs: { name: 'ChildRpc' } }),
-  target: RegistryChildRpcController.prototype,
-  methodName: 'childRpc',
+  decorator: unary({ configs: { name: 'ChildRPC' } }),
+  target: RegistryChildRPCController.prototype,
+  methodName: 'childRPC',
 });
 
 // --- Model / repository / datasource metadata ------------------------------------------------
@@ -110,7 +111,9 @@ class RegistryAccountController {}
 describe('MetadataRegistry - routes', () => {
   test('rest.routes preserves registration order', () => {
     const routes = registry.controllers.rest.routes({ target: RegistryFirstController.prototype });
-    const paths = Array.from(routes?.values() ?? []).map((route) => route.path);
+    const paths = Array.from(routes?.values() ?? []).map((route) => {
+      return route.path;
+    });
 
     expect(paths).toEqual(['/base', '/first']);
   });
@@ -136,15 +139,15 @@ describe('MetadataRegistry - routes', () => {
   });
 
   test('a subclass rpc does NOT leak back onto its base class', () => {
-    const baseRpcs = registry.controllers.grpc.rpcs({
-      target: RegistryBaseRpcController.prototype,
+    const baseRPCs = registry.controllers.grpc.rpcs({
+      target: RegistryBaseRPCController.prototype,
     });
-    const childRpcs = registry.controllers.grpc.rpcs({
-      target: RegistryChildRpcController.prototype,
+    const childRPCs = registry.controllers.grpc.rpcs({
+      target: RegistryChildRPCController.prototype,
     });
 
-    expect(Array.from(baseRpcs?.keys() ?? [])).toEqual(['baseRpc']);
-    expect(Array.from(childRpcs?.keys() ?? [])).toEqual(['baseRpc', 'childRpc']);
+    expect(Array.from(baseRPCs?.keys() ?? [])).toEqual(['baseRPC']);
+    expect(Array.from(childRPCs?.keys() ?? [])).toEqual(['baseRPC', 'childRPC']);
   });
 
   test('re-registering the same method overwrites instead of accumulating', () => {
@@ -184,7 +187,7 @@ describe('MetadataRegistry - routes', () => {
 
 describe('MetadataRegistry - controller metadata', () => {
   test('controllers.setMetadata round-trips path + transport', () => {
-    const metadata = registry.controllers.metadata({ target: RegistryAccountController });
+    const metadata = registry.controllers.rest.metadata({ target: RegistryAccountController });
 
     expect(metadata?.path).toBe('/registry-accounts');
     expect(registry.controllers.rest.metadata({ target: RegistryAccountController })).toBeDefined();

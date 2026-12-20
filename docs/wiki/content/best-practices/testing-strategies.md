@@ -15,12 +15,13 @@ Comprehensive testing guide for IGNIS applications using Bun's built-in test run
 
 ### Configure Test Environment
 
-**`bunfig.toml`:**
-```toml
-[test]
-preload = ["./test/setup.ts"]
-coverage = true
-coverageDir = "coverage"
+**`package.json`:**
+```json
+{
+  "scripts": {
+    "test": "bun test --preload ./test/setup.ts"
+  }
+}
 ```
 
 **`test/setup.ts`:**
@@ -49,8 +50,8 @@ afterAll(async () => {
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
-import { PostgresDataSource } from '@/datasources';
-import * as schema from '@/models';
+import { PostgresDataSource } from '#src/datasources';
+import * as schema from '#src/models';
 
 export class TestDatabase {
   private static pool: Pool;
@@ -97,22 +98,22 @@ export class TestDatabase {
 
 ```bash
 # Run all tests
-bun test
+bun run test
 
 # Run specific test file
-bun test src/__tests__/user.service.test.ts
+bun run test src/__tests__/user.service.test.ts
 
 # Run tests whose name matches a pattern
-bun test -t "UserService"
+bun run test -t "UserService"
 
 # Watch mode
-bun test --watch
+bun run test --watch
 
 # With coverage
-bun test --coverage
+bun run test --coverage
 
 # With specific environment
-NODE_ENV=test bun test --env-file=.env.test
+NODE_ENV=test bun run test --env-file=.env.test
 ```
 
 ### One invocation per project, written down once
@@ -133,7 +134,9 @@ A bare `bun test` in a package directory is the fastest way to a false alarm: it
 | `./src/__tests__` (or `./dist/__tests__`) | Scopes the run to one tree; otherwise Bun also collects tests under `dist` and vendored code |
 | `--env-file=.env.test` | The suite's own variables (ports, log folder, feature flags) instead of the developer's shell |
 | `--preload ./src/__tests__/preload.ts` | Anything that must run before the first import: `reflect-metadata`, a logger provider, global fakes |
-| `--parallel=<n>` (optional) | Bun 1.4+: files run in `n` isolated workers (one per CPU core without a number); keep it only if no test relies on module-level state from another file |
+| `--parallel=<n>` (optional) | Files run in `n` isolated workers (one per CPU core without a number); keep it only if no test relies on module-level state from another file |
+
+A suite that calls `mock.module` needs `--isolate=modules --parallel` (or `--isolate`, much slower on a big suite): Bun 1.5 undoes a mock after each file and evaluates again the modules that had imported it, so a `@model` class is registered twice and the registry refuses it (`The name 'X' is held by X`). With it, a test that relied on an environment variable or a time zone another file set fails: set it in that file or in the preload.
 
 Run the script, not the tool: `bun run test`. A CI job and a developer then execute the same line, and a red count means the same thing on both.
 
@@ -145,7 +148,7 @@ Test business logic in isolation by mocking dependencies.
 ```typescript
 import { describe, it, expect, beforeEach, mock, type Mock } from 'bun:test';
 import { UserService } from '../user.service';
-import type { IUserRepository } from '@/repositories';
+import type { IUserRepository } from '#src/repositories';
 
 // UserService depends on this narrow port, so a double implements only these members - no cast needed
 export type TUserRepositoryPort = Pick<
@@ -250,7 +253,7 @@ Test repositories with a real (test) database.
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { UserRepository } from '../user.repository';
 import { TestDatabase } from '@test/helpers/test-database';
-import { User } from '@/models';
+import { User } from '#src/models';
 
 describe('UserRepository', () => {
   let repository: UserRepository;
@@ -380,7 +383,7 @@ Test full request/response cycle using Hono's test client.
 ```typescript
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'bun:test';
 import { testClient } from 'hono/testing';
-import { Application, appConfigs } from '@/application';
+import { Application, appConfigs } from '#src/application';
 import { TestDatabase } from '@test/helpers/test-database';
 
 describe('UserController E2E', () => {

@@ -1,7 +1,7 @@
+import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
+import type { ILogger } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
-import type { ILogger } from '@venizia/ignis-helpers/core';
-import { RequestSpyMiddleware } from '@/base/middlewares/request-spy/request-spy.middleware';
 
 /**
  * The spy never drains a body it does not own, in any environment. A handler that streams
@@ -9,6 +9,7 @@ import { RequestSpyMiddleware } from '@/base/middlewares/request-spy/request-spy
  * readable after the spy, including one an earlier middleware already read.
  */
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
+
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 // Bytes that are not valid UTF-8, so a text round trip would change them.
@@ -33,7 +34,9 @@ const buildServer = (opts: {
       debug: () => {},
       emerg: () => {},
       log: () => {},
-      for: () => logger,
+      for: () => {
+        return logger;
+      },
     };
     middleware.logger = logger;
   }

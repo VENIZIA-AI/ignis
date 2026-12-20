@@ -1,6 +1,6 @@
 import { Parser } from '@venizia/ignis-helpers/core';
 
-export interface IHttpLikeError {
+export interface IHTTPLikeError {
   httpStatus?: number;
   message?: string;
 }

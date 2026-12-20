@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers/common, from the built decl
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-50 exports, 50 with TSDoc. 12 more are re-exported from other entries (listed at the end).
+54 exports, 54 with TSDoc. 12 more are re-exported from other entries (listed at the end).
 
 ## `ClassResolver`
 
@@ -85,7 +85,7 @@ Source: `packages/helpers/src/common/constants/content-disposition.ts`
 
 *class*
 
-Full content types, as they go on the wire. `MimeTypes` holds only the top-level part.
+Full content types, as they go on the wire. `MIMETypes` holds only the top-level part.
 
 ```ts
 export declare class ContentTypes extends ConstClass {
@@ -190,63 +190,15 @@ export declare class Defaults {
 
 Source: `packages/helpers/src/common/constants/app.ts`
 
-## `DurationAliases`
-
-*class*
-
-Written spellings that resolve to a unit. Member names are the spelling, upper-cased - so
-{@link resolve} upper-cases its input and reads one property, with no second table to keep in step.
-
-`M` is MINUTE and `MO` is MONTH - the same choice every duration library makes, and the one
-ambiguity a reader will trip on. There is no single-letter month.
-
-```ts
-export declare class DurationAliases {
-    static readonly MS = "millisecond";
-    static readonly MSEC = "millisecond";
-    static readonly MILLISECOND = "millisecond";
-    static readonly MILLISECONDS = "millisecond";
-    static readonly S = "second";
-    static readonly SEC = "second";
-    static readonly SECOND = "second";
-    static readonly SECONDS = "second";
-    static readonly M = "minute";
-    static readonly MIN = "minute";
-    static readonly MINUTE = "minute";
-    static readonly MINUTES = "minute";
-    static readonly H = "hour";
-    static readonly HR = "hour";
-    static readonly HOUR = "hour";
-    static readonly HOURS = "hour";
-    static readonly D = "day";
-    static readonly DAY = "day";
-    static readonly DAYS = "day";
-    static readonly W = "week";
-    static readonly WK = "week";
-    static readonly WEEK = "week";
-    static readonly WEEKS = "week";
-    static readonly MO = "month";
-    static readonly MON = "month";
-    static readonly MONTH = "month";
-    static readonly MONTHS = "month";
-    static readonly Y = "year";
-    static readonly YR = "year";
-    static readonly YEAR = "year";
-    static readonly YEARS = "year";
-    /** Resolves a written unit - `'d'`, `'days'`, `'DAY'` - to its canonical name, or `null`. */
-    static resolve(input: string): TDurationUnit | null;
-}
-```
-
-Source: `packages/helpers/src/common/constants/duration.ts`
-
 ## `DurationMultipliers`
 
 *class*
 
-A month is 30 days and a year 365, nominal. These size a WINDOW - a grace period, a cache TTL, a
-near-expiry horizon - and must never compute a calendar date: adding `MONTH` to 31 January lands
-on 2 March in a leap year and 3 March otherwise. Use a date library for calendar arithmetic.
+Converts an {@link IDuration} to whole milliseconds.
+
+A month is 30 days and a year 365, nominal. These size a WINDOW (a grace period, a cache TTL, a near-expiry horizon) and
+must never compute a calendar date: adding `MONTH` to 31 January lands on 1 March in a leap year and 2 March otherwise.
+Use a date library for calendar arithmetic.
 
 ```ts
 export declare class DurationMultipliers {
@@ -259,31 +211,29 @@ export declare class DurationMultipliers {
     static readonly MONTH: number;
     static readonly YEAR: number;
     static readonly BY_UNIT: Record<string, number>;
-    /** The multiplier of a known unit, `null` for anything else - inherited property names included. */
-    private static multiplierOf;
     /**
-     * `null` rather than a throw, so a caller that wants an error raises its own with its own context.
-     * Every method here answers the same way.
-     *
-     * The unit is checked against {@link DurationUnits.isValid} first: a plain-object read alone
-     * would answer `'constructor'` or `'toString'` with a member of `Object.prototype`, not `undefined`.
+     * `null` for an unknown unit or a non-finite value, rather than a throw, so a caller that wants an error raises its own.
+     * The unit is checked against {@link DurationUnits.isValid} first: a plain-object read alone would answer
+     * `'constructor'` or `'toString'` with a member of `Object.prototype`, not `undefined`.
      */
     static toMilliseconds(opts: IDuration | null): number | null;
-    /** The inverse of {@link toMilliseconds}. Fractional on purpose - rounding here would silently lose a 36-hour window asked for in days. */
-    static fromMilliseconds(opts: {
-        milliseconds: number;
-        unit: TDurationUnit;
-    }): number | null;
-    /** Unit to unit, through milliseconds. Fractional, for the reason {@link fromMilliseconds} gives. */
-    static convert(opts: {
-        value: number;
-        from: TDurationUnit;
-        to: TDurationUnit;
-    }): number | null;
-    /** Reads a written duration - `'30d'`, `'1500 ms'`, `'2 hours'` - into {@link IDuration}. Aliases and the `M`/`MO` rule are on {@link DurationAliases}. */
-    static parse(input: string): IDuration | null;
-    /** `'30d'` straight to milliseconds - the shape a TTL or a grace period is usually configured in. */
-    static parseToMilliseconds(input: string): number | null;
+    /**
+     * The milliseconds of a duration an option must carry: a throw instead of `null`, because a timeout that quietly turns
+     * into "none" is worse than a refused start. `name` is the option's path, for the message.
+     * A positive value never rounds down to 0 (a library often reads 0 as "none"), so 0.4 ms is 1 ms.
+     */
+    static requireMilliseconds(opts: {
+        duration: IDuration;
+        name: string;
+    }): number;
+    /**
+     * Whole seconds, for an option a library reads in seconds: rounded to the nearest second, and a positive duration never
+     * becomes 0, so 200 ms is 1 second. Same refusal as {@link requireMilliseconds}.
+     */
+    static requireSeconds(opts: {
+        duration: IDuration;
+        name: string;
+    }): number;
 }
 ```
 
@@ -657,12 +607,10 @@ Source: `packages/helpers/src/common/types/injection.ts`
 
 *interface*
 
-A parsed duration: a `value` counted in `unit`. The value may be negative or fractional.
+A duration: a `value` counted in `unit`. The value may be fractional.
 
 ```ts
-export interface IDuration {
-    unit: TDurationUnit;
-    value: number;
+export interface IDuration extends IUnit<TDurationUnit> {
 }
 ```
 
@@ -684,14 +632,42 @@ export interface IFieldMapping {
 
 Source: `packages/helpers/src/common/types/field-mapping.ts`
 
-## `MimeTypes`
+## `ISize`
+
+*interface*
+
+A size: a `value` counted in `unit`. The value may be fractional.
+
+```ts
+export interface ISize extends IUnit<TSizeUnit> {
+}
+```
+
+Source: `packages/helpers/src/common/constants/size.ts`
+
+## `IUnit`
+
+*interface*
+
+A measured quantity: a `value` counted in a `unit`. `IDuration` and `ISize` extend it, and every option that carries a unit takes one of them.
+
+```ts
+export interface IUnit<TUnitLabel, TUnitValue = number> {
+    unit: TUnitLabel;
+    value: TUnitValue;
+}
+```
+
+Source: `packages/helpers/src/common/types/unit.ts`
+
+## `MIMETypes`
 
 *class*
 
 The top-level part of a MIME type (`image`, `video`, `text`), plus `unknown`. For the full content type see `ContentTypes`.
 
 ```ts
-export declare class MimeTypes {
+export declare class MIMETypes {
     static readonly UNKNOWN = "unknown";
     static readonly IMAGE = "image";
     static readonly VIDEO = "video";
@@ -701,31 +677,19 @@ export declare class MimeTypes {
 
 Source: `packages/helpers/src/common/constants/mime.ts`
 
-## `REDACTED`
-
-*const*
-
-The placeholder that replaces a secret value in redacted output.
-
-```ts
-export declare const REDACTED = "[REDACTED]";
-```
-
-Source: `packages/helpers/src/common/redact.ts`
-
-## `RedactUtility`
+## `Redact`
 
 *class*
 
 Makes a log argument safe to print: masks secret-looking keys, breaks cycles, caps long strings and strips URL credentials. `APP_ENV_LOGGER_DO_REDACT=false` turns off the key masking only.
 
 ```ts
-export declare class RedactUtility {
+export declare class Redact {
     /**
      * Redacts every secret-looking KEY (not value shape - buffers/typed arrays are summarized, not
      * serialized). `APP_ENV_LOGGER_DO_REDACT=false` makes this the identity function.
      *
-     * `depth` bounds the walk, exactly as {@link RedactUtility.toJsonSafe} already does. It defaults to
+     * `depth` bounds the walk, exactly as {@link Redact.toJSONSafe} already does. It defaults to
      * `Infinity` for callers that really do want the whole graph, but the logger passes its own bound:
      * rendering only inspects a handful of levels, so walking to `Infinity` did work whose result was
      * thrown away - 12x on a deep graph, and a `RangeError` on a very deep chain.
@@ -735,29 +699,41 @@ export declare class RedactUtility {
      * summarized, and a key is masked by name only (a card number under `number` is not). It is not a faithful
      * redacted document. The logger never sets it.
      */
-    static redactSecrets(opts: {
+    static secrets(opts: {
         value: unknown;
         seen?: WeakSet<object>;
         depth?: number;
         force?: boolean;
     }): unknown;
-    /** Masks the credentials a plain string carries (a url's password, a bearer token, credential query parameters). For a log line's string argument; objects go through {@link RedactUtility.redactSecrets}. `force: true` scrubs even when `APP_ENV_LOGGER_DO_REDACT=false`. */
+    /** Masks the credentials a plain string carries (a url's password, a bearer token, credential query parameters). For a log line's string argument; objects go through {@link Redact.secrets}. `force: true` scrubs even when `APP_ENV_LOGGER_DO_REDACT=false`. */
     static scrubText(opts: {
         value: string;
         force?: boolean;
     }): string;
-    /** Projects a value into something `JSON.stringify` can render: it answers `[Circular]` for the WHOLE payload when one cycle sits anywhere inside it, so cycles must be broken per-branch first. `depth` bounds the walk the way `util.inspect` does - a log argument may hold a live connector or request context, whose graph is effectively unbounded. The projection itself is unconditional: `APP_ENV_LOGGER_DO_REDACT=false` turns off the key masking, never the structural pass. `force: true` keeps the key masking on whatever the switch says; the projection stays lossy, as in {@link RedactUtility.redactSecrets}. */
-    static toJsonSafe(opts: {
+    /** Projects a value into something `JSON.stringify` can render: it answers `[Circular]` for the WHOLE payload when one cycle sits anywhere inside it, so cycles must be broken per-branch first. `depth` bounds the walk the way `util.inspect` does - a log argument may hold a live connector or request context, whose graph is effectively unbounded. The projection itself is unconditional: `APP_ENV_LOGGER_DO_REDACT=false` turns off the key masking, never the structural pass. `force: true` keeps the key masking on whatever the switch says; the projection stays lossy, as in {@link Redact.secrets}. */
+    static toJSONSafe(opts: {
         value: unknown;
         depth?: number;
         force?: boolean;
     }): unknown;
-    /** Strips credentials from a connection URL's authority section (`user:hunter2@host` -> `user:[REDACTED]@host`) - {@link RedactUtility.redactSecrets} matches on KEY names and can't see them there. A value that fails to parse as a URL is returned unchanged. `force: true` strips even when `APP_ENV_LOGGER_DO_REDACT=false`. */
-    static redactUrlCredentials(opts: {
+    /** Strips credentials from a connection URL's authority section (`user:hunter2@host` -> `user:[REDACTED]@host`) - {@link Redact.secrets} matches on KEY names and can't see them there. A value that fails to parse as a URL is returned unchanged. `force: true` strips even when `APP_ENV_LOGGER_DO_REDACT=false`. */
+    static urlCredentials(opts: {
         url: string;
         force?: boolean;
     }): string;
 }
+```
+
+Source: `packages/helpers/src/common/redact.ts`
+
+## `REDACTED`
+
+*const*
+
+The placeholder that replaces a secret value in redacted output.
+
+```ts
+export declare const REDACTED = "[REDACTED]";
 ```
 
 Source: `packages/helpers/src/common/redact.ts`
@@ -777,6 +753,50 @@ export declare class RuntimeModules {
 ```
 
 Source: `packages/helpers/src/common/constants/app.ts`
+
+## `SizeMultipliers`
+
+*class*
+
+Converts an {@link ISize} to whole bytes. A unit is a power of 1024.
+
+```ts
+export declare class SizeMultipliers {
+    private static readonly BY_UNIT;
+    /** `null` rather than a throw, so a caller that wants an error raises its own with its own context. The result is whole bytes. */
+    static toBytes(opts: ISize | null): number | null;
+    /**
+     * The bytes of a size an option must carry: a throw instead of `null`, because a limit that quietly
+     * turns into "no limit" is worse than a refused start. `name` is the option's path, for the message.
+     * `statusCode` is for a size read while serving a request: the caller did not choose it, so it is the server's 500, not a 400.
+     */
+    static requireBytes(opts: {
+        size: ISize;
+        name: string;
+        statusCode?: number;
+    }): number;
+}
+```
+
+Source: `packages/helpers/src/common/constants/size.ts`
+
+## `SizeUnits`
+
+*class*
+
+The size units a size can be expressed in, smallest first. A kilobyte is 1024 bytes.
+
+```ts
+export declare class SizeUnits extends ConstClass {
+    static readonly BYTE = "byte";
+    static readonly KILOBYTE = "kilobyte";
+    static readonly MEGABYTE = "megabyte";
+    static readonly GIGABYTE = "gigabyte";
+    static readonly TERABYTE = "terabyte";
+}
+```
+
+Source: `packages/helpers/src/common/constants/size.ts`
 
 ## `TAbstractMixinConstructor`
 
@@ -878,14 +898,14 @@ export type TFileExtension = TConstValue<typeof FileExtensions>;
 
 Source: `packages/helpers/src/common/constants/mime.ts`
 
-## `TGrpcMethod`
+## `TGRPCMethod`
 
 *type*
 
 A gRPC call kind from `GRPC.Methods`, lowercase.
 
 ```ts
-export type TGrpcMethod = TValueOf<typeof GRPC.Methods>;
+export type TGRPCMethod = TValueOf<typeof GRPC.Methods>;
 
 /** gRPC constants: call kinds, protocol headers and header values, and the numeric status codes by name. */
 export declare class GRPC {
@@ -948,14 +968,14 @@ export declare class GRPC {
 
 Source: `packages/helpers/src/common/constants/grpc.ts`
 
-## `TGrpcResultCode`
+## `TGRPCResultCode`
 
 *type*
 
 A numeric gRPC status code from `GRPC.ResultCodes` (`0` is OK).
 
 ```ts
-export type TGrpcResultCode = TValueOf<typeof GRPC.ResultCodes>;
+export type TGRPCResultCode = TValueOf<typeof GRPC.ResultCodes>;
 
 /** gRPC constants: call kinds, protocol headers and header values, and the numeric status codes by name. */
 export declare class GRPC {
@@ -1018,38 +1038,38 @@ export declare class GRPC {
 
 Source: `packages/helpers/src/common/constants/grpc.ts`
 
-## `THttpMethod`
+## `THTTPMethod`
 
 *type*
 
 An HTTP method from `HTTP.Methods`, in lowercase or uppercase.
 
 ```ts
-export type THttpMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
+export type THTTPMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
 ```
 
 Source: `packages/helpers/src/common/constants/http.ts`
 
-## `THttpProtocol`
+## `THTTPProtocol`
 
 *type*
 
 An HTTP protocol from `HTTP.Protocols`, in lowercase or uppercase.
 
 ```ts
-export type THttpProtocol = TValueOf<typeof HTTP.Protocols> | Uppercase<TValueOf<typeof HTTP.Protocols>>;
+export type THTTPProtocol = TValueOf<typeof HTTP.Protocols> | Uppercase<TValueOf<typeof HTTP.Protocols>>;
 ```
 
 Source: `packages/helpers/src/common/constants/http.ts`
 
-## `THttpResultCode`
+## `THTTPResultCode`
 
 *type*
 
 A numeric HTTP status code from any class in `HTTP.ResultCodes`.
 
 ```ts
-export type THttpResultCode = TValueOf<typeof HTTP.ResultCodes>;
+export type THTTPResultCode = TValueOf<typeof HTTP.ResultCodes>;
 ```
 
 Source: `packages/helpers/src/common/constants/http.ts`
@@ -1068,19 +1088,19 @@ export type TInjectionGetter = <T>(opts: {
 
 Source: `packages/helpers/src/common/types/injection.ts`
 
-## `TJsonPrimitive`
+## `TJSONPrimitive`
 
 *type*
 
 A JSON scalar.
 
 ```ts
-export type TJsonPrimitive = string | number | boolean | null;
+export type TJSONPrimitive = string | number | boolean | null;
 ```
 
 Source: `packages/helpers/src/common/types/json.ts`
 
-## `TJsonValue`
+## `TJSONValue`
 
 *type*
 
@@ -1092,21 +1112,21 @@ A value typed as an `interface` is not assignable, because an interface has no i
 copy each array (`[...list]`). An `as const` object of scalars is accepted.
 
 ```ts
-export type TJsonValue = TJsonPrimitive | TJsonValue[] | {
-    [key: string]: TJsonValue;
+export type TJSONValue = TJSONPrimitive | TJSONValue[] | {
+    [key: string]: TJSONValue;
 };
 ```
 
 Source: `packages/helpers/src/common/types/json.ts`
 
-## `TMimeTypes`
+## `TMIMETypes`
 
 *type*
 
-One of the `MimeTypes` values.
+One of the `MIMETypes` values.
 
 ```ts
-export type TMimeTypes = TConstValue<typeof MimeTypes>;
+export type TMIMETypes = TConstValue<typeof MIMETypes>;
 ```
 
 Source: `packages/helpers/src/common/constants/mime.ts`
@@ -1225,6 +1245,18 @@ export type TRuntimeModule = TConstValue<typeof RuntimeModules>;
 
 Source: `packages/helpers/src/common/constants/app.ts`
 
+## `TSizeUnit`
+
+*type*
+
+One of the `SizeUnits` values, e.g. `'megabyte'`.
+
+```ts
+export type TSizeUnit = TConstValue<typeof SizeUnits>;
+```
+
+Source: `packages/helpers/src/common/constants/size.ts`
+
 ## `TStringConstValue`
 
 *type*
@@ -1281,8 +1313,7 @@ Source: `packages/helpers/src/common/types/utility.ts`
 
 ## Re-exported
 
-- `ObjectUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
-- `ResolverUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `Resolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TAbstractClass` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TAsyncResolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TClass` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
@@ -1293,3 +1324,4 @@ Source: `packages/helpers/src/common/types/utility.ts`
 - `TValueOrAsyncResolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TValueOrPromise` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TValueOrResolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `Value` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)

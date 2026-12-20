@@ -1,8 +1,8 @@
-import { ModuleUtility } from '@/utilities/module.utility';
+import { Modular } from '#src/modules/modular/index';
 import type { Redis } from 'ioredis';
-import { AbstractRedisHelper } from './../base';
-import { RedisDefaults } from './../common';
-import type { IRedisSingleHelperOptions } from './types';
+import { AbstractRedisHelper } from '../abstract.helper.ts';
+import { RedisDefaults } from './../common/index.ts';
+import type { IRedisSingleHelperOptions } from './types.ts';
 
 /** Redis helper over one ioredis `Redis` client connected to a single node. */
 export class RedisSingleHelper extends AbstractRedisHelper<Redis> {
@@ -20,7 +20,7 @@ export class RedisSingleHelper extends AbstractRedisHelper<Redis> {
 
     // Optional peer, loaded when a client is built: an app with no Redis installs no ioredis.
     const ioredis =
-      opts.module ?? ModuleUtility.loadSync<typeof import('ioredis')>({ module: 'ioredis' });
+      opts.module ?? Modular.loadSync<typeof import('ioredis')>({ module: 'ioredis' });
 
     super({
       ...opts,

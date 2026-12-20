@@ -1,5 +1,5 @@
-import { afterAll, describe, expect, test } from 'bun:test';
 import { Glob } from 'bun';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -140,7 +140,7 @@ const makeFixturePreset = (opts: {
   for (const [path, content] of Object.entries(
     opts.files ?? {
       'src/index.ts': 'export const value = 1;\n',
-      '.configs/lints/eslint.config.mjs': `import { houseConfigs } from '${ALLOWED_PACKAGE}/linters';\nexport default houseConfigs;\n`,
+      '.configs/linters/oxlint.config.ts': `import { BaseLintConfig } from '${ALLOWED_PACKAGE}/linters';\nexport default BaseLintConfig.create();\n`,
     },
   )) {
     writeText({ root: presetDir, path: join('files', path), content });
@@ -260,11 +260,11 @@ describe('shared preset - no IGNIS or ARDOR dependency (P3)', () => {
 
   test('control: a tooling file that imports @venizia/ignis fails', () => {
     const presetDir = makeFixturePreset({
-      files: { '.configs/lints/eslint.config.mjs': "import x from '@venizia/ignis';\n" },
+      files: { '.configs/linters/oxlint.config.ts': "import x from '@venizia/ignis';\n" },
     });
 
     expect(findNeutralityViolations({ presetDir })).toEqual([
-      'files/.configs/lints/eslint.config.mjs imports @venizia/ignis',
+      'files/.configs/linters/oxlint.config.ts imports @venizia/ignis',
     ]);
   });
 
@@ -509,7 +509,7 @@ describe('shared preset - the rendered package runs (P7)', () => {
     });
 
     return {
-      exitCode: result.exitCode,
+      exitCode: result.exitCode ?? 1,
       output: `${result.stdout.toString()}${result.stderr.toString()}`,
     };
   };
@@ -551,7 +551,7 @@ describe('lib preset - the word shared names only the shared variant (P9)', () =
 });
 
 describe('shared preset - the lint configs (P12, P13)', () => {
-  const lintFolder = '.configs/lints';
+  const lintFolder = '.configs/linters';
   const readBuilt = (opts: { variant: string; path: string }): string =>
     readFileSync(join(outDir, opts.variant, 'files', opts.path), 'utf8');
 
@@ -562,8 +562,8 @@ describe('shared preset - the lint configs (P12, P13)', () => {
       );
 
     expect(under({ variant: 'shared' })).toEqual(under({ variant: 'lib' }));
-    expect(under({ variant: 'shared' })).toContain(`${lintFolder}/eslint.config.mjs`);
-    expect(under({ variant: 'shared' })).toContain(`${lintFolder}/oxlint.config.mts`);
+    expect(under({ variant: 'shared' })).toContain(`${lintFolder}/lint.toml`);
+    expect(under({ variant: 'shared' })).toContain('.configs/formatters/fmt.toml');
 
     for (const path of under({ variant: 'shared' })) {
       expect(readBuilt({ variant: 'shared', path })).toBe(readBuilt({ variant: 'app', path }));
@@ -577,21 +577,14 @@ describe('shared preset - the lint configs (P12, P13)', () => {
     ).toEqual([]);
   });
 
-  test('the two configs only re-export the base presets of dev-configs', () => {
-    const eslintSpecifiers = readSpecifiers({
-      source: readBuilt({ variant: 'shared', path: `${lintFolder}/eslint.config.mjs` }),
-    });
-    const oxlintSpecifiers = readSpecifiers({
-      source: readBuilt({ variant: 'shared', path: `${lintFolder}/oxlint.config.mts` }),
-    });
+  test('lint.toml points at an oxlint.config.ts that imports the base preset, and sets no rule', () => {
+    const toml = readBuilt({ variant: 'shared', path: `${lintFolder}/lint.toml` });
+    const config = readBuilt({ variant: 'shared', path: `${lintFolder}/oxlint.config.ts` });
 
-    expect(eslintSpecifiers).toEqual([`${ALLOWED_PACKAGE}/linters`]);
-    expect(oxlintSpecifiers).toEqual(['oxlint', `${ALLOWED_PACKAGE}/linters/oxlint`]);
-    expect(readBuilt({ variant: 'shared', path: `${lintFolder}/eslint.config.mjs` })).toMatch(
-      /export default houseConfigs;/,
-    );
-    expect(readBuilt({ variant: 'shared', path: `${lintFolder}/oxlint.config.mts` })).toMatch(
-      /export default defineConfig\(oxlintConfigs\);/,
+    expect(toml).toMatch(/^config = "\.configs\/linters\/oxlint\.config\.ts"$/m);
+    expect(toml).not.toMatch(/^\[lint\./m);
+    expect(config).toBe(
+      "import { BaseLintConfig } from '@venizia/dev-configs/linters';\n\nexport default BaseLintConfig.create();\n",
     );
   });
 
@@ -603,23 +596,12 @@ describe('shared preset - the lint configs (P12, P13)', () => {
       .filter((name) => SIDE_ONLY_NAME.test(name));
 
   test('the base presets the configs import name no backend-only or frontend-only rule', () => {
-    for (const file of ['eslint.ts', 'oxlint.ts']) {
+    for (const file of ['base.ts']) {
       const source = readFileSync(join(ROOT, 'packages/dev-configs/src/linters', file), 'utf8');
 
       expect(source.length).toBeGreaterThan(0);
       expect(findSideOnlyNames({ source })).toEqual([]);
     }
-  });
-
-  test('houseConfigs is the naming convention and the house rules, never the React presets', () => {
-    const source = readFileSync(
-      join(ROOT, 'packages/dev-configs/src/linters/house/configs.ts'),
-      'utf8',
-    );
-    const line = /export const houseConfigs[^=]*=\s*\[([^\]]*)\]/.exec(source);
-
-    expect(line?.[1]).toBeString();
-    expect(line?.[1]).not.toMatch(/react/i);
   });
 
   test('control: the side-only name check catches a React, Hono, Drizzle or decorator rule', () => {

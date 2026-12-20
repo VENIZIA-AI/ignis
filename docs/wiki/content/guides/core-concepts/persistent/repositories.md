@@ -8,8 +8,8 @@ The simplest approach - everything is auto-resolved:
 
 ```typescript
 // src/repositories/configuration.repository.ts
-import { Configuration } from '@/models/entities';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { Configuration } from '#src/models/entities';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { DefaultCRUDRepository, repository } from '@venizia/ignis';
 
 @repository({
@@ -35,20 +35,20 @@ When you need constructor control (e.g., read-only repository or additional depe
 
 ```typescript
 // src/repositories/user.repository.ts
-import { User } from '@/models/entities';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { inject, ReadableRepository, repository, BindingKeys } from '@venizia/ignis';
-import { CacheService } from '@/services/cache.service';
+import { User } from '#src/models/entities';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
+import { inject, ReadableRepository, repository, BindingKey } from '@venizia/ignis';
+import { CacheService } from '#src/services/cache.service';
 
 @repository({ model: User, dataSource: PostgresDataSource })
 export class UserRepository extends ReadableRepository<typeof User.schema> {
   constructor(
     // First parameter MUST be DataSource injection
-    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
+    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     dataSource: PostgresDataSource, // Must be concrete type, not 'any'
 
     // After first arg, you can inject any additional dependencies
-    @inject({ key: BindingKeys.build<CacheService>({ key: 'services.CacheService' }) })
+    @inject({ key: BindingKey.build<CacheService>({ key: 'services.CacheService' }) })
     private cacheService: CacheService,
   ) {
     super(dataSource);
@@ -103,7 +103,7 @@ For advanced filtering with operators like `gt`, `lt`, `like`, `in`, `between`, 
 Return shapes: read methods return values directly (`find` returns an array, `findOne`/`findById` return a record or `null`, `count` returns `{ count }`), while write methods (`create`, `updateById`, `deleteById`, ...) return a `{ count, data }` envelope.
 
 ```typescript
-const repo = this.get({ key: BindingKeys.build<ConfigurationRepository>({ key: 'repositories.ConfigurationRepository' }) });
+const repo = this.get({ key: BindingKey.build<ConfigurationRepository>({ key: 'repositories.ConfigurationRepository' }) });
 
 // Find multiple records
 const configs = await repo.find({
@@ -172,10 +172,10 @@ It runs one update per row, in the order given, inside one transaction: a refuse
 
 `upsert` inserts a row, or updates the row that already holds its key. It is one statement, `INSERT ... ON CONFLICT (key) DO UPDATE`, with no read before it, on Postgres, PGlite and SQLite. Relational repositories only.
 
-The key is a handle declared once with `UniqueKeys.of` (see [Unique Keys](./models#unique-keys)). Without `on`, the key is the primary key.
+The key is a handle declared once with `UniqueKey.of` (see [Unique Keys](./models#unique-keys)). Without `on`, the key is the primary key.
 
 ```typescript
-const cache = this.get({ key: BindingKeys.build<SelfOrderCacheRepository>({ key: 'repositories.SelfOrderCacheRepository' }) });
+const cache = this.get({ key: BindingKey.build<SelfOrderCacheRepository>({ key: 'repositories.SelfOrderCacheRepository' }) });
 
 // `merchantId` is not named: `write.mode: 'assign'` fills it from the scope.
 const { data } = await cache.upsert({
@@ -276,7 +276,7 @@ const result = await repo.find({
 
 ## Querying with Relations
 
-Use `include` to fetch related data. The relation name must match what you defined in `static relations`:
+Use `include` to fetch related data. The relation name must match a key of the `relations` you defined on the model:
 
 ```typescript
 const configWithCreator = await repo.findOne({
@@ -345,8 +345,8 @@ Delete operations accept `shouldHardDelete: true` in options to physically remov
 
 ```typescript
 import { DefaultCRUDRepository, repository } from '@venizia/ignis';
-import { MyModel } from '@/models/entities';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { MyModel } from '#src/models/entities';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 
 @repository({ model: MyModel, dataSource: PostgresDataSource })
 export class MyModelRepository extends DefaultCRUDRepository<typeof MyModel.schema> {}

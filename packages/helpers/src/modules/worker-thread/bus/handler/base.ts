@@ -1,5 +1,5 @@
-import { type TValueOrPromise } from '@/common/types';
-import { AbstractWorkerMessageBusHandlerHelper } from './abstract';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { AbstractWorkerMessageBusHandlerHelper } from './abstract.ts';
 
 /** Bus handler built from callbacks. Only `onMessage` is required; a missing `onClose` does nothing, a missing `onExit` or `onError` logs. */
 export class BaseWorkerMessageBusHandlerHelper<

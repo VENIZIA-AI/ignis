@@ -1,7 +1,7 @@
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
 import { describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect, pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
 
 /**
  * The handlers Postgres keeps for itself and the one error text the docs quote. The shared set is built with the
@@ -14,6 +14,7 @@ const table = pgTable('operator_sql_fixture', {
 });
 
 const builder = new PostgresFilterBuilder();
+
 const dialect = new PgDialect();
 
 const compile = (where: Record<string, unknown>) => {
@@ -52,10 +53,14 @@ describe('PostgresQueryOperators - the handlers Postgres keeps', () => {
 
 describe('PostgresQueryOperators - the between message', () => {
   test('names the Postgres operator class and the operator, with the value', () => {
-    expect(() => compile({ score: { between: [1] } })).toThrow(
+    expect(() => {
+      return compile({ score: { between: [1] } });
+    }).toThrow(
       '[PostgresQueryOperators][BETWEEN] Invalid value: expected array of 2 elements, got [1]',
     );
-    expect(() => compile({ score: { notBetween: 5 } })).toThrow(
+    expect(() => {
+      return compile({ score: { notBetween: 5 } });
+    }).toThrow(
       '[PostgresQueryOperators][NOT_BETWEEN] Invalid value: expected array of 2 elements, got 5',
     );
   });

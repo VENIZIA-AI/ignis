@@ -8,7 +8,7 @@ description: Upload files through your application - the multipart request, the 
 With `serverUpload` the browser sends the file to your app, and your app writes it to storage. Switch it on with `{ use: true }`, or off with `{ use: false }`.
 
 ```ts
-import { DiskHelper } from '@venizia/ignis-helpers';
+import { DiskHelper, SizeUnits } from '@venizia/ignis-helpers';
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 
 export const options: TStaticAssetComponentOptions = {
@@ -16,7 +16,7 @@ export const options: TStaticAssetComponentOptions = {
     basePath: '/documents',
     bucket: 'documents',
     helper: new DiskHelper({ basePath: './app_data' }),
-    serverUpload: { use: true, maxBytes: 10 * 1024 * 1024, maxFiles: 5 },
+    serverUpload: { use: true, maxSize: { value: 10, unit: SizeUnits.MEGABYTE }, maxFiles: 5 },
     directUpload: { use: false },
     metaLink: { use: false },
   },
@@ -26,7 +26,7 @@ export const options: TStaticAssetComponentOptions = {
 The route is `POST /documents/objects`.
 
 > [!NOTE]
-> The whole request body is parsed into memory before the first file is written. A file larger than your process can hold belongs in [direct upload](./direct-upload), where the bytes never reach your app. Set `maxBytes` to bound what one request can cost.
+> The whole request body is parsed into memory before the first file is written. A file larger than your process can hold belongs in [direct upload](./direct-upload), where the bytes never reach your app. Set `maxSize` to bound what one request can cost.
 
 ## The request
 
@@ -96,11 +96,38 @@ One entry per file, in the order sent:
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `maxBytes` | `number` | no ceiling | Largest file |
-| `maxFiles` | `number` | `20` | Most file parts one request may carry. More answers `413` before anything is written. |
+| `maxSize` | `TStaticAssetLimit<ISize>` | the app's body limit (5 MiB) | Largest file |
+| `maxFiles` | `TStaticAssetLimit<number>` | `20` | Most file parts one request may carry. More answers `413` before anything is written. |
 | `objectKey` | `({ bucket, file, defaultKey }) => string` | `<keyPrefix><folderPath>/<uuid>/<name>` | The one hook that decides the stored key. |
 
-The route's body limit (`maxFiles` x `maxBytes` plus framing) is checked before the body is read, then each file. A body over the limit answers `413` `core.request.body_too_large`; a file over `maxBytes` answers `413` `core.static_asset.upload_too_large`.
+The route's body limit (`maxFiles` x `maxSize` plus framing) is checked before the body is read, then each file. A body over the limit answers `413` `core.request.body_too_large`; a file over `maxSize` answers `413` `core.static_asset.upload_too_large`.
+
+### A limit that follows the request
+
+`maxSize` and `maxFiles` take three forms: a value, a `Promise` of one, or a resolver. A resolver is called once per request with `{ context }`: before the body is read when `maxSize` is set, else in the handler. The context has `req` and `get(key)`, so the limit can follow the user, the tenant or the plan.
+
+```ts
+import { SizeUnits, type ISize } from '@venizia/ignis-helpers/common';
+import type { TStaticAssetLimit } from '@venizia/ignis/static-asset';
+
+// A value.
+export const fixed: TStaticAssetLimit<ISize> = { value: 10, unit: SizeUnits.MEGABYTE };
+
+// A Promise of a value.
+export const fromSettings: TStaticAssetLimit<ISize> = Promise.resolve({
+  value: 20,
+  unit: SizeUnits.MEGABYTE,
+});
+
+// A resolver: the limit of this request.
+export const perPlan: TStaticAssetLimit<ISize> = async ({ context }) => {
+  return context.get('plan') === 'pro'
+    ? { value: 100, unit: SizeUnits.MEGABYTE }
+    : { value: 5, unit: SizeUnits.MEGABYTE };
+};
+```
+
+The body limit that runs before the body and the handler that runs after it read the same answer, so a resolver is called once per request. A resolver that throws sends its own error to the client, and nothing is read or stored. A size that is not valid (not finite, negative or an unknown unit) fails with an error that names the option. A plain value is checked when the component starts; a `Promise` or a resolver is checked when it answers.
 
 ### Choose the stored key
 
@@ -128,7 +155,7 @@ Under a `keyPrefix`, a key outside the scope is **refused, never rewritten** (`4
 
 1. The multipart body is within the route's body limit, then parses with at most `maxFiles` files. (`413`)
 2. The labels have the right shape. (`422`)
-3. Every file is non-empty and within `maxBytes`. (`400`, `413`)
+3. Every file is non-empty and within `maxSize`. (`400`, `413`)
 4. The storage helper checks the folder path and its depth. (`400`, `core.storage.folder_path_invalid` or `core.storage.folder_depth_exceeded`)
 5. The key is valid and inside the `keyPrefix`. (`400`)
 6. The storage writes the object, then the MetaLink row.
@@ -142,4 +169,4 @@ A request that fails at any step writes nothing.
 **Files:**
 
 - [`packages/core-server/src/components/static-asset/controller/routes/upload.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/controller/routes/upload.ts) - the upload route
-- [`packages/core-server/src/components/static-asset/utilities/entry.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/entry.utility.ts) - the defaults
+- [`packages/core-server/src/components/static-asset/component/entry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/component/entry.ts) - the defaults

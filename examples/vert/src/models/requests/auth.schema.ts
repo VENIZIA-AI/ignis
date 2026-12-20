@@ -1,5 +1,5 @@
 import { z } from '@hono/zod-openapi';
-import { OpenApiSchemas } from '@venizia/ignis';
+import { OpenAPISchema } from '@venizia/ignis';
 
 // ================================================================================
 export const SignInRequestSchema = z.object({
@@ -14,8 +14,8 @@ export const SignInRequestSchema = z.object({
     }),
   credential: z
     .object({
-      scheme: OpenApiSchemas.requiredString(),
-      value: OpenApiSchemas.requiredString({ min: 8 }),
+      scheme: OpenAPISchema.requiredString(),
+      value: OpenAPISchema.requiredString({ min: 8 }),
     })
     .openapi({
       required: ['scheme', 'value'],
@@ -25,6 +25,7 @@ export const SignInRequestSchema = z.object({
     description: 'Authenticate Provider',
   }),
 });
+
 export type SignInRequestType = z.infer<typeof SignInRequestSchema>;
 
 // ================================================================================
@@ -32,6 +33,7 @@ export const SignUpRequestSchema = z.object({
   username: z.string().nonempty().trim().min(4).max(80),
   credential: z.string().nonempty().trim().min(4).max(80),
 });
+
 export type SignUpRequestType = z.infer<typeof SignUpRequestSchema>;
 
 // ================================================================================
@@ -41,4 +43,5 @@ export const ChangePasswordRequestSchema = z.object({
   newCredential: z.string().nonempty().min(4).max(80),
   userId: z.string().nonempty(),
 });
+
 export type ChangePasswordRequestType = z.infer<typeof ChangePasswordRequestSchema>;

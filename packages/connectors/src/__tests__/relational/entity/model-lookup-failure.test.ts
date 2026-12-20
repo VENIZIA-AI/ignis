@@ -1,34 +1,45 @@
+import { many, ModelFactory, one } from '#src/relational/sqlite/models/index';
+import { SqliteFilterBuilder } from '#src/relational/sqlite/query/index';
 import { MetadataRegistry, model } from '@venizia/ignis-kernel';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { integer, sqliteTable } from 'drizzle-orm/sqlite-core';
-import { many, ModelFactory, one } from '@/relational/sqlite/models';
-import { SqliteFilterBuilder } from '@/relational/sqlite/query';
 
 /** A failed lookup is an error of the query, never a model with fewer settings or no relations. */
 const shops = sqliteTable('lookup_shops', { id: integer('id').primaryKey() });
+
 const items = sqliteTable('lookup_items', {
   id: integer('id').primaryKey(),
   shopId: integer('shop_id')
     .notNull()
-    .references(() => shops.id),
+    .references(() => {
+      return shops.id;
+    }),
 });
 
 const ShopBase = ModelFactory.defineEntity({
   table: shops,
-  relations: () => ({ items: many(items, { relationName: 'shop' }) }),
+  relations: () => {
+    return { items: many(items, { relationName: 'shop' }) };
+  },
 });
+
 const ItemBase = ModelFactory.defineEntity({
   table: items,
-  relations: () => ({ shop: one(shops) }),
+  relations: () => {
+    return { shop: one(shops) };
+  },
 });
 
 @model({ type: 'entity' })
 class Shop extends ShopBase {}
+
 @model({ type: 'entity' })
 class Item extends ItemBase {}
 
 let calls = 0;
+
 const parents = sqliteTable('lookup_parents', { id: integer('id').primaryKey() });
+
 const children = sqliteTable('lookup_children', { id: integer('id').primaryKey() });
 
 @model({ type: 'entity' })
@@ -55,9 +66,9 @@ describe('a failed model lookup', () => {
     );
 
     try {
-      expect(() => new SqliteFilterBuilder().resolveHiddenProperties({ schema: items })).toThrow(
-        'lookup failed',
-      );
+      expect(() => {
+        return new SqliteFilterBuilder().resolveHiddenProperties({ schema: items });
+      }).toThrow('lookup failed');
     } finally {
       spy.mockRestore();
     }
@@ -69,7 +80,9 @@ describe('a relations resolver that fails once', () => {
     const builder = new SqliteFilterBuilder();
     expect(LazyParent.name).toBe('LazyParent');
 
-    expect(() => builder.resolveRelations({ schema: parents })).toThrow('not ready yet');
+    expect(() => {
+      return builder.resolveRelations({ schema: parents });
+    }).toThrow('not ready yet');
     expect(Object.keys(builder.resolveRelations({ schema: parents }))).toEqual(['children']);
   });
 });

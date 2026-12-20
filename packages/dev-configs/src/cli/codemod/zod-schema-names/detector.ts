@@ -1,5 +1,5 @@
-import { relative } from 'node:path';
 import type { Linter as ESLinter } from 'eslint';
+import { relative } from 'node:path';
 import type TypeScript from 'typescript';
 import { houseEslintPlugin, ZodSchemaConventionRule } from '../../../linters/house';
 import { ZodNameSyntax } from './syntax';
@@ -15,8 +15,10 @@ export class ZodNameDetector {
     read: (file: string) => string | undefined;
   }): Promise<{ findings: IZodNameFinding[]; listed: IZodListedName[] }> {
     const { typescript: ts, root, files, ignore, read } = opts;
-    const { Linter } = await import('eslint');
-    const { default: tseslint } = await import('typescript-eslint');
+    const [{ Linter }, { default: tseslint }] = await Promise.all([
+      import('eslint'),
+      import('typescript-eslint'),
+    ]);
     const linter = new Linter({ cwd: root });
     const config: ESLinter.Config[] = [
       {
@@ -142,7 +144,9 @@ export class ZodNameDetector {
     visit(source);
 
     const found = inferred
-      .filter(({ alias }) => alias.getStart(source) <= position && position < alias.getEnd())
+      .filter(({ alias }) => {
+        return alias.getStart(source) <= position && position < alias.getEnd();
+      })
       .at(-1);
 
     if (found === undefined) {
@@ -162,9 +166,9 @@ export class ZodNameDetector {
       };
     }
 
-    const hasOutput = inferred.some(
-      (other) => other.schema === found.schema && other.side !== 'input',
-    );
+    const hasOutput = inferred.some((other) => {
+      return other.schema === found.schema && other.side !== 'input';
+    });
     const side = found.side === 'input' && hasOutput ? 'Input' : '';
 
     const base = `${ZodSchemaConventionRule.typeBaseOf({ schema })}${side}`;

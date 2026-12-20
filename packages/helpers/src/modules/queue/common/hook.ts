@@ -1,9 +1,9 @@
-import { type TValueOrPromise } from '@/common/types';
-import type { ILogger } from '@/modules/logger';
-import { Execution } from '@/modules/execution';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { Execution } from '#src/modules/execution/index';
+import type { ILogger } from '#src/modules/logger/index';
 
 /** Runs user-supplied hooks so a throw or rejection is logged and never breaks the caller. */
-export class HookUtility {
+export class QueueHook {
   /** Fire-and-forget a hook from inside an event listener. Takes a thunk because `Execution.fireAndForget` takes a VALUE - a synchronous throw would escape the guard and, inside an emitter callback, take the process down. Rejections still route to the logger. */
   static invoke(opts: {
     logger: ILogger;

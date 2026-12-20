@@ -1,45 +1,45 @@
-import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { AuditUserResolver } from '#src/relational/core/models/enrichers/index';
+import type { TTableInsert, TTableObject } from '#src/relational/core/models/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  BasePostgresEntity,
+  PostgresTzEnricher,
+  PostgresUserAuditEnricher,
+} from '#src/relational/postgres/models/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import {
+  BaseSqliteEntity,
+  SqliteTzEnricher,
+  SqliteUserAuditEnricher,
+} from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { PGlite } from '@electric-sql/pglite';
+import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import { pgTable, text as pgText } from 'drizzle-orm/pg-core';
-import { sqliteTable, text as sqliteText } from 'drizzle-orm/sqlite-core';
-import type { OpenAPIHono } from '@hono/zod-openapi';
-import { Context } from 'hono';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   Authentication,
   BaseAppErrorMiddleware,
   controller,
-  CrudControllerFactory,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   datasource,
   model,
   repository as repositoryDecorator,
   RequestContextRegistry,
   type TAnyDataSourceSchema,
-  type TCrudRepositoryClass,
+  type TCRUDRepositoryClass,
 } from '@venizia/ignis-kernel';
-import { AuditUserResolver } from '@/relational/core/models/enrichers';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import {
-  BasePostgresEntity,
-  PostgresTzEnricher,
-  PostgresUserAuditEnricher,
-} from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import type { TTableInsert, TTableObject } from '@/relational/core/models';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import {
-  BaseSqliteEntity,
-  SqliteTzEnricher,
-  SqliteUserAuditEnricher,
-} from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { pgTable, text as pgText } from 'drizzle-orm/pg-core';
+import { sqliteTable, text as sqliteText } from 'drizzle-orm/sqlite-core';
+import { Context } from 'hono';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * A `Context` stand-in with only what the enricher touches. `userId: undefined` is the SECOND state -
@@ -57,6 +57,7 @@ const buildContext = (opts: { userId?: number }): Context => {
 };
 
 const NO_CONTEXT_MESSAGE = /Invalid request context to identify user/;
+
 const NO_USER_MESSAGE = /No AUDIT_USER_ID found in request context/;
 
 const buildColumnOpts = (opts: { allowAnonymous: boolean }) => {
@@ -96,10 +97,13 @@ interface IAuditedTable {
   modifiedBy: { onUpdateFn?: () => unknown };
 }
 
-const stampCreatedBy = (opts: { table: IAuditedTable }): unknown =>
-  opts.table.createdBy.defaultFn?.();
-const stampModifiedBy = (opts: { table: IAuditedTable }): unknown =>
-  opts.table.modifiedBy.onUpdateFn?.();
+const stampCreatedBy = (opts: { table: IAuditedTable }): unknown => {
+  return opts.table.createdBy.defaultFn?.();
+};
+
+const stampModifiedBy = (opts: { table: IAuditedTable }): unknown => {
+  return opts.table.modifiedBy.onUpdateFn?.();
+};
 
 const TIERS: Array<{ name: string; anonymous: IAuditedTable; strict: IAuditedTable }> = [
   { name: 'postgres', anonymous: postgresAnonymousTable, strict: postgresStrictTable },
@@ -129,29 +133,51 @@ describe.each(TIERS)('the $name user-audit enricher - request context states', (
     expect(stampCreatedBy({ table: tier.anonymous })).toBeNull();
     expect(stampModifiedBy({ table: tier.anonymous })).toBeNull();
 
-    expect(() => stampCreatedBy({ table: tier.strict })).toThrow(NO_CONTEXT_MESSAGE);
-    expect(() => stampModifiedBy({ table: tier.strict })).toThrow(NO_CONTEXT_MESSAGE);
+    expect(() => {
+      return stampCreatedBy({ table: tier.strict });
+    }).toThrow(NO_CONTEXT_MESSAGE);
+    expect(() => {
+      return stampModifiedBy({ table: tier.strict });
+    }).toThrow(NO_CONTEXT_MESSAGE);
   });
 
   test('state 1 - a resolver that finds no context reads the same way', () => {
-    RequestContextRegistry.setResolver({ resolver: () => undefined });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return undefined;
+      },
+    });
 
     expect(stampCreatedBy({ table: tier.anonymous })).toBeNull();
-    expect(() => stampCreatedBy({ table: tier.strict })).toThrow(NO_CONTEXT_MESSAGE);
+    expect(() => {
+      return stampCreatedBy({ table: tier.strict });
+    }).toThrow(NO_CONTEXT_MESSAGE);
   });
 
   test('state 2 - a context with no user is its own state, with its own error', () => {
-    RequestContextRegistry.setResolver({ resolver: () => buildContext({}) });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return buildContext({});
+      },
+    });
 
     expect(stampCreatedBy({ table: tier.anonymous })).toBeNull();
     expect(stampModifiedBy({ table: tier.anonymous })).toBeNull();
 
-    expect(() => stampCreatedBy({ table: tier.strict })).toThrow(NO_USER_MESSAGE);
-    expect(() => stampCreatedBy({ table: tier.strict })).not.toThrow(NO_CONTEXT_MESSAGE);
+    expect(() => {
+      return stampCreatedBy({ table: tier.strict });
+    }).toThrow(NO_USER_MESSAGE);
+    expect(() => {
+      return stampCreatedBy({ table: tier.strict });
+    }).not.toThrow(NO_CONTEXT_MESSAGE);
   });
 
   test('state 3 - a context with a user stamps that user, whatever allowAnonymous says', () => {
-    RequestContextRegistry.setResolver({ resolver: () => buildContext({ userId: 42 }) });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return buildContext({ userId: 42 });
+      },
+    });
 
     expect(stampCreatedBy({ table: tier.anonymous })).toBe(42);
     expect(stampModifiedBy({ table: tier.anonymous })).toBe(42);
@@ -166,6 +192,7 @@ describe.each(TIERS)('the $name user-audit enricher - request context states', (
  * strips them from the request, and the enricher stamps the signed-in user instead.
  */
 const POSTGRES_ROUTE_TABLE = 'pg_user_audit_route';
+
 const SQLITE_ROUTE_TABLE = 'libsql_user_audit_route';
 
 const postgresRouteTable = pgTable(POSTGRES_ROUTE_TABLE, {
@@ -215,7 +242,7 @@ class PostgresRouteDataSource extends BasePostgresDataSource<{}, TAnyDataSourceS
   }
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class SqliteRouteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -251,14 +278,14 @@ class SqliteRouteRepository extends DefaultSqliteRepository<typeof sqliteRouteTa
 type TRouteRepository = PostgresRouteRepository | SqliteRouteRepository;
 
 /** Builds the generated CRUD controller over a repository class and returns its router. */
-const buildRouter = async <Repository extends TCrudRepositoryClass>(opts: {
+const buildRouter = async <Repository extends TCRUDRepositoryClass>(opts: {
   repositoryClass: Repository;
   repository: InstanceType<Repository>;
 }): Promise<OpenAPIHono> => {
-  const RouteController = CrudControllerFactory.build({
+  const RouteController = CRUDControllerFactory.build({
     repository: opts.repositoryClass,
     routes: {
-      ...CrudRoutes.READ,
+      ...CRUDRoutes.READ,
       create: true,
       updateById: true,
       updateBy: true,
@@ -314,7 +341,9 @@ const ROUTE_TIERS: IRouteTier[] = [
       return {
         repository,
         router,
-        close: () => dataSource.endDriver(),
+        close: () => {
+          return dataSource.endDriver();
+        },
       };
     },
   },
@@ -342,7 +371,9 @@ const ROUTE_TIERS: IRouteTier[] = [
       return {
         repository,
         router,
-        close: async () => client.close(),
+        close: async () => {
+          return client.close();
+        },
       };
     },
   },
@@ -369,7 +400,11 @@ describe.each(ROUTE_TIERS)('a generated CRUD route on $name stamps the signed-in
   });
 
   const signIn = (opts: { userId: number }) => {
-    RequestContextRegistry.setResolver({ resolver: () => buildContext({ userId: opts.userId }) });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return buildContext({ userId: opts.userId });
+      },
+    });
   };
 
   const request = (opts: { method: string; path: string; body: object }): Promise<Response> => {
@@ -577,7 +612,11 @@ describe('the user an audit column can hold', () => {
     const context = new Context(new Request('http://localhost/'));
     // A request carries whatever its authentication put there, typed or not.
     Reflect.apply(context.set, context, [Authentication.AUDIT_USER_ID, user]);
-    RequestContextRegistry.setResolver({ resolver: () => context });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return context;
+      },
+    });
   };
 
   for (const tier of TIERS) {
@@ -590,12 +629,12 @@ describe('the user an audit column can hold', () => {
 
       for (const user of [1.5, Number.NaN, Infinity]) {
         requestOf(user);
-        expect(() =>
-          AuditUserResolver.resolveAuditUserText({
+        expect(() => {
+          return AuditUserResolver.resolveAuditUserText({
             columnField: 'createdBy',
             allowAnonymous: true,
-          }),
-        ).toThrow(/audit user/);
+          });
+        }).toThrow(/audit user/);
       }
 
       const refused = [
@@ -614,7 +653,9 @@ describe('the user an audit column can hold', () => {
 
       for (const user of refused) {
         requestOf(user);
-        expect(() => stampCreatedBy({ table: tier.anonymous })).toThrow(/audit user/);
+        expect(() => {
+          return stampCreatedBy({ table: tier.anonymous });
+        }).toThrow(/audit user/);
       }
     });
   }

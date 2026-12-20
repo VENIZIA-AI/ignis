@@ -1,6 +1,6 @@
-import { AbstractLogger } from '../base';
-import { type ILogger, LogLevels, LoggerDebugGate, type TLogLevel } from '../common';
-import { LogFormatUtility } from '../formatting';
+import { AbstractLogger } from '../abstract.ts';
+import { type ILogger, LoggerDebugGate, LogLevels, type TLogLevel } from '../common/index.ts';
+import { LogFormat } from '../formatting/index.ts';
 import {
   BUFFER_SIZE,
   ENTRY_SIZE,
@@ -14,8 +14,8 @@ import {
   OFFSET_SCOPE,
   OFFSET_SCOPE_LENGTH,
   type TRingState,
-} from './common';
-import { HfLogRing } from './ring';
+} from './common/index.ts';
+import { HfLogRing } from './ring.ts';
 
 /** Ring-buffer logger for hot paths; extends AbstractLogger, NOT BaseLogger - BaseLogger's string-sink plumbing is exactly the cost this implementation exists to avoid. */
 export class HfLogger extends AbstractLogger {
@@ -112,10 +112,7 @@ export class HfLogger extends AbstractLogger {
   private writeString(levelCode: number, message: string, args: unknown[]): void {
     if (args.length > 0) {
       // Slow path, documented: args are formatted (deep inspection + redaction) - never dropped.
-      this.writeEntry(
-        levelCode,
-        HfLogger.textEncoder.encode(LogFormatUtility.formatMessage({ message, args })),
-      );
+      this.writeEntry(levelCode, HfLogger.textEncoder.encode(LogFormat.message({ message, args })));
 
       return;
     }

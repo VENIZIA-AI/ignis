@@ -1,7 +1,7 @@
 // Smoke test: starts the real Worker entry in a Bun Worker with an in-memory database and calls its
 // controllers through the same transport the page uses.
 import { z } from '@hono/zod-openapi';
-import { WorkerBffTransport } from '@venizia/ignis-worker';
+import { WorkerBFFTransport } from '@venizia/ignis-worker';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 // The page never reaches this origin: the transport rewrites every request onto its own.
@@ -11,6 +11,7 @@ const BASE_URL = 'http://localhost/api';
 const NoteResponse = z.object({
   data: z.object({ id: z.uuid({ version: 'v7' }), title: z.string() }),
 });
+
 const NoteListResponse = z.object({
   data: z.array(
     z.object({
@@ -22,24 +23,25 @@ const NoteListResponse = z.object({
 
 describe('browser-bff', () => {
   let worker: Worker;
-  let transport: WorkerBffTransport;
+  let transport: WorkerBFFTransport;
   let noteId = '';
 
-  const call = (opts: { path: string; method?: string; body?: object }) =>
-    transport.fetch({
+  const call = (opts: { path: string; method?: string; body?: object }) => {
+    return transport.fetch({
       request: new Request(`${BASE_URL}${opts.path}`, {
         method: opts.method ?? 'GET',
         headers: { 'content-type': 'application/json' },
         body: opts.body ? JSON.stringify(opts.body) : undefined,
       }),
     });
+  };
 
   beforeAll(() => {
     // Unset means an in-memory database; the Worker inherits this environment.
     delete process.env.APP_ENV_PGLITE_DATA_DIR;
 
     worker = new Worker(new URL('../src/worker/index.ts', import.meta.url), { type: 'module' });
-    transport = new WorkerBffTransport({ worker });
+    transport = new WorkerBFFTransport({ worker });
   });
 
   afterAll(() => {
@@ -78,9 +80,11 @@ describe('browser-bff', () => {
 
     const payload = await response.json();
     const { data } = NoteListResponse.parse(payload);
-    expect(data.find((note) => note.id === noteId)?.comments).toEqual([
-      expect.objectContaining({ noteId, text: 'A comment' }),
-    ]);
+    expect(
+      data.find((note) => {
+        return note.id === noteId;
+      })?.comments,
+    ).toEqual([expect.objectContaining({ noteId, text: 'A comment' })]);
   });
 
   test('DELETE /notes/:id removes the note', async () => {

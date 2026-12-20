@@ -1,6 +1,6 @@
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
+import { ResourceRoleManager } from '#src/components/auth/authorize/role-managers/resource';
 import { AuthorizationPermissionBuilder } from '@venizia/ignis-kernel';
-import { ResourceRoleManager } from '@/components/auth/authorize/role-managers/resource';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
 import { describe, expect, it } from 'bun:test';
 import { Helper, newEnforcer, newModelFromString, Util } from 'casbin';
 
@@ -131,7 +131,9 @@ describe('scoped model - resource matching parity via ResourceRoleManager', () =
 
 describe('scoped model - enforce performance guard', () => {
   // Real incident shape: 992 p-lines and 126 g4 nodes took ~700-1000ms with a g4 matching function, and no other authz test asserts on time.
-  const SUBJECTS = Array.from({ length: 120 }, (_, index) => `Subject${index}`);
+  const SUBJECTS = Array.from({ length: 120 }, (_, index) => {
+    return `Subject${index}`;
+  });
   const MODULES = ['Sales', 'Identity', 'Catalog', 'Ops', 'Finance', 'Report'];
   const METHOD_ACTIONS: Record<string, string> = {
     find: 'read',
@@ -146,12 +148,14 @@ describe('scoped model - enforce performance guard', () => {
 
   it('enforces a 992-line payload in under 50ms', async () => {
     const lines = [
-      ...SUBJECTS.map((subject, index) => `g4, ${subject}, ${MODULES[index % MODULES.length]}`),
-      ...SUBJECTS.flatMap((subject) =>
-        Object.entries(METHOD_ACTIONS).map(
-          ([method, action]) => `p, Role_1, ANY_MEMBER, ${subject}.${method}, ${action}, allow`,
-        ),
-      ),
+      ...SUBJECTS.map((subject, index) => {
+        return `g4, ${subject}, ${MODULES[index % MODULES.length]}`;
+      }),
+      ...SUBJECTS.flatMap((subject) => {
+        return Object.entries(METHOD_ACTIONS).map(([method, action]) => {
+          return `p, Role_1, ANY_MEMBER, ${subject}.${method}, ${action}, allow`;
+        });
+      }),
     ];
 
     const enforcer = await buildEnforcer({ lines });

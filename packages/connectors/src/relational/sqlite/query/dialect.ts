@@ -1,10 +1,10 @@
-import type { TTableSchemaWithId } from '@/relational/core/models/common';
+import type { TTableSchemaWithId } from '#src/relational/core/models/common/index';
 import type {
   IRelationalQueryDialect,
   ITransformedUpdateData,
-} from '@/relational/core/query/common';
-import { SqliteFilterBuilder } from './filter';
-import { SqliteUpdateBuilder } from './update';
+} from '#src/relational/core/query/common/index';
+import { SqliteFilterBuilder } from './filter.ts';
+import { SqliteUpdateBuilder } from './update.ts';
 
 /**
  * The SQLite `IRelationalQueryDialect`: the neutral `FilterBuilder`'s filter translation plus the

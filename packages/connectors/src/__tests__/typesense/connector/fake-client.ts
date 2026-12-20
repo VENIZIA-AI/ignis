@@ -1,10 +1,11 @@
 // Minimal hand-rolled stand-in for the Typesense Client surface the connector uses: records calls and returns programmed responses or injected errors.
 
-import type { ITypesenseClientLike } from '@/search/typesense/connector';
-import { TypesenseConnector } from '@/search/typesense/connector';
+import type { TImportResponse } from '#src/search/typesense/common/index';
+import type { ITypesenseClientLike } from '#src/search/typesense/connector/index';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
-import { toFakeSchema } from './fake-schema';
-import type { TImportResponse } from '@/search/typesense/common';
+import { toFakeSchema } from './fake-schema.ts';
 
 export interface IFakeBehavior {
   health?: { ok: boolean };
@@ -51,111 +52,120 @@ export const createFakeClient = (behavior: IFakeBehavior = {}) => {
     }
   };
 
-  const documents = (name: string, id?: string) => ({
-    create: async (doc: unknown) => {
-      record('documents.create', name, doc);
-      maybeThrow('documents.create');
+  const documents = (name: string, id?: string) => {
+    return {
+      create: async (doc: unknown) => {
+        record('documents.create', name, doc);
+        maybeThrow('documents.create');
 
-      return doc;
-    },
-    upsert: async (doc: unknown) => {
-      record('documents.upsert', name, doc);
-      maybeThrow('documents.upsert');
+        return doc;
+      },
+      upsert: async (doc: unknown) => {
+        record('documents.upsert', name, doc);
+        maybeThrow('documents.upsert');
 
-      return doc;
-    },
-    retrieve: async () => {
-      record('documents.retrieve', name, id);
-      maybeThrow('documents.retrieve');
+        return doc;
+      },
+      retrieve: async () => {
+        record('documents.retrieve', name, id);
+        maybeThrow('documents.retrieve');
 
-      return behavior.documentById?.[id ?? ''] ?? {};
-    },
-    update: async (patch: unknown, params?: unknown) => {
-      record('documents.update', name, id, patch, params);
-      maybeThrow('documents.update');
+        return behavior.documentById?.[id ?? ''] ?? {};
+      },
+      update: async (patch: unknown, params?: unknown) => {
+        record('documents.update', name, id, patch, params);
+        maybeThrow('documents.update');
 
-      // Batch update (no id) returns { num_updated }; single update returns the patch.
-      if (id === undefined) {
-        const result: Record<string, unknown> = {};
-        result['num_updated'] = behavior.numUpdated ?? 0;
+        // Batch update (no id) returns { num_updated }; single update returns the patch.
+        if (id === undefined) {
+          const result: Record<string, unknown> = {};
+          result['num_updated'] = behavior.numUpdated ?? 0;
 
-        return result;
-      }
+          return result;
+        }
 
-      return patch;
-    },
-    delete: async (params?: unknown) => {
-      record('documents.delete', name, id, params);
-      maybeThrow('documents.delete');
+        return patch;
+      },
+      delete: async (params?: unknown) => {
+        record('documents.delete', name, id, params);
+        maybeThrow('documents.delete');
 
-      if (id === undefined) {
-        const result: Record<string, unknown> = {};
-        result['num_deleted'] = behavior.numDeleted ?? 0;
+        if (id === undefined) {
+          const result: Record<string, unknown> = {};
+          result['num_deleted'] = behavior.numDeleted ?? 0;
 
-        return result;
-      }
+          return result;
+        }
 
-      return { id };
-    },
-    import: async (docs: unknown[], params?: unknown) => {
-      record('documents.import', name, docs, params);
-      const batchIndex = importCallCount;
-      importCallCount += 1;
+        return { id };
+      },
+      import: async (docs: unknown[], params?: unknown) => {
+        record('documents.import', name, docs, params);
+        const batchIndex = importCallCount;
+        importCallCount += 1;
 
-      if (behavior.importBatchErrors && batchIndex in behavior.importBatchErrors) {
-        throw behavior.importBatchErrors[batchIndex];
-      }
+        if (behavior.importBatchErrors && batchIndex in behavior.importBatchErrors) {
+          throw behavior.importBatchErrors[batchIndex];
+        }
 
-      maybeThrow('documents.import');
+        maybeThrow('documents.import');
 
-      return behavior.importResponse ?? docs.map((): TImportResponse => ({ success: true }));
-    },
-    search: async (params: unknown, options?: unknown) => {
-      record('documents.search', name, params, options);
-      maybeThrow('documents.search');
+        return (
+          behavior.importResponse ??
+          docs.map((): TImportResponse => {
+            return { success: true };
+          })
+        );
+      },
+      search: async (params: unknown, options?: unknown) => {
+        record('documents.search', name, params, options);
+        maybeThrow('documents.search');
 
-      return behavior.searchResult ?? { found: 0, hits: [] };
-    },
-    export: async (params?: unknown) => {
-      record('documents.export', name, params);
-      maybeThrow('documents.export');
+        return behavior.searchResult ?? { found: 0, hits: [] };
+      },
+      export: async (params?: unknown) => {
+        record('documents.export', name, params);
+        maybeThrow('documents.export');
 
-      return behavior.exportResult ?? '';
-    },
-    exportStream: async (params?: unknown) => {
-      record('documents.exportStream', name, params);
-      maybeThrow('documents.exportStream');
+        return behavior.exportResult ?? '';
+      },
+      exportStream: async (params?: unknown) => {
+        record('documents.exportStream', name, params);
+        maybeThrow('documents.exportStream');
 
-      return behavior.exportChunks?.() ?? (async function* () {})();
-    },
-  });
+        return behavior.exportChunks?.() ?? (async function* () {})();
+      },
+    };
+  };
 
-  const synonymSets = (setName?: string) => ({
-    upsert: async (params: unknown) => {
-      record('synonymSets.upsert', setName, params);
-      maybeThrow('synonymSets.upsert');
+  const synonymSets = (setName?: string) => {
+    return {
+      upsert: async (params: unknown) => {
+        record('synonymSets.upsert', setName, params);
+        maybeThrow('synonymSets.upsert');
 
-      return { name: setName, ...(params as object) };
-    },
-    retrieve: async () => {
-      record('synonymSets.retrieve', setName);
-      maybeThrow('synonymSets.retrieve');
+        return { name: setName, ...(params as object) };
+      },
+      retrieve: async () => {
+        record('synonymSets.retrieve', setName);
+        maybeThrow('synonymSets.retrieve');
 
-      if (setName === undefined) {
-        return behavior.synonymSetsList ?? [];
-      }
+        if (setName === undefined) {
+          return behavior.synonymSetsList ?? [];
+        }
 
-      return behavior.synonymSetByName?.[setName];
-    },
-    delete: async () => {
-      record('synonymSets.delete', setName);
-      maybeThrow('synonymSets.delete');
+        return behavior.synonymSetByName?.[setName];
+      },
+      delete: async () => {
+        record('synonymSets.delete', setName);
+        maybeThrow('synonymSets.delete');
 
-      return { name: setName };
-    },
-  });
+        return { name: setName };
+      },
+    };
+  };
 
-  const collectionsApi = {
+  const collectionsAPI = {
     create: async (schema: CollectionCreateSchema) => {
       record('collections.create', schema);
       maybeThrow('collections.create');
@@ -170,55 +180,61 @@ export const createFakeClient = (behavior: IFakeBehavior = {}) => {
     },
   };
 
-  const collectionApi = (name: string) => ({
-    retrieve: async () => {
-      record('collections.retrieve', name);
-      maybeThrow('collections.retrieve');
+  const collectionAPI = (name: string) => {
+    return {
+      retrieve: async () => {
+        record('collections.retrieve', name);
+        maybeThrow('collections.retrieve');
 
-      return toFakeSchema(behavior.collectionByName?.[name] ?? { name, fields: [] });
-    },
-    exists: async () => {
-      record('collections.exists', name);
-      maybeThrow('collections.exists');
+        return toFakeSchema(behavior.collectionByName?.[name] ?? { name, fields: [] });
+      },
+      exists: async () => {
+        record('collections.exists', name);
+        maybeThrow('collections.exists');
 
-      return behavior.existsByName?.[name] ?? false;
-    },
-    delete: async () => {
-      record('collections.delete', name);
-      maybeThrow('collections.delete');
+        return behavior.existsByName?.[name] ?? false;
+      },
+      delete: async () => {
+        record('collections.delete', name);
+        maybeThrow('collections.delete');
 
-      return { name };
-    },
-    update: async (schema: unknown) => {
-      record('collections.update', name, schema);
-      maybeThrow('collections.update');
+        return { name };
+      },
+      update: async (schema: unknown) => {
+        record('collections.update', name, schema);
+        maybeThrow('collections.update');
 
-      return schema;
-    },
-    documents: (id?: string) => documents(name, id),
-  });
+        return schema;
+      },
+      documents: (id?: string) => {
+        return documents(name, id);
+      },
+    };
+  };
 
-  function collections(): typeof collectionsApi;
-  function collections(name: string): ReturnType<typeof collectionApi>;
+  function collections(): typeof collectionsAPI;
+  function collections(name: string): ReturnType<typeof collectionAPI>;
 
   function collections(name?: string) {
-    return name === undefined ? collectionsApi : collectionApi(name);
+    return name === undefined ? collectionsAPI : collectionAPI(name);
   }
 
-  const aliases = (name?: string) => ({
-    upsert: async (aliasName: string, mapping: unknown) => {
-      record('aliases.upsert', aliasName, mapping);
-      maybeThrow('aliases.upsert');
+  const aliases = (name?: string) => {
+    return {
+      upsert: async (aliasName: string, mapping: unknown) => {
+        record('aliases.upsert', aliasName, mapping);
+        maybeThrow('aliases.upsert');
 
-      return mapping;
-    },
-    retrieve: async () => {
-      record('aliases.retrieve', name);
-      maybeThrow('aliases.retrieve');
+        return mapping;
+      },
+      retrieve: async () => {
+        record('aliases.retrieve', name);
+        maybeThrow('aliases.retrieve');
 
-      return behavior.aliasByName?.[name ?? ''];
-    },
-  });
+        return behavior.aliasByName?.[name ?? ''];
+      },
+    };
+  };
 
   const client: ITypesenseClientLike = {
     health: {
@@ -244,7 +260,11 @@ export const createFakeClient = (behavior: IFakeBehavior = {}) => {
         const entries = ((reqs as { searches?: unknown[] })?.searches ?? [{}]) as unknown[];
         const single = behavior.searchResult ?? { found: 0, hits: [] };
 
-        return { results: entries.map(() => single) };
+        return {
+          results: entries.map(() => {
+            return single;
+          }),
+        };
       },
     },
     collections,
@@ -267,8 +287,9 @@ export const makeHelper = (behavior: IFakeBehavior = {}) => {
     nodes: [{ host: 'localhost', port: 8108 }],
     apiKey: 'k',
     client: fake.client,
-    createClient: ({ connectionTimeoutSeconds }) => {
-      timeouts.push(connectionTimeoutSeconds);
+    createClient: ({ connectionTimeout }) => {
+      // The fake records seconds, the unit typesense-js reads.
+      timeouts.push((DurationMultipliers.toMilliseconds(connectionTimeout) ?? Number.NaN) / 1000);
 
       return callFake.client;
     },

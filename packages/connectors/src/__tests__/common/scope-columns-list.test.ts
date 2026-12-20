@@ -1,12 +1,12 @@
 // Must precede the scope import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { afterAll, describe, expect, spyOn, test } from 'bun:test';
-import { MetadataRegistry, model } from '@venizia/ignis-kernel';
+import { ScopeFilter } from '#src/common/scope-filter';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
+import { MetadataRegistry, model } from '@venizia/ignis-kernel';
+import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { ScopeFilterUtility } from '@/common/scope-filter';
-import { BasePostgresEntity } from '@/relational/postgres/models';
 
 const table = pgTable('columns_list_things', {
   id: integer('id').primaryKey(),
@@ -15,8 +15,15 @@ const table = pgTable('columns_list_things', {
 
 @model({
   type: 'entity',
-  // @ts-expect-error: `columns` is typed as a list; an untyped model can give a string
-  settings: { access: { resolve: () => ({ tenant: 'a' }), columns: 'tenant' } },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+      // @ts-expect-error: `columns` is typed as a list; an untyped model can give a string
+      columns: 'tenant',
+    },
+  },
 })
 class Thing extends BasePostgresEntity<typeof table> {
   static override schema = table;
@@ -33,9 +40,9 @@ describe('a wrong access column list', () => {
     const spy = spyOn(ExecutionFrames, 'isInstalled').mockReturnValue(true);
 
     try {
-      expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(
-        'columns must be a non-empty list',
-      );
+      expect(() => {
+        return ScopeFilter.assertSupported({});
+      }).toThrow('columns must be a non-empty list');
     } finally {
       spy.mockRestore();
     }

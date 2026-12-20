@@ -1,11 +1,11 @@
-import { type TValueOrPromise } from '@/common/types';
+import { type TValueOrPromise } from '#src/common/types/index';
 import type {
   Broker,
   Consumer,
   Message,
   Offsets,
-  ProduceResult,
   Producer,
+  ProduceResult,
   SendOptions,
 } from '@platformatic/kafka';
 

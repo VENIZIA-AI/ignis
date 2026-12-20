@@ -1,11 +1,14 @@
-import { Parser } from '@/modules/parser';
-import { HTTP } from '@/common';
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { RedisUtility, type TRedisClient } from '@/modules/redis';
-import { UuidHelper } from '@/modules/uid';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { DurationMultipliers } from '#src/common/constants/duration';
+import { SizeMultipliers } from '#src/common/constants/size';
+import { HTTP } from '#src/common/index';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { Parser } from '#src/modules/parser/index';
+import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
+import { UUIDHelper } from '#src/modules/uid/index';
+import { SocketRoomPayload } from '../../room-payload.ts';
 import {
   type IBunWebSocketConfig,
   type IBunWebSocketHandler,
@@ -19,20 +22,19 @@ import {
   type IWebSocketServerBaseOptions,
   type TWebSocketAuthenticateFn,
   type TWebSocketAuthOptions,
-  type TWebSocketServerOptions,
   type TWebSocketClientConnectedFn,
   type TWebSocketClientDisconnectedFn,
   type TWebSocketHandshakeFn,
   type TWebSocketMessageHandler,
+  type TWebSocketServerOptions,
   type TWebSocketValidateRoomFn,
   WebSocketChannels,
   WebSocketClientStates,
   WebSocketDefaults,
   WebSocketEvents,
   WebSocketMessageTypes,
-} from '../common';
-import { WebSocketDeliveryHelper } from './delivery';
-import { SocketRoomPayload } from '../../room-payload';
+} from '../common/index.ts';
+import { WebSocketDeliveryHelper } from './delivery.ts';
 
 /** The hooks of one authentication, bound to its data. */
 interface IAuthSession<MetadataType extends Record<string, unknown>> {
@@ -73,8 +75,11 @@ export class WebSocketServerHelper<
 
   private defaultRooms: string[];
   private serverOptions: IBunWebSocketConfig;
+  /** Milliseconds. */
   private authTimeout: number;
+  /** Milliseconds. */
   private heartbeatInterval: number;
+  /** Milliseconds. */
   private heartbeatTimeout: number;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private requireEncryption: boolean;
@@ -103,8 +108,14 @@ export class WebSocketServerHelper<
         const { authenticate, handshake } = opts;
 
         return {
-          authenticate: () => authenticate.fn(payload),
-          handshake: handshake && ((context) => handshake.fn({ ...context, data: payload })),
+          authenticate: () => {
+            return authenticate.fn(payload);
+          },
+          handshake:
+            handshake &&
+            ((context) => {
+              return handshake.fn({ ...context, data: payload });
+            }),
         };
       }
 
@@ -116,8 +127,14 @@ export class WebSocketServerHelper<
       }
 
       return {
-        authenticate: () => authenticate.fn(parsed.data),
-        handshake: handshake && ((context) => handshake.fn({ ...context, data: parsed.data })),
+        authenticate: () => {
+          return authenticate.fn(parsed.data);
+        },
+        handshake:
+          handshake &&
+          ((context) => {
+            return handshake.fn({ ...context, data: parsed.data });
+          }),
       };
     };
   }
@@ -138,7 +155,7 @@ export class WebSocketServerHelper<
 
     this.identifier = opts.identifier;
     this.path = opts.path ?? WebSocketDefaults.PATH;
-    this.serverId = UuidHelper.getInstance().v4();
+    this.serverId = UUIDHelper.getInstance().v4();
 
     this.openAuthSession = WebSocketServerHelper.authSessionOf<AuthDataType, MetadataType>(opts);
     this.validateRoomFn = opts.validateRoomFn;
@@ -153,12 +170,21 @@ export class WebSocketServerHelper<
     this.serverOptions = {
       sendPings: WebSocketDefaults.SEND_PINGS,
       idleTimeout: WebSocketDefaults.IDLE_TIMEOUT,
-      maxPayloadLength: WebSocketDefaults.MAX_PAYLOAD_LENGTH,
+      maxPayloadSize: WebSocketDefaults.MAX_PAYLOAD_SIZE,
       ...opts.serverOptions,
     };
-    this.authTimeout = opts.authTimeout ?? WebSocketDefaults.AUTH_TIMEOUT;
-    this.heartbeatInterval = opts.heartbeatInterval ?? WebSocketDefaults.HEARTBEAT_INTERVAL;
-    this.heartbeatTimeout = opts.heartbeatTimeout ?? WebSocketDefaults.HEARTBEAT_TIMEOUT;
+    this.authTimeout = DurationMultipliers.requireMilliseconds({
+      duration: opts.authTimeout ?? WebSocketDefaults.AUTH_TIMEOUT,
+      name: 'authTimeout',
+    });
+    this.heartbeatInterval = DurationMultipliers.requireMilliseconds({
+      duration: opts.heartbeatInterval ?? WebSocketDefaults.HEARTBEAT_INTERVAL,
+      name: 'heartbeatInterval',
+    });
+    this.heartbeatTimeout = DurationMultipliers.requireMilliseconds({
+      duration: opts.heartbeatTimeout ?? WebSocketDefaults.HEARTBEAT_TIMEOUT,
+      name: 'heartbeatTimeout',
+    });
     this.requireEncryption = opts.requireEncryption ?? false;
 
     this.delivery = new WebSocketDeliveryHelper<MetadataType>({
@@ -263,15 +289,15 @@ export class WebSocketServerHelper<
       logger.error('Redis sub error | error: %s', error);
     });
 
-    RedisUtility.ensureConnecting({
+    RedisConnection.ensureConnecting({
       clients: [this.redisPub, this.redisSub],
       logger: this.logger,
       scope: this.configure.name,
     });
 
     await Promise.all([
-      RedisUtility.waitForReady({ client: this.redisPub }),
-      RedisUtility.waitForReady({ client: this.redisSub }),
+      RedisConnection.waitForReady({ client: this.redisPub }),
+      RedisConnection.waitForReady({ client: this.redisSub }),
     ]);
     logger.info('All Redis connections ready');
 
@@ -294,11 +320,19 @@ export class WebSocketServerHelper<
     ]);
 
     this.redisSub.on('message', (channel: string, raw: string) => {
-      ExecutionFrames.root({ task: () => this.onRedisMessage({ channel, raw }) });
+      ExecutionFrames.root({
+        task: () => {
+          return this.onRedisMessage({ channel, raw });
+        },
+      });
     });
 
     this.redisSub.on('pmessage', (_pattern: string, channel: string, raw: string) => {
-      ExecutionFrames.root({ task: () => this.onRedisMessage({ channel, raw }) });
+      ExecutionFrames.root({
+        task: () => {
+          return this.onRedisMessage({ channel, raw });
+        },
+      });
     });
 
     logger.info('Redis subscriptions configured');
@@ -313,7 +347,10 @@ export class WebSocketServerHelper<
       WebSocketMessageTypes.isValid(value.type) &&
       (value.target === undefined || typeof value.target === 'string') &&
       (value.exclude === undefined ||
-        (Array.isArray(value.exclude) && value.exclude.every((id) => typeof id === 'string')))
+        (Array.isArray(value.exclude) &&
+          value.exclude.every((id) => {
+            return typeof id === 'string';
+          })))
     );
   }
 
@@ -435,7 +472,9 @@ export class WebSocketServerHelper<
       return (socket: IWebSocket<IWebSocketData>, ...rest: Rest) => {
         ExecutionFrames.root({
           userId: this.clients.get(socket.data.clientId)?.userId,
-          task: () => handler(socket, ...rest),
+          task: () => {
+            return handler(socket, ...rest);
+          },
         });
       };
     };
@@ -472,9 +511,20 @@ export class WebSocketServerHelper<
         }
       }),
       perMessageDeflate: config.perMessageDeflate,
-      maxPayloadLength: config.maxPayloadLength,
-      idleTimeout: config.idleTimeout,
-      backpressureLimit: config.backpressureLimit,
+      maxPayloadLength: SizeMultipliers.requireBytes({
+        size: config.maxPayloadSize ?? WebSocketDefaults.MAX_PAYLOAD_SIZE,
+        name: 'serverOptions.maxPayloadSize',
+      }),
+      idleTimeout: DurationMultipliers.requireSeconds({
+        duration: config.idleTimeout ?? WebSocketDefaults.IDLE_TIMEOUT,
+        name: 'serverOptions.idleTimeout',
+      }),
+      backpressureLimit: config.backpressureLimit
+        ? SizeMultipliers.requireBytes({
+            size: config.backpressureLimit,
+            name: 'serverOptions.backpressureLimit',
+          })
+        : undefined,
       closeOnBackpressureLimit: config.closeOnBackpressureLimit,
       sendPings: config.sendPings,
       publishToSelf: config.publishToSelf,
@@ -603,12 +653,13 @@ export class WebSocketServerHelper<
 
         this.invokeHook({
           scope: 'messageHandler',
-          execution: () =>
-            this.messageHandler?.({
+          execution: () => {
+            return this.messageHandler?.({
               clientId,
               userId: client.userId,
               message,
-            }),
+            });
+          },
         });
         break;
       }
@@ -658,7 +709,9 @@ export class WebSocketServerHelper<
 
     this.invokeHook({
       scope: 'clientDisconnectedFn',
-      execution: () => this.onClientDisconnected?.({ clientId, userId: client.userId }),
+      execution: () => {
+        return this.onClientDisconnected?.({ clientId, userId: client.userId });
+      },
     });
   }
 
@@ -875,16 +928,18 @@ export class WebSocketServerHelper<
 
         this.invokeHook({
           scope: 'clientConnectedFn',
-          execution: () =>
-            ExecutionFrames.root({
+          execution: () => {
+            return ExecutionFrames.root({
               userId: client.userId,
-              task: () =>
-                this.onClientConnected?.({
+              task: () => {
+                return this.onClientConnected?.({
                   clientId,
                   userId: client.userId,
                   metadata: client.metadata,
-                }),
-            }),
+                });
+              },
+            });
+          },
         });
       })
       .catch((error) => {
@@ -947,7 +1002,9 @@ export class WebSocketServerHelper<
     }
 
     Promise.resolve()
-      .then(() => validateRoomFn({ clientId, userId: client.userId, rooms: sanitizedRooms }))
+      .then(() => {
+        return validateRoomFn({ clientId, userId: client.userId, rooms: sanitizedRooms });
+      })
       .then((allowedRooms: string[]) => {
         if (!allowedRooms?.length) {
           logger.warn(
@@ -992,7 +1049,9 @@ export class WebSocketServerHelper<
     }
 
     // Only leave rooms the client has actually joined - prevents unsubscribing from internal topics
-    const validRooms = rooms.filter((r) => client.rooms.has(r));
+    const validRooms = rooms.filter((r) => {
+      return client.rooms.has(r);
+    });
 
     if (!validRooms.length) {
       return;
@@ -1088,7 +1147,11 @@ export class WebSocketServerHelper<
 
   private startHeartbeatTimer() {
     this.heartbeatTimer = setInterval(
-      ExecutionFrames.listener({ handler: () => this.heartbeatAll() }),
+      ExecutionFrames.listener({
+        handler: () => {
+          return this.heartbeatAll();
+        },
+      }),
       this.heartbeatInterval,
     );
   }

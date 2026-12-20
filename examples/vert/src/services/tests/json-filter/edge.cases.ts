@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -35,19 +35,19 @@ export class EdgeCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `OBJ_A_${UuidHelper.getInstance().v4()}`,
+            code: `OBJ_A_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { role: 'admin', permissions: ['read', 'write'] },
           },
           {
-            code: `OBJ_B_${UuidHelper.getInstance().v4()}`,
+            code: `OBJ_B_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { role: 'user', permissions: ['read'] },
           },
           {
-            code: `OBJ_C_${UuidHelper.getInstance().v4()}`,
+            code: `OBJ_C_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { role: 'admin', permissions: ['read', 'write'] },
@@ -64,8 +64,10 @@ export class EdgeCases extends BaseTestCases {
       });
 
       if (results.length === 2) {
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-        const allAdmin = results.every((r) => (r.jValue as any)?.role === 'admin');
+        const allAdmin = results.every((r) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+          return (r.jValue as any)?.role === 'admin';
+        });
 
         if (allAdmin) {
           this.context.logger.info(
@@ -112,19 +114,19 @@ export class EdgeCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `EMPTY_A_${UuidHelper.getInstance().v4()}`,
+            code: `EMPTY_A_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { name: 'A', metadata: {} },
           },
           {
-            code: `EMPTY_B_${UuidHelper.getInstance().v4()}`,
+            code: `EMPTY_B_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { name: 'B', metadata: { key: 'value' } },
           },
           {
-            code: `EMPTY_C_${UuidHelper.getInstance().v4()}`,
+            code: `EMPTY_C_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { name: 'C', metadata: {} },
@@ -187,31 +189,31 @@ export class EdgeCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `MIXED_A_${UuidHelper.getInstance().v4()}`,
+            code: `MIXED_A_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { priority: 5, status: 'active' }, // Number
           },
           {
-            code: `MIXED_B_${UuidHelper.getInstance().v4()}`,
+            code: `MIXED_B_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { priority: 'high', status: 'active' }, // String! Previously would crash
           },
           {
-            code: `MIXED_C_${UuidHelper.getInstance().v4()}`,
+            code: `MIXED_C_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { priority: 10, status: 'pending' }, // Number
           },
           {
-            code: `MIXED_D_${UuidHelper.getInstance().v4()}`,
+            code: `MIXED_D_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { priority: null, status: 'inactive' }, // Null! Previously would crash
           },
           {
-            code: `MIXED_E_${UuidHelper.getInstance().v4()}`,
+            code: `MIXED_E_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { status: 'unknown' }, // Missing field! Previously would crash
@@ -230,9 +232,13 @@ export class EdgeCases extends BaseTestCases {
       // Should find 2 records: priority=5 and priority=10
       // Should NOT crash on priority='high', priority=null, or missing priority
       if (results.length === 2) {
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-        const priorities = results.map((r) => (r.jValue as any)?.priority);
-        const allNumericAndGreater = priorities.every((p) => typeof p === 'number' && p > 3);
+        const priorities = results.map((r) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+          return (r.jValue as any)?.priority;
+        });
+        const allNumericAndGreater = priorities.every((p) => {
+          return typeof p === 'number' && p > 3;
+        });
 
         if (allNumericAndGreater) {
           this.context.logger.info(

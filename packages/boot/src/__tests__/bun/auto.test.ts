@@ -1,9 +1,11 @@
-import { AutoArtifactGroup, AutoArtifactsLoader } from '@/bun';
+import { AutoArtifactGroup, AutoArtifactsLoader } from '#src/bun/index';
 import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 
 const APP = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'auto', 'app');
+
 const STUB = resolve(process.cwd(), 'src', '__tests__', 'bun', 'kernel-stub.ts');
+
 const AUTO = resolve(process.cwd(), 'src', 'bun', 'auto.ts');
 
 describe('@venizia/ignis-boot/auto', () => {
@@ -25,14 +27,22 @@ describe('@venizia/ignis-boot/auto', () => {
   });
 
   test('reading a kind off the auto group throws instead of reading as empty', () => {
-    const group = new AutoArtifactGroup({ resolve: async () => ({}) });
-    expect(() => group.services).toThrow(/resolved when artifacts are registered/);
+    const group = new AutoArtifactGroup({
+      resolve: async () => {
+        return {};
+      },
+    });
+    expect(() => {
+      return group.services;
+    }).toThrow(/resolved when artifacts are registered/);
   });
 
-  test('without Bun it fails with the CLI fallback named', () => {
-    expect(() => AutoArtifactsLoader.assertRuntime({ hasBun: false })).toThrow(
-      /ignis-artifacts generate/,
-    );
-    expect(() => AutoArtifactsLoader.assertRuntime({ hasBun: true })).not.toThrow();
+  test('without Bun it fails and says the classes can be listed by hand', () => {
+    expect(() => {
+      return AutoArtifactsLoader.assertRuntime({ hasBun: false });
+    }).toThrow(/list the classes by hand in configs.artifacts/);
+    expect(() => {
+      return AutoArtifactsLoader.assertRuntime({ hasBun: true });
+    }).not.toThrow();
   });
 });

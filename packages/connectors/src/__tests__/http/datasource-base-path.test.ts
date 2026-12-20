@@ -1,5 +1,5 @@
-import { ApplicationError, UrlBuilder } from '@venizia/ignis-helpers/core';
-import { HttpDataSource } from '@/http/datasource';
+import { HTTPDataSource } from '#src/http/datasource';
+import { ApplicationError, URLBuilder } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 
 afterEach(() => {
@@ -21,8 +21,8 @@ const capture = (task: () => unknown): ApplicationError => {
   throw new Error('expected an error');
 };
 
-describe('HttpDataSource.buildUrl keeps the request path under the base path', () => {
-  const dataSource = new HttpDataSource({ baseUrl: 'https://api.example.com/v1/tenant' });
+describe('HTTPDataSource.buildURL keeps the request path under the base path', () => {
+  const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com/v1/tenant' });
 
   test.each([
     ['a dot-dot segment', ['..', 'admin']],
@@ -49,14 +49,18 @@ describe('HttpDataSource.buildUrl keeps the request path under the base path', (
     ['a dot with a trailing space', ['users', '. ']],
     ['a dot-dot with trailing spaces before a slash', ['users', '..  /x']],
   ])('%s is a 400 validation error', (_name, paths) => {
-    const error = capture(() => dataSource.buildUrl({ paths }));
+    const error = capture(() => {
+      return dataSource.buildURL({ paths });
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain('stay under the base path');
   });
 
   test('the refused path is echoed on one line, escaped', () => {
-    const error = capture(() => dataSource.buildUrl({ paths: ['.\n.', 'FORGED'] }));
+    const error = capture(() => {
+      return dataSource.buildURL({ paths: ['.\n.', 'FORGED'] });
+    });
 
     expect(error.message).not.toContain('\n');
     expect(error.message).toContain('\\u000a');
@@ -83,67 +87,76 @@ describe('HttpDataSource.buildUrl keeps the request path under the base path', (
     ],
     [['products', '100%25'], 'https://api.example.com/v1/tenant/products/100%25'],
   ])('the path %j keeps working', (paths, expected) => {
-    expect(dataSource.buildUrl({ paths })).toBe(expected);
+    expect(dataSource.buildURL({ paths })).toBe(expected);
   });
 
   test('a base path with a trailing slash and a base without a path keep working', () => {
     expect(
-      new HttpDataSource({ baseUrl: 'https://api.example.com/v1/' }).buildUrl({
+      new HTTPDataSource({ baseURL: 'https://api.example.com/v1/' }).buildURL({
         paths: ['products'],
       }),
     ).toBe('https://api.example.com/v1/products');
     expect(
-      new HttpDataSource({ baseUrl: 'https://api.example.com' }).buildUrl({ paths: ['products'] }),
+      new HTTPDataSource({ baseURL: 'https://api.example.com' }).buildURL({ paths: ['products'] }),
     ).toBe('https://api.example.com/products');
   });
 
   test('a dot segment is refused under a base without a path too', () => {
-    const rootBase = new HttpDataSource({ baseUrl: 'https://api.example.com' });
+    const rootBase = new HTTPDataSource({ baseURL: 'https://api.example.com' });
 
-    expect(capture(() => rootBase.buildUrl({ paths: ['..', 'x'] })).statusCode).toBe(400);
+    expect(
+      capture(() => {
+        return rootBase.buildURL({ paths: ['..', 'x'] });
+      }).statusCode,
+    ).toBe(400);
   });
 
   test('the query is not read as a path: a dot segment there stays a value', () => {
-    expect(dataSource.buildUrl({ paths: ['products'], query: { next: '../x' } })).toBe(
+    expect(dataSource.buildURL({ paths: ['products'], query: { next: '../x' } })).toBe(
       'https://api.example.com/v1/tenant/products?next=..%2Fx',
     );
   });
 
   test('the resolved URL is checked too: a builder that leaves the origin or the base path is refused', () => {
     const leaving = (url: string) => {
-      const source = new HttpDataSource({ baseUrl: 'https://api.example.com/v1/tenant' });
-      spyOn(UrlBuilder, 'toText').mockReturnValue(url);
+      const source = new HTTPDataSource({ baseURL: 'https://api.example.com/v1/tenant' });
+      spyOn(URLBuilder, 'toText').mockReturnValue(url);
 
       return source;
     };
 
     expect(
-      capture(() => leaving('https://evil.example/v1/tenant/x').buildUrl({ paths: ['x'] }))
-        .statusCode,
+      capture(() => {
+        return leaving('https://evil.example/v1/tenant/x').buildURL({ paths: ['x'] });
+      }).statusCode,
     ).toBe(400);
     expect(
-      capture(() => leaving('https://api.example.com/v1/other/x').buildUrl({ paths: ['x'] }))
-        .statusCode,
+      capture(() => {
+        return leaving('https://api.example.com/v1/other/x').buildURL({ paths: ['x'] });
+      }).statusCode,
     ).toBe(400);
     expect(
-      capture(() => leaving('https://api.example.com/v1/tenantx').buildUrl({ paths: ['x'] }))
-        .statusCode,
+      capture(() => {
+        return leaving('https://api.example.com/v1/tenantx').buildURL({ paths: ['x'] });
+      }).statusCode,
     ).toBe(400);
-    expect(leaving('https://api.example.com/v1/tenant/x').buildUrl({ paths: ['x'] })).toBe(
+    expect(leaving('https://api.example.com/v1/tenant/x').buildURL({ paths: ['x'] })).toBe(
       'https://api.example.com/v1/tenant/x',
     );
   });
 
   test('an id with a backslash is refused even encoded, as the repository sends it: a server may decode %5c into a separator', () => {
-    const error = capture(() =>
-      dataSource.buildUrl({ paths: ['users', encodeURIComponent('a\\b')] }),
-    );
+    const error = capture(() => {
+      return dataSource.buildURL({ paths: ['users', encodeURIComponent('a\\b')] });
+    });
 
     expect(error.statusCode).toBe(400);
   });
 
   test('the refused path is cut at 200 characters in the message', () => {
-    const error = capture(() => dataSource.buildUrl({ paths: ['..' + 'x'.repeat(5000) + '/..'] }));
+    const error = capture(() => {
+      return dataSource.buildURL({ paths: ['..' + 'x'.repeat(5000) + '/..'] });
+    });
 
     expect(error.message.length).toBeLessThan(500);
     expect(error.message).toContain('…');
@@ -158,10 +171,14 @@ describe('HttpDataSource.buildUrl keeps the request path under the base path', (
     });
 
     try {
-      const root = new HttpDataSource({ baseUrl: '/' });
+      const root = new HTTPDataSource({ baseURL: '/' });
 
-      expect(capture(() => root.buildUrl({ paths: ['x', '..?'] })).statusCode).toBe(400);
-      expect(root.buildUrl({ paths: ['x'] })).toBe('https://app.example.com/x');
+      expect(
+        capture(() => {
+          return root.buildURL({ paths: ['x', '..?'] });
+        }).statusCode,
+      ).toBe(400);
+      expect(root.buildURL({ paths: ['x'] })).toBe('https://app.example.com/x');
     } finally {
       if (origin) {
         Object.defineProperty(globalThis, 'location', origin);
@@ -176,8 +193,10 @@ describe('HttpDataSource.buildUrl keeps the request path under the base path', (
     ['a fragment', 'https://api.example.com/v1#top'],
     ['a relative base with a query', '/api?key=1'],
     ['a bare question mark', 'https://api.example.com/v1?'],
-  ])('a baseUrl with %s is refused by the constructor', (_name, baseUrl) => {
-    const error = capture(() => new HttpDataSource({ baseUrl }));
+  ])('a baseURL with %s is refused by the constructor', (_name, baseURL) => {
+    const error = capture(() => {
+      return new HTTPDataSource({ baseURL });
+    });
 
     expect(error.statusCode).toBe(500);
     expect(error.message).toContain('query or a fragment');

@@ -19,8 +19,8 @@ import {
   ServiceAssertion,
 } from '@venizia/ignis-kernel';
 import type { Env } from 'hono';
-import { JoseLoader } from '../jose-loader';
 import type { JWTPayload, JWTVerifyOptions, JWTVerifyResult, SignJWT } from 'jose';
+import { JoseLoader } from '../jose-loader/index.ts';
 
 /** What a token service is configured with for claims: the required `claims`, the `verify` checks, and the removed `sign` it refuses. */
 export interface IClaimsConfigSource {
@@ -78,11 +78,13 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
     pinnedAlgorithms?: string[];
   }): IResolvedClaimsConfig {
     const { scope, options, pinnedAlgorithms } = opts;
-    const fail = (detail: string) =>
-      getError({
+
+    const fail = (detail: string) => {
+      return getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
         message: `[${scope}] ${detail}`,
       });
+    };
 
     if (options.sign !== undefined) {
       throw fail(
@@ -114,9 +116,9 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
       );
     }
 
-    const unknown = Object.keys(claims).filter(
-      (key) => !AbstractBearerTokenService.CLAIM_KEYS.includes(key),
-    );
+    const unknown = Object.keys(claims).filter((key) => {
+      return !AbstractBearerTokenService.CLAIM_KEYS.includes(key);
+    });
 
     if (unknown.length > 0) {
       throw fail(
@@ -125,8 +127,10 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
     }
 
     const { issuer, audience } = claims;
-    const isName = (value: unknown): value is string =>
-      typeof value === 'string' && value.trim().length > 0;
+
+    const isName = (value: unknown): value is string => {
+      return typeof value === 'string' && value.trim().length > 0;
+    };
 
     if (!isName(issuer)) {
       throw fail('claims.issuer is required | a non-empty string');
@@ -153,7 +157,11 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
       );
     }
 
-    if (algorithms.some((algorithm) => algorithm.trim().toLowerCase() === 'none')) {
+    if (
+      algorithms.some((algorithm) => {
+        return algorithm.trim().toLowerCase() === 'none';
+      })
+    ) {
       throw fail("the algorithm 'none' is refused | a token with no signature verifies nothing");
     }
 

@@ -1,4 +1,4 @@
-import { ModuleUtility } from '@/utilities/module.utility';
+import { Modular } from '#src/modules/modular/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +27,7 @@ const buildProjectRoot = (opts: { name: string }): string => {
   return root;
 };
 
-describe('ModuleUtility - a peer that ships an ES module and a CommonJS build', () => {
+describe('Modular - a peer that ships an ES module and a CommonJS build', () => {
   const roots: string[] = [];
   let counter = 0;
   // The registry is process-wide and has no way to forget a module, so each test installs its own name.
@@ -38,15 +38,17 @@ describe('ModuleUtility - a peer that ships an ES module and a CommonJS build', 
     name = `dual-peer-probe-${counter}`;
     const root = buildProjectRoot({ name });
     roots.push(root);
-    ModuleUtility.setProjectRoot({ projectRoot: root });
+    Modular.setRoot({ projectRoot: root });
 
     return root;
   };
 
   afterEach(() => {
-    ModuleUtility.setProjectRoot({ projectRoot: process.cwd() });
+    Modular.setRoot({ projectRoot: process.cwd() });
 
-    for (const root of roots.splice(0)) {
+    const drainedRoots = roots.splice(0);
+
+    for (const root of drainedRoots) {
       rmSync(root, { recursive: true, force: true });
     }
   });
@@ -54,53 +56,29 @@ describe('ModuleUtility - a peer that ships an ES module and a CommonJS build', 
   test('loadSync returns the CommonJS copy (the hazard, kept as it is: a constructor cannot await)', () => {
     useRoot();
 
-    expect(ModuleUtility.loadSync<{ flavour: string }>({ module: name }).flavour).toBe('cjs');
+    expect(Modular.loadSync<{ flavour: string }>({ module: name }).flavour).toBe('cjs');
   });
 
   test('load resolves through the project root with the import condition: the ES module copy a consumer gets', async () => {
     useRoot();
 
-    const result = await ModuleUtility.load<{ flavour: string }>({ module: name });
+    const result = await Modular.load<{ flavour: string }>({ module: name });
     expect(result.flavour).toBe('esm');
   });
 
-  test('preload registers the ES module copy, so the synchronous path returns it afterwards', async () => {
+  test('register hands over the ES module copy, so the synchronous path returns it afterwards', async () => {
     useRoot();
 
-    await ModuleUtility.preload({ modules: [name] });
+    const esm = await Modular.load<{ flavour: string }>({ module: name });
+    Modular.register({ modules: { [name]: esm } });
 
-    expect(ModuleUtility.loadSync<{ flavour: string }>({ module: name }).flavour).toBe('esm');
-  });
-
-  test('preload keeps a module the application already registered', async () => {
-    useRoot();
-    const handedOver = { flavour: 'handed-over' };
-    ModuleUtility.register({ modules: { [name]: handedOver } });
-
-    await ModuleUtility.preload({ modules: [name] });
-
-    expect(ModuleUtility.loadSync({ module: name })).toBe(handedOver);
-  });
-
-  test('preload of a module that is not installed throws the actionable error and registers nothing', async () => {
-    useRoot();
-
-    let error: unknown;
-
-    try {
-      await ModuleUtility.preload({ modules: [name, '@definitely/not-installed'] });
-    } catch (caught) {
-      error = caught;
-    }
-
-    expect(String(error)).toContain("Please install '@definitely/not-installed'");
-    expect(ModuleUtility.loadSync<{ flavour: string }>({ module: name }).flavour).toBe('cjs');
+    expect(Modular.loadSync<{ flavour: string }>({ module: name }).flavour).toBe('esm');
   });
 
   test('load falls back to a plain import when the project root has no such peer (an installed module still loads)', async () => {
     useRoot();
 
-    const dayjs = await ModuleUtility.load<{ default: (input?: string) => unknown }>({
+    const dayjs = await Modular.load<{ default: (input?: string) => unknown }>({
       module: 'dayjs',
     });
 

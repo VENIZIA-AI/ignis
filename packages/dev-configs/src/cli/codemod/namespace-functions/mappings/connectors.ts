@@ -1,6 +1,7 @@
 import type { INamespaceMapping } from '../mapping';
 
 const CONNECTORS = '@venizia/ignis-connectors';
+
 const CORE_SERVER = '@venizia/ignis';
 
 /**
@@ -8,8 +9,11 @@ const CORE_SERVER = '@venizia/ignis';
  * core-server subpath mirrors the connectors subpath of the same name.
  */
 const POSTGRES_MODULES = [`${CONNECTORS}/postgres`, CORE_SERVER, `${CORE_SERVER}/postgres`];
+
 const SQLITE_MODULES = [`${CONNECTORS}/sqlite`, `${CORE_SERVER}/sqlite`];
+
 const RELATIONAL_MODULES = [CONNECTORS, `${CONNECTORS}/relational`, `${CORE_SERVER}/relational`];
+
 const RELATIONAL_AND_DIALECT_MODULES = [
   ...RELATIONAL_MODULES,
   `${CONNECTORS}/postgres`,
@@ -18,6 +22,7 @@ const RELATIONAL_AND_DIALECT_MODULES = [
   `${CORE_SERVER}/postgres`,
   `${CORE_SERVER}/sqlite`,
 ];
+
 const SEARCH_MODULES = [
   CONNECTORS,
   `${CONNECTORS}/search`,
@@ -25,6 +30,7 @@ const SEARCH_MODULES = [
   `${CORE_SERVER}/search`,
   `${CORE_SERVER}/typesense`,
 ];
+
 const SEARCH_CONTROLLER_MODULES = [
   `${CONNECTORS}/search/controllers`,
   `${CONNECTORS}/typesense/controllers`,
@@ -35,7 +41,9 @@ const SEARCH_CONTROLLER_MODULES = [
 /** The old function took one options object, so the class method takes it unchanged. */
 const passthrough = (
   mapping: Omit<INamespaceMapping, 'params' | 'keepsOptions'>,
-): INamespaceMapping => ({ ...mapping, params: [], keepsOptions: true });
+): INamespaceMapping => {
+  return { ...mapping, params: [], keepsOptions: true };
+};
 
 /** The enricher functions of one dialect: `generate*ColumnDefs(opts)` and `enrich*(baseSchema, opts)`. */
 const enricher = (opts: {
@@ -45,21 +53,23 @@ const enricher = (opts: {
   enrichName: string;
   baseKey: 'baseColumns' | 'baseSchema';
   isOptionsRequired?: boolean;
-}): INamespaceMapping[] => [
-  passthrough({
-    modules: opts.modules,
-    oldName: opts.generateName,
-    className: opts.className,
-    method: 'generateColumnDefs',
-  }),
-  {
-    modules: opts.modules,
-    oldName: opts.enrichName,
-    className: opts.className,
-    method: 'enrich',
-    params: [{ key: opts.baseKey }, { key: 'opts', optional: !opts.isOptionsRequired }],
-  },
-];
+}): INamespaceMapping[] => {
+  return [
+    passthrough({
+      modules: opts.modules,
+      oldName: opts.generateName,
+      className: opts.className,
+      method: 'generateColumnDefs',
+    }),
+    {
+      modules: opts.modules,
+      oldName: opts.enrichName,
+      className: opts.className,
+      method: 'enrich',
+      params: [{ key: opts.baseKey }, { key: 'opts', optional: !opts.isOptionsRequired }],
+    },
+  ];
+};
 
 /** The type guards of `@venizia/ignis-connectors`, which keep their positional argument. */
 export const CONNECTORS_GUARD_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
@@ -158,13 +168,13 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   passthrough({
     modules: [CONNECTORS],
     oldName: 'assertScopeFilterSupported',
-    className: 'ScopeFilterUtility',
-    method: 'assertScopeFilterSupported',
+    className: 'ScopeFilter',
+    method: 'assertSupported',
   }),
   passthrough({
     modules: RELATIONAL_AND_DIALECT_MODULES,
     oldName: 'getIdType',
-    className: 'RelationalEntityUtility',
+    className: 'RelationalEntity',
     method: 'getIdType',
   }),
   passthrough({
@@ -176,8 +186,8 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   passthrough({
     modules: RELATIONAL_AND_DIALECT_MODULES,
     oldName: 'toRelationConfigs',
-    className: 'RelationDeclarations',
-    method: 'toRelationConfigs',
+    className: 'RelationDeclaration',
+    method: 'toConfigs',
   }),
   passthrough({
     modules: [...RELATIONAL_MODULES, ...POSTGRES_MODULES],
@@ -185,15 +195,19 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     className: 'TableColumnCache',
     method: 'get',
   }),
-  ...['isJsonPath', 'parseJsonPath', 'validateJsonPathComponents', 'validateJsonColumnType'].map(
-    (oldName) =>
-      passthrough({
-        modules: RELATIONAL_MODULES,
-        oldName,
-        className: 'JsonPathUtility',
-        method: oldName,
-      }),
-  ),
+  ...Object.entries({
+    isJsonPath: 'is',
+    parseJsonPath: 'parse',
+    validateJsonPathComponents: 'validateComponents',
+    validateJsonColumnType: 'validateColumnType',
+  }).map(([oldName, method]) => {
+    return passthrough({
+      modules: RELATIONAL_MODULES,
+      oldName,
+      className: 'JSONPath',
+      method,
+    });
+  }),
   passthrough({
     modules: [...RELATIONAL_MODULES, ...POSTGRES_MODULES],
     oldName: 'createRelations',
@@ -209,7 +223,7 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   passthrough({
     modules: [`${CONNECTORS}/postgres/supabase`, `${CORE_SERVER}/postgres/supabase`],
     oldName: 'withAuthContext',
-    className: 'SupabaseRls',
+    className: 'SupabaseRLS',
     method: 'withAuthContext',
   }),
   passthrough({
@@ -233,8 +247,8 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: SEARCH_MODULES,
     oldName: 'toSearchQueryParams',
-    className: 'SearchQueryParamsUtility',
-    method: 'toSearchQueryParams',
+    className: 'SearchQuery',
+    method: 'from',
     params: [{ key: 'input' }],
   },
   passthrough({

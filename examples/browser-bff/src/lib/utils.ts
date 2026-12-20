@@ -1,4 +1,4 @@
-import { clsx, type ClassValue } from 'clsx';
+import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 /** shadcn's own helper: `clsx` resolves conditionals, `twMerge` drops the Tailwind class that lost. */

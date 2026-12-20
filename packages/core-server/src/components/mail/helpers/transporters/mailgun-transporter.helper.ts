@@ -1,6 +1,6 @@
+import { Modular, Parser } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { ModuleUtility, Parser } from '@venizia/ignis-helpers';
 import type {
   IMailAttachment,
   IMailgunMessagesClient,
@@ -9,9 +9,9 @@ import type {
   IMailTransport,
   TMailgunConfig,
   TMailgunModule,
-} from '../../common';
-import { MailErrors } from '../../common';
-import { MailAttachment } from '../../utilities/attachment';
+} from '../../common/index.ts';
+import { MailErrors } from '../../common/index.ts';
+import { MailAttachment } from '../../message/attachment.ts';
 
 /** Mailgun transport (`mailgun.js`). The constructor throws when `username`, `key` or `domain` is missing. */
 export class MailgunTransportHelper extends BaseHelper implements IMailTransport {
@@ -56,7 +56,7 @@ export class MailgunTransportHelper extends BaseHelper implements IMailTransport
 
   /** Client factory seam - overridden in tests to run the helper without the mailgun.js peer. */
   protected buildClient(config: TMailgunConfig): IMailgunMessagesClient {
-    const Mailgun = this.module ?? ModuleUtility.loadSync<TMailgunModule>({ module: 'mailgun.js' });
+    const Mailgun = this.module ?? Modular.loadSync<TMailgunModule>({ module: 'mailgun.js' });
     const mailgun = new Mailgun(FormData);
     const client = mailgun.client(config);
 
@@ -92,18 +92,28 @@ export class MailgunTransportHelper extends BaseHelper implements IMailTransport
         });
 
         // Mailgun reads `inline` parts by file name: `cid:<name>` in the HTML, so the cid is the name.
-        const toPart = (attachment: IMailAttachment, filename?: string) => ({
-          filename: filename ?? attachment.filename,
-          data: attachment.content,
-          contentType: attachment.contentType,
-        });
+        const toPart = (attachment: IMailAttachment, filename?: string) => {
+          return {
+            filename: filename ?? attachment.filename,
+            data: attachment.content,
+            contentType: attachment.contentType,
+          };
+        };
 
         mailgunMessage.attachment = attachments
-          .filter((attachment) => !attachment.cid)
-          .map((attachment) => toPart(attachment));
+          .filter((attachment) => {
+            return !attachment.cid;
+          })
+          .map((attachment) => {
+            return toPart(attachment);
+          });
         mailgunMessage.inline = attachments
-          .filter((attachment) => attachment.cid)
-          .map((attachment) => toPart(attachment, attachment.cid));
+          .filter((attachment) => {
+            return attachment.cid;
+          })
+          .map((attachment) => {
+            return toPart(attachment, attachment.cid);
+          });
       }
 
       this.logger.for(this.send.name).debug('Sending email with Mailgun to: %s', mailgunMessage.to);

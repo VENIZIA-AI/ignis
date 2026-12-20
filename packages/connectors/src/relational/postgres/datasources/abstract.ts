@@ -1,14 +1,14 @@
-import type { ITransaction, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { BaseRelationalDataSource } from '#src/relational/core/datasources/index';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/query/common';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
-import { BaseRelationalDataSource } from '@/relational/core/datasources';
+} from '#src/relational/core/query/common/index';
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { PostgresQueryExecutor } from '#src/relational/postgres/query/executor';
+import type { ITransaction, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { Pool } from 'pg';
-import type { IDatabaseTransaction } from './common';
-import type { TRelationalConnector } from '@/relational/postgres/drivers';
+import type { IDatabaseTransaction } from './common/index.ts';
 
 /**
  * Postgres branch root: supplies the Postgres dialect and executor on top of the engine-neutral

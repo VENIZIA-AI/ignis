@@ -9,6 +9,24 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 3 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `IServerApplication`
+
+*interface*
+
+Contract of an application that listens on a socket: host, port and address accessors plus `start` and `stop`.
+
+```ts
+export interface IServerApplication<AppEnv extends Env = Env, AppSchema extends Schema = Schema, BasePath extends string = '/'> extends IApplication<AppEnv, AppSchema, BasePath> {
+    getServerHost(): string;
+    getServerPort(): number;
+    getServerAddress(): string;
+    start(): TValueOrPromise<void>;
+    stop(): TValueOrPromise<void>;
+}
+```
+
+Source: `packages/core-server/src/applications/common/types.ts`
+
 ## `IServerApplicationConfigs`
 
 *interface*
@@ -22,7 +40,7 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
     host?: string;
     port?: number;
     /**
-     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `ModuleUtility`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
+     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `Modular`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
      *
      * @default process.cwd()
      */
@@ -32,7 +50,7 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/common/types.ts`
+Source: `packages/core-server/src/applications/common/types.ts`
 
 ## `IServerInfoOptions`
 
@@ -75,22 +93,22 @@ The settings of the listening server an application has a reason to change witho
 
 ```ts
 export interface IServerRuntimeConfigs {
-    /** Seconds a connection may sit idle before Bun closes it; Bun caps it at 255. */
-    idleTimeout?: number;
-    /** Largest request body in bytes. */
-    maxRequestBodySize?: number;
+    /** How long a connection may sit idle before Bun closes it. Bun reads whole seconds and caps it at 255. */
+    idleTimeout?: IDuration;
+    /** Largest request body. */
+    maxRequestBodySize?: ISize;
     /**
-     * How long the requests in flight get once `stop()` starts, in milliseconds: REST, streams, gRPC on this port and
+     * How long the requests in flight get once `stop()` starts: REST, streams, gRPC on this port and
      * WebSockets. A second later their connections are closed. Set it below the grace period of your deployment. A
-     * positive whole number, at most 2147482647.
+     * positive duration of at most 2147482647 milliseconds.
      *
-     * @default 15_000
+     * @default { value: 15, unit: DurationUnits.SECOND }
      */
-    shutdownTimeout?: number;
+    shutdownTimeout?: IDuration;
 }
 ```
 
-Source: `packages/core-server/src/base/applications/common/types.ts`
+Source: `packages/core-server/src/applications/common/types.ts`
 
 ## `IServerTime`
 
@@ -157,11 +175,13 @@ export interface IShutdownSignalsOptions {
      */
     signals?: NodeJS.Signals[];
     /**
-     * How long a shutdown may take before the process is force-exited with code 1, in milliseconds.
+     * How long a shutdown may take before the process is force-exited with code 1.
      *
-     * @default the longer of server.shutdownTimeout and native.shutdownTimeout, plus 1_000 and dataSourceCloseTimeoutMs (26_000 unless you set them)
+     * @default the longer of server.shutdownTimeout and native.shutdownTimeout, plus 1 second and dataSourceCloseTimeout (26 seconds unless you set them)
      */
-    timeoutMs?: number;
+    timeout?: IDuration;
+    /** Renamed `timeout`: the old key is refused at compile time only. */
+    timeoutMs?: never;
     /**
      * What ends the process. A seam for tests and for hosts that exit differently.
      *
@@ -171,7 +191,7 @@ export interface IShutdownSignalsOptions {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/common/types.ts`
+Source: `packages/core-server/src/applications/common/types.ts`
 
 ## `IUIConfig`
 
@@ -210,7 +230,7 @@ Source: `packages/core-server/src/components/api-reference/common/types.ts`
 Serves the public JWKS from `JWKSIssuerTokenService` for external verifiers, with a one-hour `Cache-Control` max-age. Mounted at `/certs` unless the issuer options set `rest.path`.
 
 ```ts
-export declare class JWKSController extends BaseRestController {
+export declare class JWKSController extends BaseRESTController {
     private jwksService;
     constructor(jwksService: JWKSIssuerTokenService);
     binding(): TValueOrPromise<void>;
@@ -306,7 +326,7 @@ export declare class JWKSIssuerTokenService<E extends Env = Env> extends Abstrac
 
 Source: `packages/core-server/src/components/auth/authenticate/services/bearer/jwks/issuer.service.ts`
 
-## `JWKSUrlPolicy`
+## `JWKSURLPolicy`
 
 *class*
 
@@ -317,10 +337,10 @@ callers: both fetch a key set to decide who may call.
 
 The opt-in is an EXACT origin, never a pattern or a range, in the form the URL parser writes it
 (`http://identity-service`, `http://10.0.0.5:8080`, `http://[fd00::1]:8443`). The shape check is the url guard's own
-(`UrlPolicy.resolveTrustedOrigins`), so a JWKS entry and a `policy.hosts.trusted` entry follow one rule.
+(`URLPolicy.resolveTrustedOrigins`), so a JWKS entry and a `policy.hosts.trusted` entry follow one rule.
 
 ```ts
-export declare class JWKSUrlPolicy {
+export declare class JWKSURLPolicy {
     /** Refuses a `jwks.trusted` list that is not exactly a list of origins, and answers the origins as a set. */
     static resolveTrustedOrigins(opts: {
         scope: string;
@@ -332,7 +352,7 @@ export declare class JWKSUrlPolicy {
      * Parses a JWKS URL and refuses it unless it is `https:`, or `http:` to a loopback host or an origin listed in
      * `jwks.trusted`. Only the host name goes into the message: a URL may carry credentials.
      */
-    static assertUrl(opts: {
+    static assertURL(opts: {
         scope: string;
         label: string;
         url: string;
@@ -365,7 +385,7 @@ Source: `packages/core-server/src/components/auth/authenticate/strategies/jwks/v
 
 *class*
 
-Verifies tokens against a remote JWKS fetched from `jwksUrl`. The key set is cached for `cacheTtlMs` (default 43_200_000 ms) with a `cooldownMs` refetch cooldown (default 30_000 ms).
+Verifies tokens against a remote JWKS fetched from `jwksURL`. The key set is cached for `cacheTTL` (default 12 hours) with a `cooldown` refetch cooldown (default 30 seconds).
 
 ```ts
 export declare class JWKSVerifierTokenService<E extends Env = Env> extends AbstractJWKSTokenService<E> {
@@ -413,10 +433,10 @@ Symmetric JWT (JWS) token service with optional AES-encrypted payloads.
 export declare class JWSTokenService<E extends Env = Env> extends AbstractBearerTokenService<E> {
     protected options: TBindingKeyValue<typeof AuthenticateBindingKeys.JWS_OPTIONS>;
     /** The shortest `jwtSecret` accepted, in bytes: an HMAC key is as strong as it is long, and 32 bytes is the size of a SHA-256 output. */
-    static readonly MIN_SECRET_BYTES = 32;
+    private static readonly MIN_SECRET_SIZE;
     protected jwtSecret: Uint8Array;
     /**
-     * Refuses a `jwtSecret` shorter than {@link JWSTokenService.MIN_SECRET_BYTES} (counted in UTF-8 bytes, not
+     * Refuses a `jwtSecret` shorter than `MIN_SECRET_SIZE` (counted in UTF-8 bytes, not
      * characters), saying how to make one. The secret is never echoed. The component calls it at boot and the
      * service when it is built.
      */
@@ -568,7 +588,7 @@ export declare class RequestFrameMiddleware {
 }
 ```
 
-Source: `packages/core-server/src/base/execution/request-frame.middleware.ts`
+Source: `packages/core-server/src/execution/request-frame.middleware.ts`
 
 ## `RequestTrackerComponent`
 
@@ -581,7 +601,7 @@ export declare class RequestTrackerComponent extends BaseComponent {
     private application;
     static readonly REQUEST_TRACKER_MW_BINDING_KEY: import("@venizia/ignis-inversion").TBindingKey<MiddlewareHandler>;
     constructor(application: BaseApplication);
-    /** No `requestId()` here: the id is installed by `RestApplication.registerDefaultMiddlewares()`, which runs first and uses `RequestIdGenerator`. Same UUID v4 shape hono's own default produces, but hono calls `crypto.randomUUID` unguarded, and a browser leaves that one `undefined` outside a secure context. */
+    /** No `requestId()` here: the id is installed by `RESTApplication.registerDefaultMiddlewares()`, which runs first and uses `RequestIdGenerator`. Same UUID v4 shape hono's own default produces, but hono calls `crypto.randomUUID` unguarded, and a browser leaves that one `undefined` outside a secure context. */
     binding(): TValueOrPromise<void>;
 }
 ```
@@ -722,11 +742,11 @@ Source: `packages/core-server/src/components/auth/authorize/adapters/scoped-casb
 
 *class*
 
-Adds the listening server (`Bun.serve`) on top of `RestApplication` - the only layer that touches a socket, so it is the layer that stays out of the browser-pure kernel.
+Adds the listening server (`Bun.serve`) on top of `RESTApplication` - the only layer that touches a socket, so it is the layer that stays out of the browser-pure kernel.
 
 ```ts
-export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends RestApplication<AppEnv, AppSchema, BasePath> implements IServerApplication<AppEnv, AppSchema, BasePath> {
-    /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
+export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends RESTApplication<AppEnv, AppSchema, BasePath> implements IServerApplication<AppEnv, AppSchema, BasePath> {
+    /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RESTApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
     protected runtime: "bun" | undefined;
     protected serverInstance?: TBunServerInstance;
     /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
@@ -764,18 +784,18 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     }): OpenAPIHono<AppEnv, AppSchema, BasePath>;
     getServer(): OpenAPIHono<AppEnv, AppSchema, BasePath>;
     getRootRouter(): OpenAPIHono<AppEnv, AppSchema, BasePath>;
-    /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `ModuleUtility`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
+    /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `Modular`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
     getProjectRoot(): string;
     getProjectConfigs(): IServerApplicationConfigs;
     getServerHost(): string;
     getServerPort(): number;
     getServerAddress(): string;
     /** `configs.server` with unset keys dropped, so a missing option keeps Bun's default instead of passing `undefined`. */
-    protected getServerRuntimeOptions(): IServerRuntimeConfigs;
+    protected getServerRuntimeOptions(): Pick<Bun.Serve.Options<undefined>, 'idleTimeout' | 'maxRequestBodySize'>;
     /** What `start()` checks. A seam for the guard's test: the `Bun` global cannot be hidden from inside Bun. */
     protected getRuntimeSnapshot(): IRuntimeSnapshot;
     getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined;
-    protected startBunModule(): Promise<unknown>;
+    protected startBunModule(): Promise<Bun.Server<undefined>>;
     /** A post-start hook that has not begun when `stop()` is called does not run. */
     registerPostStartHook(opts: {
         identifier: string;
@@ -826,7 +846,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
      * Opt-in: nothing is installed until you call it, usually right after `start()`.
      *
      * - Calls `stop()` once. A second signal while it runs is ignored.
-     * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeoutMs`. A `start()` still
+     * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeout`. A `start()` still
      *   running is waited for first, so it closes what it opened.
      * - Idempotent: calling it again returns the same uninstall function and adds no listener.
      * - Returns an uninstall function that removes the listeners and the pending timeout.
@@ -836,7 +856,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     /** Stops taking requests. The ones in flight go on, and the time they get counts from here. */
     private beginClosing;
     /**
-     * When a signal forces the exit without a `timeoutMs`: after the connections are cut, with the time one datasource
+     * When a signal forces the exit without a `timeout`: after the connections are cut, with the time one datasource
      * gets to close. Post-stop hooks are not counted.
      */
     private readForcedExitMs;
@@ -851,7 +871,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
 }
 ```
 
-Source: `packages/core-server/src/base/applications/server.ts`
+Source: `packages/core-server/src/applications/server.ts`
 
 ## `ServerBootSteps`
 
@@ -869,7 +889,7 @@ export declare class ServerBootSteps extends BootSteps {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/boot-steps.ts`
+Source: `packages/core-server/src/applications/boot-steps.ts`
 
 ## `ServerInfoBindingKeys`
 
@@ -946,7 +966,7 @@ clock and a time zone, nothing else. No version, runtime, pid, memory or environ
 belong to the gated `/health/stats`. A new route here needs that same test.
 
 ```ts
-export declare class ServerInfoController extends BaseRestController {
+export declare class ServerInfoController extends BaseRESTController {
     constructor();
     binding(): TValueOrPromise<void>;
 }
@@ -987,14 +1007,14 @@ export declare class ServerInfoReporter {
 
 Source: `packages/core-server/src/components/server-info/reporter.ts`
 
-## `ServerInfoRestPaths`
+## `ServerInfoRESTPaths`
 
 *class*
 
 Routes of the server info controller, relative to the configured base path.
 
 ```ts
-export declare class ServerInfoRestPaths {
+export declare class ServerInfoRESTPaths {
     static readonly TIME = "/time";
 }
 ```
@@ -1017,7 +1037,7 @@ export declare class ServerLoggerStartup {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/common/logger-startup.ts`
+Source: `packages/core-server/src/applications/common/logger-startup.ts`
 
 ## `ServiceAssertionSignerService`
 
@@ -1034,6 +1054,8 @@ export declare class ServiceAssertionSignerService extends BaseService {
     private readonly requestIdGenerator;
     private privateKey?;
     private jwks?;
+    /** `signLifetime` in the whole seconds `exp` counts, checked once at construction. */
+    private readonly lifetime;
     constructor(options: IServiceAuthOptions);
     isEnabled(): boolean;
     /** `<name>_<rest path without its slash>`, so a rotated mount changes the kid rather than colliding. */
@@ -1078,48 +1100,3 @@ export declare class ServiceAssertionSignerService extends BaseService {
 ```
 
 Source: `packages/core-server/src/components/auth/authenticate/services/service/signer.service.ts`
-
-## `ServiceAssertionVerifierService`
-
-*class*
-
-Verifies an incoming service assertion against the CALLER's own JWKS.
-
-What the assertion covers, and nothing else: the HTTP method and the percent-encoded path. It does
-NOT cover the query string, any header, or the body. Tenant selectors in particular are usually a
-header or a query parameter, so an assertion alone does not authenticate which tenant a call acts
-on - the caller allowlist and the application's own scoping have to do that. Stated because the
-gap is invisible from the call site.
-
-```ts
-export declare class ServiceAssertionVerifierService extends BaseService {
-    private readonly options;
-    /** One remote key set per caller, kept because `createRemoteJWKSet` owns its own cache. */
-    private readonly keySets;
-    /** Per-caller accepted age, resolved once alongside its key set. */
-    private readonly acceptMaxAges;
-    constructor(options: IServiceAuthOptions);
-    /**
-     * @param path The percent-ENCODED pathname, from `new URL(context.req.url).pathname`. Never
-     * `context.req.path` - Hono decodes that one, and the caller signed the encoded form.
-     */
-    verify(opts: {
-        token: string;
-        method: string;
-        path: string;
-    }): Promise<{
-        issuer: string;
-    }>;
-    /**
-     * Reads `iss` WITHOUT verifying, only to choose which key set checks the signature. The same value
-     * is then enforced as the expected issuer, so a forged `iss` buys nothing beyond selecting the key
-     * set that will reject it.
-     */
-    private readIssuer;
-    private resolveKeySet;
-    private runVerify;
-    private assertRequestBinding;
-}
-```
-
-Source: `packages/core-server/src/components/auth/authenticate/services/service/verifier.service.ts`

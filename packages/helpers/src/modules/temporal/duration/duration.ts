@@ -1,12 +1,15 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import { TemporalDurationStyles } from '../common/constants';
-import type { TTemporalDurationStyle } from '../common/constants';
-import type { ITemporalDurationParts } from '../common/types';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import { TemporalDurationStyles } from '../common/constants.ts';
+import type { TTemporalDurationStyle } from '../common/constants.ts';
+import type { ITemporalDurationParts } from '../common/types.ts';
 
 const SECOND_MILLISECONDS = 1000;
+
 const MINUTE_MILLISECONDS = 60 * SECOND_MILLISECONDS;
+
 const HOUR_MILLISECONDS = 60 * MINUTE_MILLISECONDS;
+
 const DAY_MILLISECONDS = 24 * HOUR_MILLISECONDS;
 
 /** Clock-face tokens, largest first: how many milliseconds each counts, and how wide it pads. */
@@ -87,20 +90,29 @@ export class TemporalDuration {
     }
 
     const parts = TemporalDuration.parts({ milliseconds: opts.milliseconds });
-    const present = FIELDS.filter(({ field }) => parts[field] > 0).slice(0, maxUnits);
+    const present = FIELDS.filter(({ field }) => {
+      return parts[field] > 0;
+    }).slice(0, maxUnits);
     const written = present.length > 0 ? present : [FIELDS[FIELDS.length - 1]];
     // Under a second writes `0s` whatever the sign: there is no negative zero to show.
     const sign = parts.isNegative && present.length > 0 ? '-' : '';
 
     if (style === TemporalDurationStyles.COMPACT) {
-      return sign + written.map(({ field, letter }) => `${parts[field]}${letter}`).join('');
+      return (
+        sign +
+        written
+          .map(({ field, letter }) => {
+            return `${parts[field]}${letter}`;
+          })
+          .join('')
+      );
     }
 
-    const words = written.map(({ field, unit }) =>
-      new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: style }).format(
+    const words = written.map(({ field, unit }) => {
+      return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: style }).format(
         parts[field],
-      ),
-    );
+      );
+    });
 
     return sign + new Intl.ListFormat(locale, { type: 'unit', style }).format(words);
   }

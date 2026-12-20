@@ -1,9 +1,10 @@
-import { getError } from '@/modules/error';
-import { toRejectedEcho } from './echo';
-import { isPlainObject } from './guards';
+import { getError } from '#src/modules/error/index';
+import { toRejectedEcho } from './echo.ts';
+import { isPlainObject } from './guards.ts';
 
 /** An upper-case or title-case letter, with the marks it carries. */
 const UPPER = '(?:[\\p{Lu}\\p{Lt}]\\p{M}*)';
+
 const LOWER = '[\\p{Ll}\\p{Lo}\\p{Lm}]';
 
 /**
@@ -18,6 +19,7 @@ const WORD = new RegExp(
 
 /** Letters, digits, marks and separators; every other character stays where it is, and splits a key into runs. */
 const RUN = /[\p{L}\p{N}\p{M}_\-\s]+/gu;
+
 const LEADING_UNDERSCORES = /^_*/;
 
 type TJoin = (words: string[]) => string;
@@ -28,11 +30,33 @@ const capitalize = (word: string): string => {
   return `${first.toUpperCase()}${rest.join('').toLowerCase()}`;
 };
 
-const joinCamel: TJoin = (words) =>
-  words.map((word, index) => (index === 0 ? word.toLowerCase() : capitalize(word))).join('');
-const joinPascal: TJoin = (words) => words.map(capitalize).join('');
-const joinSnake: TJoin = (words) => words.map((word) => word.toLowerCase()).join('_');
-const joinKebab: TJoin = (words) => words.map((word) => word.toLowerCase()).join('-');
+const joinCamel: TJoin = (words) => {
+  return words
+    .map((word, index) => {
+      return index === 0 ? word.toLowerCase() : capitalize(word);
+    })
+    .join('');
+};
+
+const joinPascal: TJoin = (words) => {
+  return words.map(capitalize).join('');
+};
+
+const joinSnake: TJoin = (words) => {
+  return words
+    .map((word) => {
+      return word.toLowerCase();
+    })
+    .join('_');
+};
+
+const joinKebab: TJoin = (words) => {
+  return words
+    .map((word) => {
+      return word.toLowerCase();
+    })
+    .join('-');
+};
 
 /** Each run keeps its leading `_`; a run of separators alone, without one, stays as it is. */
 const convertText = (opts: { text: string; join: TJoin }): string => {
@@ -50,7 +74,9 @@ const convertText = (opts: { text: string; join: TJoin }): string => {
   });
 };
 
-const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
+const isList = (value: unknown): value is readonly unknown[] => {
+  return Array.isArray(value);
+};
 
 interface IWalk {
   join: TJoin;
@@ -81,7 +107,9 @@ class CaseWalk {
     const sources = new Map<string, string>();
     const entries: Array<[string, unknown]> = [];
 
-    for (const [key, entry] of Object.entries(value)) {
+    const fieldEntries = Object.entries(value);
+
+    for (const [key, entry] of fieldEntries) {
       const name = convertText({ text: key, join: walk.join });
       const taken = sources.get(name);
 

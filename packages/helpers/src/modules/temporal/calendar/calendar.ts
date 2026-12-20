@@ -1,9 +1,11 @@
-import { TemporalUnits } from '../common/constants';
-import type { TTemporalUnit } from '../common/constants';
-import type { ITemporalParts, IZonedTemporalParts } from '../common/types';
+import { TemporalUnits } from '../common/constants.ts';
+import type { TTemporalUnit } from '../common/constants.ts';
+import type { ITemporalParts, IZonedTemporalParts } from '../common/types.ts';
 
 const MILLISECONDS_PER_MINUTE = 60_000;
+
 const MONTHS_PER_YEAR = 12;
+
 const DAYS_PER_WEEK = 7;
 
 /**

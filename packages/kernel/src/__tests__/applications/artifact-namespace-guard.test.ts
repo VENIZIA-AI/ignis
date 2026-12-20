@@ -1,11 +1,11 @@
-import type { IApplicationInfo } from '@/base/applications/common';
-import { RestApplication } from '@/base/applications/rest';
-import { service } from '@/base/metadata';
-import { BindingNamespaces } from '@/common/bindings';
+import type { IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { BindingNamespaces } from '#src/common/bindings';
+import { service } from '#src/decorators/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
-class ProbeApplication extends RestApplication {
+class ProbeApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'namespace-guard-app', version: '0.0.0', description: '' };
   }
@@ -17,11 +17,12 @@ class ProbeApplication extends RestApplication {
   override async initialize(): Promise<void> {}
 }
 
-const buildApplication = () =>
-  new ProbeApplication({
+const buildApplication = () => {
+  return new ProbeApplication({
     scope: ProbeApplication.name,
     config: { host: '127.0.0.1', port: 0, path: { base: '/', isStrict: false } },
   });
+};
 
 /** `Binding` tags by the first segment, and only when there is more than one - so a namespace-less key is untagged. */
 describe('an artifact must register under a namespace', () => {
@@ -47,9 +48,9 @@ describe('an artifact must register under a namespace', () => {
     class PlainService {}
     const application = buildApplication();
 
-    expect(() =>
-      application.service(PlainService, { binding: { namespace: '', key: 'orphan' } }),
-    ).toThrow(/'PlainService' declares a binding with no usable namespace/);
+    expect(() => {
+      return application.service(PlainService, { binding: { namespace: '', key: 'orphan' } });
+    }).toThrow(/'PlainService' declares a binding with no usable namespace/);
   });
 
   /** Negative control: a namespace an application minted itself is still fine. */
@@ -58,8 +59,8 @@ describe('an artifact must register under a namespace', () => {
     const application = buildApplication();
     const namespace = BindingNamespaces.createNamespace({ name: 'acme' });
 
-    expect(() =>
-      application.service(MintedService, { binding: { namespace, key: 'Minted' } }),
-    ).not.toThrow();
+    expect(() => {
+      return application.service(MintedService, { binding: { namespace, key: 'Minted' } });
+    }).not.toThrow();
   });
 });

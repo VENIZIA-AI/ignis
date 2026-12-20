@@ -1,32 +1,43 @@
-import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 // A model's settings were looked up by SQL table name, but `@model` registers the class name
 // unless TABLE_NAME says otherwise - so a differently named table lost them inside `include`.
 const OWNER_TABLE = 'same_table_owner';
+
 const CHILD_TABLE = 'same_table_child';
 
 const NAMED_TABLE = 'same_table_named';
+
 const SOLO_TABLE = 'same_table_solo';
-const rowColumns = () => ({
-  id: serial('id').primaryKey(),
-  ownerId: integer('owner_id').notNull(),
-  tenant: text('tenant').notNull(),
-  secret: text('secret').notNull(),
-});
+
+const rowColumns = () => {
+  return {
+    id: serial('id').primaryKey(),
+    ownerId: integer('owner_id').notNull(),
+    tenant: text('tenant').notNull(),
+    secret: text('secret').notNull(),
+  };
+};
+
 const namedTable = pgTable(NAMED_TABLE, rowColumns());
+
 const soloTable = pgTable(SOLO_TABLE, rowColumns());
 
 const ownerTable = pgTable(OWNER_TABLE, {
@@ -74,29 +85,45 @@ const childRelationsConfig: TRelationConfig[] = [
 @model({ name: OWNER_TABLE, type: 'entity' })
 class SameTableOwner extends BasePostgresEntity<typeof ownerTable> {
   static override schema = ownerTable;
-  static override relations = (): TRelationConfig[] => ownerRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return ownerRelationsConfig;
+  };
 }
 
 @model({
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
-    access: { resolve: () => ({ tenant: 'tenant-a' }) },
+    access: {
+      resolve: () => {
+        return { tenant: 'tenant-a' };
+      },
+    },
   },
 })
 class SameTableChildA extends BasePostgresEntity<typeof childTable> {
   static override schema = childTable;
-  static override relations = (): TRelationConfig[] => childRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return childRelationsConfig;
+  };
 }
 
 // A second model on the same table, registered after the first, with its own scope.
 @model({
   type: 'entity',
-  settings: { access: { resolve: () => ({ tenant: 'tenant-b' }) } },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'tenant-b' };
+      },
+    },
+  },
 })
 class SameTableChildB extends BasePostgresEntity<typeof childTable> {
   static override schema = childTable;
-  static override relations = (): TRelationConfig[] => childRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return childRelationsConfig;
+  };
 }
 
 // Two models on a table, one of them named like the table: a lookup by table name would find it, and must not be used.
@@ -196,14 +223,17 @@ interface IOwnerRow {
 }
 
 let dataSource: SameTableDataSource;
-const childRepository = (entityClass: typeof SameTableChildA | typeof SameTableChildB) =>
-  new DefaultCRUDRepository<
+
+const childRepository = (entityClass: typeof SameTableChildA | typeof SameTableChildB) => {
+  return new DefaultCRUDRepository<
     typeof childTable,
     TTableObject<typeof childTable>,
     TTableInsert<typeof childTable>,
     IDatabaseExtraOptions,
     SameTableDataSource
   >(dataSource, { entityClass });
+};
+
 let ownerRepository: TRepository<typeof ownerTable>;
 
 beforeAll(async () => {
@@ -236,7 +266,9 @@ afterAll(async () => {
   await dataSource.endDriver();
 });
 
-const include = (relation: string) => ({ filter: { include: [{ relation }] } });
+const include = (relation: string) => {
+  return { filter: { include: [{ relation }] } };
+};
 
 const refusalOf = async (relation: string) => {
   try {
@@ -279,9 +311,15 @@ describe('an include through a table that several models share is refused', () =
       childRepository(SameTableChildA).find({ filter: {} }),
       childRepository(SameTableChildB).find({ filter: {} }),
     ]);
-    expect(a.map((row) => Object.keys(row).sort())).toEqual([['id', 'ownerId', 'tenant']]);
-    expect(b.map((row) => Object.keys(row).sort())).toEqual([
-      ['id', 'ownerId', 'secret', 'tenant'],
-    ]);
+    expect(
+      a.map((row) => {
+        return Object.keys(row).sort();
+      }),
+    ).toEqual([['id', 'ownerId', 'tenant']]);
+    expect(
+      b.map((row) => {
+        return Object.keys(row).sort();
+      }),
+    ).toEqual([['id', 'ownerId', 'secret', 'tenant']]);
   });
 });

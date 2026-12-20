@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import { AuthenticateComponent } from '@/components/auth/authenticate/component';
+import { BaseApplication } from '#src/applications/index';
+import { AuthenticateComponent } from '#src/components/auth/authenticate/component/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticateBindingKeys,
-  JOSEStandards,
-  JWKSModes,
   type IApplicationConfigs,
   type IApplicationInfo,
+  JOSEStandards,
+  JWKSModes,
   type TJWTTokenServiceOptions,
 } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
@@ -34,42 +34,49 @@ class ProbeApplication extends BaseApplication {
 
 const CLAIMS = { issuer: 'identity', audience: 'inventory' };
 
-const JWS = (overrides?: Record<string, unknown>) =>
-  ({
+const JWS = (overrides?: Record<string, unknown>) => {
+  return {
     standard: JOSEStandards.JWS,
     options: {
       jwtSecret: 'probe-secret-that-is-long-enough-for-hs256',
-      getTokenExpiresFn: () => 60,
+      getTokenExpiresFn: () => {
+        return 60;
+      },
       claims: CLAIMS,
       ...overrides,
     },
-  }) as unknown as TJWTTokenServiceOptions;
+  } as unknown as TJWTTokenServiceOptions;
+};
 
-const ISSUER = (overrides?: Record<string, unknown>) =>
-  ({
+const ISSUER = (overrides?: Record<string, unknown>) => {
+  return {
     standard: JOSEStandards.JWKS,
     options: {
       mode: JWKSModes.ISSUER,
       algorithm: 'ES256',
       keys: { driver: 'text', format: 'pem', private: 'unused', public: 'unused' },
       kid: 'kid',
-      getTokenExpiresFn: () => 60,
+      getTokenExpiresFn: () => {
+        return 60;
+      },
       claims: CLAIMS,
       ...overrides,
     },
-  }) as unknown as TJWTTokenServiceOptions;
+  } as unknown as TJWTTokenServiceOptions;
+};
 
-const VERIFIER = (overrides?: Record<string, unknown>) =>
-  ({
+const VERIFIER = (overrides?: Record<string, unknown>) => {
+  return {
     standard: JOSEStandards.JWKS,
     options: {
       mode: JWKSModes.VERIFIER,
-      jwksUrl: 'https://identity.example.com/certs',
+      jwksURL: 'https://identity.example.com/certs',
       claims: CLAIMS,
       verify: { algorithms: ['ES256'] },
       ...overrides,
     },
-  }) as unknown as TJWTTokenServiceOptions;
+  } as unknown as TJWTTokenServiceOptions;
+};
 
 const boot = async (jwtOptions: TJWTTokenServiceOptions): Promise<string | null> => {
   const application = new ProbeApplication({ scope: ProbeApplication.name, config: CONFIGS });

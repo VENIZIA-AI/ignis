@@ -1,14 +1,14 @@
+import type { ISearchFacetCount, ISearchResult } from '#src/search/core/index';
+import { SearchConnectorInternal } from '#src/search/core/internal/index';
+import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 import { Parser } from '@venizia/ignis-helpers/core';
-import type { ISearchFacetCount, ISearchResult } from '@/search/core';
-import { SearchConnectorInternal } from '@/search/core/internal';
-import { HTTP } from '@venizia/ignis-helpers/common';
 import type {
   FederatedMultiSearchParams,
   IndexSwap,
   Meilisearch,
   MultiSearchParams,
 } from 'meilisearch';
-import type { IMeilisearchClientLike } from '../common';
+import type { IMeilisearchClientLike } from '../common/index.ts';
 
 /** Meilisearch error bodies carry `{ message, code, type, link }`; classification keys off `code`. */
 export class MeilisearchInternal {
@@ -54,7 +54,7 @@ export class MeilisearchInternal {
       return true;
     }
 
-    return SearchConnectorInternal.readHttpStatus(opts) === HTTP.ResultCodes.RS_4.NotFound;
+    return SearchConnectorInternal.readHTTPStatus(opts) === HTTP.ResultCodes.RS_4.NotFound;
   }
 
   static isAlreadyExistsError(opts: { error: unknown }): boolean {
@@ -87,14 +87,18 @@ export class MeilisearchInternal {
     const { distribution, stats } = opts;
     const facets: ISearchFacetCount[] = [];
 
-    for (const [fieldName, values] of Object.entries(distribution)) {
+    const distributionEntries = Object.entries(distribution);
+
+    for (const [fieldName, values] of distributionEntries) {
       if (!Parser.isRecord(values)) {
         continue;
       }
 
       const counts: ISearchFacetCount['counts'] = [];
 
-      for (const [value, count] of Object.entries(values)) {
+      const valueEntries = Object.entries(values);
+
+      for (const [value, count] of valueEntries) {
         if (typeof count === 'number') {
           counts.push({ value, count });
         }
@@ -145,7 +149,7 @@ export class MeilisearchInternal {
     };
 
     if (typeof raw['processingTimeMs'] === 'number') {
-      result.searchTimeMs = raw['processingTimeMs'];
+      result.searchTime = { value: raw['processingTimeMs'], unit: DurationUnits.MILLISECOND };
     }
 
     if (Parser.isRecord(raw['facetDistribution'])) {
@@ -183,18 +187,34 @@ export class MeilisearchInternal {
     const client = opts.sdk;
 
     return {
-      index: (uid: string) => client.index(uid),
-      createIndex: (uid: string, options?: { primaryKey?: string }) =>
-        client.createIndex(uid, options),
-      getIndex: (uid: string) => client.getIndex(uid),
-      getIndexes: () => client.getIndexes(),
-      deleteIndex: (uid: string) => client.deleteIndex(uid),
-      swapIndexes: (pairs: IndexSwap[]) => client.swapIndexes(pairs),
+      index: (uid: string) => {
+        return client.index(uid);
+      },
+      createIndex: (uid: string, options?: { primaryKey?: string }) => {
+        return client.createIndex(uid, options);
+      },
+      getIndex: (uid: string) => {
+        return client.getIndex(uid);
+      },
+      getIndexes: () => {
+        return client.getIndexes();
+      },
+      deleteIndex: (uid: string) => {
+        return client.deleteIndex(uid);
+      },
+      swapIndexes: (pairs: IndexSwap[]) => {
+        return client.swapIndexes(pairs);
+      },
       // The one real divergence: the SDK exposes getTask under `client.tasks`, not at the root.
-      getTask: (taskUid: number) => client.tasks.getTask(taskUid),
-      health: () => client.health(),
-      multiSearch: (params: MultiSearchParams | FederatedMultiSearchParams) =>
-        client.multiSearch(params),
+      getTask: (taskUid: number) => {
+        return client.tasks.getTask(taskUid);
+      },
+      health: () => {
+        return client.health();
+      },
+      multiSearch: (params: MultiSearchParams | FederatedMultiSearchParams) => {
+        return client.multiSearch(params);
+      },
     };
   }
 }

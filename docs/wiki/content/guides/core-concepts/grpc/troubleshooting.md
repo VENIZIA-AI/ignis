@@ -35,7 +35,7 @@ Only IGNIS errors, `HTTPException` with a 4xx and request-caused database errors
 
 ## resource_exhausted on a large message
 
-The message is over `limits.messageSize`. [Raise it](/guides/core-concepts/grpc/configuration#grpc-message-size-limit).
+The message is over `limits.maxMessageSize`. [Raise it](/guides/core-concepts/grpc/configuration#grpc-message-size-limit).
 
 ## unimplemented for a compressed request
 
@@ -48,7 +48,7 @@ Request compression is not accepted. Turn it off in the client.
 | "declares no RPC" | the decorator `name` is not a method of the service |
 | "is server_streaming, declared unary" (or the like) | the decorator does not match the `.proto` |
 | "two controllers declare it" | one service is served by two controllers on the native port |
-| `limits.messageSize`, `native.*` | a value outside its [range](/guides/core-concepts/grpc/configuration) |
+| `limits.maxMessageSize`, `native.*` | a value outside its [range](/guides/core-concepts/grpc/configuration) |
 | a missing module | install `@connectrpc/connect`, and `@connectrpc/connect-node` for the native port |
 | "needs @connectrpc/connect-node" | pass `module.node` when you pass `module` |
 
@@ -62,4 +62,4 @@ Set `middlewares.cors` for your origin. See [browser clients](/guides/core-conce
 
 ## A request is cut at shutdown, or the process exits with code 1
 
-`stop()` closes what still runs a second after `server.shutdownTimeout` (16 s by default). [Pass `rpc.signal` to everything a handler waits on](/guides/core-concepts/grpc/shutdown#the-limit-of-the-application-port), and leave the signal `timeoutMs` unset, or above that limit plus the time your own hooks and datasources need (the default counts one datasource and no hook of yours).
+`stop()` closes what still runs a second after `server.shutdownTimeout` (16 s by default). [Pass `rpc.signal` to everything a handler waits on](/guides/core-concepts/grpc/shutdown#the-limit-of-the-application-port), and leave the signal `timeout` unset, or above that limit plus the time your own hooks and datasources need (the default counts one datasource and no hook of yours).

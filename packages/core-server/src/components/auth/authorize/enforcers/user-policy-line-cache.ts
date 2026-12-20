@@ -1,5 +1,5 @@
-import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { TNullable } from '@venizia/ignis-helpers/common';
+import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import {
   AuthorizationErrors,
   type IAuthorizationUser,
@@ -118,7 +118,12 @@ export class UserPolicyLineCache extends BaseHelper {
     try {
       const parsed: unknown = JSON.parse(opts.raw);
 
-      if (!Array.isArray(parsed) || !parsed.every((line) => typeof line === 'string')) {
+      if (
+        !Array.isArray(parsed) ||
+        !parsed.every((line) => {
+          return typeof line === 'string';
+        })
+      ) {
         throw getError({
           message: '[UserPolicyLineCache] Cached payload is not an array of policy lines.',
         });

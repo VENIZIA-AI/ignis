@@ -1,10 +1,10 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { JWKSIssuerTokenService } from '#src/components/auth/authenticate/services/bearer/jwks/issuer.service';
+import { JWKSVerifierTokenService } from '#src/components/auth/authenticate/services/bearer/jwks/verifier.service';
+import { Rejection } from '@venizia/dev-configs/testing';
+import type { IJWKSIssuerOptions, IJWTTokenPayload } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { exportPKCS8, exportSPKI, generateKeyPair, SignJWT } from 'jose';
 import type { CryptoKey } from 'jose';
-import { JWKSIssuerTokenService } from '@/components/auth/authenticate/services/bearer/jwks/issuer.service';
-import { JWKSVerifierTokenService } from '@/components/auth/authenticate/services/bearer/jwks/verifier.service';
-import type { IJWKSIssuerOptions, IJWTTokenPayload } from '@venizia/ignis-kernel';
 
 /**
  * The JWKS pair: the issuer stamps and requires `claims` and pins the algorithm it signs with; the verifier
@@ -12,26 +12,34 @@ import type { IJWKSIssuerOptions, IJWTTokenPayload } from '@venizia/ignis-kernel
  */
 
 const CLAIMS = { issuer: 'identity', audience: 'inventory' };
+
 const REFUSED = /Invalid or expired token/;
 
 let privateKey: CryptoKey;
+
 let issuerOptions: IJWKSIssuerOptions;
+
 let server: ReturnType<typeof Bun.serve>;
-let jwksUrl: string;
 
-const buildIssuer = (overrides?: Record<string, unknown>) =>
-  new JWKSIssuerTokenService({ ...issuerOptions, ...overrides });
+let jwksURL: string;
 
-const buildVerifier = (overrides?: Record<string, unknown>) =>
-  new JWKSVerifierTokenService({
+const buildIssuer = (overrides?: Record<string, unknown>) => {
+  return new JWKSIssuerTokenService({ ...issuerOptions, ...overrides });
+};
+
+const buildVerifier = (overrides?: Record<string, unknown>) => {
+  return new JWKSVerifierTokenService({
     mode: 'verifier',
-    jwksUrl,
+    jwksURL,
     claims: CLAIMS,
     verify: { algorithms: ['ES256'] },
     ...overrides,
   });
+};
 
-const payload = (): IJWTTokenPayload => ({ userId: 1, roles: [] }) as unknown as IJWTTokenPayload;
+const payload = (): IJWTTokenPayload => {
+  return { userId: 1, roles: [] } as unknown as IJWTTokenPayload;
+};
 
 /** A token signed with the issuer's own private key, as a token made for another purpose would be. */
 const signedElsewhere = (opts: { issuer?: string; audience?: string }) => {
@@ -77,13 +85,20 @@ beforeAll(async () => {
       public: result2,
     },
     kid: 'test-kid',
-    getTokenExpiresFn: () => 3600,
+    getTokenExpiresFn: () => {
+      return 3600;
+    },
     claims: CLAIMS,
   };
 
   const jwks = await buildIssuer().getJWKSAsync();
-  server = Bun.serve({ port: 0, fetch: () => Response.json(jwks) });
-  jwksUrl = `http://localhost:${server.port}/certs`;
+  server = Bun.serve({
+    port: 0,
+    fetch: () => {
+      return Response.json(jwks);
+    },
+  });
+  jwksURL = `http://localhost:${server.port}/certs`;
 });
 
 afterAll(async () => {
@@ -106,12 +121,12 @@ describe('JWKS issuer', () => {
     const issuer = buildIssuer();
 
     const result2 = await signedElsewhere({});
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: issuer.verify({ type: 'Bearer', token: result2 }),
       message: REFUSED,
     });
     const result3 = await signedElsewhere({ issuer: 'identity', audience: 'commerce' });
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: issuer.verify({
         type: 'Bearer',
         token: result3,
@@ -121,17 +136,29 @@ describe('JWKS issuer', () => {
   });
 
   test('is refused at construction without claims, naming the key', () => {
-    expect(refusal(() => buildIssuer({ claims: undefined }))).toContain('claims is required');
-    expect(refusal(() => buildIssuer({ claims: { audience: 'inventory' } }))).toContain(
-      'claims.issuer',
-    );
-    expect(() => buildIssuer({ claims: { issuer: 'identity' } })).not.toThrow();
-    expect(refusal(() => buildIssuer({ claims: { issuer: 'identity', audience: [] } }))).toContain(
-      'claims.audience',
-    );
-    expect(refusal(() => buildIssuer({ sign: { issuer: 'identity' } }))).toContain(
-      '`sign` was removed',
-    );
+    expect(
+      refusal(() => {
+        return buildIssuer({ claims: undefined });
+      }),
+    ).toContain('claims is required');
+    expect(
+      refusal(() => {
+        return buildIssuer({ claims: { audience: 'inventory' } });
+      }),
+    ).toContain('claims.issuer');
+    expect(() => {
+      return buildIssuer({ claims: { issuer: 'identity' } });
+    }).not.toThrow();
+    expect(
+      refusal(() => {
+        return buildIssuer({ claims: { issuer: 'identity', audience: [] } });
+      }),
+    ).toContain('claims.audience');
+    expect(
+      refusal(() => {
+        return buildIssuer({ sign: { issuer: 'identity' } });
+      }),
+    ).toContain('`sign` was removed');
   });
 });
 
@@ -146,7 +173,7 @@ describe('JWKS verifier', () => {
   test('refuses a token of the issuer key that carries no claims (the reset or invite token)', async () => {
     const token = await signedElsewhere({});
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: buildVerifier().verify({ type: 'Bearer', token }),
       message: REFUSED,
     });
@@ -156,7 +183,7 @@ describe('JWKS verifier', () => {
     const verifier = buildVerifier();
 
     const result2 = await signedElsewhere({ issuer: 'somebody-else', audience: 'inventory' });
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: verifier.verify({
         type: 'Bearer',
         token: result2,
@@ -164,7 +191,7 @@ describe('JWKS verifier', () => {
       message: REFUSED,
     });
     const result3 = await signedElsewhere({ issuer: 'identity', audience: 'commerce' });
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: verifier.verify({
         type: 'Bearer',
         token: result3,
@@ -176,45 +203,59 @@ describe('JWKS verifier', () => {
   test('refuses an algorithm that is not in verify.algorithms', async () => {
     const token = await buildIssuer().generate({ payload: payload() });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: buildVerifier({ verify: { algorithms: ['RS256'] } }).verify({ type: 'Bearer', token }),
       message: REFUSED,
     });
   });
 
   test('is refused at construction without claims or without verify.algorithms, naming the key', () => {
-    expect(refusal(() => buildVerifier({ claims: undefined }))).toContain('claims is required');
-    expect(refusal(() => buildVerifier({ verify: undefined }))).toContain('verify.algorithms');
-    expect(refusal(() => buildVerifier({ verify: {} }))).toContain('verify.algorithms');
-    expect(refusal(() => buildVerifier({ verify: { algorithms: [] } }))).toContain(
-      'verify.algorithms',
-    );
+    expect(
+      refusal(() => {
+        return buildVerifier({ claims: undefined });
+      }),
+    ).toContain('claims is required');
+    expect(
+      refusal(() => {
+        return buildVerifier({ verify: undefined });
+      }),
+    ).toContain('verify.algorithms');
+    expect(
+      refusal(() => {
+        return buildVerifier({ verify: {} });
+      }),
+    ).toContain('verify.algorithms');
+    expect(
+      refusal(() => {
+        return buildVerifier({ verify: { algorithms: [] } });
+      }),
+    ).toContain('verify.algorithms');
   });
 });
 
 describe('JWKS key confusion', () => {
   test('an HS256 token signed with the public key as the HMAC secret is refused', async () => {
-    const publicPem = issuerOptions.keys.public as string;
+    const publicPEM = issuerOptions.keys.public as string;
     const jwt = new SignJWT({ userId: 1, roles: [] })
       .setProtectedHeader({ alg: 'HS256', kid: 'test-kid' })
       .setIssuer('identity')
       .setAudience('inventory')
       .setIssuedAt()
       .setExpirationTime('1h');
-    const forged = await jwt.sign(new TextEncoder().encode(publicPem));
+    const forged = await jwt.sign(new TextEncoder().encode(publicPEM));
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: buildVerifier().verify({ type: 'Bearer', token: forged }),
       message: REFUSED,
     });
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: buildVerifier({ verify: { algorithms: ['ES256', 'HS256'] } }).verify({
         type: 'Bearer',
         token: forged,
       }),
       message: REFUSED,
     });
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: buildIssuer().verify({ type: 'Bearer', token: forged }),
       message: REFUSED,
     });
@@ -240,7 +281,7 @@ describe('JWKS claims without an audience', () => {
   test('the issuer is still required on the verifier', async () => {
     const other = await signedElsewhere({ issuer: 'somebody-else' });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: buildVerifier({ claims: { issuer: 'identity' } }).verify({
         type: 'Bearer',
         token: other,
@@ -254,19 +295,21 @@ describe('a JWKS that redirects is not followed', () => {
   test('a key set behind a redirect to a working key set fails verification, a direct one works', async () => {
     const redirecting = Bun.serve({
       port: 0,
-      fetch: () => Response.redirect(jwksUrl, 302),
+      fetch: () => {
+        return Response.redirect(jwksURL, 302);
+      },
     });
 
     try {
       const token = await buildIssuer().generate({ payload: payload() });
       const direct = buildVerifier();
       const behindRedirect = buildVerifier({
-        jwksUrl: `http://localhost:${redirecting.port}/certs`,
+        jwksURL: `http://localhost:${redirecting.port}/certs`,
       });
 
       const result = await direct.verify({ type: 'Bearer', token });
       expect(result.userId).toBe(1);
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: behindRedirect.verify({ type: 'Bearer', token }),
         message: REFUSED,
       });

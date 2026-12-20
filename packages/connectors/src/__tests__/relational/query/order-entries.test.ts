@@ -1,3 +1,6 @@
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
@@ -6,7 +9,6 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { AnyColumn, SQL, SQLWrapper } from 'drizzle-orm';
 import { eq, sql } from 'drizzle-orm';
 import { drizzle as drizzleLibsql } from 'drizzle-orm/libsql';
-import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import {
   integer as pgInteger,
   jsonb,
@@ -15,16 +17,14 @@ import {
   serial,
   text as pgText,
 } from 'drizzle-orm/pg-core';
+import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import {
   integer as sqliteInteger,
   SQLiteSyncDialect,
   sqliteTable,
   text as sqliteText,
 } from 'drizzle-orm/sqlite-core';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * `toOrderBy` reads each entry through `Sorts.parseEntry` and resolves its key against an optional
@@ -90,10 +90,14 @@ const SEED_SQL = `
 `;
 
 const pgDialect = new PgDialect();
+
 const postgresQueryDialect = new PostgresQueryDialect();
 
-const compilePostgres = (entries: SQL[]): string[] =>
-  entries.map((entry) => pgDialect.sqlToQuery(entry).sql);
+const compilePostgres = (entries: SQL[]): string[] => {
+  return entries.map((entry) => {
+    return pgDialect.sqlToQuery(entry).sql;
+  });
+};
 
 const captureError = (task: () => unknown): ApplicationError => {
   try {
@@ -109,27 +113,38 @@ const captureError = (task: () => unknown): ApplicationError => {
   throw new Error('expected the call to throw, but it returned normally');
 };
 
-const toPostgresOrderBy = (order: string[]): SQL[] =>
-  postgresQueryDialect.toOrderBy({ tableName: ITEM_TABLE, schema: pgItems, order });
+const toPostgresOrderBy = (order: string[]): SQL[] => {
+  return postgresQueryDialect.toOrderBy({ tableName: ITEM_TABLE, schema: pgItems, order });
+};
 
 const toPostgresOrderByWithExpressions = (
   order: string[],
   expressions: Readonly<Record<string, AnyColumn | SQLWrapper>>,
-): SQL[] =>
-  postgresQueryDialect.toOrderBy({ tableName: ITEM_TABLE, schema: pgItems, order, expressions });
+): SQL[] => {
+  return postgresQueryDialect.toOrderBy({
+    tableName: ITEM_TABLE,
+    schema: pgItems,
+    order,
+    expressions,
+  });
+};
 
 const ID_TIE_BREAKER = `"${ITEM_TABLE}"."id" asc`;
 
 describe('toOrderBy - order entries', () => {
   test('an entry with more than two tokens is a 400 naming the entry, not a silent truncation', () => {
-    const error = captureError(() => toPostgresOrderBy(['name DESC NULLS LAST']));
+    const error = captureError(() => {
+      return toPostgresOrderBy(['name DESC NULLS LAST']);
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain('name DESC NULLS LAST');
   });
 
   test('an invalid direction is a 400 naming the whole entry', () => {
-    const error = captureError(() => toPostgresOrderBy(['name sideways']));
+    const error = captureError(() => {
+      return toPostgresOrderBy(['name sideways']);
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain('name sideways');
@@ -137,7 +152,9 @@ describe('toOrderBy - order entries', () => {
 
   test('a line break in the entry reaches the message escaped, on one line', () => {
     const entry = 'name\nFAKE LOG LINE desc';
-    const error = captureError(() => toPostgresOrderBy([entry]));
+    const error = captureError(() => {
+      return toPostgresOrderBy([entry]);
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain(JSON.stringify(entry));
@@ -145,7 +162,9 @@ describe('toOrderBy - order entries', () => {
   });
 
   test('an unknown column is still a 400 naming the key', () => {
-    const error = captureError(() => toPostgresOrderBy(['missing DESC']));
+    const error = captureError(() => {
+      return toPostgresOrderBy(['missing DESC']);
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain("Column NOT FOUND | key: 'missing'");
@@ -226,9 +245,9 @@ describe('toOrderBy - expressions', () => {
   test.each([['constructor'], ['__proto__'], ['toString'], ['hasOwnProperty']])(
     'a key %p inherited by the expressions object is an unknown column, not a resolved one',
     (key) => {
-      const error = captureError(() =>
-        toPostgresOrderByWithExpressions([`${key} ASC`], pgExpressions),
-      );
+      const error = captureError(() => {
+        return toPostgresOrderByWithExpressions([`${key} ASC`], pgExpressions);
+      });
 
       expect(error.statusCode).toBe(400);
       expect(error.message).toContain(`Column NOT FOUND | key: '${key}'`);
@@ -243,9 +262,9 @@ describe('toOrderBy - expressions', () => {
   });
 
   test('extra tokens on an expression entry are a 400 as well', () => {
-    const error = captureError(() =>
-      toPostgresOrderByWithExpressions(['displayName DESC NULLS LAST'], pgExpressions),
-    );
+    const error = captureError(() => {
+      return toPostgresOrderByWithExpressions(['displayName DESC NULLS LAST'], pgExpressions);
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain('displayName DESC NULLS LAST');
@@ -257,8 +276,9 @@ describe('toOrderBy - expressions', () => {
  * remembers comes only from the calls in that test.
  */
 describe('toOrderBy - entries remembered between calls', () => {
-  const compileOn = (dialect: PostgresQueryDialect, order: string[]): string[] =>
-    compilePostgres(dialect.toOrderBy({ tableName: ITEM_TABLE, schema: pgItems, order }));
+  const compileOn = (dialect: PostgresQueryDialect, order: string[]): string[] => {
+    return compilePostgres(dialect.toOrderBy({ tableName: ITEM_TABLE, schema: pgItems, order }));
+  };
 
   test('the same field with another direction or spelling is never served a stale direction', () => {
     const dialect = new PostgresQueryDialect();
@@ -302,10 +322,12 @@ describe('toOrderBy - entries remembered between calls', () => {
     const longKey = `sortKey${'x'.repeat(300)}`;
     const expressions = { [longKey]: pgGroups.label };
     const label = `"order_entries_group"."label"`;
-    const run = (entry: string): string[] =>
-      compilePostgres(
+
+    const run = (entry: string): string[] => {
+      return compilePostgres(
         dialect.toOrderBy({ tableName: ITEM_TABLE, schema: pgItems, order: [entry], expressions }),
       );
+    };
 
     expect(run(`${longKey} DESC`)[0]).toBe(`${label} desc`);
     expect(run(`${longKey} DESC`)[0]).toBe(`${label} desc`);
@@ -316,7 +338,9 @@ describe('toOrderBy - entries remembered between calls', () => {
     const unknown = `${longKey}Missing DESC`;
 
     for (let attempt = 0; attempt < 2; attempt++) {
-      const error = captureError(() => run(unknown));
+      const error = captureError(() => {
+        return run(unknown);
+      });
       expect(error.message).toContain(`Column NOT FOUND | key: '${longKey}Missing'`);
     }
   });
@@ -325,7 +349,9 @@ describe('toOrderBy - entries remembered between calls', () => {
     const dialect = new PostgresQueryDialect();
 
     for (let attempt = 0; attempt < 3; attempt++) {
-      const error = captureError(() => compileOn(dialect, ['score sideways']));
+      const error = captureError(() => {
+        return compileOn(dialect, ['score sideways']);
+      });
 
       expect(error.statusCode).toBe(400);
       expect(error.message).toContain('score sideways');
@@ -345,7 +371,9 @@ describe('toOrderBy - entries remembered between calls', () => {
 
     expect(withExpressions[0]).toBe(`"order_entries_group"."label" asc`);
 
-    const error = captureError(() => compileOn(dialect, ['groupLabel ASC']));
+    const error = captureError(() => {
+      return compileOn(dialect, ['groupLabel ASC']);
+    });
     expect(error.message).toContain("Column NOT FOUND | key: 'groupLabel'");
   });
 });
@@ -362,7 +390,9 @@ describe('toOrderBy - runtime order on PGlite', () => {
       .innerJoin(pgGroups, eq(pgItems.groupId, pgGroups.id))
       .orderBy(...order);
 
-    return rows.map((row) => row.id);
+    return rows.map((row) => {
+      return row.id;
+    });
   };
 
   beforeAll(async () => {
@@ -420,16 +450,18 @@ describe('toOrderBy - runtime order on libsql', () => {
   const sqliteDialect = new SQLiteSyncDialect();
   let client: Client;
 
-  const toSqliteOrderBy = (order: string[]): SQL[] =>
-    sqliteQueryDialect.toOrderBy({ tableName: ITEM_TABLE, schema: sqliteItems, order });
+  const toSqliteOrderBy = (order: string[]): SQL[] => {
+    return sqliteQueryDialect.toOrderBy({ tableName: ITEM_TABLE, schema: sqliteItems, order });
+  };
 
-  const toSqliteOrderByWithExpressions = (order: string[]): SQL[] =>
-    sqliteQueryDialect.toOrderBy({
+  const toSqliteOrderByWithExpressions = (order: string[]): SQL[] => {
+    return sqliteQueryDialect.toOrderBy({
       tableName: ITEM_TABLE,
       schema: sqliteItems,
       order,
       expressions: sqliteExpressions,
     });
+  };
 
   const selectIds = async (order: SQL[]): Promise<number[]> => {
     const db = drizzleLibsql({ client });
@@ -439,7 +471,9 @@ describe('toOrderBy - runtime order on libsql', () => {
       .innerJoin(sqliteGroups, eq(sqliteItems.groupId, sqliteGroups.id))
       .orderBy(...order);
 
-    return rows.map((row) => row.id);
+    return rows.map((row) => {
+      return row.id;
+    });
   };
 
   beforeAll(async () => {
@@ -465,7 +499,9 @@ describe('toOrderBy - runtime order on libsql', () => {
 
   test('the compiled list ends in exactly one id tie-breaker', () => {
     const compiled = toSqliteOrderByWithExpressions(['groupLabel ASC', 'displayName DESC']).map(
-      (entry) => sqliteDialect.sqlToQuery(entry).sql,
+      (entry) => {
+        return sqliteDialect.sqlToQuery(entry).sql;
+      },
     );
 
     expect(compiled).toEqual([

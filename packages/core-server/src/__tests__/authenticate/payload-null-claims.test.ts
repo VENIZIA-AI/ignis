@@ -1,8 +1,9 @@
+import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '#src/components/auth/index';
+import { JWSTokenService } from '#src/components/auth/index';
 import { describe, expect, test } from 'bun:test';
-import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '@/components/auth';
-import { JWSTokenService } from '@/components/auth';
 
 const JWT_SECRET = 'jwt-secret-that-is-long-enough-for-hs256';
+
 const APPLICATION_SECRET = '0123456789abcdef0123456789abcdef';
 
 const buildService = (opts: {
@@ -11,7 +12,9 @@ const buildService = (opts: {
 }) => {
   return new JWSTokenService({
     jwtSecret: JWT_SECRET,
-    getTokenExpiresFn: () => 3600,
+    getTokenExpiresFn: () => {
+      return 3600;
+    },
     claims: { issuer: 'test-issuer', audience: 'test-audience' },
     ...(opts.encrypted ? { applicationSecret: APPLICATION_SECRET } : {}),
     ...(opts.fieldCodecs ? { fieldCodecs: opts.fieldCodecs } : {}),

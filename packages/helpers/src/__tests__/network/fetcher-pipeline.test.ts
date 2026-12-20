@@ -3,12 +3,15 @@
  * `defaults`, the three hooks, retries, the body cap, the deadline and the caller's signal. The guard has its own files.
  */
 
+import { DurationUnits } from '#src/common/constants/duration';
+import { SizeUnits } from '#src/common/constants/size';
+import { FetchSchemaError } from '#src/modules/network/http-request/fetcher/common/errors';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
-import { FetchSchemaError } from '@/modules/network/http-request/fetcher/common/errors';
-import { UrlFetchError } from '@/modules/network/utilities/url-safety/common/errors';
-import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
 
 interface IHit {
   method: string;
@@ -18,6 +21,7 @@ interface IHit {
 }
 
 const hits: IHit[] = [];
+
 const counters = new Map<string, number>();
 
 /** Counts the visits to `path`, so a route can fail the first times and then answer. */
@@ -69,6 +73,12 @@ const server = Bun.serve({
           ? new Response('slow down', { status: 429, headers: { 'retry-after': '1' } })
           : new Response('ok');
       }
+      case '/huge-retry-after': {
+        return new Response('slow down', {
+          status: 429,
+          headers: { 'retry-after': '10000000000000' },
+        });
+      }
       case '/post-flaky': {
         return visit(path) < 2 ? new Response('no', { status: 500 }) : new Response('created');
       }
@@ -91,7 +101,10 @@ const server = Bun.serve({
 });
 
 const base = `http://127.0.0.1:${server.port}`;
-const lastHit = () => hits[hits.length - 1];
+
+const lastHit = () => {
+  return hits[hits.length - 1];
+};
 
 beforeAll(() => {
   hits.length = 0;
@@ -101,8 +114,9 @@ afterAll(async () => {
   await server.stop(true);
 });
 
-const buildFetcher = (opts?: ConstructorParameters<typeof NativeFetcher>[0]) =>
-  new NativeFetcher(opts ?? { name: 'pipeline' });
+const buildFetcher = (opts?: ConstructorParameters<typeof NativeFetcher>[0]) => {
+  return new NativeFetcher(opts ?? { name: 'pipeline' });
+};
 
 const User = z.object({ id: z.number(), name: z.string() });
 
@@ -115,12 +129,12 @@ describe('the status check', () => {
     expect(json).toEqual({ id: 7, name: 'Ada' });
   });
 
-  test('any other status throws a UrlFetchError with the status, the url, the headers and the response', async () => {
+  test('any other status throws a URLFetchError with the status, the url, the headers and the response', async () => {
     const fetcher = buildFetcher();
-    const error = await RejectionUtility.rejectionOf({ task: fetcher.get({ url: `${base}/404` }) });
+    const error = await Rejection.of({ task: fetcher.get({ url: `${base}/404` }) });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    const typed = error as UrlFetchError;
+    expect(URLFetchError.is(error)).toBe(true);
+    const typed = error as URLFetchError;
     expect(typed.status).toBe(404);
     expect(typed.url).toBe(`${base}/404`);
     expect(typed.headers.get('content-type')).toContain('json');
@@ -131,7 +145,9 @@ describe('the status check', () => {
   test('acceptStatus is the one opt-out: a 404 can be data', async () => {
     const response = await buildFetcher().get({
       url: `${base}/404`,
-      acceptStatus: (status) => status === 404 || status < 300,
+      acceptStatus: (status) => {
+        return status === 404 || status < 300;
+      },
     });
 
     expect(response.status).toBe(404);
@@ -174,7 +190,7 @@ describe('the schema', () => {
   });
 
   test('a mismatch is a FetchSchemaError (502) naming paths and rules, never the body', async () => {
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: buildFetcher().get({ url: `${base}/wrong`, schema: User }),
     });
 
@@ -182,22 +198,26 @@ describe('the schema', () => {
     const typed = error as FetchSchemaError;
     expect(typed.statusCode).toBe(502);
     expect(typed.status).toBe(200);
-    expect(typed.issues.map((issue) => issue.path.join('.'))).toContain('id');
+    expect(
+      typed.issues.map((issue) => {
+        return issue.path.join('.');
+      }),
+    ).toContain('id');
     expect(typed.message).not.toContain('top-secret-value');
     expect(JSON.stringify(typed.issues)).not.toContain('top-secret-value');
   });
 
   test('a body that is not JSON, and an empty one, are mismatches too', async () => {
     const fetcher = buildFetcher();
-    const notJson = await RejectionUtility.rejectionOf({
+    const notJSON = await Rejection.of({
       task: fetcher.get({ url: `${base}/html`, schema: User }),
     });
-    const empty = await RejectionUtility.rejectionOf({
+    const empty = await Rejection.of({
       task: fetcher.get({ url: `${base}/empty`, schema: User }),
     });
 
-    expect(FetchSchemaError.is(notJson)).toBe(true);
-    expect((notJson as FetchSchemaError).issues[0].code).toBe('invalid_json');
+    expect(FetchSchemaError.is(notJSON)).toBe(true);
+    expect((notJSON as FetchSchemaError).issues[0].code).toBe('invalid_json');
     expect(FetchSchemaError.is(empty)).toBe(true);
   });
 
@@ -226,15 +246,21 @@ describe('defaults', () => {
   });
 
   test('a default timeout applies, and a call timeout replaces it', async () => {
-    const fetcher = buildFetcher({ name: 'timeout', defaults: { timeout: 50 } });
+    const fetcher = buildFetcher({
+      name: 'timeout',
+      defaults: { timeout: { value: 50, unit: DurationUnits.MILLISECOND } },
+    });
 
-    const timedOut = await RejectionUtility.rejectionOf({
+    const timedOut = await Rejection.of({
       task: fetcher.get({ url: `${base}/slow` }),
     });
     expect(timedOut).toBeInstanceOf(DOMException);
     expect((timedOut as DOMException).name).toBe('TimeoutError');
 
-    const response = await fetcher.get({ url: `${base}/slow`, timeout: 2000 });
+    const response = await fetcher.get({
+      url: `${base}/slow`,
+      timeout: { value: 2000, unit: DurationUnits.MILLISECOND },
+    });
     const body = await response.text();
     expect(body).toBe('late');
   });
@@ -243,7 +269,15 @@ describe('defaults', () => {
     counters.delete('/flaky');
     const fetcher = buildFetcher({
       name: 'retry-defaults',
-      defaults: { retry: { maxAttempts: 4, backoff: { initialDelayMs: 1, maxDelayMs: 2 } } },
+      defaults: {
+        retry: {
+          maxAttempts: 4,
+          backoff: {
+            initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+            maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+          },
+        },
+      },
     });
 
     const response = await fetcher.get({ url: `${base}/flaky` });
@@ -251,18 +285,23 @@ describe('defaults', () => {
     expect(body).toBe('yes');
 
     counters.delete('/flaky');
-    const stopped = await RejectionUtility.rejectionOf({
+    const stopped = await Rejection.of({
       task: fetcher.get({ url: `${base}/flaky`, retry: { maxAttempts: 1 } }),
     });
-    expect(UrlFetchError.is(stopped)).toBe(true);
+    expect(URLFetchError.is(stopped)).toBe(true);
   });
 
-  test('a default maxBytes applies to the body', async () => {
-    const fetcher = buildFetcher({ name: 'cap', defaults: { maxBytes: 100 } });
+  test('a default maxSize applies to the body', async () => {
+    const fetcher = buildFetcher({
+      name: 'cap',
+      defaults: { maxSize: { value: 100, unit: SizeUnits.BYTE } },
+    });
 
-    const error = await RejectionUtility.rejectionOf({ task: fetcher.get({ url: `${base}/big` }) });
+    const error = await Rejection.of({ task: fetcher.get({ url: `${base}/big` }) });
 
-    expect((error as Error).message).toContain('Body exceeds the cap');
+    expect(error instanceof Error ? error.message : String(error)).toContain(
+      'Body exceeds the cap',
+    );
   });
 });
 
@@ -300,7 +339,13 @@ describe('hooks', () => {
 
     await fetcher.get({
       url: `${base}/flaky`,
-      retry: { maxAttempts: 3, backoff: { initialDelayMs: 1, maxDelayMs: 2 } },
+      retry: {
+        maxAttempts: 3,
+        backoff: {
+          initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+          maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+        },
+      },
     });
 
     expect(signed).toEqual(['attempt 1', 'attempt 2', 'attempt 3']);
@@ -334,16 +379,17 @@ describe('hooks', () => {
     const fetcher = buildFetcher({
       name: 'hooks-response',
       hooks: {
-        onResponse: ({ status, headers, durationMs }) => {
+        onResponse: ({ status, headers, duration }) => {
           seen.push(status);
           expect(headers).toBeInstanceOf(Headers);
-          expect(durationMs).toBeGreaterThanOrEqual(0);
+          expect(duration.unit).toBe(DurationUnits.MILLISECOND);
+          expect(duration.value).toBeGreaterThanOrEqual(0);
         },
       },
     });
 
-    await RejectionUtility.rejectionOf({ task: fetcher.get({ url: `${base}/404` }) });
-    await RejectionUtility.rejectionOf({
+    await Rejection.of({ task: fetcher.get({ url: `${base}/404` }) });
+    await Rejection.of({
       task: fetcher.get({ url: `${base}/wrong`, schema: User }),
     });
 
@@ -362,14 +408,20 @@ describe('hooks', () => {
       },
     });
 
-    const failure = await RejectionUtility.rejectionOf({
+    const failure = await Rejection.of({
       task: fetcher.get({
         url: `${base}/503`,
-        retry: { maxAttempts: 2, backoff: { initialDelayMs: 1, maxDelayMs: 2 } },
+        retry: {
+          maxAttempts: 2,
+          backoff: {
+            initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+            maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+          },
+        },
       }),
     });
 
-    expect(UrlFetchError.is(failure)).toBe(true);
+    expect(URLFetchError.is(failure)).toBe(true);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toEqual([failure, 2]);
   });
@@ -387,9 +439,14 @@ describe('hooks', () => {
       },
     });
 
-    await RejectionUtility.rejectionOf({ task: fetcher.get({ url: `${base}/slow`, timeout: 20 }) });
-    await RejectionUtility.rejectionOf({ task: fetcher.get({ url: 'http://127.0.0.1:1/' }) });
-    await RejectionUtility.rejectionOf({
+    await Rejection.of({
+      task: fetcher.get({
+        url: `${base}/slow`,
+        timeout: { value: 20, unit: DurationUnits.MILLISECOND },
+      }),
+    });
+    await Rejection.of({ task: fetcher.get({ url: 'http://127.0.0.1:1/' }) });
+    await Rejection.of({
       task: fetcher.get({ url: `${base}/wrong`, schema: User }),
     });
 
@@ -412,7 +469,7 @@ describe('hooks', () => {
       },
     });
 
-    const failure = await RejectionUtility.rejectionOf({
+    const failure = await Rejection.of({
       task: fetcher.get({ url: `${base}/user` }),
     });
 
@@ -422,7 +479,10 @@ describe('hooks', () => {
 });
 
 describe('retry', () => {
-  const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
+  const FAST: IRetryBackoffOptions = {
+    initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+    maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+  };
 
   test('a 5xx is retried until it answers', async () => {
     counters.delete('/flaky');
@@ -448,17 +508,17 @@ describe('retry', () => {
     const fetcher = buildFetcher();
     const before = hits.length;
 
-    await RejectionUtility.rejectionOf({
+    await Rejection.of({
       task: fetcher.get({ url: `${base}/404`, retry: { maxAttempts: 3, backoff: FAST } }),
     });
-    await RejectionUtility.rejectionOf({
+    await Rejection.of({
       task: fetcher.get({
         url: `${base}/redirect`,
         maxRedirects: 0,
         retry: { maxAttempts: 3, backoff: FAST },
       }),
     });
-    await RejectionUtility.rejectionOf({
+    await Rejection.of({
       task: fetcher.get({
         url: `${base}/wrong`,
         schema: User,
@@ -471,10 +531,10 @@ describe('retry', () => {
 
   test('a timeout and a network error are retried', async () => {
     const attempts: number[] = [];
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: buildFetcher().get({
         url: `${base}/slow`,
-        timeout: 20,
+        timeout: { value: 20, unit: DurationUnits.MILLISECOND },
         retry: {
           maxAttempts: 3,
           backoff: FAST,
@@ -489,7 +549,7 @@ describe('retry', () => {
     expect(attempts).toEqual([1, 2]);
 
     const network: number[] = [];
-    await RejectionUtility.rejectionOf({
+    await Rejection.of({
       task: buildFetcher().get({
         url: 'http://127.0.0.1:1/',
         retry: {
@@ -513,9 +573,12 @@ describe('retry', () => {
       url: `${base}/flaky-429`,
       retry: {
         maxAttempts: 2,
-        backoff: { initialDelayMs: 1, maxDelayMs: 5000 },
-        onRetry: ({ nextDelayMs }) => {
-          delays.push(nextDelayMs);
+        backoff: {
+          initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+          maxDelay: { value: 5000, unit: DurationUnits.MILLISECOND },
+        },
+        onRetry: ({ nextDelay }) => {
+          delays.push(nextDelay.value);
         },
       },
     });
@@ -529,27 +592,44 @@ describe('retry', () => {
   test('a Retry-After that does not fit maxTotalMs ends the retries and rethrows the 429', async () => {
     counters.delete('/flaky-429');
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: buildFetcher().get({
         url: `${base}/flaky-429`,
-        retry: { maxAttempts: 3, maxTotalMs: 200, backoff: FAST },
+        retry: {
+          maxAttempts: 3,
+          maxTotal: { value: 200, unit: DurationUnits.MILLISECOND },
+          backoff: FAST,
+        },
       }),
     });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    expect((error as UrlFetchError).status).toBe(429);
+    expect(URLFetchError.is(error)).toBe(true);
+    expect((error as URLFetchError).status).toBe(429);
+  });
+
+  test('an unsafe-huge Retry-After header rethrows the 429, not an option error', async () => {
+    const error = await Rejection.of({
+      task: buildFetcher().get({
+        url: `${base}/huge-retry-after`,
+        retry: { maxAttempts: 3, backoff: FAST },
+      }),
+    });
+
+    expect(URLFetchError.is(error) && error.status).toBe(429);
   });
 
   test("the caller's shouldRetry replaces the default decision", async () => {
     const before = hits.length;
 
-    await RejectionUtility.rejectionOf({
+    await Rejection.of({
       task: buildFetcher().get({
         url: `${base}/404`,
         retry: {
           maxAttempts: 3,
           backoff: FAST,
-          shouldRetry: ({ error }) => UrlFetchError.is(error),
+          shouldRetry: ({ error }) => {
+            return URLFetchError.is(error);
+          },
         },
       }),
     });
@@ -561,10 +641,10 @@ describe('retry', () => {
     counters.delete('/post-flaky');
     const fetcher = buildFetcher();
 
-    const first = await RejectionUtility.rejectionOf({
+    const first = await Rejection.of({
       task: fetcher.post({ url: `${base}/post-flaky`, body: { a: 1 } }),
     });
-    expect(UrlFetchError.is(first)).toBe(true);
+    expect(URLFetchError.is(first)).toBe(true);
 
     counters.delete('/post-flaky');
     const retried = await fetcher.post({
@@ -582,13 +662,16 @@ describe('retry', () => {
     const reason = new Error('user cancelled');
     let attempts = 0;
 
-    const pending = await RejectionUtility.rejectionOf({
+    const pending = await Rejection.of({
       task: buildFetcher().get({
         url: `${base}/503`,
         signal: controller.signal,
         retry: {
           maxAttempts: 5,
-          backoff: { initialDelayMs: 50, maxDelayMs: 50 },
+          backoff: {
+            initialDelay: { value: 50, unit: DurationUnits.MILLISECOND },
+            maxDelay: { value: 50, unit: DurationUnits.MILLISECOND },
+          },
           onRetry: () => {
             attempts += 1;
             controller.abort(reason);
@@ -603,16 +686,45 @@ describe('retry', () => {
 });
 
 describe('the body cap', () => {
-  test('a declared length over maxBytes is refused before the body is read', async () => {
-    const error = await RejectionUtility.rejectionOf({
-      task: buildFetcher().get({ url: `${base}/big`, maxBytes: 100 }),
+  test('a declared length over maxSize is refused before the body is read', async () => {
+    const error = await Rejection.of({
+      task: buildFetcher().get({
+        url: `${base}/big`,
+        maxSize: { value: 100, unit: SizeUnits.BYTE },
+      }),
     });
 
-    expect((error as Error).message).toContain('Body exceeds the cap | declared: 5000');
+    expect(error instanceof Error ? error.message : String(error)).toContain(
+      'Body exceeds the cap | declared: 5000',
+    );
+  });
+
+  test('maxSize in kilobytes caps a body at whole bytes', async () => {
+    const response = await buildFetcher().get({
+      url: `${base}/big`,
+      maxSize: { value: 8, unit: SizeUnits.KILOBYTE },
+    });
+
+    const body = await response.text();
+    expect(body.length).toBe(5000);
+  });
+
+  test('a malformed maxSize is refused before the call is sent', async () => {
+    const error = await Rejection.of({
+      task: buildFetcher().get({
+        url: `${base}/big`,
+        maxSize: { value: -1, unit: SizeUnits.BYTE },
+      }),
+    });
+
+    expect(error instanceof Error ? error.message : String(error)).toContain('maxSize must be');
   });
 
   test('a body inside the cap is returned whole', async () => {
-    const response = await buildFetcher().get({ url: `${base}/big`, maxBytes: 10_000 });
+    const response = await buildFetcher().get({
+      url: `${base}/big`,
+      maxSize: { value: 10_000, unit: SizeUnits.BYTE },
+    });
 
     const body = await response.text();
     expect(body.length).toBe(5000);
@@ -622,8 +734,8 @@ describe('the body cap', () => {
     const liar = Bun.serve({
       port: 0,
       hostname: '127.0.0.1',
-      fetch: () =>
-        new Response(
+      fetch: () => {
+        return new Response(
           new ReadableStream({
             start(controller) {
               controller.enqueue(new TextEncoder().encode('x'.repeat(4000)));
@@ -631,35 +743,47 @@ describe('the body cap', () => {
               controller.close();
             },
           }),
-        ),
+        );
+      },
     });
 
     try {
       const response = await buildFetcher().get({
         url: `http://127.0.0.1:${liar.port}/`,
-        maxBytes: 5000,
+        maxSize: { value: 5000, unit: SizeUnits.BYTE },
       });
-      const error = await RejectionUtility.rejectionOf({ task: response.text() });
+      const error = await Rejection.of({ task: response.text() });
 
-      expect((error as Error).message).toContain('Body exceeds the cap');
+      expect(error instanceof Error ? error.message : String(error)).toContain(
+        'Body exceeds the cap',
+      );
     } finally {
       await liar.stop(true);
     }
   });
 
   test('with a schema the body is read inside the cap too', async () => {
-    const error = await RejectionUtility.rejectionOf({
-      task: buildFetcher().get({ url: `${base}/user`, schema: User, maxBytes: 5 }),
+    const error = await Rejection.of({
+      task: buildFetcher().get({
+        url: `${base}/user`,
+        schema: User,
+        maxSize: { value: 5, unit: SizeUnits.BYTE },
+      }),
     });
 
-    expect((error as Error).message).toContain('Body exceeds the cap');
+    expect(error instanceof Error ? error.message : String(error)).toContain(
+      'Body exceeds the cap',
+    );
   });
 });
 
 describe('the deadline and the signal', () => {
   test('the timeout is per attempt and is a TimeoutError', async () => {
-    const error = await RejectionUtility.rejectionOf({
-      task: buildFetcher().get({ url: `${base}/slow`, timeout: 30 }),
+    const error = await Rejection.of({
+      task: buildFetcher().get({
+        url: `${base}/slow`,
+        timeout: { value: 30, unit: DurationUnits.MILLISECOND },
+      }),
     });
 
     expect((error as DOMException).name).toBe('TimeoutError');
@@ -668,11 +792,17 @@ describe('the deadline and the signal', () => {
   test("a caller's abort rejects with the caller's own reason, apart from a timeout", async () => {
     const controller = new AbortController();
     const reason = new Error('stop');
-    const pending = RejectionUtility.rejectionOf({
-      task: buildFetcher().get({ url: `${base}/slow`, timeout: 5000, signal: controller.signal }),
+    const pending = Rejection.of({
+      task: buildFetcher().get({
+        url: `${base}/slow`,
+        timeout: { value: 5000, unit: DurationUnits.MILLISECOND },
+        signal: controller.signal,
+      }),
     });
 
-    setTimeout(() => controller.abort(reason), 20);
+    setTimeout(() => {
+      return controller.abort(reason);
+    }, 20);
 
     const rejected = await pending;
     expect(rejected).toBe(reason);
@@ -683,31 +813,33 @@ describe('the deadline and the signal', () => {
     controller.abort(new Error('before'));
     const before = hits.length;
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: buildFetcher().get({ url: `${base}/user`, signal: controller.signal }),
     });
 
-    expect((error as Error).message).toBe('before');
+    expect(error instanceof Error ? error.message : String(error)).toBe('before');
     expect(hits.length).toBe(before);
   });
 });
 
 describe('redirects', () => {
-  test('maxRedirects: 0 hands back the 3xx as a UrlFetchError with its location', async () => {
-    const error = await RejectionUtility.rejectionOf({
+  test('maxRedirects: 0 hands back the 3xx as a URLFetchError with its location', async () => {
+    const error = await Rejection.of({
       task: buildFetcher().get({ url: `${base}/redirect`, maxRedirects: 0 }),
     });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    expect((error as UrlFetchError).status).toBe(302);
-    expect((error as UrlFetchError).location).toBe('/user');
+    expect(URLFetchError.is(error)).toBe(true);
+    expect((error as URLFetchError).status).toBe(302);
+    expect((error as URLFetchError).location).toBe('/user');
   });
 
   test('maxRedirects: 0 with acceptStatus accepting the 3xx returns it', async () => {
     const response = await buildFetcher().get({
       url: `${base}/redirect`,
       maxRedirects: 0,
-      acceptStatus: (status) => status < 400,
+      acceptStatus: (status) => {
+        return status < 400;
+      },
     });
 
     expect(response.status).toBe(302);
@@ -724,11 +856,13 @@ describe('redirects', () => {
 describe('a call with a guard and no engine', () => {
   test('says what to pass, and sends nothing', async () => {
     const before = hits.length;
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: buildFetcher().get({ url: `${base}/user`, guard: {} }),
     });
 
-    expect((error as Error).message).toContain('guardEngine: UrlGuard');
+    expect(error instanceof Error ? error.message : String(error)).toContain(
+      'guardEngine: URLGuard',
+    );
     expect(hits.length).toBe(before);
   });
 });

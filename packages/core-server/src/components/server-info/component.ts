@@ -1,10 +1,11 @@
-import { type BaseApplication } from '@/base/applications';
-import { controller, inject } from '@/base/metadata';
+import { type BaseApplication } from '#src/applications/index';
+import { controller, inject } from '#src/metadata/index';
 import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
-import { ServerInfoBindingKeys, type IServerInfoOptions } from './common';
-import { ServerInfoController } from './controller';
+import { type IServerInfoOptions, ServerInfoBindingKeys } from './common/index.ts';
+import { ServerInfoController } from './controller.ts';
 
 const DEFAULT_REST_PATH = '/server/info';
+
 const DEFAULT_OPTIONS: IServerInfoOptions = {
   restOptions: { path: DEFAULT_REST_PATH },
 };

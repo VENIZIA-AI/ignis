@@ -1,7 +1,7 @@
-import { TypesenseConnector } from '@/search/typesense/connector';
-import { runConnectorConformance } from '../../search/conformance/connector-conformance';
-import { StatefulFakeTypesenseClient } from '../../search/conformance/stateful-typesense-client';
-import { makeHelper } from './fake-client';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { runConnectorConformance } from '../../search/conformance/connector-conformance.ts';
+import { StatefulFakeTypesenseClient } from '../../search/conformance/stateful-typesense-client.ts';
+import { makeHelper } from './fake-client.ts';
 
 runConnectorConformance({
   engine: 'typesense',

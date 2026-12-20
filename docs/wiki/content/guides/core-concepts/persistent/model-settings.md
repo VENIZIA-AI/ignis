@@ -12,7 +12,7 @@ difficulty: intermediate
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 @model({
@@ -80,8 +80,8 @@ The repository is the usual one:
 
 ```typescript
 // src/repositories/product.repository.ts
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { Product } from '@/models/product.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
+import { Product } from '#src/models/product.model';
 import { DefaultCRUDRepository, repository } from '@venizia/ignis';
 
 @repository({ model: Product, dataSource: PostgresDataSource })
@@ -160,7 +160,7 @@ To read the deleted rows too (an admin screen, a restore job), pass `shouldSkipD
 
 ```typescript
 // src/services/product-admin.service.ts
-import type { ProductRepository } from '@/repositories/product.repository';
+import type { ProductRepository } from '#src/repositories/product.repository';
 
 export const findIncludingDeleted = (opts: { repository: ProductRepository }) => {
   return opts.repository.find({
@@ -196,7 +196,7 @@ Not usable means `false`, `0`, `''`, a list, `{}`, an object with an `undefined`
 // src/models/product.model.ts
 import { model, ScopeFilters } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId, isPlatformAdmin } from '@/utilities/merchant';
+import { currentMerchantId, isPlatformAdmin } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 @model({
@@ -226,7 +226,7 @@ export class Product extends ModelFactory.defineEntity({ table: productTable }) 
 // src/middlewares/enrollments.middleware.ts
 import { Authentication } from '@venizia/ignis';
 import type { MiddlewareHandler } from 'hono';
-import { enrollmentService } from '@/services/enrollment.service';
+import { enrollmentService } from '#src/services/enrollment.service';
 
 export const ENROLLED_COURSE_IDS = 'app.enrolledCourseIds';
 
@@ -266,7 +266,7 @@ An `app.use(loadEnrollments)` runs BEFORE authentication, so `CURRENT_USER` is n
 ```typescript
 // src/utilities/enrollments.ts
 import { RequestContextRegistry } from '@venizia/ignis';
-import { ENROLLED_COURSE_IDS } from '@/middlewares/enrollments.middleware';
+import { ENROLLED_COURSE_IDS } from '#src/middlewares/enrollments.middleware';
 
 export const currentCourseIds = (): string[] => {
   return RequestContextRegistry.resolve()?.get(ENROLLED_COURSE_IDS) ?? [];
@@ -283,7 +283,7 @@ A marketplace order is visible to its merchant and to the counterpart merchant. 
 // src/models/order.model.ts
 import { model, ScopeOperations } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { orderTable } from './order.table';
 
 @model({
@@ -352,7 +352,7 @@ A job, a tick or a script has no request. Open an [execution frame](/references/
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 declare module '@venizia/ignis' {
@@ -421,7 +421,7 @@ The guard reads the allowed values from the resolved `where`: an equality, `eq`,
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 @model({
@@ -458,7 +458,7 @@ export const taxTypeTable = pgTable('TaxType', {
 // src/models/tax-type.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantIds } from '@/utilities/merchant';
+import { currentMerchantIds } from '#src/utilities/merchant';
 import { taxTypeTable } from './tax-type.table';
 
 @model({
@@ -495,7 +495,7 @@ By default the guard checks every column the resolved scope constrains, and find
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 @model({
@@ -595,7 +595,7 @@ export class Variant extends VariantBase {}
 ```typescript
 // src/models/variant.model.ts
 import { model, ScopeThrough } from '@venizia/ignis';
-import { BaseEntity, one, RelationDeclarations } from '@venizia/ignis-connectors/postgres';
+import { BaseEntity, one, RelationDeclaration } from '@venizia/ignis-connectors/postgres';
 import { productTable } from './product.table';
 import { variantTable } from './variant.table';
 
@@ -604,7 +604,7 @@ const relations = { product: one(productTable) };
 class VariantBase extends BaseEntity<typeof variantTable> {
   static override schema = variantTable;
   static readonly relationDefinitions = relations;
-  static override relations = () => RelationDeclarations.toRelationConfigs({ relations });
+  static override relations = () => RelationDeclaration.toConfigs({ relations });
 }
 
 @model({
@@ -691,7 +691,7 @@ export const variantTable = pgTable('Variant', {
 // src/models/variant.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { variantTable } from './variant.table';
 
 @model({
@@ -713,17 +713,17 @@ The service reads the product through the scoped `ProductRepository`, so a produ
 
 ```typescript
 // src/services/variant.service.ts
-import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import { getError, HTTP } from '@venizia/ignis-helpers';
 import { ProductRepository, VariantRepository } from '../repositories';
 
 @service()
 export class VariantService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
+    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private productRepository: ProductRepository,
 
-    @inject({ key: BindingKeys.build<VariantRepository>({ key: 'repositories.VariantRepository' }) })
+    @inject({ key: BindingKey.build<VariantRepository>({ key: 'repositories.VariantRepository' }) })
     private variantRepository: VariantRepository,
   ) {
     super({ scope: VariantService.name });
@@ -782,7 +782,7 @@ A refused write is an `ApplicationError` with HTTP status `403` and the code `co
 
 The tail of the "cannot be verified" message names the column and the operator, for example `column 'merchantId': the operator 'gt' cannot be checked on a write`.
 
-At boot, `ScopeFilterUtility.assertScopeFilterSupported` runs as the last boot step of a `BaseApplication` and refuses four kinds of model:
+At boot, `ScopeFilter.assertSupported` runs as the last boot step of a `BaseApplication` and refuses four kinds of model:
 
 - **Search-backed.** An `access` on a model whose repository never reads it.
 - **No execution runner.** An `access` on a host that has none: no request can be read, so every query would match zero rows. A `BaseApplication` installs it.
@@ -835,17 +835,17 @@ The decorator sets `Product.AUTHORIZATION_SUBJECT` to `'Product'`, so a route ca
 
 ```typescript
 // src/controllers/product.controller.ts
-import { AuthorizationActions, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
-import { Product } from '@/models/product.model';
-import { ProductRepository } from '@/repositories/product.repository';
+import { AuthorizationActions, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
+import { Product } from '#src/models/product.model';
+import { ProductRepository } from '#src/repositories/product.repository';
 
 const resource = Product.AUTHORIZATION_SUBJECT;
 
-export const ProductController = CrudControllerFactory.build({
+export const ProductController = CRUDControllerFactory.build({
   repository: ProductRepository,
   authorize: { action: AuthorizationActions.READ, resource },
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: { authorize: { action: AuthorizationActions.CREATE, resource } },
     updateById: { authorize: { action: AuthorizationActions.UPDATE, resource } },
     updateBy: { authorize: { action: AuthorizationActions.UPDATE, resource } },
@@ -857,7 +857,7 @@ export const ProductController = CrudControllerFactory.build({
 
 The principal only names the model. It decides nothing by itself: the checks come from the `authorize` of the controller and its routes, which say who may call which route. `access` is the second, separate layer: it says which rows that caller reaches. Authorization asks "may this role update products at all"; `access` asks "which products".
 
-The controller-level `authorize` is a default for the routes that declare none, and a listed write route may not inherit a `read` spec: `CrudControllerFactory.build` refuses to boot in that case. See [A CRUD write route no longer inherits a read-only authorize](/changelogs/2026-10-25-crud-write-routes-read-authorize) and [Authorization usage](/extensions/components/authorization/usage#crud-factory-integration).
+The controller-level `authorize` is a default for the routes that declare none, and a listed write route may not inherit a `read` spec: `CRUDControllerFactory.build` refuses to boot in that case. See [A CRUD write route no longer inherits a read-only authorize](/changelogs/2026-10-25-crud-write-routes-read-authorize) and [Authorization usage](/extensions/components/authorization/usage#crud-factory-integration).
 
 ## 7. All together
 
@@ -867,7 +867,7 @@ The full `Product`, and `TaxType` for the shared rows:
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentMerchantId } from '@/utilities/merchant';
+import { currentMerchantId } from '#src/utilities/merchant';
 import { productTable } from './product.table';
 
 @model({

@@ -1,8 +1,8 @@
+import { ScopeResolution } from '#src/relational/core/scope/resolution';
+import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
 import { ScopeOperations } from '@venizia/ignis-kernel';
 import type { TScopeOperation } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { ScopeResolution } from '@/relational/core/scope/resolution';
-import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 
 /** The write side of `access`, read from the resolved scope: what is refused, and what is stamped. */
 
@@ -11,13 +11,19 @@ const apply = (opts: {
   rows: Array<Record<string, unknown>>;
   operation?: TScopeOperation;
   mode?: 'assign' | 'reject';
-}) =>
-  ScopeWriteGuard.apply({
-    settings: { resolve: () => opts.scope, write: { mode: opts.mode ?? 'reject' } },
+}) => {
+  return ScopeWriteGuard.apply({
+    settings: {
+      resolve: () => {
+        return opts.scope;
+      },
+      write: { mode: opts.mode ?? 'reject' },
+    },
     model: 'items',
     rows: opts.rows,
     operation: opts.operation ?? ScopeOperations.CREATE,
   });
+};
 
 describe('a scope key that is not one member of a JSON column is refused, in either spelling', () => {
   test.each([
@@ -30,19 +36,25 @@ describe('a scope key that is not one member of a JSON column is refused, in eit
     const operations: Array<TScopeOperation> = [ScopeOperations.CREATE, ScopeOperations.UPDATE];
 
     for (const operation of operations) {
-      expect(() =>
-        apply({ scope, rows: [{ metadata: { merchantId: 'm-b' } }], operation }),
-      ).toThrow(/cannot be verified.*(depth 1|plain member)/s);
+      expect(() => {
+        return apply({ scope, rows: [{ metadata: { merchantId: 'm-b' } }], operation });
+      }).toThrow(/cannot be verified.*(depth 1|plain member)/s);
     }
   });
 
   test('inside an and, and inside an or branch, too', () => {
-    expect(() =>
-      apply({ scope: { and: [{ merchantId: 'm-a' }, { 'meta[a][b]': 'm-a' }] }, rows: [{}] }),
-    ).toThrow(/depth 1/);
-    expect(() =>
-      apply({ scope: { or: [{ 'meta[a][b]': 'm-a' }, { 'meta[a][b]': 'm-b' }] }, rows: [{}] }),
-    ).toThrow(/cannot be checked on a write/);
+    expect(() => {
+      return apply({
+        scope: { and: [{ merchantId: 'm-a' }, { 'meta[a][b]': 'm-a' }] },
+        rows: [{}],
+      });
+    }).toThrow(/depth 1/);
+    expect(() => {
+      return apply({
+        scope: { or: [{ 'meta[a][b]': 'm-a' }, { 'meta[a][b]': 'm-b' }] },
+        rows: [{}],
+      });
+    }).toThrow(/cannot be checked on a write/);
   });
 
   test('the narrowing for an update or a delete refuses it as well', () => {
@@ -50,14 +62,18 @@ describe('a scope key that is not one member of a JSON column is refused, in eit
     const operations: Array<TScopeOperation> = [ScopeOperations.UPDATE, ScopeOperations.DELETE];
 
     for (const operation of operations) {
-      expect(() =>
-        ScopeWriteGuard.mutationWhere({
-          settings: { resolve: () => scopeWhere },
+      expect(() => {
+        return ScopeWriteGuard.mutationWhere({
+          settings: {
+            resolve: () => {
+              return scopeWhere;
+            },
+          },
           model: 'items',
           operation,
           scopeWhere,
-        }),
-      ).toThrow(/depth 1/);
+        });
+      }).toThrow(/depth 1/);
     }
   });
 });
@@ -77,13 +93,15 @@ describe('assign stamps the value as the scope wrote it', () => {
 
     expect(stamped).not.toBe(row);
     expect(row).toEqual({ name: 'a' });
-    expect(() =>
-      apply({ scope: { tenantId: 7 }, rows: [{ tenantId: 8 }], mode: 'assign' }),
-    ).toThrow(/outside the resolved scope/);
+    expect(() => {
+      return apply({ scope: { tenantId: 7 }, rows: [{ tenantId: 8 }], mode: 'assign' });
+    }).toThrow(/outside the resolved scope/);
   });
 
   test('a number in the row matches the scope number, as text', () => {
-    expect(() => apply({ scope: { tenantId: 7 }, rows: [{ tenantId: '7' }] })).not.toThrow();
+    expect(() => {
+      return apply({ scope: { tenantId: 7 }, rows: [{ tenantId: '7' }] });
+    }).not.toThrow();
   });
 });
 

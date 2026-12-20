@@ -1,9 +1,11 @@
-import type { TValueOrPromise } from '@/common';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { type IRedisHelper, RedisDefaults, type TRedisClient } from '@/modules/redis';
-import { Parser } from '@/modules/parser';
-import { ModuleUtility } from '@/utilities/module.utility';
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
+import type { TValueOrPromise } from '#src/common/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { ExecutionFrames } from '#src/modules/execution/index';
+import { Modular } from '#src/modules/modular/index';
+import { Parser } from '#src/modules/parser/index';
+import { type IRedisHelper, RedisDefaults, type TRedisClient } from '#src/modules/redis/index';
 import type {
   Job,
   JobsOptions,
@@ -13,8 +15,7 @@ import type {
   Worker,
   WorkerOptions,
 } from 'bullmq';
-import { BullMQDefaults, BullQueueRoles, HookUtility, type TBullQueueRole } from '../common';
-import { ExecutionFrames } from '@/modules/execution';
+import { BullMQDefaults, BullQueueRoles, QueueHook, type TBullQueueRole } from '../common/index.ts';
 
 /** The key BullMQ stores in a job's `opts` for the metadata block: not the payload, so `job.data` is what the producer added. */
 const METADATA_OPTION = 'metadata';
@@ -47,10 +48,10 @@ export interface IBullMQOptions<
    */
   numberOfWorker?: number;
   /**
-   * How long a worker holds a job's lock, in milliseconds.
-   * @default BullMQDefaults.LOCK_DURATION_MS
+   * How long a worker holds a job's lock.
+   * @default BullMQDefaults.LOCK_DURATION
    */
-  lockDuration?: number;
+  lockDuration?: IDuration;
 
   /**
    * The prefix of every Redis key of the queue, on the Queue AND the Worker so they cannot disagree. Opt-in: unset is BullMQ's own
@@ -86,7 +87,7 @@ export interface IBullMQOptions<
 
 /**
  * Wraps a BullMQ `Queue` or `Worker` (per `role`) on one Redis connection.
- * Worker concurrency is `numberOfWorker`; `lockDuration` is in milliseconds.
+ * Worker concurrency is `numberOfWorker`; `lockDuration` is an `IDuration`.
  */
 export class BullMQHelper<
   TQueueElement = unknown,
@@ -101,7 +102,8 @@ export class BullMQHelper<
   worker: Worker<TQueueElement, TQueueResult>;
 
   protected numberOfWorker: number;
-  protected lockDuration: number;
+  /** Milliseconds. */
+  private lockDuration: number;
 
   protected queueOptions?: Omit<QueueOptions, 'connection'>;
   protected workerOptions?: Omit<WorkerOptions, 'connection' | 'concurrency' | 'lockDuration'>;
@@ -136,7 +138,6 @@ export class BullMQHelper<
       redisConnection,
       role,
       numberOfWorker = BullMQDefaults.NUMBER_OF_WORKER,
-      lockDuration = BullMQDefaults.LOCK_DURATION_MS,
       prefix,
       metadata,
       queueOptions,
@@ -154,7 +155,10 @@ export class BullMQHelper<
     this.redisConnection = redisConnection;
 
     this.numberOfWorker = numberOfWorker;
-    this.lockDuration = lockDuration;
+    this.lockDuration = DurationMultipliers.requireMilliseconds({
+      duration: options.lockDuration ?? BullMQDefaults.LOCK_DURATION,
+      name: 'lockDuration',
+    });
 
     this.prefix = BullMQHelper.resolvePrefix({
       identifier: this.identifier,
@@ -375,9 +379,7 @@ export class BullMQHelper<
 
   /** `bullmq` is an optional peer: loaded when a queue or worker is built, not when this module is. */
   private loadBullMQ(): typeof import('bullmq') {
-    return (
-      this.bullmqModule ?? ModuleUtility.loadSync<typeof import('bullmq')>({ module: 'bullmq' })
-    );
+    return this.bullmqModule ?? Modular.loadSync<typeof import('bullmq')>({ module: 'bullmq' });
   }
 
   /** Client factory seam - overridden in tests to run the helper without Redis. */
@@ -447,10 +449,12 @@ export class BullMQHelper<
       'completed',
       ExecutionFrames.listener({
         handler: (job, result) => {
-          HookUtility.invoke({
+          QueueHook.invoke({
             logger: this.logger,
             scope: 'worker-completed',
-            execution: () => this.onWorkerDataCompleted?.(job, result),
+            execution: () => {
+              return this.onWorkerDataCompleted?.(job, result);
+            },
           });
         },
       }),
@@ -460,10 +464,12 @@ export class BullMQHelper<
       'failed',
       ExecutionFrames.listener({
         handler: (job, reason) => {
-          HookUtility.invoke({
+          QueueHook.invoke({
             logger: this.logger,
             scope: 'worker-failed',
-            execution: () => this.onWorkerDataFail?.(job, reason),
+            execution: () => {
+              return this.onWorkerDataFail?.(job, reason);
+            },
           });
         },
       }),
@@ -548,7 +554,9 @@ export class BullMQHelper<
       failures.push(Parser.toError({ error }).message);
     }
 
-    for (const connection of this.duplicates.splice(0)) {
+    const duplicateConnections = this.duplicates.splice(0);
+
+    for (const connection of duplicateConnections) {
       try {
         await BullMQHelper.release({ connection });
       } catch (error) {

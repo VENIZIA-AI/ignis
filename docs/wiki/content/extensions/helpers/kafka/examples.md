@@ -54,10 +54,10 @@ import {
   KafkaConsumerHelper,
 } from '@venizia/ignis-helpers/kafka';
 import { stringSerializers, stringDeserializers } from '@platformatic/kafka';
-import { inject, BindingKeys } from '@venizia/ignis-inversion';
+import { inject, BindingKey } from '@venizia/ignis-inversion';
 
 // Register helpers in the IoC container
-app.bind({ key: BindingKeys.build<unknown>({ key: 'kafka.producer' }) }).toValue(
+app.bind({ key: BindingKey.build<unknown>({ key: 'kafka.producer' }) }).toValue(
   KafkaProducerHelper.newInstance({
     bootstrapBrokers: ['localhost:9092'],
     clientId: 'order-service-producer',
@@ -66,7 +66,7 @@ app.bind({ key: BindingKeys.build<unknown>({ key: 'kafka.producer' }) }).toValue
   }),
 );
 
-app.bind({ key: BindingKeys.build<unknown>({ key: 'kafka.consumer' }) }).toValue(
+app.bind({ key: BindingKey.build<unknown>({ key: 'kafka.consumer' }) }).toValue(
   KafkaConsumerHelper.newInstance({
     bootstrapBrokers: ['localhost:9092'],
     clientId: 'order-service-consumer',
@@ -82,8 +82,8 @@ app.bind({ key: BindingKeys.build<unknown>({ key: 'kafka.consumer' }) }).toValue
 // Inject into services
 export class OrderEventService {
   constructor(
-    @inject({ key: BindingKeys.build<KafkaProducerHelper>({ key: 'kafka.producer' }) }) private producer: KafkaProducerHelper,
-    @inject({ key: BindingKeys.build<KafkaConsumerHelper>({ key: 'kafka.consumer' }) }) private consumer: KafkaConsumerHelper,
+    @inject({ key: BindingKey.build<KafkaProducerHelper>({ key: 'kafka.producer' }) }) private producer: KafkaProducerHelper,
+    @inject({ key: BindingKey.build<KafkaConsumerHelper>({ key: 'kafka.consumer' }) }) private consumer: KafkaConsumerHelper,
   ) {}
 
   async publishOrderCreated(orderId: string, data: Record<string, unknown>) {
@@ -103,7 +103,7 @@ export class OrderEventService {
 | Error | Cause | Fix |
 |-------|-------|-----|
 | `ECONNREFUSED localhost:9092` | Broker `advertised.listeners` set to `localhost` but you're connecting remotely | Set `KAFKA_ADVERTISED_LISTENERS` to the correct external host IP |
-| `Request timed out` | SASL handshake stalled, or the broker is unreachable | Add `connectTimeout: 30_000, requestTimeout: 30_000` |
+| `Request timed out` | SASL handshake stalled, or the broker is unreachable | Add `connectTimeout` and `requestTimeout` (for example `{ value: 30, unit: DurationUnits.SECOND }`) |
 | `Connection closed` | Connecting without SASL to a SASL-required listener | Check `KAFKA_LISTENER_SECURITY_PROTOCOL_MAP` - use `SASL_PLAINTEXT` |
 | `Cannot find a suitable SASL mechanism` | Wrong mechanism, e.g. `PLAIN` when the broker only supports `SCRAM-SHA-512` | Read the error for the supported mechanisms, match `mechanism` to one |
 | `Failed to deserialize a message` | Serializer and deserializer don't match | Match the serde on both sides. For old data, use a new consumer group or recreate the topic |

@@ -1,7 +1,8 @@
+import type { Rule } from 'eslint';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
-import type { Linter, Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 /** The `#src` import map of the package a file belongs to: its root and the directory `#src/*` points at. */
@@ -42,6 +43,26 @@ export class NoParentImportRule {
     }
   }
 
+  /** The extensions the `#src/*<ext>` keys of an `imports` field name. */
+  private static extensionsOf(opts: { imports: unknown }): Set<string> {
+    const extensions = new Set<string>();
+    const keys = Object.keys(
+      typeof opts.imports === 'object' && opts.imports !== null ? opts.imports : {},
+    );
+
+    for (const key of keys) {
+      const extension = new RegExp(`^${NoParentImportRule.ALIAS}/\\*(\\.[a-z0-9]+)$`).exec(
+        key,
+      )?.[1];
+
+      if (extension !== undefined) {
+        extensions.add(extension);
+      }
+    }
+
+    return extensions;
+  }
+
   /** The import map of the package that owns `directory`, or `undefined` when it has none for `#src/*`. */
   private static mapOf(opts: { directory: string }): IImportMap | undefined {
     const { directory } = opts;
@@ -65,19 +86,7 @@ export class NoParentImportRule {
       const shape = typeof value === 'string' ? /^(.*)\/\*((?:\.[a-z]+)?)$/.exec(value) : null;
 
       if (shape?.[1] !== undefined) {
-        const extensions = new Set<string>();
-
-        for (const key of Object.keys(
-          typeof imports === 'object' && imports !== null ? imports : {},
-        )) {
-          const extension = new RegExp(`^${NoParentImportRule.ALIAS}/\\*(\\.[a-z0-9]+)$`).exec(
-            key,
-          )?.[1];
-
-          if (extension !== undefined) {
-            extensions.add(extension);
-          }
-        }
+        const extensions = NoParentImportRule.extensionsOf({ imports });
 
         found = {
           root: directory,
@@ -154,13 +163,17 @@ export class NoParentImportRule {
     const { absolute, map } = opts;
     const extensions = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.json'];
 
-    if (extensions.some((extension) => existsSync(`${absolute}${extension}`))) {
+    if (
+      extensions.some((extension) => {
+        return existsSync(`${absolute}${extension}`);
+      })
+    ) {
       return '';
     }
 
-    const isFolder = ['index.ts', 'index.tsx', 'index.js'].some((name) =>
-      existsSync(join(absolute, name)),
-    );
+    const isFolder = ['index.ts', 'index.tsx', 'index.js'].some((name) => {
+      return existsSync(join(absolute, name));
+    });
 
     return isFolder && !NoParentImportRule.pathsResolveFolders({ root: map.root }) ? '/index' : '';
   }
@@ -176,11 +189,13 @@ export class NoParentImportRule {
 
     return (
       Array.isArray(paths) &&
-      paths.some((entry) => typeof entry === 'string' && entry.endsWith('/*/index'))
+      paths.some((entry) => {
+        return typeof entry === 'string' && entry.endsWith('/*/index');
+      })
     );
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
@@ -210,22 +225,32 @@ export class NoParentImportRule {
           data: { specifier: value },
           fix:
             opts.fixable && alias !== undefined && AstNode.isNode(source)
-              ? (fixer) => fixer.replaceText(source, `'${alias}'`)
+              ? (fixer) => {
+                  return fixer.replaceText(source, `'${alias}'`);
+                }
               : null,
         });
       };
 
       return {
-        [AstNodeTypes.IMPORT_DECLARATION]: (node: Rule.Node) => check(node),
-        [AstNodeTypes.EXPORT_NAMED_DECLARATION]: (node: Rule.Node) => check(node),
-        [AstNodeTypes.EXPORT_ALL_DECLARATION]: (node: Rule.Node) => check(node),
+        [AstNodeTypes.IMPORT_DECLARATION]: (node: Rule.Node) => {
+          return check(node);
+        },
+        [AstNodeTypes.EXPORT_NAMED_DECLARATION]: (node: Rule.Node) => {
+          return check(node);
+        },
+        [AstNodeTypes.EXPORT_ALL_DECLARATION]: (node: Rule.Node) => {
+          return check(node);
+        },
         // `import('../x')` is reported and left alone: its argument may be built, and the fix would not keep the laziness reading.
-        [AstNodeTypes.IMPORT_EXPRESSION]: (node: Rule.Node) => check(node, { fixable: false }),
+        [AstNodeTypes.IMPORT_EXPRESSION]: (node: Rule.Node) => {
+          return check(node, { fixable: false });
+        },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintRuleEntry {
     const { severity = 'warn' } = opts;
 
     return [severity];

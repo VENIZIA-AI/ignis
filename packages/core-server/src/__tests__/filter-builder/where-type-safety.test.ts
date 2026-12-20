@@ -1,5 +1,5 @@
-import { describe, test, expect } from 'bun:test';
 import type { TWhere } from '@venizia/ignis-filter';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * Compile-time proof for `TWhere<T>`: a typo'd column or a wrong value type must fail `tsc`,

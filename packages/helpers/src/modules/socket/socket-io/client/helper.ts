@@ -1,5 +1,5 @@
-import { ModuleUtility } from '@/utilities/module.utility';
-import { SocketIOClientHelper as BrowserSocketIOClientHelper } from './browser-helper';
+import { Modular } from '#src/modules/modular/index';
+import { SocketIOClientHelper as BrowserSocketIOClientHelper } from './browser-helper.ts';
 
 /**
  * The socket.io client for a server or a CLI: the browser-pure helper, plus a `socket.io-client`
@@ -12,7 +12,7 @@ export class SocketIOClientHelper extends BrowserSocketIOClientHelper {
   protected override resolveModule(): typeof import('socket.io-client') {
     return (
       this.clientModule ??
-      ModuleUtility.loadSync<typeof import('socket.io-client')>({ module: 'socket.io-client' })
+      Modular.loadSync<typeof import('socket.io-client')>({ module: 'socket.io-client' })
     );
   }
 }

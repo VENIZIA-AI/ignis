@@ -1,4 +1,4 @@
-import { EnvironmentKeys } from '@/common';
+import { EnvironmentKeys } from '#src/common/index';
 import {
   ChangePasswordRequestSchema,
   ChangePasswordResponseSchema,
@@ -7,15 +7,17 @@ import {
   SignInResponseSchema,
   SignUpRequestSchema,
   SignUpResponseSchema,
-} from '@/models';
-import { AuthenticationService } from '@/services';
+} from '#src/models/index';
+import { MetaLinkRepository } from '#src/repositories/meta-link.repository';
+import { AuthenticationService } from '#src/services/index';
+import { z } from '@hono/zod-openapi';
 import {
   AuthenticateBindingKeys,
   Authentication,
   AuthorizeBindingKeys,
   type BaseApplication,
   BaseComponent,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   component,
   CoreBindings,
@@ -28,20 +30,20 @@ import {
   JWKSModes,
   provide,
 } from '@venizia/ignis';
-import { StaticAssetBindingKeys } from '@venizia/ignis/static-asset';
 // Type-only: a decorated method's return type lands in `design:returntype`, and bun keeps a value
 // import it cannot prove is a type - which then fails to link against the CJS dist.
 import type {
   IAuthorizeOptions,
   IHealthCheckOptions,
-  TAuthenticationRestOptions,
+  TAuthenticationRESTOptions,
   TBasicTokenServiceOptions,
   TJWTTokenServiceOptions,
 } from '@venizia/ignis';
-import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 import { AppEnvs, DiskHelper, Parser } from '@venizia/ignis-helpers';
-import { z } from '@hono/zod-openapi';
-import { MetaLinkRepository } from '@/repositories/meta-link.repository';
+import { StaticAssetBindingKeys } from '@venizia/ignis/static-asset';
+// Type-only: a decorated method's return type lands in `design:returntype`, and bun keeps a value
+// import it cannot prove is a type - which then fails to link against the CJS dist.
+import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 
 /**
  * Options the framework components read while they configure. Each `@provide` binds a lazy
@@ -78,7 +80,7 @@ export class PlatformComponent extends BaseComponent {
         metaLink: {
           use: true,
           repository: this.application.get({
-            key: BindingKeys.build<MetaLinkRepository>({
+            key: BindingKey.build<MetaLinkRepository>({
               namespace: BindingNamespaces.REPOSITORY,
               key: MetaLinkRepository.name,
             }),
@@ -108,12 +110,12 @@ export class PlatformComponent extends BaseComponent {
   }
 
   @provide({ key: AuthenticateBindingKeys.REST_OPTIONS })
-  authenticationRestOptions(): TAuthenticationRestOptions {
+  authenticationRESTOptions(): TAuthenticationRESTOptions {
     return {
       useAuthController: true,
       controllerOpts: {
         restPath: '/auth',
-        serviceKey: BindingKeys.build<AuthenticationService>({
+        serviceKey: BindingKey.build<AuthenticationService>({
           namespace: BindingNamespaces.SERVICE,
           key: AuthenticationService.name,
         }),
@@ -157,10 +159,13 @@ export class PlatformComponent extends BaseComponent {
         kid: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWKS_KID),
         // This server issues and verifies its own tokens: both claims name it.
         claims: { issuer: 'vert', audience: 'vert' },
-        getTokenExpiresFn: () =>
-          AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
-            transform: (raw) => Parser.toInteger({ input: raw }),
-          }),
+        getTokenExpiresFn: () => {
+          return AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => {
+              return Parser.toInteger({ input: raw });
+            },
+          });
+        },
       },
     };
   }
@@ -170,7 +175,7 @@ export class PlatformComponent extends BaseComponent {
     return {
       verifyCredentials: async (opts) => {
         const authenticationService = this.application.get({
-          key: BindingKeys.build<AuthenticationService>({
+          key: BindingKey.build<AuthenticationService>({
             namespace: BindingNamespaces.SERVICE,
             key: AuthenticationService.name,
           }),

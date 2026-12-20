@@ -1,9 +1,13 @@
+import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import { DefaultRelationalRepository } from '#src/relational/core/repositories/default';
+import type { IPostgresDataSource } from '#src/relational/postgres/datasources/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
 import type { IExtraOptions } from '@venizia/ignis-kernel';
-import type { IPostgresDataSource } from '@/relational/postgres/datasources';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import type { IRelationalDataSource } from '@/relational/core/datasources/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import { DefaultRelationalRepository } from '@/relational/core/repositories/default';
 
 /** Postgres binding of `DefaultRelationalRepository` - the recommended base class for most Postgres repositories. */
 export class DefaultCRUDRepository<

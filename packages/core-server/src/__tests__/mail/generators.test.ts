@@ -1,7 +1,7 @@
+import { MailMIME } from '#src/components/mail/message/mime';
+import { NumericCodeGenerator } from '#src/components/mail/services/generators/numeric-code';
+import { RandomTokenGenerator } from '#src/components/mail/services/generators/random-token';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { MailMimeUtility } from '@/components/mail/utilities';
-import { NumericCodeGenerator } from '@/components/mail/services/generators/numeric-code';
-import { RandomTokenGenerator } from '@/components/mail/services/generators/random-token';
 
 /** The values of `crypto.getRandomValues` the next calls return, one array of bytes per call; real bytes after that. */
 const realGetRandomValues = crypto.getRandomValues.bind(crypto);
@@ -28,7 +28,11 @@ const scriptDraws = (draws: ReadonlyArray<ReadonlyArray<number>>): { calls: () =
     writable: true,
   });
 
-  return { calls: () => call };
+  return {
+    calls: () => {
+      return call;
+    },
+  };
 };
 
 afterEach(() => {
@@ -81,8 +85,11 @@ describe('NumericCodeGenerator', () => {
   test('a draw exactly at the limit is refused, the one below it is not', () => {
     // max 10: the limit is 2 ** 48 - 6, so that value is in the biased tail and is drawn again.
     const limit = 2 ** 48 - 6;
-    const toBytes = (value: number) =>
-      [...new Uint8Array(new BigUint64Array([BigInt(value)]).buffer)].slice(0, 6).reverse();
+
+    const toBytes = (value: number) => {
+      return [...new Uint8Array(new BigUint64Array([BigInt(value)]).buffer)].slice(0, 6).reverse();
+    };
+
     const draws = scriptDraws([toBytes(limit), toBytes(limit - 1)]);
 
     expect(generator.generateCode(1)).toBe(String((limit - 1) % 10));
@@ -98,20 +105,30 @@ describe('NumericCodeGenerator', () => {
     }
 
     const expected = draws / 10;
-    const chiSquare = counts.reduce((sum, count) => sum + (count - expected) ** 2 / expected, 0);
+    const chiSquare = counts.reduce((sum, count) => {
+      return sum + (count - expected) ** 2 / expected;
+    }, 0);
 
     // 60 is far past the 0.001 critical value (27.9): a uniform source fails this about never, a biased one always.
     expect(chiSquare).toBeLessThan(60);
   });
 
   test('a length whose range does not fit in 48 bits is refused', () => {
-    expect(() => generator.generateCode(15)).toThrow();
+    expect(() => {
+      return generator.generateCode(15);
+    }).toThrow();
   });
 
   test('a length that is not a positive integer is refused', () => {
-    expect(() => generator.generateCode(-1)).toThrow();
-    expect(() => generator.generateCode(Number.NaN)).toThrow();
-    expect(() => generator.generateCode(1.5)).toThrow();
+    expect(() => {
+      return generator.generateCode(-1);
+    }).toThrow();
+    expect(() => {
+      return generator.generateCode(Number.NaN);
+    }).toThrow();
+    expect(() => {
+      return generator.generateCode(1.5);
+    }).toThrow();
   });
 });
 
@@ -131,13 +148,17 @@ describe('RandomTokenGenerator', () => {
 
   test('a size that is not an integer is refused, not turned into an empty token', () => {
     for (const size of [Number.NaN, Number.POSITIVE_INFINITY, -1, 1.5, undefined, null, '8']) {
-      expect(() => generator.generateToken(size as unknown as number)).toThrow();
+      expect(() => {
+        return generator.generateToken(size as unknown as number);
+      }).toThrow();
     }
   });
 
   test('fewer than 16 bytes is refused, and 16 is the smallest token', () => {
     for (const size of [0, 1, 8, 15]) {
-      expect(() => generator.generateToken(size)).toThrow(/at least 16/);
+      expect(() => {
+        return generator.generateToken(size);
+      }).toThrow(/at least 16/);
     }
 
     expect(Buffer.from(generator.generateToken(16), 'base64url')).toHaveLength(16);
@@ -158,14 +179,18 @@ describe('RandomTokenGenerator', () => {
     expect(bytes).toHaveLength(150_000);
 
     for (const start of [0, 65_536, 131_072]) {
-      expect(bytes.subarray(start, start + 1_000).some((byte) => byte !== 0)).toBe(true);
+      expect(
+        bytes.subarray(start, start + 1_000).some((byte) => {
+          return byte !== 0;
+        }),
+      ).toBe(true);
     }
   });
 });
 
 describe('the MIME message ids', () => {
   const buildRaw = async () => {
-    const raw = await MailMimeUtility.buildRawMessage({
+    const raw = await MailMIME.buildRawMessage({
       message: {
         from: 'a@example.com',
         to: 'b@example.com',
@@ -181,8 +206,10 @@ describe('the MIME message ids', () => {
   test('Message-ID is 16 random bytes in hex, and differs between messages', async () => {
     const first = await buildRaw();
     const second = await buildRaw();
-    const idOf = (raw: string) =>
-      raw.match(/\r\nMessage-ID: <([0-9a-f]{32})@example\.com>\r\n/)?.[1];
+
+    const idOf = (raw: string) => {
+      return raw.match(/\r\nMessage-ID: <([0-9a-f]{32})@example\.com>\r\n/)?.[1];
+    };
 
     expect(idOf(first)).toBeDefined();
     expect(idOf(first)).not.toBe(idOf(second));

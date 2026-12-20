@@ -1,7 +1,7 @@
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import type { TSearchInput } from '#src/search/core/repositories/common/index';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/index';
 import { describe, expect, test } from 'bun:test';
-import { MeilisearchQueryDialect } from '@/search/meilisearch';
-import { SearchModes } from '@/search/core/repositories/common';
-import type { TSearchInput } from '@/search/core/repositories/common';
 
 describe('MeilisearchQueryDialect.toWhere', () => {
   const dialect = new MeilisearchQueryDialect();
@@ -45,16 +45,24 @@ describe('MeilisearchQueryDialect.toWhere', () => {
   });
 
   test('an operator with no Meilisearch equivalent throws', () => {
-    expect(() => dialect.toWhere({ where: { title: { ilike: '%a%' } } })).toThrow(/ilike/i);
-    expect(() => dialect.toWhere({ where: { title: { regexp: '^a' } } })).toThrow(/regexp/i);
+    expect(() => {
+      return dialect.toWhere({ where: { title: { ilike: '%a%' } } });
+    }).toThrow(/ilike/i);
+    expect(() => {
+      return dialect.toWhere({ where: { title: { regexp: '^a' } } });
+    }).toThrow(/regexp/i);
   });
 
   test('a JSON-path field throws', () => {
-    expect(() => dialect.toWhere({ where: { 'metadata.score': 1 } })).toThrow(/JSON-path/);
+    expect(() => {
+      return dialect.toWhere({ where: { 'metadata.score': 1 } });
+    }).toThrow(/JSON-path/);
   });
 
   test('non-finite numbers throw', () => {
-    expect(() => dialect.toWhere({ where: { price: Number.NaN } })).toThrow(/non-finite/);
+    expect(() => {
+      return dialect.toWhere({ where: { price: Number.NaN } });
+    }).toThrow(/non-finite/);
   });
 });
 
@@ -97,9 +105,9 @@ describe('MeilisearchQueryDialect.toWireParams', () => {
   });
 
   test('excludeFields has no Meilisearch equivalent and throws', () => {
-    expect(() => dialect.toWireParams({ query: { query: '*', excludeFields: 'secret' } })).toThrow(
-      /excludeFields/,
-    );
+    expect(() => {
+      return dialect.toWireParams({ query: { query: '*', excludeFields: 'secret' } });
+    }).toThrow(/excludeFields/);
   });
 });
 
@@ -164,27 +172,30 @@ describe('MeilisearchQueryDialect.applySearchInput', () => {
     // These knobs moved to engineParams, so a typed caller cannot set them; adding one after the typed input is built simulates a raw JS caller reaching the defensive guard.
     const keywordInput: TSearchInput = { mode: SearchModes.KEYWORD, query: 'shoes' };
 
-    expect(() =>
-      dialect.applySearchInput({
+    expect(() => {
+      return dialect.applySearchInput({
         query,
         input: Object.assign({}, keywordInput, { numTypos: 2 }),
-      }),
-    ).toThrow(/numTypos/);
+      });
+    }).toThrow(/numTypos/);
 
-    expect(() =>
-      dialect.applySearchInput({
+    expect(() => {
+      return dialect.applySearchInput({
         query,
         input: Object.assign({}, keywordInput, { pinnedHits: '1:1' }),
-      }),
-    ).toThrow(/pinnedHits/);
+      });
+    }).toThrow(/pinnedHits/);
   });
 
   test('an unset Typesense-only knob is fine', () => {
     const query = dialect.build({});
 
-    expect(() =>
-      dialect.applySearchInput({ query, input: { mode: SearchModes.KEYWORD, query: 'shoes' } }),
-    ).not.toThrow();
+    expect(() => {
+      return dialect.applySearchInput({
+        query,
+        input: { mode: SearchModes.KEYWORD, query: 'shoes' },
+      });
+    }).not.toThrow();
   });
 });
 

@@ -1,4 +1,4 @@
-import type { ISearchFieldDefinition } from './field';
+import type { ISearchFieldDefinition } from './field.ts';
 
 /** A synonym set. `root` set = one-way (query for root also matches synonyms); absent = multi-way (all interchangeable). */
 export interface ISynonym {

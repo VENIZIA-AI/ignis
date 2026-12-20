@@ -1,25 +1,34 @@
-import type { IVirtualColumn, TRequestFilterClause } from '@venizia/ignis-kernel';
-import { EchoUtility } from '@/common/internal';
-import { ScopeThroughLink } from '@/relational/core/scope/through';
-import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
-import { OrderRecords } from './order-records';
-import { VirtualColumns } from './virtual-columns';
-import type { IOrderRecord } from './order-records';
+import { TableColumnCache } from '#src/relational/core/models/column-cache';
 import type {
+  TRelationConfig,
+  TTableColumns,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/common/index';
+import { ScopeFilterDenial, ScopeResolution } from '#src/relational/core/scope/resolution';
+import { ScopeThroughLink } from '#src/relational/core/scope/through';
+import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
+import type { TConstValue, TNullable } from '@venizia/ignis-helpers/common';
+import { HTTP, Value } from '@venizia/ignis-helpers/common';
+import { BaseHelper, Echo, getError, Parser } from '@venizia/ignis-helpers/core';
+import type {
+  IModelAccessThroughSettings,
+  IVirtualColumn,
   TDrizzleQueryOptions,
   TFields,
   TFilter,
   TInclusion,
-  IModelAccessThroughSettings,
   TModelAccessSettings,
   TParsedOrderEntry,
   TQueryOperatorHandlers,
+  TRequestFilterClause,
   TScopeOperation,
   TSortDirection,
   TWhere,
 } from '@venizia/ignis-kernel';
 import {
   DEFAULT_LIMIT,
+  MetadataRegistry,
   QueryOperators,
   RelationTypes,
   ScopeFilterMissingBehaviors,
@@ -27,19 +36,11 @@ import {
   ScopeOperations,
   Sorts,
 } from '@venizia/ignis-kernel';
-import type {
-  TTableObject,
-  TTableSchemaWithId,
-  TRelationConfig,
-  TTableColumns,
-} from '@/relational/core/models/common';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
-import type { TConstValue, TNullable } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
-import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
 import {
   and,
+  type AnyColumn,
   asc,
+  Column,
   desc,
   eq,
   getTableName,
@@ -51,17 +52,16 @@ import {
   or,
   Param,
   Placeholder,
-  sql,
-  Column,
-  Table,
-  type AnyColumn,
   type SQL,
+  sql,
   type SQLWrapper,
+  Table,
 } from 'drizzle-orm';
-import { ScopeFilterDenial, ScopeResolution } from '@/relational/core/scope/resolution';
-import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { DateOperandUtility } from './date-operand';
-import { JsonPathUtility } from './json-path';
+import { DateOperand } from './date-operand.ts';
+import { JSONPath } from './json-path.ts';
+import { OrderRecords } from './order-records.ts';
+import type { IOrderRecord } from './order-records.ts';
+import { VirtualColumns } from './virtual-columns.ts';
 
 /** Operators whose scalar operand determines the JSON numeric-cast need in jsonNeedsNumericCast. */
 /** What one registry lookup yields - named so the three setting readers can accept an already-resolved entry instead of each repeating the lookup. */
@@ -223,7 +223,7 @@ export abstract class FilterBuilder extends BaseHelper {
       // `merged[key] = ...` with one of these would change the merged object's prototype, not set a condition.
       if (UNSAFE_WHERE_KEYS.has(key)) {
         throw getError({
-          message: `[FilterBuilder][mergeWhere] Column NOT FOUND | key: '${EchoUtility.toSafeEcho({ value: key })}'`,
+          message: `[FilterBuilder][mergeWhere] Column NOT FOUND | key: '${Echo.text({ value: key })}'`,
         });
       }
 
@@ -298,7 +298,9 @@ export abstract class FilterBuilder extends BaseHelper {
       return left.getTime() === right.getTime();
     }
 
-    const isPrimitive = (value: unknown) => value === null || typeof value !== 'object';
+    const isPrimitive = (value: unknown) => {
+      return value === null || typeof value !== 'object';
+    };
 
     return isPrimitive(left) && isPrimitive(right) && Object.is(left, right);
   }
@@ -343,7 +345,11 @@ export abstract class FilterBuilder extends BaseHelper {
 
     const hidden = this.resolveHiddenProperties({ schema: opts.schema, modelEntry: entry });
 
-    return Object.fromEntries(Object.entries(declared).filter(([name]) => !hidden.has(name)));
+    return Object.fromEntries(
+      Object.entries(declared).filter(([name]) => {
+        return !hidden.has(name);
+      }),
+    );
   }
 
   /** Resolves default filter for a schema from MetadataRegistry. */
@@ -468,7 +474,15 @@ export abstract class FilterBuilder extends BaseHelper {
 
     // Opaque on purpose: drizzle's relational query rewrites every column it finds in a `where` to the relation's alias,
     // the parent's columns inside this subquery included. A wrapper it does not look into keeps them qualified.
-    return { [link.childProperty]: { inSql: { getSQL: () => subquery } } };
+    return {
+      [link.childProperty]: {
+        inSql: {
+          getSQL: () => {
+            return subquery;
+          },
+        },
+      },
+    };
   }
 
   /**
@@ -629,7 +643,7 @@ export abstract class FilterBuilder extends BaseHelper {
     const { tableName, schema, where } = opts;
     const columns = this.getColumns(schema);
 
-    if (!columns || ObjectUtility.isEmpty({ value: columns })) {
+    if (!columns || Value.isEmpty({ value: columns })) {
       throw getError({
         message: `[FilterBuilder][toWhere] Table: ${tableName} | Failed to get table columns`,
       });
@@ -673,10 +687,10 @@ export abstract class FilterBuilder extends BaseHelper {
       return condition ? [condition] : [];
     }
 
-    if (JsonPathUtility.isJsonPath({ key })) {
+    if (JSONPath.is({ key })) {
       this.assertKnownOperators({ value, key });
 
-      return this.buildJsonWhereCondition({ key, value, columns, tableName });
+      return this.buildJSONWhereCondition({ key, value, columns, tableName });
     }
 
     // An OWN column only: `constructor` or `toString` on the columns object is the prototype's function, not a column.
@@ -692,7 +706,7 @@ export abstract class FilterBuilder extends BaseHelper {
       );
     }
 
-    const isDateColumn = DateOperandUtility.isDateColumn({ column });
+    const isDateColumn = DateOperand.isColumn({ column });
 
     // A date column refuses every such object itself, naming the forms it reads.
     if (!isDateColumn) {
@@ -730,7 +744,9 @@ export abstract class FilterBuilder extends BaseHelper {
     }
 
     const names = Object.keys(value);
-    const unknown = names.find((name) => !QueryOperators.isValid(name));
+    const unknown = names.find((name) => {
+      return !QueryOperators.isValid(name);
+    });
 
     if (unknown === undefined) {
       this.assertKnownOperators({ value: value[QueryOperators.NOT], key, isObjectColumn });
@@ -738,12 +754,17 @@ export abstract class FilterBuilder extends BaseHelper {
       return;
     }
 
-    if (isObjectColumn && !names.some((name) => QueryOperators.isValid(name))) {
+    if (
+      isObjectColumn &&
+      !names.some((name) => {
+        return QueryOperators.isValid(name);
+      })
+    ) {
       return;
     }
 
     throw getError({
-      message: `[FilterBuilder][toWhere] Unknown query operator | operator: '${EchoUtility.toSafeEcho({ value: unknown })}' | column: '${EchoUtility.toSafeEcho({ value: key })}'`,
+      message: `[FilterBuilder][toWhere] Unknown query operator | operator: '${Echo.text({ value: unknown })}' | column: '${Echo.text({ value: key })}'`,
     });
   }
 
@@ -765,7 +786,7 @@ export abstract class FilterBuilder extends BaseHelper {
     const operators = this.toOperatorObject({ value });
 
     if (!operators) {
-      return DateOperandUtility.toDate({ value, key, tableName });
+      return DateOperand.toDate({ value, key, tableName });
     }
 
     const result: Record<string, unknown> = {};
@@ -780,7 +801,7 @@ export abstract class FilterBuilder extends BaseHelper {
 
       if (DATE_SCALAR_OPERATORS.has(op)) {
         result[op] =
-          operand === null ? null : DateOperandUtility.toDate({ value: operand, key, tableName });
+          operand === null ? null : DateOperand.toDate({ value: operand, key, tableName });
         continue;
       }
 
@@ -801,9 +822,9 @@ export abstract class FilterBuilder extends BaseHelper {
     const { values, key, tableName } = opts;
 
     // A `null` element is passed on as the SQL NULL it is, which compares as UNKNOWN, as it does for any column.
-    return values.map((value) =>
-      value === null ? null : DateOperandUtility.toDate({ value, key, tableName }),
-    );
+    return values.map((value) => {
+      return value === null ? null : DateOperand.toDate({ value, key, tableName });
+    });
   }
 
   /** A list operator given something that is no list: the membership operators read it as one value, `between` leaves its own refusal to the operator. */
@@ -819,7 +840,7 @@ export abstract class FilterBuilder extends BaseHelper {
       return operand;
     }
 
-    return DateOperandUtility.toDate({ value: operand, key, tableName });
+    return DateOperand.toDate({ value: operand, key, tableName });
   }
 
   /**
@@ -853,9 +874,9 @@ export abstract class FilterBuilder extends BaseHelper {
         continue;
       }
 
-      if (JsonPathUtility.isJsonPath({ key })) {
-        const node = this.buildJsonOrderBy({ key, direction, columns, tableName });
-        const extraction = this.buildJsonOrderValue({ key, columns, tableName });
+      if (JSONPath.is({ key })) {
+        const node = this.buildJSONOrderBy({ key, direction, columns, tableName });
+        const extraction = this.buildJSONOrderValue({ key, columns, tableName });
 
         if (extraction) {
           OrderRecords.addNode({ node, record: { ...extraction, direction } });
@@ -954,7 +975,7 @@ export abstract class FilterBuilder extends BaseHelper {
 
     if (!relationConfig) {
       throw getError({
-        message: `[FilterBuilder][toInclude] Relation NOT FOUND | relation: '${EchoUtility.toSafeEcho({ value: relationName })}'`,
+        message: `[FilterBuilder][toInclude] Relation NOT FOUND | relation: '${Echo.text({ value: relationName })}'`,
       });
     }
 
@@ -1017,7 +1038,7 @@ export abstract class FilterBuilder extends BaseHelper {
           : mergedScope;
 
       const hasNoEffectiveFilter =
-        ObjectUtility.isEmpty({ value: scopedFilter }) || Object.keys(scopedFilter).length === 0;
+        Value.isEmpty({ value: scopedFilter }) || Object.keys(scopedFilter).length === 0;
 
       if (hasNoEffectiveFilter && hiddenProps.size === 0) {
         result[relationName] = true;
@@ -1081,7 +1102,7 @@ export abstract class FilterBuilder extends BaseHelper {
   }
 
   /**
-   * Protected, not private: an engine overriding `buildJsonWhereCondition` must tell an operator
+   * Protected, not private: an engine overriding `buildJSONWhereCondition` must tell an operator
    * object from a bare value, and cannot reach the base's own walk to do it.
    */
   protected isOperatorObject(opts: { value: unknown }): boolean {
@@ -1102,13 +1123,17 @@ export abstract class FilterBuilder extends BaseHelper {
       return undefined;
     }
 
-    return keys.every((key) => QueryOperators.isValid(key)) ? value : undefined;
+    return keys.every((key) => {
+      return QueryOperators.isValid(key);
+    })
+      ? value
+      : undefined;
   }
 
   /**
    * Builds a SQL condition for a simple value (null, array, or
    * equality). Protected for the same reason as `isOperatorObject`: an
-   * overridden `buildJsonWhereCondition` needs the bare-value branch.
+   * overridden `buildJSONWhereCondition` needs the bare-value branch.
    */
   protected buildValueCondition(opts: { column: AnyColumn | SQL; value: unknown }): SQL {
     const { column, value } = opts;
@@ -1141,7 +1166,7 @@ export abstract class FilterBuilder extends BaseHelper {
   private toGroupedCondition(opts: { operand: unknown; condition: SQL }): SQL {
     const { operand, condition } = opts;
 
-    return this.holdsSql({ value: operand }) ? sql`(${condition}\n)` : condition;
+    return this.holdsSQL({ value: operand }) ? sql`(${condition}\n)` : condition;
   }
 
   /** The condition an operator gave, grouped as `toGroupedCondition` says; a subquery operator already stands in its own brackets. */
@@ -1153,11 +1178,13 @@ export abstract class FilterBuilder extends BaseHelper {
   }
 
   /** Whether an operand, or an item of a list at any depth, is SQL rather than a value, a column or a parameter. */
-  private holdsSql(opts: { value: unknown }): boolean {
+  private holdsSQL(opts: { value: unknown }): boolean {
     const { value } = opts;
 
     if (Array.isArray(value)) {
-      return value.some((item) => this.holdsSql({ value: item }));
+      return value.some((item) => {
+        return this.holdsSQL({ value: item });
+      });
     }
 
     return (
@@ -1227,8 +1254,12 @@ export abstract class FilterBuilder extends BaseHelper {
     const { key, value, tableName, schema } = opts;
 
     const clauses = (Array.isArray(value) ? value : [value])
-      .map((inner) => this.toWhere({ tableName, schema, where: inner }))
-      .filter((c): c is SQL => !!c);
+      .map((inner) => {
+        return this.toWhere({ tableName, schema, where: inner });
+      })
+      .filter((c): c is SQL => {
+        return !!c;
+      });
 
     if (clauses.length === 0) {
       // An empty conjunction is vacuously TRUE so dropping it is correct, but an empty DISJUNCTION
@@ -1243,7 +1274,7 @@ export abstract class FilterBuilder extends BaseHelper {
   /** The refusal of a key that names no column, as the query words it. One builder, so a refusal made before the query (a request guard) is the very same text. */
   protected columnNotFoundMessage(opts: { method: string; tableName: string; key: string }): Error {
     return getError({
-      message: `[FilterBuilder][${opts.method}] Table: ${opts.tableName} | Column NOT FOUND | key: '${EchoUtility.toSafeEcho({ value: opts.key })}'`,
+      message: `[FilterBuilder][${opts.method}] Table: ${opts.tableName} | Column NOT FOUND | key: '${Echo.text({ value: opts.key })}'`,
     });
   }
 
@@ -1258,11 +1289,11 @@ export abstract class FilterBuilder extends BaseHelper {
     tableName: string;
   }): Error {
     const { clause, key, tableName } = opts;
-    const isJson = JsonPathUtility.isJsonPath({ key });
-    const method = isJson
+    const isJSON = JSONPath.is({ key });
+    const method = isJSON
       ? clause === 'where'
-        ? 'buildJsonWhereCondition'
-        : 'buildJsonOrderBy'
+        ? 'buildJSONWhereCondition'
+        : 'buildJSONOrderBy'
       : clause === 'where'
         ? 'toWhere'
         : 'toOrderBy';
@@ -1270,11 +1301,11 @@ export abstract class FilterBuilder extends BaseHelper {
     return this.columnNotFoundMessage({
       method,
       tableName,
-      key: isJson ? JsonPathUtility.parseJsonPath({ key }).columnName : key,
+      key: isJSON ? JSONPath.parse({ key }).columnName : key,
     });
   }
 
-  protected validateJsonColumn(opts: {
+  protected validateJSONColumn(opts: {
     key: string;
     columns: TTableColumns;
     tableName: string;
@@ -1282,7 +1313,7 @@ export abstract class FilterBuilder extends BaseHelper {
   }): { column: TTableColumns[string]; path: string[] } {
     const { key, columns, tableName, methodName } = opts;
 
-    const parsed = JsonPathUtility.parseJsonPath({ key });
+    const parsed = JSONPath.parse({ key });
 
     const column = Object.hasOwn(columns, parsed.columnName)
       ? columns[parsed.columnName]
@@ -1292,14 +1323,14 @@ export abstract class FilterBuilder extends BaseHelper {
       throw this.columnNotFoundMessage({ method: methodName, tableName, key: parsed.columnName });
     }
 
-    JsonPathUtility.validateJsonColumnType({
+    JSONPath.validateColumnType({
       column,
       columnName: parsed.columnName,
       tableName,
       methodName: `FilterBuilder.${methodName}`,
     });
 
-    JsonPathUtility.validateJsonPathComponents({
+    JSONPath.validateComponents({
       path: parsed.path,
       tableName,
       methodName: `FilterBuilder.${methodName}`,
@@ -1331,7 +1362,9 @@ export abstract class FilterBuilder extends BaseHelper {
         MEMBERSHIP_OPERATORS.has(op) &&
         Array.isArray(operand) &&
         operand.length > 0 &&
-        operand.every((entry) => typeof entry === 'number')
+        operand.every((entry) => {
+          return typeof entry === 'number';
+        })
       ) {
         return true;
       }
@@ -1344,7 +1377,7 @@ export abstract class FilterBuilder extends BaseHelper {
    * Emits the engine JSON extraction for one where key. Abstract because the syntax is
    * engine-owned: a default would hand the next engine one branch's SQL with no compile error.
    */
-  protected abstract buildJsonWhereCondition(opts: {
+  protected abstract buildJSONWhereCondition(opts: {
     key: string;
     value: unknown;
     columns: TTableColumns;
@@ -1355,7 +1388,7 @@ export abstract class FilterBuilder extends BaseHelper {
    * A bare JSON operand IS its operator equivalent - `isOperatorObject` counts an array
    * as primitive, so `[10, 20]` must take the same cast `{ inq: [10, 20] }` does.
    */
-  protected toBareJsonOperators(opts: { value: unknown }): Record<string, unknown> {
+  protected toBareJSONOperators(opts: { value: unknown }): Record<string, unknown> {
     const { value } = opts;
 
     return Array.isArray(value) ? { [QueryOperators.INQ]: value } : { [QueryOperators.EQ]: value };
@@ -1366,7 +1399,7 @@ export abstract class FilterBuilder extends BaseHelper {
    * `{ not: { gt: 50 } }` (-> `text > integer`) and over-casts the extraction `like` shares in
    * `{ gte: 1, like: '%a%' }` (-> `numeric ~~ text`).
    */
-  protected buildJsonOperatorConditions(opts: {
+  protected buildJSONOperatorConditions(opts: {
     jsonPath: string | SQL;
     safeNumericCast: string | SQL;
     operators: Record<string, unknown>;
@@ -1387,7 +1420,7 @@ export abstract class FilterBuilder extends BaseHelper {
         const nestedOperators = this.toOperatorObject({ value: operand });
 
         if (nestedOperators) {
-          const nested = this.buildJsonOperatorConditions({
+          const nested = this.buildJSONOperatorConditions({
             jsonPath,
             safeNumericCast,
             operators: nestedOperators,
@@ -1400,7 +1433,7 @@ export abstract class FilterBuilder extends BaseHelper {
         // The choice must come from `jsonNeedsNumericCast`, never a bare `typeof`: an engine that
         // neutralises the cast by overriding the predicate would still be cast through this branch.
         const negatedExtraction = this.jsonNeedsNumericCast({
-          operators: this.toBareJsonOperators({ value: operand }),
+          operators: this.toBareJSONOperators({ value: operand }),
         })
           ? safeNumericCast
           : jsonPath;
@@ -1415,7 +1448,7 @@ export abstract class FilterBuilder extends BaseHelper {
 
       if (!opFn) {
         throw getError({
-          message: `[FilterBuilder][buildJsonOperatorConditions] Invalid query operator | operator: '${op}'`,
+          message: `[FilterBuilder][buildJSONOperatorConditions] Invalid query operator | operator: '${op}'`,
         });
       }
 
@@ -1435,9 +1468,9 @@ export abstract class FilterBuilder extends BaseHelper {
 
   /**
    * Emits the engine's JSON extraction for one order key.
-   * Abstract for the same reason as `buildJsonWhereCondition`.
+   * Abstract for the same reason as `buildJSONWhereCondition`.
    */
-  protected abstract buildJsonOrderBy(opts: {
+  protected abstract buildJSONOrderBy(opts: {
     key: string;
     direction: TConstValue<typeof Sorts>;
     columns: TTableColumns;
@@ -1445,10 +1478,10 @@ export abstract class FilterBuilder extends BaseHelper {
   }): SQL;
 
   /**
-   * The extraction `buildJsonOrderBy` sorts by, without its direction, and the column it reads. An engine that gives it
+   * The extraction `buildJSONOrderBy` sorts by, without its direction, and the column it reads. An engine that gives it
    * lets an include repeat the order outside a level; one that does not has its JSON orders left unrecorded.
    */
-  protected buildJsonOrderValue(_opts: {
+  protected buildJSONOrderValue(_opts: {
     key: string;
     columns: TTableColumns;
     tableName: string;

@@ -1,15 +1,9 @@
-import { BaseApplication } from '@/base/applications/base';
-import { BaseComponent, BindingKeys } from '@venizia/ignis-kernel';
-import { BindingNamespaces } from '@venizia/ignis-kernel';
-import { BindingScopes } from '@venizia/ignis-kernel';
-import {
-  SecretProviders,
-  type ISecretRotatable,
-  type ISecretsHelper,
-} from '@venizia/ignis-helpers';
+import { BaseApplication } from '#src/applications/base';
+import { type ISecretHelper, type ISecretRotatable, SecretProviders } from '@venizia/ignis-helpers';
+import { BaseComponent, BindingKey, BindingNamespaces, BindingScopes } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
-const COMPONENT_DATASOURCE_KEY = BindingKeys.build<unknown>({
+const COMPONENT_DATASOURCE_KEY = BindingKey.build<unknown>({
   namespace: BindingNamespaces.DATASOURCE,
   key: 'ComponentDataSource',
 });
@@ -60,7 +54,7 @@ class ComponentDataSourceApp extends BaseApplication {
 
   override preConfigure() {
     this.bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.COMPONENT,
         key: 'DataSourceContributingComponent',
       }),
@@ -70,7 +64,7 @@ class ComponentDataSourceApp extends BaseApplication {
   }
 
   override async hydrateSecrets() {
-    this.secretsProvider = this.provider as unknown as ISecretsHelper;
+    this.secretsProvider = this.provider as unknown as ISecretHelper;
     this.secretsRegistration = {
       provider: SecretProviders.SYSTEM_ENVS,
       lease: [{ key: COMPONENT_DATASOURCE_KEY, path: 'db/creds/app' }],

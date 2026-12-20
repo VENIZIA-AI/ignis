@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis/static-asset, from the built declar
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-57 exports, 57 with TSDoc. 1 more are re-exported from other entries (listed at the end).
+59 exports, 59 with TSDoc. 1 more are re-exported from other entries (listed at the end).
 
 The declarations are on 3 pages; each export below links to its own.
 
@@ -35,11 +35,11 @@ The declarations are on 3 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-static-asset--part-1#istaticassetcontrolleroptions)
 
-## `IStaticAssetIngestFromUrlOptions`
+## `IStaticAssetIngestFromURLOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-static-asset--part-1#istaticassetingestfromurloptions)
 
-## `IStaticAssetIngestFromUrlResult`
+## `IStaticAssetIngestFromURLResult`
 
 *interface* - [Declaration](/references/api/venizia-ignis-static-asset--part-1#istaticassetingestfromurlresult)
 
@@ -75,9 +75,9 @@ The declarations are on 3 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-static-asset--part-1#staticassetbindingkeys)
 
-## `StaticAssetCommitTokenUtility`
+## `StaticAssetCommitToken`
 
-*class* - [Declaration](/references/api/venizia-ignis-static-asset--part-1#staticassetcommittokenutility)
+*class* - [Declaration](/references/api/venizia-ignis-static-asset--part-1#staticassetcommittoken)
 
 ## `StaticAssetComponent`
 
@@ -103,17 +103,17 @@ The declarations are on 3 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-static-asset--part-2#staticassetheaders)
 
-## `StaticAssetIngestUtility`
+## `StaticAssetIngest`
 
-*class* - [Declaration](/references/api/venizia-ignis-static-asset--part-2#staticassetingestutility)
+*class* - [Declaration](/references/api/venizia-ignis-static-asset--part-2#staticassetingest)
 
 ## `StaticAssetMetaLinkCodes`
 
 *class* - [Declaration](/references/api/venizia-ignis-static-asset--part-2#staticassetmetalinkcodes)
 
-## `StaticAssetObjectLinkUtility`
+## `StaticAssetObjectLink`
 
-*class* - [Declaration](/references/api/venizia-ignis-static-asset--part-2#staticassetobjectlinkutility)
+*class* - [Declaration](/references/api/venizia-ignis-static-asset--part-2#staticassetobjectlink)
 
 ## `StaticAssetPinnedFile`
 
@@ -186,6 +186,14 @@ The declarations are on 3 pages; each export below links to its own.
 ## `TStaticAssetEntry`
 
 *type* - [Declaration](/references/api/venizia-ignis-static-asset--part-3#tstaticassetentry)
+
+## `TStaticAssetLimit`
+
+*type* - [Declaration](/references/api/venizia-ignis-static-asset--part-3#tstaticassetlimit)
+
+## `TStaticAssetLimitContext`
+
+*type* - [Declaration](/references/api/venizia-ignis-static-asset--part-3#tstaticassetlimitcontext)
 
 ## `TStaticAssetObjectKeyResolver`
 

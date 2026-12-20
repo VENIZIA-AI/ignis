@@ -1,28 +1,30 @@
-import { describe, expect, it } from 'bun:test';
-import { type SQL } from 'drizzle-orm';
-import { PgDialect } from 'drizzle-orm/pg-core';
-import type { Model } from 'casbin';
-import type {
-  TPrincipalPolicyRow,
-  ScopedCasbinAdapter as TScopedCasbinAdapter,
-} from '@/components/auth/authorize/adapters/scoped-casbin';
-import { ScopedCasbinAdapter } from '@/components/auth/authorize/adapters/scoped-casbin';
 import type {
   ICasbinPolicySource,
   IScopedCasbinEntities,
-} from '@/components/auth/authorize/adapters/common';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
+} from '#src/components/auth/authorize/adapters/common/index';
+import type {
+  ScopedCasbinAdapter as TScopedCasbinAdapter,
+  TPrincipalPolicyRow,
+} from '#src/components/auth/authorize/adapters/scoped-casbin/index';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
 import type { ILogger } from '@venizia/ignis-helpers/core';
+import { describe, expect, it } from 'bun:test';
+import type { Model } from 'casbin';
+import { type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
 const dialect = new PgDialect();
 
-const entities = (): IScopedCasbinEntities => ({
-  policyDefinition: { tableName: 'PolicyDefinition', schemaName: 'identity' },
-  permission: { tableName: 'Permission', schemaName: 'identity' },
-  principals: { user: 'User', role: 'Role' },
-  domainTypes: ['Merchant', 'Organizer'],
-  softDelete: { use: true, columnName: 'deleted_at' },
-});
+const entities = (): IScopedCasbinEntities => {
+  return {
+    policyDefinition: { tableName: 'PolicyDefinition', schemaName: 'identity' },
+    permission: { tableName: 'Permission', schemaName: 'identity' },
+    principals: { user: 'User', role: 'Role' },
+    domainTypes: ['Merchant', 'Organizer'],
+    softDelete: { use: true, columnName: 'deleted_at' },
+  };
+};
 
 // A join_domain seed (Merchant_9) plus one domain_inherits edge reachable from it (Merchant_9 -> Organizer_B) -
 // exactly what queryPrincipalPolicies would return for a principal joined at Merchant_9 whose table already
@@ -108,7 +110,9 @@ describe('ScopedCasbinAdapter - resolveDomainEdges absent', () => {
     const adapter = buildAdapter({ rows: ROWS_WITH_CLOSURE });
     const lines = await capturedLinesFor(adapter);
 
-    const g3Lines = lines.filter((line) => line.startsWith('g3,'));
+    const g3Lines = lines.filter((line) => {
+      return line.startsWith('g3,');
+    });
     expect(g3Lines).toEqual(['g3, Merchant_9, Organizer_B']);
   });
 });
@@ -117,7 +121,9 @@ describe('ScopedCasbinAdapter - resolveDomainEdges supplied', () => {
   it("hook edges reach the model as g3 lines, using the hook's tokens verbatim", async () => {
     const adapter = buildAdapter({
       rows: ROWS_WITH_CLOSURE,
-      resolveDomainEdges: async () => [{ child: 'Merchant_9', parent: 'Organizer_ROOT' }],
+      resolveDomainEdges: async () => {
+        return [{ child: 'Merchant_9', parent: 'Organizer_ROOT' }];
+      },
     });
     const lines = await capturedLinesFor(adapter);
 
@@ -162,7 +168,9 @@ describe('ScopedCasbinAdapter - resolveDomainEdges supplied', () => {
       },
       emerg: noop,
       log: noop,
-      for: () => errorLogger,
+      for: () => {
+        return errorLogger;
+      },
     };
 
     const adapter = buildAdapter({
@@ -182,17 +190,25 @@ describe('ScopedCasbinAdapter - resolveDomainEdges supplied', () => {
     expect(lines).toContain('g3, Merchant_9, Organizer_B');
 
     expect(messages.length).toBeGreaterThan(0);
-    expect(messages.some((message) => message.includes('resolveDomainEdges'))).toBe(true);
+    expect(
+      messages.some((message) => {
+        return message.includes('resolveDomainEdges');
+      }),
+    ).toBe(true);
   });
 
   it('a hook edge duplicating a real domain_inherits row is harmless at the line level - both are emitted, neither corrupts the other', async () => {
     const adapter = buildAdapter({
       rows: ROWS_WITH_CLOSURE,
-      resolveDomainEdges: async () => [{ child: 'Merchant_9', parent: 'Organizer_B' }],
+      resolveDomainEdges: async () => {
+        return [{ child: 'Merchant_9', parent: 'Organizer_B' }];
+      },
     });
     const lines = await capturedLinesFor(adapter);
 
-    const g3Lines = lines.filter((line) => line === 'g3, Merchant_9, Organizer_B');
+    const g3Lines = lines.filter((line) => {
+      return line === 'g3, Merchant_9, Organizer_B';
+    });
     expect(g3Lines.length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -1,9 +1,10 @@
 // Execution frames over a model with `access`: boots the real application with an in-memory database.
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+
+import { Rejection } from '@venizia/dev-configs/testing';
+import { BindingKey, Execution, ExecutionModes, RepositoryErrorCodes } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { BindingKeys, Execution, ExecutionModes, RepositoryErrorCodes } from '@venizia/ignis';
 import { AppEnvs } from '@venizia/ignis-helpers';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Application } from '../application';
 import type { TaskRepository } from '../repositories/task.repository';
 import type { TaskService } from '../services/task.service';
@@ -14,12 +15,15 @@ describe('sqlite-quickstart: execution frames', () => {
   let service: TaskService;
 
   /** Reads every tenant's rows, to see what a call really changed. */
-  const readAll = () =>
-    Execution.run({
+  const readAll = () => {
+    return Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'test reads every task',
-      task: () => repository.find({ filter: { order: ['title ASC'] } }),
+      task: () => {
+        return repository.find({ filter: { order: ['title ASC'] } });
+      },
     });
+  };
 
   beforeAll(async () => {
     AppEnvs.set('APP_ENV_SQLITE_URL', ':memory:');
@@ -37,23 +41,24 @@ describe('sqlite-quickstart: execution frames', () => {
     await application.start();
 
     repository = application.get({
-      key: BindingKeys.build<TaskRepository>({ key: 'repositories.TaskRepository' }),
+      key: BindingKey.build<TaskRepository>({ key: 'repositories.TaskRepository' }),
     });
     service = application.get({
-      key: BindingKeys.build<TaskService>({ key: 'services.TaskService' }),
+      key: BindingKey.build<TaskService>({ key: 'services.TaskService' }),
     });
 
     await Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'test seeds two tenants',
-      task: () =>
-        repository.createAll({
+      task: () => {
+        return repository.createAll({
           data: [
             { tenantId: 'a', title: 'a1' },
             { tenantId: 'a', title: 'a2' },
             { tenantId: 'b', title: 'b1' },
           ],
-        }),
+        });
+      },
     });
   });
 
@@ -66,7 +71,7 @@ describe('sqlite-quickstart: execution frames', () => {
     expect(rows).toEqual([]);
 
     const write = repository.updateBy({ where: { done: false }, data: { done: true } });
-    const error = await RejectionUtility.rejectionOf({ task: write });
+    const error = await Rejection.of({ task: write });
     expect(error).toMatchObject({
       statusCode: 403,
       normalized: { code: RepositoryErrorCodes.SCOPE_WRITE_DENIED },
@@ -78,7 +83,11 @@ describe('sqlite-quickstart: execution frames', () => {
     expect(count).toBe(2);
 
     const rows = await readAll();
-    expect(rows.map((row) => [row.title, row.done])).toEqual([
+    expect(
+      rows.map((row) => {
+        return [row.title, row.done];
+      }),
+    ).toEqual([
       ['a1', true],
       ['a2', true],
       ['b1', false],

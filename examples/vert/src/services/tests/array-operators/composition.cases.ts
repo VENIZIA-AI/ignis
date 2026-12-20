@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -64,7 +64,11 @@ export class CompositionCases extends BaseTestCases {
 
       // Product A: electronics ✓, Product B: electronics ✓, Product D: furniture ✓
       if (results.length === 3) {
-        const names = results.map((r) => r.name).sort();
+        const names = results
+          .map((r) => {
+            return r.name;
+          })
+          .sort();
         this.context.logger.info(
           '[CASE 11] PASSED | Found 3 products with electronics OR furniture',
         );
@@ -92,14 +96,14 @@ export class CompositionCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `ARRAY_COMBO_1_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_COMBO_1_${UUIDHelper.getInstance().v4()}`,
             name: 'Combo Product 1',
             description: 'ARRAY_OPERATOR_TEST',
             price: 100,
             tags: ['red', 'blue', 'green'],
           },
           {
-            code: `ARRAY_COMBO_2_${UuidHelper.getInstance().v4()}`,
+            code: `ARRAY_COMBO_2_${UUIDHelper.getInstance().v4()}`,
             name: 'Combo Product 2',
             description: 'ARRAY_OPERATOR_TEST',
             price: 200,

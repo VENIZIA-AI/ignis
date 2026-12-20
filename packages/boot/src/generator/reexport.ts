@@ -1,8 +1,10 @@
 import { BaseHelper } from '@venizia/ignis-helpers';
-import { readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
-import ts from 'typescript';
-import { ArtifactStereotypes } from './common';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import type { CallExpression } from 'oxc-parser';
+import { ResolverFactory } from 'oxc-resolver';
+import { ArtifactStereotypes } from './common/index.ts';
+import { ExportClauseKinds, type IParsedSource, SourceSyntax } from './syntax.ts';
 
 /** What `ArtifactTypes.define` stands for in a scan: its type, or why the scanner cannot read it. */
 export type TDefinedType = { type: string } | { unreadable: string };
@@ -11,40 +13,65 @@ export type TDefinedType = { type: string } | { unreadable: string };
 export class StereotypeReexportResolver extends BaseHelper {
   static readonly MAX_DEPTH = 10;
 
-  private readonly options: ts.CompilerOptions;
+  /** What a resolved file must look like to be read: a script or a declaration file, never an asset a bundler loads. */
+  private static readonly SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+
+  private readonly resolver: ResolverFactory;
   private readonly sourceModules: Set<string>;
   /** One scan reads the same barrels many times: resolutions, parsed files and answers are memoized per resolver. */
   private readonly resolutions = new Map<string, string | undefined>();
-  private readonly sources = new Map<string, ts.SourceFile>();
+  private readonly sources = new Map<string, IParsedSource>();
   private readonly origins = new Map<string, string | undefined>();
   private readonly customTypes = new Map<string, TDefinedType | undefined>();
 
   constructor(opts: { root: string; sourceModules: Set<string> }) {
     super({ scope: StereotypeReexportResolver.name });
     this.sourceModules = opts.sourceModules;
-    this.options = StereotypeReexportResolver.compilerOptionsFor({ root: opts.root });
+    this.resolver = StereotypeReexportResolver.resolverFor({ root: opts.root });
   }
 
-  /** The nearest tsconfig's options (for `paths` aliases), with bundler resolution as the fallback. */
-  private static compilerOptionsFor(opts: { root: string }): ts.CompilerOptions {
-    const configPath = ts.findConfigFile(opts.root, ts.sys.fileExists);
-    const fallback: ts.CompilerOptions = {
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      allowJs: true,
-    };
+  /** A resolver that reads like a bundler: TypeScript files before JavaScript, `.js` standing for its `.ts` source, and the nearest tsconfig's `paths`. */
+  private static resolverFor(opts: { root: string }): ResolverFactory {
+    const configFile = StereotypeReexportResolver.configFileFrom({ directory: opts.root });
 
-    if (!configPath) {
-      return fallback;
+    return new ResolverFactory({
+      tsconfig: configFile ? { configFile } : undefined,
+      extensions: ['.ts', '.tsx', '.d.ts', '.js', '.jsx'],
+      extensionAlias: {
+        '.js': ['.ts', '.tsx', '.d.ts', '.js'],
+        '.ts': ['.ts', '.d.ts'],
+        '.tsx': ['.tsx', '.d.ts'],
+
+        '.mts': ['.mts', '.d.mts'],
+        '.cts': ['.cts', '.d.cts'],
+        '.jsx': ['.tsx', '.d.ts', '.jsx'],
+        '.mjs': ['.mts', '.d.mts', '.mjs'],
+        '.cjs': ['.cts', '.d.cts', '.cjs'],
+      },
+      conditionNames: ['types', 'import', 'default'],
+      mainFields: ['types', 'typings', 'main'],
+    });
+  }
+
+  /** The nearest `tsconfig.json` from `directory` upward. */
+  private static configFileFrom(opts: { directory: string }): string | undefined {
+    let directory = opts.directory;
+
+    for (;;) {
+      const candidate = join(directory, 'tsconfig.json');
+
+      if (existsSync(candidate)) {
+        return candidate;
+      }
+
+      const parent = dirname(directory);
+
+      if (parent === directory) {
+        return undefined;
+      }
+
+      directory = parent;
     }
-
-    const parsed = ts.parseJsonConfigFileContent(
-      ts.readConfigFile(configPath, ts.sys.readFile).config,
-      ts.sys,
-      dirname(configPath),
-    );
-
-    return { ...fallback, ...parsed.options };
   }
 
   /** The kernel name `name` (exported by `specifier`, as seen from `fromFile`) originates as, or `undefined` when the chain never reaches a source module. */
@@ -77,7 +104,9 @@ export class StereotypeReexportResolver extends BaseHelper {
         ...opts,
         depth: 0,
         seen: new Set<string>(),
-        declaredIn: (declared) => this.definedTypeIn(declared),
+        declaredIn: (declared) => {
+          return this.definedTypeIn(declared);
+        },
       });
       this.customTypes.set(key, typeof found === 'object' ? found : undefined);
     }
@@ -86,180 +115,160 @@ export class StereotypeReexportResolver extends BaseHelper {
   }
 
   /** What `name` is among the top-level statements of `source`: a readable `ArtifactTypes.define`, one the scanner cannot read, or neither (`undefined`). */
-  definedTypeIn(opts: { source: ts.SourceFile; name: string }): TDefinedType | undefined {
+  definedTypeIn(opts: { source: IParsedSource; name: string }): TDefinedType | undefined {
     const { source, name } = opts;
 
-    for (const statement of source.statements) {
-      if (!ts.isVariableStatement(statement)) {
+    const variables = SourceSyntax.variables({ program: source.program });
+
+    for (const declaration of variables) {
+      if (declaration.id.type !== 'Identifier' || declaration.id.name !== name) {
         continue;
       }
 
-      for (const declaration of statement.declarationList.declarations) {
-        if (!ts.isIdentifier(declaration.name) || declaration.name.text !== name) {
-          continue;
-        }
+      const call = declaration.init;
+      const annotation = declaration.id.typeAnnotation;
 
-        const call = declaration.initializer;
-
-        // A .d.ts carries no call. Only a declaration typed as what `define` returns (a decorator taking the registration options) is one.
-        if (
-          !call &&
-          source.isDeclarationFile &&
-          declaration.type?.getText(source).includes('IArtifactRegistrationOptions')
-        ) {
-          return {
-            unreadable:
-              'it is declared in a built package (a .d.ts carries no define call) | scan the package source, or list the classes by hand',
-          };
-        }
-
-        if (!call || !ts.isCallExpression(call) || !this.isDefineCall({ source, call })) {
-          continue;
-        }
-
-        if (!this.isArtifactTypesDefine({ source, call })) {
-          return {
-            unreadable:
-              'ArtifactTypes is not imported by name from @venizia/ignis or @venizia/ignis-kernel in that file (a barrel, a namespace import or an alias of your own)',
-          };
-        }
-
-        const type = this.literalTypeOf({ call });
-
-        return type === undefined ? { unreadable: "its 'type' is not a string literal" } : { type };
+      // A .d.ts carries no call. Only a declaration typed as what `define` returns (a decorator taking the registration options) is one.
+      if (
+        !call &&
+        source.isDeclarationFile &&
+        annotation &&
+        source.text.slice(annotation.start, annotation.end).includes('IArtifactRegistrationOptions')
+      ) {
+        return {
+          unreadable:
+            'it is declared in a built package (a .d.ts carries no define call) | scan the package source, or list the classes by hand',
+        };
       }
+
+      if (call?.type !== 'CallExpression' || !this.isDefineCall({ source, call })) {
+        continue;
+      }
+
+      if (!this.isArtifactTypesDefine({ source, call })) {
+        return {
+          unreadable:
+            'ArtifactTypes is not imported by name from @venizia/ignis or @venizia/ignis-kernel in that file (a barrel, a namespace import or an alias of your own)',
+        };
+      }
+
+      const type = this.literalTypeOf({ call });
+
+      return type === undefined ? { unreadable: "its 'type' is not a string literal" } : { type };
     }
 
     return undefined;
   }
 
   /** `<something>.ArtifactTypes.define(...)` or `ArtifactTypes.define(...)` by shape alone, whatever `ArtifactTypes` is bound to. */
-  private isDefineCall(opts: { source: ts.SourceFile; call: ts.CallExpression }): boolean {
+  private isDefineCall(opts: { source: IParsedSource; call: CallExpression }): boolean {
     const { source, call } = opts;
-    const callee = call.expression;
-
-    if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== 'define') {
-      return false;
-    }
-
-    const receiver = callee.expression;
-
-    if (ts.isPropertyAccessExpression(receiver)) {
-      return receiver.name.text === 'ArtifactTypes';
-    }
-
-    return (
-      ts.isIdentifier(receiver) &&
-      (receiver.text === 'ArtifactTypes' ||
-        this.importedNameOf({ source, local: receiver.text }) === 'ArtifactTypes')
-    );
-  }
-
-  /** The name `local` has in the module it is imported from (`import { ArtifactTypes as AT }` answers `ArtifactTypes` for `AT`). */
-  private importedNameOf(opts: { source: ts.SourceFile; local: string }): string | undefined {
-    for (const statement of opts.source.statements) {
-      const bindings = ts.isImportDeclaration(statement)
-        ? statement.importClause?.namedBindings
-        : undefined;
-
-      if (!bindings || !ts.isNamedImports(bindings)) {
-        continue;
-      }
-
-      const element = bindings.elements.find((entry) => entry.name.text === opts.local);
-
-      if (element) {
-        return (element.propertyName ?? element.name).text;
-      }
-    }
-
-    return undefined;
-  }
-
-  /** `ArtifactTypes.define(...)` where `ArtifactTypes` is imported from a source module in this file. */
-  private isArtifactTypesDefine(opts: { source: ts.SourceFile; call: ts.CallExpression }): boolean {
-    const { source, call } = opts;
-    const callee = call.expression;
+    const callee = call.callee;
 
     if (
-      !ts.isPropertyAccessExpression(callee) ||
-      callee.name.text !== 'define' ||
-      !ts.isIdentifier(callee.expression)
+      callee.type !== 'MemberExpression' ||
+      callee.computed ||
+      callee.property.type !== 'Identifier' ||
+      callee.property.name !== 'define'
     ) {
       return false;
     }
 
-    const local = callee.expression.text;
+    const receiver = callee.object;
 
-    return source.statements.some((statement) => {
-      if (
-        !ts.isImportDeclaration(statement) ||
-        !ts.isStringLiteral(statement.moduleSpecifier) ||
-        !this.isSourceModule({ specifier: statement.moduleSpecifier.text })
-      ) {
-        return false;
-      }
-
-      const bindings = statement.importClause?.namedBindings;
-
+    if (receiver.type === 'MemberExpression') {
       return (
-        !!bindings &&
-        ts.isNamedImports(bindings) &&
-        bindings.elements.some(
-          (element) =>
-            element.name.text === local &&
-            (element.propertyName ?? element.name).text === 'ArtifactTypes',
-        )
+        !receiver.computed &&
+        receiver.property.type === 'Identifier' &&
+        receiver.property.name === 'ArtifactTypes'
+      );
+    }
+
+    return (
+      receiver.type === 'Identifier' &&
+      (receiver.name === 'ArtifactTypes' ||
+        this.importedNameOf({ source, local: receiver.name }) === 'ArtifactTypes')
+    );
+  }
+
+  /** The name `local` has in the module it is imported from (`import { ArtifactTypes as AT }` answers `ArtifactTypes` for `AT`). */
+  private importedNameOf(opts: { source: IParsedSource; local: string }): string | undefined {
+    return SourceSyntax.namedImports({ program: opts.source.program }).find((entry) => {
+      return entry.local === opts.local;
+    })?.imported;
+  }
+
+  /** `ArtifactTypes.define(...)` where `ArtifactTypes` is imported from a source module in this file. */
+  private isArtifactTypesDefine(opts: { source: IParsedSource; call: CallExpression }): boolean {
+    const { source, call } = opts;
+    const callee = call.callee;
+
+    if (
+      callee.type !== 'MemberExpression' ||
+      callee.computed ||
+      callee.property.type !== 'Identifier' ||
+      callee.property.name !== 'define' ||
+      callee.object.type !== 'Identifier'
+    ) {
+      return false;
+    }
+
+    const local = callee.object.name;
+
+    return SourceSyntax.namedImports({ program: source.program }).some((entry) => {
+      return (
+        this.isSourceModule({ specifier: entry.specifier }) &&
+        entry.local === local &&
+        entry.imported === 'ArtifactTypes'
       );
     });
   }
 
-  private literalTypeOf(opts: { call: ts.CallExpression }): string | undefined {
+  private literalTypeOf(opts: { call: CallExpression }): string | undefined {
     const [argument] = opts.call.arguments;
 
-    if (!argument || !ts.isObjectLiteralExpression(argument)) {
+    if (argument?.type !== 'ObjectExpression') {
       return undefined;
     }
 
-    for (const entry of argument.properties) {
-      if (
-        ts.isPropertyAssignment(entry) &&
-        ts.isIdentifier(entry.name) &&
-        entry.name.text === 'type' &&
-        (ts.isStringLiteral(entry.initializer) ||
-          ts.isNoSubstitutionTemplateLiteral(entry.initializer))
-      ) {
-        return entry.initializer.text;
-      }
-    }
-
-    return undefined;
+    return SourceSyntax.stringOf({
+      node: SourceSyntax.assignmentOf({ object: argument, name: 'type' }),
+      isTemplateAllowed: true,
+    });
   }
 
   private resolveFile(opts: { fromFile: string; specifier: string }): string | undefined {
     const key = `${dirname(opts.fromFile)}|${opts.specifier}`;
 
     if (!this.resolutions.has(key)) {
+      const { path } = this.resolver.resolveFileSync(opts.fromFile, opts.specifier);
       this.resolutions.set(
         key,
-        ts.resolveModuleName(opts.specifier, opts.fromFile, this.options, ts.sys).resolvedModule
-          ?.resolvedFileName,
+        path !== undefined && StereotypeReexportResolver.SOURCE_FILE.test(path) ? path : undefined,
       );
     }
 
     return this.resolutions.get(key);
   }
 
-  private parse(opts: { file: string }): ts.SourceFile {
+  private parse(opts: { file: string }): IParsedSource {
     let source = this.sources.get(opts.file);
 
     if (!source) {
-      source = ts.createSourceFile(
-        opts.file,
-        readFileSync(opts.file, 'utf8'),
-        ts.ScriptTarget.Latest,
-        true,
-      );
+      try {
+        source = SourceSyntax.parse({ filePath: opts.file, text: readFileSync(opts.file, 'utf8') });
+      } catch (error) {
+        // A file reached through an import (a barrel, a package) that the parser cannot read says nothing about the decorators; the scan goes on without it.
+        this.logger
+          .for('parse')
+          .warn(
+            'Skipped unreadable file %s | %s',
+            opts.file,
+            error instanceof Error ? error.message : String(error),
+          );
+        source = SourceSyntax.parse({ filePath: opts.file, text: '' });
+      }
+
       this.sources.set(opts.file, source);
     }
 
@@ -281,7 +290,7 @@ export class StereotypeReexportResolver extends BaseHelper {
     depth: number;
     seen: Set<string>;
     /** Reads what a file declares itself under `name`; set, the chain ends at a declaration, and a source module ends it with no answer. */
-    declaredIn?: (opts: { source: ts.SourceFile; name: string }) => TDefinedType | undefined;
+    declaredIn?: (opts: { source: IParsedSource; name: string }) => TDefinedType | undefined;
   }): string | TDefinedType | undefined {
     const { fromFile, specifier, name, depth, seen, declaredIn } = opts;
 
@@ -309,42 +318,29 @@ export class StereotypeReexportResolver extends BaseHelper {
       return declared;
     }
 
-    const next = (target: { specifier: string; name: string }): string | TDefinedType | undefined =>
-      this.walk({ fromFile: resolved, ...target, depth: depth + 1, seen, declaredIn });
+    const next = (target: {
+      specifier: string;
+      name: string;
+    }): string | TDefinedType | undefined => {
+      return this.walk({ fromFile: resolved, ...target, depth: depth + 1, seen, declaredIn });
+    };
 
     const importedBy = new Map<string, { specifier: string; name: string }>();
 
-    for (const statement of source.statements) {
-      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
-        continue;
-      }
+    const imports = SourceSyntax.namedImports({ program: source.program });
+    const clauses = SourceSyntax.exportClauses({ program: source.program });
 
-      const bindings = statement.importClause?.namedBindings;
-
-      if (!bindings || !ts.isNamedImports(bindings)) {
-        continue;
-      }
-
-      for (const element of bindings.elements) {
-        importedBy.set(element.name.text, {
-          specifier: statement.moduleSpecifier.text,
-          name: (element.propertyName ?? element.name).text,
-        });
-      }
+    for (const entry of imports) {
+      importedBy.set(entry.local, { specifier: entry.specifier, name: entry.imported });
     }
 
-    for (const statement of source.statements) {
-      if (!ts.isExportDeclaration(statement) || statement.isTypeOnly) {
+    for (const clause of clauses) {
+      if (clause.isTypeOnly) {
         continue;
       }
 
-      const fromSpecifier =
-        statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier)
-          ? statement.moduleSpecifier.text
-          : undefined;
-
-      if (!statement.exportClause) {
-        const origin = fromSpecifier ? next({ specifier: fromSpecifier, name }) : undefined;
+      if (clause.kind === ExportClauseKinds.ALL) {
+        const origin = clause.source ? next({ specifier: clause.source, name }) : undefined;
 
         if (origin) {
           return origin;
@@ -353,25 +349,25 @@ export class StereotypeReexportResolver extends BaseHelper {
         continue;
       }
 
-      if (!ts.isNamedExports(statement.exportClause)) {
+      if (clause.kind !== ExportClauseKinds.NAMED) {
         continue;
       }
 
-      for (const element of statement.exportClause.elements) {
-        if (element.name.text !== name) {
-          continue;
-        }
+      const element = clause.names.find((entry) => {
+        return entry.exported === name;
+      });
 
-        const original = (element.propertyName ?? element.name).text;
-
-        if (fromSpecifier) {
-          return next({ specifier: fromSpecifier, name: original });
-        }
-
-        const imported = importedBy.get(original);
-
-        return imported ? next(imported) : undefined;
+      if (!element) {
+        continue;
       }
+
+      if (clause.source) {
+        return next({ specifier: clause.source, name: element.local });
+      }
+
+      const imported = importedBy.get(element.local);
+
+      return imported ? next(imported) : undefined;
     }
 
     return undefined;

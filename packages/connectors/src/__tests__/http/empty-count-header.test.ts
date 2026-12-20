@@ -1,12 +1,14 @@
-import { HttpDataSource } from '@/http/datasource';
+import { HTTPDataSource } from '#src/http/datasource';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 
-describe('HttpDataSource.write - an empty count header', () => {
+describe('HTTPDataSource.write - an empty count header', () => {
   const spies: Array<{ mockRestore: () => void }> = [];
 
   afterEach(() => {
-    spies.splice(0).forEach((spy) => spy.mockRestore());
+    spies.splice(0).forEach((spy) => {
+      return spy.mockRestore();
+    });
   });
 
   const countOf = async (opts: { body: unknown; header: string }) => {
@@ -14,7 +16,7 @@ describe('HttpDataSource.write - an empty count header', () => {
       headers: { [HTTP.Headers.RESPONSE_COUNT_DATA]: opts.header },
     });
     spies.push(spyOn(globalThis, 'fetch').mockResolvedValue(response));
-    const dataSource = new HttpDataSource({ baseUrl: 'https://api.example.com' });
+    const dataSource = new HTTPDataSource({ baseURL: 'https://api.example.com' });
     const result = await dataSource.write({ paths: ['items'], method: 'POST', body: {} });
 
     return result.count;

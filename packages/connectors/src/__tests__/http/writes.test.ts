@@ -1,6 +1,6 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '#src/http/datasource';
+import { HTTPRepository } from '#src/http/repository';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, test } from 'bun:test';
 
@@ -11,6 +11,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
  */
 
 const originalFetch = globalThis.fetch;
+
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });
@@ -50,13 +51,15 @@ const stubFetch = (responses: Array<TStubResponse>) => {
 
 const BASE_URL = 'https://api.example.com';
 
-const buildDataSource = (opts?: { onUnauthorized?: () => boolean }) =>
-  new HttpDataSource({ baseUrl: BASE_URL, onUnauthorized: opts?.onUnauthorized });
+const buildDataSource = (opts?: { onUnauthorized?: () => boolean }) => {
+  return new HTTPDataSource({ baseURL: BASE_URL, onUnauthorized: opts?.onUnauthorized });
+};
 
 type TTicket = { id: string; title: string; status?: string };
 
-const buildRepository = () =>
-  new HttpRepository<TTicket>({ dataSource: buildDataSource(), resource: 'tickets' });
+const buildRepository = () => {
+  return new HTTPRepository<TTicket>({ dataSource: buildDataSource(), resource: 'tickets' });
+};
 
 const captureError = async (task: Promise<unknown>) => {
   try {
@@ -72,7 +75,7 @@ const captureError = async (task: Promise<unknown>) => {
   throw new Error('expected the call to reject');
 };
 
-describe('HttpDataSource.request - a body and headers on any method', () => {
+describe('HTTPDataSource.request - a body and headers on any method', () => {
   test('a plain object goes out as JSON with a json content-type, on PUT', async () => {
     const attempts = stubFetch([{ status: 200, body: { id: 't1' } }]);
 
@@ -137,12 +140,12 @@ describe('HttpDataSource.request - a body and headers on any method', () => {
   test('a per-request x-request-count is refused before anything is sent', async () => {
     const attempts = stubFetch([{ status: 200, body: {} }]);
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: buildDataSource().request({
         paths: ['tickets'],
         headers: { 'X-Request-Count': 'true' },
       }),
-      message: /x-request-count is owned by HttpDataSource/,
+      message: /x-request-count is owned by HTTPDataSource/,
     });
     expect(attempts).toHaveLength(0);
   });
@@ -153,7 +156,11 @@ describe('HttpDataSource.request - a body and headers on any method', () => {
       { status: 201, body: { id: 't1' } },
     ]);
 
-    await buildDataSource({ onUnauthorized: () => true }).request({
+    await buildDataSource({
+      onUnauthorized: () => {
+        return true;
+      },
+    }).request({
       paths: ['tickets'],
       method: 'POST',
       body: { title: 'a' },
@@ -165,7 +172,7 @@ describe('HttpDataSource.request - a body and headers on any method', () => {
   });
 });
 
-describe('HttpDataSource.write - rows, count and the server error', () => {
+describe('HTTPDataSource.write - rows, count and the server error', () => {
   test('answers the body and the x-response-count count', async () => {
     stubFetch([
       { status: 200, body: [{ id: 'a' }, { id: 'b' }], headers: { 'x-response-count': '2' } },
@@ -268,7 +275,7 @@ describe('HttpDataSource.write - rows, count and the server error', () => {
   });
 });
 
-describe('HttpRepository - the write verbs map to the IGNIS CRUD routes', () => {
+describe('HTTPRepository - the write verbs map to the IGNIS CRUD routes', () => {
   test('create is POST / with the data as the body', async () => {
     const attempts = stubFetch([
       { status: 201, body: { id: 't1', title: 'a' }, headers: { 'x-response-count': '1' } },
@@ -323,7 +330,9 @@ describe('HttpRepository - the write verbs map to the IGNIS CRUD routes', () => 
 
   test('deleteBy is DELETE / with where in the body, so a long id list fits', async () => {
     const attempts = stubFetch([{ status: 200, body: [], headers: { 'x-response-count': '0' } }]);
-    const ids = Array.from({ length: 2000 }, (_, index) => `id-${index}`);
+    const ids = Array.from({ length: 2000 }, (_, index) => {
+      return `id-${index}`;
+    });
 
     await buildRepository().deleteBy({ where: { id: { inq: ids } } });
 
@@ -342,11 +351,11 @@ describe('HttpRepository - the write verbs map to the IGNIS CRUD routes', () => 
   test('an empty bulk where is refused before any request, as the server would refuse it', async () => {
     const attempts = stubFetch([{ status: 200, body: [] }]);
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: buildRepository().updateBy({ where: {}, data: { status: 'closed' } }),
       message: /where is required/,
     });
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: buildRepository().deleteBy({ where: {} }),
       message: /where is required/,
     });

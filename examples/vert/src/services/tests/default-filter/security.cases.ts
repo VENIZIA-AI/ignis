@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -8,8 +8,7 @@ export class SecurityCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 14: SQL injection in filter (security test)
   // ----------------------------------------------------------------
-  async case14SqlInjectionInFilter(): Promise<void> {
-    const repo = this.context.productRepository;
+  async case14SQLInjectionInFilter(): Promise<void> {
     this.context.logCase('[CASE 14] SQL injection attempts should be safely handled');
 
     const sqlInjectionPayloads = [
@@ -23,24 +22,10 @@ export class SecurityCases extends BaseTestCases {
       let passedAll = true;
 
       for (const payload of sqlInjectionPayloads) {
-        try {
-          // Attempt to inject via name field
-          const results = await repo.find({
-            filter: { where: { name: payload } },
-          });
+        const isSafe = await this.isSQLInjectionPayloadSafe({ payload });
 
-          // Should return empty (no matching record), not cause SQL error
-          if (results.length === 0) {
-            this.context.logger.info('[CASE 14] Safe handling of: %s', payload.substring(0, 30));
-          }
-        } catch (error) {
-          // If error occurs, it should NOT be a SQL syntax error
-          const errMsg = Parser.toError({ error }).message;
-
-          if (errMsg.includes('syntax') || errMsg.includes('SQL')) {
-            this.context.logger.error('[CASE 14] FAILED | SQL error with payload: %s', payload);
-            passedAll = false;
-          }
+        if (!isSafe) {
+          passedAll = false;
         }
       }
 
@@ -52,6 +37,34 @@ export class SecurityCases extends BaseTestCases {
     }
   }
 
+  private async isSQLInjectionPayloadSafe(opts: { payload: string }): Promise<boolean> {
+    const { payload } = opts;
+    const repo = this.context.productRepository;
+
+    try {
+      // Attempt to inject via name field
+      const results = await repo.find({
+        filter: { where: { name: payload } },
+      });
+
+      // Should return empty (no matching record), not cause SQL error
+      if (results.length === 0) {
+        this.context.logger.info('[CASE 14] Safe handling of: %s', payload.substring(0, 30));
+      }
+    } catch (error) {
+      // If error occurs, it should NOT be a SQL syntax error
+      const errMsg = Parser.toError({ error }).message;
+
+      if (errMsg.includes('syntax') || errMsg.includes('SQL')) {
+        this.context.logger.error('[CASE 14] FAILED | SQL error with payload: %s', payload);
+
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   // ----------------------------------------------------------------
   // CASE 15: XSS payload in filter (security test)
   // ----------------------------------------------------------------
@@ -59,7 +72,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 15] XSS payloads should be stored and retrieved safely');
 
-    const testCode = `DF_XSS_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_XSS_${UUIDHelper.getInstance().v4()}`;
     const xssPayload = '<script>alert("xss")</script>';
 
     try {
@@ -129,7 +142,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 17] Very long string values should be handled');
 
-    const testCode = `DF_LONG_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_LONG_${UUIDHelper.getInstance().v4()}`;
     const longString = 'A'.repeat(10000);
 
     try {
@@ -170,7 +183,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 18] Special characters should be handled correctly');
 
-    const testCode = `DF_SPECIAL_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_SPECIAL_${UUIDHelper.getInstance().v4()}`;
     const specialChars = 'Test\n\t\r\'"\\`${}[]<>&|;';
 
     try {
@@ -199,11 +212,11 @@ export class SecurityCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 29: SQL Injection in Order Clause
   // ----------------------------------------------------------------
-  async case29SqlInjectionInOrderClause(): Promise<void> {
+  async case29SQLInjectionInOrderClause(): Promise<void> {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 29] SQL injection attempts in order clause');
 
-    const testCode = `DF_ORDER_SEC_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_ORDER_SEC_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create test data
@@ -273,11 +286,11 @@ export class SecurityCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 30: SQL Injection in Fields Array
   // ----------------------------------------------------------------
-  async case30SqlInjectionInFieldsArray(): Promise<void> {
+  async case30SQLInjectionInFieldsArray(): Promise<void> {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 30] SQL injection attempts in fields selection');
 
-    const testCode = `DF_FIELDS_SEC_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_FIELDS_SEC_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create test data
@@ -295,25 +308,7 @@ export class SecurityCases extends BaseTestCases {
       ];
 
       for (const maliciousField of maliciousFields) {
-        try {
-          const results = await repo.find({
-            filter: {
-              where: { code: testCode },
-              // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- hostile input on purpose, which the types refuse
-              fields: [maliciousField] as any,
-            },
-            options: { shouldSkipDefaultFilter: true },
-          });
-
-          // If query succeeds, verify only safe columns returned
-          if (results.length > 0) {
-            const keys = Object.keys(results[0]);
-            this.context.logger.info('[CASE 30] INFO | Fields returned: %j', keys);
-          }
-        } catch {
-          // Error is expected - safe behavior
-          this.context.logger.info('[CASE 30] INFO | Fields injection rejected');
-        }
+        await this.probeMaliciousField({ testCode, maliciousField });
       }
 
       // Verify data integrity
@@ -340,14 +335,42 @@ export class SecurityCases extends BaseTestCases {
     }
   }
 
+  private async probeMaliciousField(opts: {
+    testCode: string;
+    maliciousField: string;
+  }): Promise<void> {
+    const { testCode, maliciousField } = opts;
+    const repo = this.context.productRepository;
+
+    try {
+      const results = await repo.find({
+        filter: {
+          where: { code: testCode },
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- hostile input on purpose, which the types refuse
+          fields: [maliciousField] as any,
+        },
+        options: { shouldSkipDefaultFilter: true },
+      });
+
+      // If query succeeds, verify only safe columns returned
+      if (results.length > 0) {
+        const keys = Object.keys(results[0]);
+        this.context.logger.info('[CASE 30] INFO | Fields returned: %j', keys);
+      }
+    } catch {
+      // Error is expected - safe behavior
+      this.context.logger.info('[CASE 30] INFO | Fields injection rejected');
+    }
+  }
+
   // ----------------------------------------------------------------
   // CASE 31: SQL Injection in Include/Relation
   // ----------------------------------------------------------------
-  async case31SqlInjectionInIncludeRelation(): Promise<void> {
+  async case31SQLInjectionInIncludeRelation(): Promise<void> {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 31] SQL injection attempts in include/relation');
 
-    const testCode = `DF_INCLUDE_SEC_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_INCLUDE_SEC_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Create test data

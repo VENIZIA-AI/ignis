@@ -111,7 +111,7 @@ The step 5 message ends with <code v-pre>&#124; path: {{path}}</code>.
 | `[Toggle] A toggle must be { use: true } or { use: false }` | 500 | `configure` | `cached` is not a plain object with a boolean `use`; the message names `options.cached` |
 | <code v-pre>[registerMatchers] Role definition "{{name}}" is not declared in the Casbin model.</code> | 400 | `configure` (via `registerMatchers`) | `domainMatching.roleDefinition` isn't declared in `[role_definition]` (only checked when `domainMatching` is set) |
 | `[CasbinAuthorizationEnforcer] Matcher smoke test failed at warmup` | 400 | `configure` (via `assertMatcherCompilesSync`) | The matcher expression doesn't compile: syntax error, an unregistered function, or an arity mismatch |
-| `[CasbinAuthorizationEnforcer] cached.options.expiresIn must be >= 10000 (ms)` | 400 | `configure` (via `validateExpiresIn`) | `cached.options.expiresIn` is below `MIN_EXPIRES_IN` (10,000 ms) |
+| `[CasbinAuthorizationEnforcer] cached.options.expiresIn must be at least 10000 milliseconds` | 400 | `configure` (via `validateExpiresIn`) | `cached.options.expiresIn` is below `MIN_EXPIRES_IN_MS` (10,000 ms), or is not a valid `{ value, unit }` duration |
 | <code v-pre>[resolveDomainMatchingFn] Unsupported func: {{name}} &#124; Valids: [...]</code> | 400 | `configure` (via `registerMatchers`) | `domainMatching.fn` isn't a `CasbinDomainMatchingFunctions` value |
 | <code v-pre>[resolveModel] Invalid model.driver &#124; Valids: [file, text]</code> | 400 | `configure` (via `resolveModel`) | `model.driver` isn't `'file'` or `'text'` |
 
@@ -119,7 +119,7 @@ Three messages continue past the cell:
 
 - The `registerMatchers` role message adds: <code v-pre>Declare it under [role_definition] (e.g. `g = _, _, _`) before enabling domainMatching.</code>
 - The smoke test message adds: <code v-pre>- the model matcher did not compile ... {{error}}</code>
-- The `expiresIn` message ends with <code v-pre>&#124; Received: {{value}}</code>.
+- The `expiresIn` message ends with <code v-pre>&#124; Received: {{duration as JSON}}</code>.
 
 > [!NOTE]
 > `cached` is a typed discriminated union (`{ use: false } | { use: true; driver: 'redis'; ... }`), so an unsupported cache driver fails at compile time - there is no `Invalid cached.driver` runtime error. Caching is **Redis-only**.
@@ -347,9 +347,9 @@ domainMatching: { roleDefinition: 'g', fn: CasbinDomainMatchingFunctions.KEY_MAT
 - Scoped model: confirm `isScoped: true` is set. It registers `objectMatch` and `keyMatch` automatically.
 - Custom flat model: confirm every function the matcher calls is registered via `domainMatching`.
 
-### "[CasbinAuthorizationEnforcer] cached.options.expiresIn must be >= 10000"
+### "[CasbinAuthorizationEnforcer] cached.options.expiresIn must be at least 10000 milliseconds"
 
-**Cause:** `expiresIn` is below the 10,000 ms minimum (`MIN_EXPIRES_IN`).
+**Cause:** `expiresIn` is below the 10,000 ms minimum (`MIN_EXPIRES_IN_MS`), or is not a valid `{ value, unit }` duration.
 
 **Fix:**
 
@@ -359,7 +359,7 @@ cached: {
   driver: 'redis',
   options: {
     connection: redisHelper,
-    expiresIn: 5 * 60 * 1000, // 5 minutes (minimum: 10,000 ms)
+    expiresIn: { value: 5, unit: DurationUnits.MINUTE }, // minimum: 10 seconds
     keyFn: ({ user }) => `authz:policies:${user.principalType}:${user.userId}`,
   },
 },
@@ -439,7 +439,7 @@ Rules cache on `Authorization.RULES`, but only **within one request**:
 
 1. **Connection** - verify the `IRedisHelper` (`RedisSingleHelper`/`RedisClusterHelper`/`RedisSentinelHelper`) is actually connected.
 2. **`keyFn`** - must return a unique, non-empty key per user.
-3. **`expiresIn`** - must be `>= 10_000` (`MIN_EXPIRES_IN`).
+3. **`expiresIn`** - must be at least 10 seconds (`MIN_EXPIRES_IN_MS`).
 4. **Corruption is silent.** A malformed cached payload is discarded and refetched (see the Casbin runtime error table above). If caching never seems to hit, suspect a `keyFn` mismatch before corruption.
 
 ## See Also

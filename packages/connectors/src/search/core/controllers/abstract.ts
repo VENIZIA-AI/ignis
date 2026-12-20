@@ -1,36 +1,36 @@
+import type { TMultiSearchInput, TSearchInput } from '#src/search/core/repositories/common/index';
+import { SearchInputSchema, SearchModes } from '#src/search/core/repositories/common/index';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import type {
+  AbstractEntity,
   IAuthRouteConfig,
+  TAnyObjectSchema,
   TEntityDataObject,
   TInjected,
   TInjectMap,
   TRouteContext,
 } from '@venizia/ignis-kernel';
-import { BaseRestController, DataRangeUtility, Injection } from '@venizia/ignis-kernel';
-import type { AbstractEntity } from '@venizia/ignis-kernel';
-import type { TAnyObjectSchema } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { BaseRESTController, DataRange, Injection } from '@venizia/ignis-kernel';
 import type { Env, Schema } from 'hono';
-import type { TMultiSearchInput, TSearchInput } from '@/search/core/repositories/common';
-import { SearchInputSchema, SearchModes } from '@/search/core/repositories/common';
-import type { ReadableSearchRepository } from '../repositories/core/readable';
-import { SearchEngineParams } from './engine-params';
-import { SearchModeAllowlist } from './modes';
-import type { TSearchFriendlyMode } from './modes';
-import { SearchRawAccess } from './raw-access';
-import { SearchResponseUtility } from './response';
-import type { ISearchLooseResponse, TSearchLooseHit } from './response';
-import { SearchSettingsUtility } from './settings';
-import type { ISearchResolvedQuery } from './settings';
-import { SearchControllerScope } from './scope';
-import type { TSearchScopeResolver } from './scope';
+import type { ReadableSearchRepository } from '../repositories/core/readable.ts';
+import { SearchEngineParams } from './engine-params.ts';
+import { SearchModeAllowlist } from './modes.ts';
+import type { TSearchFriendlyMode } from './modes.ts';
+import { SearchRawAccess } from './raw-access.ts';
+import { SearchResponse } from './response.ts';
+import type { ISearchLooseResponse, TSearchLooseHit } from './response.ts';
+import { SearchControllerScope } from './scope.ts';
+import type { TSearchScopeResolver } from './scope.ts';
+import { SearchConfig } from './settings.ts';
+import type { ISearchResolvedQuery } from './settings.ts';
 
 /** Where the page starts, for `Content-Range`. Friendly modes carry `filter.skip` or `filter.offset`; raw mode carries the engine's own `offset`, or a 1-based `page` with `per_page`/`perPage`. A raw request that names a page but no page size is measured against this page's hit count, so only its last page can be off. */
 const resolveSearchStart = (opts: { input: TSearchInput; hitCount: number }): number => {
   const { input, hitCount } = opts;
 
   if (input.mode !== SearchModes.RAW) {
-    // Same precedence as DataRangeUtility.buildDataRange: the repository filter carries skip or offset.
+    // Same precedence as DataRange.build: the repository filter carries skip or offset.
     return input.filter?.skip ?? input.filter?.offset ?? 0;
   }
 
@@ -63,7 +63,7 @@ export abstract class AbstractSearchController<
   TDataObject extends object = TEntityDataObject<TEntity>,
   TExtra extends object = {},
   Inject extends TInjectMap = {},
-> extends BaseRestController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
+> extends BaseRESTController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
   repository: ReadableSearchRepository<TDataObject>;
   searchScope?: TSearchScopeResolver<RouteEnv, TExtra, Inject>;
 
@@ -103,7 +103,7 @@ export abstract class AbstractSearchController<
     isRawAllowed?: boolean;
     /** `request.body.extend` was given. */
     isBodyExtended?: boolean;
-    /** The `query` option, as `SearchControllerOptionsUtility.resolve` answers it. */
+    /** The `query` option, as `SearchControllerConfig.resolve` answers it. */
     querySettings?: ISearchResolvedQuery<RouteEnv, TExtra, Inject>;
     /** The `response` option when it is on. */
     responseTransform?: ISearchLooseResponse<RouteEnv, Inject>;
@@ -156,7 +156,7 @@ export abstract class AbstractSearchController<
 
     // The server's settings go in after the scope, so a function source reads the extra keys; the result is parsed, which drops them.
     if (this.querySettings) {
-      const applied = await SearchSettingsUtility.apply({
+      const applied = await SearchConfig.apply({
         query: this.querySettings,
         context,
         input: scoped,
@@ -184,7 +184,7 @@ export abstract class AbstractSearchController<
     let hits: Array<TSearchLooseHit> = rs.hits;
 
     if (this.responseTransform && input.mode !== SearchModes.RAW) {
-      const transformed = await SearchResponseUtility.apply({
+      const transformed = await SearchResponse.apply({
         response: this.responseTransform,
         hits: rs.hits,
         found: rs.found,
@@ -198,7 +198,7 @@ export abstract class AbstractSearchController<
     const start = resolveSearchStart({ input, hitCount: rs.hits.length });
     this.setListHeaders({
       context,
-      range: DataRangeUtility.buildDataRange({
+      range: DataRange.build({
         offset: start,
         dataLength: rs.hits.length,
         total: rs.found,
@@ -231,7 +231,9 @@ export abstract class AbstractSearchController<
     const rs = await this.measure({
       scope: 'multiSearch',
       args: input,
-      task: () => this.repository.multiSearch(input),
+      task: () => {
+        return this.repository.multiSearch(input);
+      },
     });
 
     return context.json(rs, HTTP.ResultCodes.RS_2.Ok);

@@ -1,10 +1,10 @@
-import { describe, test, expect, beforeEach } from 'bun:test';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import type { TLockOptions } from '@venizia/ignis-kernel';
 import { LockStrengths } from '@venizia/ignis-kernel';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { FakeSearchDataSource, ProductDocument } from './fake-search-connector';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { FakeSearchDataSource, ProductDocument } from './fake-search-connector.ts';
 
 /** Typesense has no row-level locking primitive - every verb rejects `options.lock` via the same `ApplicationError.throwNotSupported` helper as `options.transaction`, instead of silently ignoring it. */
 const fakeLock: TLockOptions = { strength: LockStrengths.UPDATE };

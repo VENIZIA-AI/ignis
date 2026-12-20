@@ -1,16 +1,16 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { Logger } from '@venizia/ignis-helpers/winston';
 import {
   BaseComponent,
   BootSequence,
   BootSteps,
   CoreBindings,
-  inject,
   type IApplicationInfo,
+  inject,
 } from '@venizia/ignis-kernel';
-import { Logger } from '@venizia/ignis-helpers/winston';
 import { describe, expect, spyOn, test } from 'bun:test';
 
 const MOMENTS = [
@@ -107,7 +107,12 @@ class StopApplication extends BaseApplication {
     return BootSequence.insertAfter({
       steps: super.getBootSequence(),
       target: BootSteps.PRE_CONFIGURE,
-      step: { name: 'custom', run: () => this.visit('custom') },
+      step: {
+        name: 'custom',
+        run: () => {
+          return this.visit('custom');
+        },
+      },
     });
   }
 }
@@ -130,7 +135,9 @@ describe('stop() during a boot step', () => {
         application.isAwaited = isAwaited;
 
         const [outcome] = await Promise.allSettled([application.start()]);
-        const ran = application.trace.filter((entry) => ORDER.includes(entry));
+        const ran = application.trace.filter((entry) => {
+          return ORDER.includes(entry);
+        });
 
         expect(String(outcome.status === 'rejected' && outcome.reason)).toContain(
           '[StopApplication] stopped before start() completed',
@@ -148,11 +155,11 @@ describe('stop() during a boot step', () => {
     application.stopAt = 'preConfigure';
 
     await Promise.allSettled([application.start()]);
-    const lines = info.mock.calls.filter(([message]) =>
-      String(message).includes(
+    const lines = info.mock.calls.filter(([message]) => {
+      return String(message).includes(
         'Stopped during start() | the remaining steps and hooks are skipped',
-      ),
-    );
+      );
+    });
     info.mockRestore();
 
     expect(lines).toHaveLength(1);

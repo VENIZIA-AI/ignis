@@ -1,12 +1,13 @@
 /** Hash / HMAC Test Suite */
 
-import { describe, test, expect } from 'bun:test';
+import { Hash } from '#src/modules/crypto/algorithms/index';
+import { HashAlgorithms, HashOutputEncodings } from '#src/modules/crypto/common/index';
+import type { THashAlgorithm, THashOutputEncoding } from '#src/modules/crypto/common/index';
+import { describe, expect, test } from 'bun:test';
 import C from 'node:crypto';
-import { Hash } from '@/modules/crypto/algorithms';
-import { HashAlgorithms, HashOutputEncodings } from '@/modules/crypto/common';
-import type { THashAlgorithm, THashOutputEncoding } from '@/modules/crypto/common';
 
 const MESSAGE = 'IGNIS hash test payload';
+
 const SECRET = 'super-secret-hmac-key';
 
 describe('Hash', () => {
@@ -18,11 +19,15 @@ describe('Hash', () => {
     });
 
     test('throws on an empty algorithm name', () => {
-      expect(() => new Hash({ algorithm: '' as any })).toThrow();
+      expect(() => {
+        return new Hash({ algorithm: '' as any });
+      }).toThrow();
     });
 
     test('throws on an unknown algorithm name', () => {
-      expect(() => new Hash({ algorithm: 'sha3-256' as any })).toThrow();
+      expect(() => {
+        return new Hash({ algorithm: 'sha3-256' as any });
+      }).toThrow();
     });
   });
 
@@ -82,7 +87,9 @@ describe('Hash', () => {
 
     test('digest has no secret parameter - a plain digest never requires one', () => {
       const hashHelper = Hash.withAlgorithm(HashAlgorithms.SHA256);
-      expect(() => hashHelper.digest({ message: MESSAGE })).not.toThrow();
+      expect(() => {
+        return hashHelper.digest({ message: MESSAGE });
+      }).not.toThrow();
     });
   });
 
@@ -122,18 +129,18 @@ describe('Hash', () => {
     }
 
     test('FAILS CLOSED: throws when secret is missing (undefined)', () => {
-      expect(() =>
-        Hash.withAlgorithm(HashAlgorithms.SHA256).hmac({
+      expect(() => {
+        return Hash.withAlgorithm(HashAlgorithms.SHA256).hmac({
           message: MESSAGE,
           secret: undefined as unknown as string,
-        }),
-      ).toThrow();
+        });
+      }).toThrow();
     });
 
     test('FAILS CLOSED: throws when secret is an empty string', () => {
-      expect(() =>
-        Hash.withAlgorithm(HashAlgorithms.SHA256).hmac({ message: MESSAGE, secret: '' }),
-      ).toThrow();
+      expect(() => {
+        return Hash.withAlgorithm(HashAlgorithms.SHA256).hmac({ message: MESSAGE, secret: '' });
+      }).toThrow();
     });
 
     test('never returns the plaintext message when the secret is missing', () => {
@@ -263,8 +270,12 @@ describe('Hash - bytes and several parts', () => {
     });
 
     test('an empty key is refused in every form', () => {
-      for (const secret of ['', new Uint8Array(0), Buffer.alloc(0)]) {
-        expect(() => sha256.hmac({ message: MESSAGE, secret })).toThrow(/Missing secret/);
+      const emptySecrets = ['', new Uint8Array(0), Buffer.alloc(0)];
+
+      for (const secret of emptySecrets) {
+        expect(() => {
+          return sha256.hmac({ message: MESSAGE, secret });
+        }).toThrow(/Missing secret/);
       }
     });
 
@@ -287,7 +298,11 @@ describe('Hash - bytes and several parts', () => {
 
     test('several parts are one message, in order', () => {
       const parts = ['IGNIS ', textBytes.slice(6, 10), ' hash test payload'.slice(0)];
-      const joined = Buffer.concat(parts.map((part) => Buffer.from(part)));
+      const joined = Buffer.concat(
+        parts.map((part) => {
+          return Buffer.from(part);
+        }),
+      );
 
       expect(sha256.digest({ message: parts })).toBe(
         C.createHash('sha256').update(joined).digest('hex'),
@@ -364,8 +379,12 @@ describe('Hash.verify - constant-time comparison', () => {
   test('different length: false, never a throw', () => {
     const real = C.createHash('sha256').update(MESSAGE).digest('hex');
 
-    for (const expected of ['', 'a', real.slice(0, -2), `${real}00`]) {
-      expect(() => sha256.verify({ value: MESSAGE, expected })).not.toThrow();
+    const mismatchedDigests = ['', 'a', real.slice(0, -2), `${real}00`];
+
+    for (const expected of mismatchedDigests) {
+      expect(() => {
+        return sha256.verify({ value: MESSAGE, expected });
+      }).not.toThrow();
       expect(sha256.verify({ value: MESSAGE, expected })).toBe(false);
     }
   });
@@ -413,7 +432,9 @@ describe('Hash.verify - constant-time comparison', () => {
 
   test('an empty secret is refused, as hmac refuses it: a signature check never degrades to a plain digest', () => {
     const expected = C.createHash('sha256').update(MESSAGE).digest('hex');
-    expect(() => sha256.verify({ value: MESSAGE, secret: '', expected })).toThrow();
+    expect(() => {
+      return sha256.verify({ value: MESSAGE, secret: '', expected });
+    }).toThrow();
   });
 });
 
@@ -434,8 +455,12 @@ describe('Hash.equals - two strings in constant time', () => {
   });
 
   test('a different length is false and never a throw, in either order', () => {
-    for (const other of ['', 'a', DIGEST.slice(0, -1), `${DIGEST}0`]) {
-      expect(() => Hash.equals({ value: DIGEST, expected: other })).not.toThrow();
+    const mismatchedLengths = ['', 'a', DIGEST.slice(0, -1), `${DIGEST}0`];
+
+    for (const other of mismatchedLengths) {
+      expect(() => {
+        return Hash.equals({ value: DIGEST, expected: other });
+      }).not.toThrow();
       expect(Hash.equals({ value: DIGEST, expected: other })).toBe(false);
       expect(Hash.equals({ value: other, expected: DIGEST })).toBe(false);
     }
@@ -449,10 +474,14 @@ describe('Hash.equals - two strings in constant time', () => {
   });
 
   test('a value that is not a string is false, not a throw', () => {
-    for (const bad of [undefined, null, 1, {}, [DIGEST], Buffer.from(DIGEST)]) {
+    const nonStringValues = [undefined, null, 1, {}, [DIGEST], Buffer.from(DIGEST)];
+
+    for (const bad of nonStringValues) {
       const input = bad as unknown as string;
 
-      expect(() => Hash.equals({ value: input, expected: DIGEST })).not.toThrow();
+      expect(() => {
+        return Hash.equals({ value: input, expected: DIGEST });
+      }).not.toThrow();
       expect(Hash.equals({ value: input, expected: DIGEST })).toBe(false);
       expect(Hash.equals({ value: DIGEST, expected: input })).toBe(false);
     }

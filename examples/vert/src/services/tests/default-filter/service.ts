@@ -1,5 +1,5 @@
-import { Parser } from '@venizia/ignis-helpers';
 import { service } from '@venizia/ignis';
+import { Parser } from '@venizia/ignis-helpers';
 import { BaseTestService } from '../base-test.service';
 import { ClauseOptionsCases } from './clause-options.cases';
 import { IntegrationCases } from './integration.cases';
@@ -41,7 +41,7 @@ export class DefaultFilterTestService extends BaseTestService {
     await clauseOptionsCases.case13OrderPreservation();
 
     // Security tests
-    await securityCases.case14SqlInjectionInFilter();
+    await securityCases.case14SQLInjectionInFilter();
     await securityCases.case15XssPayloadInFilter();
     await securityCases.case16PrototypePollutionAttempt();
     await securityCases.case17VeryLongStringValues();
@@ -62,9 +62,9 @@ export class DefaultFilterTestService extends BaseTestService {
     await whereCases.case28DefaultFilterInvariance();
 
     // Advanced Security Tests
-    await securityCases.case29SqlInjectionInOrderClause();
-    await securityCases.case30SqlInjectionInFieldsArray();
-    await securityCases.case31SqlInjectionInIncludeRelation();
+    await securityCases.case29SQLInjectionInOrderClause();
+    await securityCases.case30SQLInjectionInFieldsArray();
+    await securityCases.case31SQLInjectionInIncludeRelation();
 
     // Cleanup
     await this.cleanup();

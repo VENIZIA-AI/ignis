@@ -1,5 +1,5 @@
 import {
-  ApiReferenceComponent,
+  APIReferenceComponent,
   AuthenticateComponent,
   Authentication,
   AuthenticationStrategyRegistry,
@@ -8,6 +8,7 @@ import {
   AuthorizeComponent,
   BaseApplication,
   BasicAuthenticationStrategy,
+  BindingKey,
   BindingNamespaces,
   CASBIN_RBAC_DOMAIN_SCOPED_MODEL,
   CasbinAuthorizationEnforcer,
@@ -17,29 +18,32 @@ import {
   type IApplicationInfo,
   JWKSIssuerAuthenticationStrategy,
   ScopedCasbinAdapter,
-  BindingKeys,
 } from '@venizia/ignis';
-import { StaticAssetComponent } from '@venizia/ignis/static-asset';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 import {
   AppEnvs,
-  Parser,
+  DurationUnits,
   Environment,
   getError,
   HTTP,
+  Parser,
   RedisSingleHelper,
+  SizeUnits,
 } from '@venizia/ignis-helpers';
+import { StaticAssetComponent } from '@venizia/ignis/static-asset';
 import { cors } from 'hono/cors';
-import packageJson from './../package.json';
+import packageJSON from './../package.json';
 import { EnvironmentKeys } from './common';
 import { PostgresDataSource } from './datasources/postgres.datasource';
-import { GeneratedArtifacts } from './generated/artifacts';
 import { Organization, Permission, PolicyDefinition, Role } from './models/entities';
 import { RepositoryTestService } from './services/repository-test.service';
 
 export const beConfigs: IApplicationConfigs = {
   host: AppEnvs.get('APP_ENV_SERVER_HOST'),
   port: AppEnvs.get('APP_ENV_SERVER_PORT', {
-    transform: (raw) => Parser.toNumber({ input: raw }),
+    transform: (raw) => {
+      return Parser.toNumber({ input: raw });
+    },
     defaultValue: 3000,
   }),
   path: {
@@ -53,18 +57,19 @@ export const beConfigs: IApplicationConfigs = {
   // it installs the limit ahead of any middleware added in setupMiddlewares(), so the 100 MiB ceiling is configured here.
   middlewares: {
     bodyLimit: {
-      maxSize: 100 * 1024 * 1024,
-      onError: (context) => context.json({}, HTTP.ResultCodes.RS_4.ContentTooLarge),
+      maxSize: { value: 100, unit: SizeUnits.MEGABYTE },
+      onError: (context) => {
+        return context.json({}, HTTP.ResultCodes.RS_4.ContentTooLarge);
+      },
     },
   },
 
-  // Every decorated class under src/, listed at build time by `bun run generate:artifacts`.
-  artifacts: GeneratedArtifacts,
+  artifacts: AutoArtifacts,
 };
 
 export class Application extends BaseApplication {
   override getAppInfo(): IApplicationInfo {
-    return packageJson;
+    return packageJSON;
   }
 
   // Static assets in this example are the DB-backed StaticAssetComponent (`/assets`, `/resources`,
@@ -88,7 +93,7 @@ export class Application extends BaseApplication {
   // The framework features this application turns on. Their options come from PlatformComponent.
   override preConfigure(): void {
     this.component(HealthCheckComponent);
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.component(AuthenticateComponent);
     this.component(AuthorizeComponent);
     this.component(StaticAssetComponent);
@@ -123,7 +128,7 @@ export class Application extends BaseApplication {
     }
 
     await this.get({
-      key: BindingKeys.build<RepositoryTestService>({
+      key: BindingKey.build<RepositoryTestService>({
         namespace: BindingNamespaces.SERVICE,
         key: RepositoryTestService.name,
       }),
@@ -136,7 +141,7 @@ export class Application extends BaseApplication {
    */
   private registerAuthorizationEnforcer(): void {
     const dataSource = this.get({
-      key: BindingKeys.build<PostgresDataSource>({
+      key: BindingKey.build<PostgresDataSource>({
         namespace: BindingNamespaces.DATASOURCE,
         key: PostgresDataSource.name,
       }),
@@ -159,7 +164,9 @@ export class Application extends BaseApplication {
       port: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PORT),
       password: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PASSWORD),
       database: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_DB, {
-        transform: (raw) => Parser.toNumber({ input: raw }),
+        transform: (raw) => {
+          return Parser.toNumber({ input: raw });
+        },
         defaultValue: 8,
       }),
     });
@@ -183,8 +190,10 @@ export class Application extends BaseApplication {
               driver: 'redis',
               options: {
                 connection: redis,
-                expiresIn: 5 * 60 * 1000,
-                keyFn: ({ user }) => `authz:policies:${user.userId}`,
+                expiresIn: { value: 5, unit: DurationUnits.MINUTE },
+                keyFn: ({ user }) => {
+                  return `authz:policies:${user.userId}`;
+                },
               },
             },
           },

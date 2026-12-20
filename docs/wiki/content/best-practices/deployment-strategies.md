@@ -14,6 +14,81 @@ bun run compile
 
 **Output:** `dist/bin`, a standalone binary for `bun-linux-x64`. Set `BUN_TARGET` to build for another target, such as `bun-linux-x64-musl` for Alpine. `bun run clean` (`devz clean`) removes `dist/`.
 
+### Build options and AOT
+
+The default build is the one above. `BunCompiler.compile` also takes two scoped options that carry any other Bun setting with Bun's own types: `build` (a `Bun.build` setting) and `compile` (a `compile` setting). A value you pass replaces our default of the same name; the keys `BunCompiler` owns or sets itself (`entrypoints`, `target`, `compile`, `plugins`, `define`, `check`, `throw`, `outdir`, and `target` and `outfile` inside `compile`) are refused in `build` and `compile` by the types.
+
+```typescript
+const output = await BunCompiler.compile({
+  entrypoint: './src/index.ts',
+  outfile: './dist/bin',
+  plugins: [IgnisArtifactsPlugin.create()],
+  define: await BuildInfoStamp.define(),
+  check: true,
+  build: { minify: false, external: ['sharp'] },
+  compile: { aot: true, assets: ['./src/resources'] },
+});
+```
+
+It returns Bun's `BuildOutput`, so you can read `logs` and `metafile`. A build with warnings prints those of your own code in full and one line with the count of the ones from `node_modules`.
+
+| I want to | Write this |
+|---|---|
+| Keep the code readable in the binary | `build: { minify: false }` |
+| Leave a package out of the bundle | `build: { external: ['sharp'] }` |
+| Build for the machine I am on, with AOT | `compile: { aot: true }` with no `target` and no `BUN_TARGET` |
+| Read `.env` when the binary starts | `compile: { autoloadDotenv: true }` (AOT turns it off) |
+| Put a folder in the binary | `compile: { assets: ['./src/resources'] }` (with AOT) |
+| Let the binary load code from `node_modules` on disk | `compile: { aot: true, aotAllowCodeFromDisk: true }` |
+
+**AOT is opt-in.** `compile: { aot: true }` makes Bun compile ahead of time and remove the parts of the runtime your program does not use. It is experimental in Bun 1.5.
+
+**Read this before you switch it on: optional peers.** IGNIS loads an optional peer (`ioredis` for Redis, `@platformatic/kafka`, `@connectrpc/connect` for gRPC) by name when it starts. A default binary and an AOT binary have no `node_modules`, so the load fails with a message that names both ways out:
+
+```text
+[Modular.load] ioredis cannot be loaded in this compiled binary, resolved from /app | Error: ... | Import 'ioredis' statically in the entrypoint and hand it over with Modular.register({ modules: { 'ioredis': <the import> } }), or in an AOT build set compile: { aot: true, aotAllowCodeFromDisk: true } and keep node_modules, with the package in it, next to the binary
+```
+
+The first way, which is the one to use, is to import the package yourself, so it is in the binary, and give it to `Modular` before the component starts (the entrypoint, ahead of `application.start()`). This Redis example was built with `aot: true` and run:
+
+```typescript
+import { Modular } from '@venizia/ignis-helpers';
+import * as ioredis from 'ioredis';
+
+Modular.register({ modules: { ioredis } });
+
+const { default: Redis } = await Modular.load<typeof ioredis>({ module: 'ioredis' });
+const client = new Redis({ lazyConnect: true });
+```
+
+An app that uses no optional peer needs none of this, and a build never fails for a missing peer: the loader's import path is not a constant, so AOT only warns.
+
+Measured on four services of a real application (Bun 1.5.0, Alpine images, time to the first configuration error, not a full start):
+
+| Service | Default build | With AOT |
+|---|---|---|
+| Service 1 | 283 MB, 620 ms | 230 MB, 150 ms |
+| Service 2 | 274 MB, 520 ms | 207 MB, 130 ms |
+| Service 3 | 278 MB | 218 MB |
+| Service 4 | 275 MB | 208 MB |
+
+The four AOT builds above started from an already bundled `.js` file; start from `./src/index.ts`. A small example app: 161 MB default, 72 MB with AOT.
+
+What differs with AOT, each checked on Bun 1.5.0:
+
+- It builds only for the machine it runs on: a foreign `target` stops with Bun's error "compile.aot can't cross-compile". The default build keeps `bun-linux-x64` on every host.
+- It type-checks the code even with `check: false`, and a type error stops the build. An `import()` of a package that is not installed is a type error too, even inside `try/catch`.
+- `NODE_ENV`, `define` values, embedded assets, a worker from `workers` and the stack trace (file and line) work as in the default build. `.env` is read only with `autoloadDotenv: true`.
+- A file the program reads from disk is not in the binary: list it in `compile.assets`.
+- A package that IGNIS loads as an optional peer is not in the binary: see the Redis example above.
+- A pino transport (`pino-pretty`, `pino-roll`) runs in a worker thread, which `Modular.register` does not reach and which is not in the binary: use `aotAllowCodeFromDisk: true` with `node_modules` next to the binary, or a setup without a transport. `pino` without a transport works.
+- Start the build from `./src/index.ts`, not from a bundled file.
+- It is slower once warm: Bun reports about 11 % fewer requests per second for Express and 20 % for Fastify.
+- There is no OpenTelemetry auto-instrumentation, and `aot` does not go together with `bytecode`.
+- A glibc machine builds a glibc binary: build inside the image family you ship (Alpine in Alpine).
+
+Not run for this page: Kafka, a Casbin text model, gRPC with `@connectrpc/connect`, `pino` with the text format, and `pino-roll`. Do not assume they work with AOT; try your build before you ship it.
+
 ## 2. Environment Configuration
 
 Use environment variables for all configuration - never hard-code.
@@ -60,8 +135,8 @@ The commit is required: the root `.dockerignore` leaves `.git` out, so the [buil
 
 | Stage | What it does |
 |---|---|
-| `builder` | `oven/bun:1.4.4-alpine`: installs and compiles the binary |
-| `production` | `alpine:3.21` with the binary, run as a non-root user |
+| `builder` | `oven/bun:1.5.0-alpine`: installs and compiles the binary |
+| `production` | `alpine:3.24` with the binary, `NODE_ENV=production` set (a `-e NODE_ENV=staging` still overrides it), run as a non-root user |
 
 | Build argument | Meaning |
 |---|---|
@@ -185,7 +260,7 @@ BUN_TARGET=bun-linux-arm64 bun run compile
 >
 > The same rule applies to any optional peer: only a value import of the class carries it into the bundle. Naming a driver class in `@datasource({ driver: NodePostgresDriver })` is what pulls `pg` in.
 >
-> A peer a helper loads by name - `ioredis` for the Redis helpers, `bullmq`, `socket.io-client`, a mail transport's library - is not in the binary either, and the first client throws `[ModuleUtility.loadSync] ioredis is required`. Import it statically and pass it as the helper's `module` option, or register it once at the entrypoint. See [Compiled binaries](/references/utilities/module#compiled-binaries).
+> A peer a helper loads by name - `ioredis` for the Redis helpers, `bullmq`, `socket.io-client`, a mail transport's library - is not in the binary either, and the first client throws `[Modular.loadSync] ioredis is required`. Import it statically and pass it as the helper's `module` option, or register it once at the entrypoint. See [Compiled binaries](/references/utilities/module#compiled-binaries).
 
 **Deploy:**
 ```bash
@@ -703,7 +778,7 @@ Add Prometheus metrics endpoint:
 ```typescript
 // src/controllers/metrics.controller.ts
 @controller({ path: '/metrics' })
-export class MetricsController extends BaseRestController {
+export class MetricsController extends BaseRESTController {
   @get({ configs: { path: '/', responses: { 200: { description: 'Prometheus metrics' } } } })
   getMetrics(context: Context) {
     return context.text(`

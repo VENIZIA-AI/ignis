@@ -1,20 +1,20 @@
-import { BindingKeys } from '@venizia/ignis-kernel';
-import { describe, expect, test } from 'bun:test';
-import { MailComponent } from '@/components/mail/component';
 import {
-  MailKeys,
-  MailQueueExecutorTypes,
   type ICustomMailOptions,
   type IMailQueueExecutor,
   type IMailTransport,
+  MailKeys,
+  MailQueueExecutorTypes,
   type TMailOptions,
   type TMailQueueExecutorConfig,
-} from '@/components/mail/common';
+} from '#src/components/mail/common/index';
+import { MailComponent } from '#src/components/mail/component/index';
 import {
   DirectMailExecutorHelper,
   InternalQueueMailExecutorHelper,
-} from '@/components/mail/helpers';
-import { catchError, FakeLogger, FakeMailTransport, MailTestApplication } from './fakes';
+} from '#src/components/mail/helpers/index';
+import { BindingKey } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { catchError, FakeLogger, FakeMailTransport, MailTestApplication } from './fakes.ts';
 
 /** The component only ever talks to the container (isBound/bind/get), so a bare application stands in for a full one; the transport is bound through the `custom` provider, so no SMTP peer is needed. */
 const buildComponent = (opts: {
@@ -37,7 +37,7 @@ const buildComponent = (opts: {
     // The same key, untyped: some tests bind a config the type refuses on purpose.
     container
       .bind({
-        key: BindingKeys.build<unknown>({ key: String(MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG) }),
+        key: BindingKey.build<unknown>({ key: String(MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG) }),
       })
       .toValue(opts.queueConfig ?? { type: 'direct' });
   }
@@ -57,10 +57,11 @@ describe('MailComponent - stop', () => {
 
     await component.configure();
 
-    expect(stopHooks.map((entry) => entry.identifier)).toEqual([
-      'mail.queue-executor.close',
-      'mail.transport.close',
-    ]);
+    expect(
+      stopHooks.map((entry) => {
+        return entry.identifier;
+      }),
+    ).toEqual(['mail.queue-executor.close', 'mail.transport.close']);
 
     for (const entry of stopHooks) {
       await entry.hook();
@@ -117,7 +118,9 @@ describe('MailComponent - wiring', () => {
   test('missing mail options fail loudly', async () => {
     const { component } = buildComponent({ mailOptions: null });
 
-    const error = await catchError(() => component.configure());
+    const error = await catchError(() => {
+      return component.configure();
+    });
 
     expect(error.message).toContain('Mail options not configured');
   });
@@ -193,8 +196,12 @@ describe('MailComponent - confidentiality', () => {
         type: 'direct',
         bullmq: {
           redis: {
-            getClient: () => ({ options: { password: 'super-secret-redis' } }),
-            duplicateClient: () => ({}),
+            getClient: () => {
+              return { options: { password: 'super-secret-redis' } };
+            },
+            duplicateClient: () => {
+              return {};
+            },
           },
           queue: { identifier: 'mail', name: 'mail' },
           mode: 'both',

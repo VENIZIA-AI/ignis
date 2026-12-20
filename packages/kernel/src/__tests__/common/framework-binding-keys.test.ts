@@ -3,25 +3,24 @@
  * service binds and injects them by string. The `@ts-expect-error` lines pin the types.
  */
 
-import { describe, expect, test } from 'bun:test';
-import { AuthenticateBindingKeys } from '@/base/auth/authenticate/common/keys';
 import {
   JOSEStandards,
   JWKSAlgorithms,
   JWKSKeyDrivers,
   JWKSKeyFormats,
   JWKSModes,
-} from '@/base/auth/authenticate/common/constants';
-import { AuthorizeBindingKeys } from '@/base/auth/authorize/common/constants/binding-keys';
-import { RestBindingKeys } from '@/base/components/controller/rest/common/types';
-import { Container } from '@/helpers/inversion';
+} from '#src/auth/authenticate/common/constants/index';
+import { AuthenticateBindingKeys } from '#src/auth/authenticate/common/keys';
 import type {
   IJWKSIssuerOptions,
   IJWKSVerifierOptions,
   IJWSTokenServiceOptions,
   TJWTTokenServiceOptions,
-} from '@/base/auth/authenticate/common/types/jwt';
-import type { IAuthorizeOptions } from '@/base/auth/authorize/common/types/enforcer';
+} from '#src/auth/authenticate/common/types/jwt';
+import { AuthorizeBindingKeys } from '#src/auth/authorize/common/constants/binding-keys';
+import type { IAuthorizeOptions } from '#src/auth/authorize/common/types/enforcer';
+import { Container } from '#src/helpers/inversion/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('the kernel binding keys keep their strings', () => {
   test.each([
@@ -33,18 +32,21 @@ describe('the kernel binding keys keep their strings', () => {
     [AuthorizeBindingKeys.OPTIONS, '@app/authorize/options'],
     [AuthorizeBindingKeys.ALWAYS_ALLOW_ROLES, '@app/authorize/always-allow-roles'],
     [AuthorizeBindingKeys.enforcerOptions('casbin'), '@app/authorize/enforcers/casbin/options'],
-    [RestBindingKeys.REST_COMPONENT_OPTIONS, '@app/rest/options'],
   ])('%s', (key, expected) => {
     expect(String(key)).toBe(expected);
   });
 });
 
 const claims = { issuer: 'identity', audience: 'inventory' };
+
 const jwsOptions: IJWSTokenServiceOptions = {
   jwtSecret: 'a-secret-of-at-least-thirty-two-bytes',
-  getTokenExpiresFn: () => 60,
+  getTokenExpiresFn: () => {
+    return 60;
+  },
   claims,
 };
+
 const issuerOptions: IJWKSIssuerOptions = {
   mode: JWKSModes.ISSUER,
   algorithm: JWKSAlgorithms.ES256,
@@ -55,15 +57,19 @@ const issuerOptions: IJWKSIssuerOptions = {
     public: 'public',
   },
   kid: 'key-1',
-  getTokenExpiresFn: () => 60,
+  getTokenExpiresFn: () => {
+    return 60;
+  },
   claims,
 };
+
 const verifierOptions: IJWKSVerifierOptions = {
   mode: JWKSModes.VERIFIER,
-  jwksUrl: 'https://identity.example.com/certs',
+  jwksURL: 'https://identity.example.com/certs',
   claims,
   verify: { algorithms: [JWKSAlgorithms.ES256] },
 };
+
 const wrapperOptions: TJWTTokenServiceOptions = {
   standard: JOSEStandards.JWS,
   options: jwsOptions,

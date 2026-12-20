@@ -45,13 +45,14 @@ export class ImportSupport {
 
       return (
         Array.isArray(specifiers) &&
-        specifiers.some(
-          (specifier) =>
+        specifiers.some((specifier) => {
+          return (
             AstNode.readField({
               node: AstNode.readField({ node: specifier, key: 'local' }),
               key: 'name',
-            }) === name,
-        )
+            }) === name
+          );
+        })
       );
     });
   }
@@ -60,9 +61,9 @@ export class ImportSupport {
   static isDeclared(opts: { context: Rule.RuleContext; name: string }): boolean {
     const { context, name } = opts;
 
-    return context.sourceCode.ast.body.some(
-      (statement) => ImportSupport.declaredName({ statement }) === name,
-    );
+    return context.sourceCode.ast.body.some((statement) => {
+      return ImportSupport.declaredName({ statement }) === name;
+    });
   }
 
   /** The name the file binds the import `name` to (`TNullable as N` answers `N`), or `undefined` when it does not import it. */
@@ -146,11 +147,12 @@ export class ImportSupport {
 
   /** The statement the new import goes before when the file has no import: the first one after the leading directives (`'use client'`). */
   private static firstAfterDirectives(opts: { context: Rule.RuleContext }): unknown {
-    return opts.context.sourceCode.ast.body.find(
-      (statement) =>
+    return opts.context.sourceCode.ast.body.find((statement) => {
+      return (
         AstNode.getType({ node: statement }) !== AstNodeTypes.EXPRESSION_STATEMENT ||
-        typeof AstNode.readField({ node: statement, key: 'directive' }) !== 'string',
-    );
+        typeof AstNode.readField({ node: statement, key: 'directive' }) !== 'string'
+      );
+    });
   }
 
   /**
@@ -193,9 +195,9 @@ export class ImportSupport {
     }
 
     const line = `import ${isType ? 'type ' : ''}{ ${name} } from '${source}';`;
-    const imports = context.sourceCode.ast.body.filter(
-      (statement) => AstNode.getType({ node: statement }) === AstNodeTypes.IMPORT_DECLARATION,
-    );
+    const imports = context.sourceCode.ast.body.filter((statement) => {
+      return AstNode.getType({ node: statement }) === AstNodeTypes.IMPORT_DECLARATION;
+    });
     const last = imports[imports.length - 1];
 
     if (last) {
@@ -242,9 +244,9 @@ export class ImportSupport {
         from !== source ||
         !Array.isArray(specifiers) ||
         specifiers.length === 0 ||
-        !specifiers.every(
-          (item) => AstNode.getType({ node: item }) === AstNodeTypes.IMPORT_SPECIFIER,
-        )
+        !specifiers.every((item) => {
+          return AstNode.getType({ node: item }) === AstNodeTypes.IMPORT_SPECIFIER;
+        })
       ) {
         continue;
       }

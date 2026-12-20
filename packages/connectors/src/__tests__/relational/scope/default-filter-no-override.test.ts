@@ -1,22 +1,27 @@
+import type { TRelationDefinitions, TTableSchemaWithId } from '#src/relational/core/models/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  many,
+  ModelFactory,
+  one,
+  RelationDeclaration,
+} from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
+import { FilterSchema } from '@venizia/ignis-filter/schemas';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { datasource, model, type TAnyDataSourceSchema, type TWhere } from '@venizia/ignis-kernel';
-import { FilterSchema } from '@venizia/ignis-filter/schemas';
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { boolean, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
-import type { TRelationDefinitions, TTableSchemaWithId } from '@/relational/core/models';
-import { relatedOf } from '../conformance/related-rows';
 import {
   PGliteDefaultRepository,
   PGliteSoftDeletableRepository,
-} from '../conformance/pglite-repositories';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from '../conformance/pglite-repositories.ts';
+import { relatedOf } from '../conformance/related-rows.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * A caller's `where` can only narrow a model's default filter, never replace it: on every read, every write that selects rows,
@@ -29,19 +34,25 @@ const postTable = pgTable('nof_post', {
   name: text('name').notNull(),
   deletedAt: timestamp('deleted_at'),
 });
+
 const commentTable = pgTable('nof_comment', {
   id: serial('id').primaryKey(),
   postId: integer('post_id')
     .notNull()
-    .references((): AnyPgColumn => postTable.id),
+    .references((): AnyPgColumn => {
+      return postTable.id;
+    }),
   name: text('name').notNull(),
   isDeleted: boolean('is_deleted').notNull(),
 });
 
 const PostBase = ModelFactory.defineEntity({
   table: postTable,
-  relations: () => ({ comments: many(commentTable, { relationName: 'post' }) }),
+  relations: () => {
+    return { comments: many(commentTable, { relationName: 'post' }) };
+  },
 });
+
 @model({
   name: 'nof_post',
   type: 'entity',
@@ -51,8 +62,11 @@ class NofPost extends PostBase {}
 
 const CommentBase = ModelFactory.defineEntity({
   table: commentTable,
-  relations: () => ({ post: one(postTable) }),
+  relations: () => {
+    return { post: one(postTable) };
+  },
 });
+
 @model({
   name: 'nof_comment',
   type: 'entity',
@@ -63,13 +77,14 @@ class NofComment extends CommentBase {}
 const relationsOf = (
   source: TTableSchemaWithId,
   entity: { readonly relationDefinitions: TRelationDefinitions | undefined },
-) =>
-  RelationsFactory.create({
+) => {
+  return RelationsFactory.create({
     source,
-    relations: RelationDeclarations.toRelationConfigs({
+    relations: RelationDeclaration.toConfigs({
       relations: entity.relationDefinitions ?? {},
     }),
   }).relations;
+};
 
 @datasource({ driver: PGliteDriver })
 class NofDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {}, PGlite> {
@@ -98,7 +113,9 @@ class NofDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {},
 }
 
 let client: PGlite;
+
 let posts: PGliteSoftDeletableRepository<typeof postTable>;
+
 let comments: PGliteDefaultRepository<typeof commentTable>;
 
 beforeAll(async () => {
@@ -123,12 +140,20 @@ beforeEach(async () => {
     INSERT INTO nof_comment (post_id, name, is_deleted) VALUES (1,'c-live',false),(1,'c-dead',true),(2,'c2-live',false);`);
 });
 
-const names = (rows: Array<Record<string, unknown>>) => rows.map((row) => String(row.name)).sort();
+const names = (rows: Array<Record<string, unknown>>) => {
+  return rows
+    .map((row) => {
+      return String(row.name);
+    })
+    .sort();
+};
 
 const dbNames = async () => {
   const result = await client.query<{ name: string }>('SELECT name FROM nof_post ORDER BY id');
 
-  return result.rows.map((row) => row.name);
+  return result.rows.map((row) => {
+    return row.name;
+  });
 };
 
 /** What a caller might send to reach the row the default hides (`dead`). */
@@ -167,16 +192,24 @@ const outcomeOf = async <Result>(
 
 describe('a caller cannot reach the row the default (deletedAt: null) hides', () => {
   test.each(ATTACKS)('reads: %s', async (_name, where) => {
-    const found = await outcomeOf(() => posts.find({ filter: { where } }));
-    const fields = await outcomeOf(() => posts.find({ filter: { where, fields: ['id', 'name'] } }));
-    const ranged = await outcomeOf(() =>
-      posts.find({ filter: { where }, options: { shouldQueryRange: true } }),
-    );
-    const first = await outcomeOf(() => posts.findOne({ filter: { where } }));
-    const counted = await outcomeOf(() => posts.count({ where }));
-    const exists = await outcomeOf(() =>
-      posts.existsWith({ where: { and: [where, { name: 'dead' }] } }),
-    );
+    const found = await outcomeOf(() => {
+      return posts.find({ filter: { where } });
+    });
+    const fields = await outcomeOf(() => {
+      return posts.find({ filter: { where, fields: ['id', 'name'] } });
+    });
+    const ranged = await outcomeOf(() => {
+      return posts.find({ filter: { where }, options: { shouldQueryRange: true } });
+    });
+    const first = await outcomeOf(() => {
+      return posts.findOne({ filter: { where } });
+    });
+    const counted = await outcomeOf(() => {
+      return posts.count({ where });
+    });
+    const exists = await outcomeOf(() => {
+      return posts.existsWith({ where: { and: [where, { name: 'dead' }] } });
+    });
 
     if ('value' in found) {
       expect(names(found.value)).not.toContain('dead');
@@ -204,16 +237,18 @@ describe('a caller cannot reach the row the default (deletedAt: null) hides', ()
   });
 
   test.each(ATTACKS)('writes: %s', async (_name, where) => {
-    await outcomeOf(() =>
-      posts.updateBy({ where, data: { name: 'touched' }, options: { shouldReturn: false } }),
-    );
-    await outcomeOf(() =>
-      posts.updateBy({ where, data: { name: 'touched' }, options: { shouldReturn: false } }),
-    );
-    await outcomeOf(() => posts.deleteBy({ where, options: { shouldReturn: false } }));
-    await outcomeOf(() =>
-      posts.deleteBy({ where, options: { shouldReturn: false, shouldHardDelete: true } }),
-    );
+    await outcomeOf(() => {
+      return posts.updateBy({ where, data: { name: 'touched' }, options: { shouldReturn: false } });
+    });
+    await outcomeOf(() => {
+      return posts.updateBy({ where, data: { name: 'touched' }, options: { shouldReturn: false } });
+    });
+    await outcomeOf(() => {
+      return posts.deleteBy({ where, options: { shouldReturn: false } });
+    });
+    await outcomeOf(() => {
+      return posts.deleteBy({ where, options: { shouldReturn: false, shouldHardDelete: true } });
+    });
 
     // `dead` was neither renamed, nor deleted: no write reached it.
     const result = await dbNames();
@@ -268,9 +303,11 @@ describe('an include cannot replace the default of the related model', () => {
     ['an and', { where: { and: [{ isDeleted: true }] } }],
   ])('child scope: %s', async (_name, scope) => {
     const rows = await posts.find({ filter: { include: [{ relation: 'comments', scope }] } });
-    const got = rows.flatMap((row) =>
-      relatedOf({ row, relation: 'comments' }).map((comment) => comment.name),
-    );
+    const got = rows.flatMap((row) => {
+      return relatedOf({ row, relation: 'comments' }).map((comment) => {
+        return comment.name;
+      });
+    });
 
     expect(got).not.toContain('c-dead');
   });
@@ -315,17 +352,27 @@ const messageOf = (error: unknown): string | undefined => {
 };
 
 describe('a key that is not a column is refused', () => {
-  const unsafe = (name: string) => JSON.parse(`{"${name}": {"neq": null}}`);
+  const unsafe = (name: string) => {
+    return JSON.parse(`{"${name}": {"neq": null}}`);
+  };
 
   test.each(['__proto__', 'constructor', 'prototype'])(
     'where key %s is a 400 (Column NOT FOUND) on find, count and the writes',
     async (name) => {
       const where = unsafe(name);
       const calls: Array<() => Promise<unknown>> = [
-        () => posts.find({ filter: { where } }),
-        () => posts.count({ where }),
-        () => posts.updateBy({ where, data: { name: 'x' }, options: { shouldReturn: false } }),
-        () => posts.deleteBy({ where, options: { shouldReturn: false } }),
+        () => {
+          return posts.find({ filter: { where } });
+        },
+        () => {
+          return posts.count({ where });
+        },
+        () => {
+          return posts.updateBy({ where, data: { name: 'x' }, options: { shouldReturn: false } });
+        },
+        () => {
+          return posts.deleteBy({ where, options: { shouldReturn: false } });
+        },
       ];
 
       for (const call of calls) {
@@ -345,10 +392,12 @@ describe('a key that is not a column is refused', () => {
   test.each(['__proto__', 'constructor', 'prototype'])(
     'an order or data key %s is refused too',
     async (name) => {
-      const ordered = await failureOf(() => posts.find({ filter: { order: [`${name} ASC`] } }));
-      const updated = await failureOf(() =>
-        posts.updateById({ id: 1, data: JSON.parse(`{"${name}": "x"}`) }),
-      );
+      const ordered = await failureOf(() => {
+        return posts.find({ filter: { order: [`${name} ASC`] } });
+      });
+      const updated = await failureOf(() => {
+        return posts.updateById({ id: 1, data: JSON.parse(`{"${name}": "x"}`) });
+      });
 
       expect(messageOf(ordered)).toContain('Column NOT FOUND');
       expect(messageOf(updated)).toContain('Column NOT FOUND');
@@ -357,15 +406,17 @@ describe('a key that is not a column is refused', () => {
 
   test('a nested and, or and include scope refuse the same keys', async () => {
     const where = { and: [{ or: [unsafe('__proto__')] }] };
-    const failure = await failureOf(() => posts.find({ filter: { where } }));
+    const failure = await failureOf(() => {
+      return posts.find({ filter: { where } });
+    });
 
     expect(messageOf(failure)).toContain('Column NOT FOUND');
 
-    const scoped = await failureOf(() =>
-      posts.find({
+    const scoped = await failureOf(() => {
+      return posts.find({
         filter: { include: [{ relation: 'comments', scope: { where: unsafe('constructor') } }] },
-      }),
-    );
+      });
+    });
 
     expect(messageOf(scoped)).toContain('Column NOT FOUND');
   });

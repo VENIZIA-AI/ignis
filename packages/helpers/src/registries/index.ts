@@ -1,2 +1,2 @@
-export * from './build-info.registry';
-export * from './project-root.registry';
+export * from './build-info.registry.ts';
+export * from './project-root.registry.ts';

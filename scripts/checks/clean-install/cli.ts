@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { PURITY_MANIFEST } from '../purity/manifest';
 import { INSTALL_CLAIMS, InstallManifest } from './manifest';
-import type { IInstallRow } from './manifest';
+import type { IInstallClaim, IInstallRow } from './manifest';
 
 const REPOSITORY_ROOT = join(import.meta.dir, '../../..');
 const WORKSPACE_SCOPE = '@venizia/';
@@ -348,6 +348,107 @@ const checkRow = async (opts: {
   return Promise.all(checks);
 };
 
+/** The version range a workspace package declares for a peer, so the sandbox installs what a consumer would. */
+const findPeerRange = (opts: { name: string; directories: string[] }): string => {
+  for (const directory of opts.directories) {
+    const range = InstallManifest.readPackage({ package: directory }).peerDependencies?.[opts.name];
+    if (range) {
+      return range;
+    }
+  }
+
+  throw new Error(`[clean-install] no workspace package declares '${opts.name}' as a peer`);
+};
+
+/**
+ * The type phase. One sandbox per package and linker holds the tarballs and the required peers, plus the
+ * claim's `peers` and no HTTP layer. Each sub-path is a one-line fixture compiled by `bun check` with
+ * `skipLibCheck` false, so its own declarations are read. The control sub-path leaks by design and must
+ * fail: a phase whose control passes would pass anything.
+ */
+const checkTypes = async (opts: {
+  claim: IInstallClaim;
+  directories: string[];
+  root: string;
+  tarballs: Map<string, string>;
+  overrides: Record<string, string>;
+}): Promise<{ checks: number; failures: string[] }> => {
+  const { claim } = opts;
+  const { types } = claim;
+  const failures: string[] = [];
+  let checks = 0;
+  if (!types) {
+    return { checks, failures };
+  }
+
+  const manifest = InstallManifest.readPackage({ package: claim.package });
+  for (const linker of LINKERS) {
+    const sandbox = mkdtempSync(join(opts.root, `${claim.package}-types-${linker}-`));
+    const dependencies = {
+      [manifest.name]: `file:${opts.tarballs.get(manifest.name)}`,
+      ...InstallManifest.getRequiredPeers({ manifest }),
+      ...Object.fromEntries(
+        types.peers.map((name) => [name, findPeerRange({ name, directories: opts.directories })]),
+      ),
+      '@types/bun': '^1.5.0',
+    };
+    writeFileSync(
+      join(sandbox, 'package.json'),
+      JSON.stringify(
+        { name: 'clean-install-types', private: true, dependencies, overrides: opts.overrides },
+        null,
+        2,
+      ),
+    );
+    writeFileSync(
+      join(sandbox, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          strict: true,
+          target: 'esnext',
+          module: 'esnext',
+          moduleResolution: 'bundler',
+          skipLibCheck: false,
+          noEmit: true,
+          types: ['bun'],
+        },
+        include: ['fixture-*.ts'],
+      }),
+    );
+
+    const installed = await run({
+      command: ['bun', 'install', `--linker=${linker}`],
+      cwd: sandbox,
+    });
+    if (!installed.ok) {
+      failures.push(`${manifest.name} (${linker}) types install: ${firstErrorLine(installed)}`);
+      continue;
+    }
+
+    for (const subpath of [...types.subpaths, types.control]) {
+      const specifier = subpath === '.' ? manifest.name : `${manifest.name}${subpath.slice(1)}`;
+      const fixture = `fixture-${subpath.replace(/[^a-z0-9]/gi, '_')}.ts`;
+      writeFileSync(join(sandbox, fixture), `import '${specifier}';\n`);
+      const result = await run({ command: ['bun', 'check', '--no-script', fixture], cwd: sandbox });
+      const isControl = subpath === types.control;
+      checks += 1;
+      const ok = result.ok !== isControl;
+      console.log(
+        `  ${ok ? '✓' : '✗'} ${specifier.padEnd(48)} ${linker.padEnd(8)} types ${isControl ? 'control ' : ''}${result.ok ? 'compiles' : 'fails'}`,
+      );
+      if (!ok) {
+        failures.push(
+          isControl
+            ? `${specifier} [${linker}] types control: it compiled without the HTTP layer, so the phase cannot see a leak`
+            : `${specifier} [${linker}] types: ${firstErrorLine(result)}`,
+        );
+      }
+    }
+  }
+
+  return { checks, failures };
+};
+
 const main = async (): Promise<number> => {
   const args = process.argv.slice(2);
   const keep = args.includes('--keep');
@@ -498,6 +599,12 @@ const main = async (): Promise<number> => {
           failures.push(`${row.specifier} [${linker}] ${result.name}: ${result.detail}`);
         }
       }
+    }
+
+    for (const claim of claims.filter((entry) => entry.types)) {
+      const typed = await checkTypes({ claim, directories, root, tarballs, overrides });
+      checkCount += typed.checks;
+      failures.push(...typed.failures);
     }
   } finally {
     if (keep) {

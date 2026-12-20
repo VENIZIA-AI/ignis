@@ -1,16 +1,17 @@
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { many, ModelFactory, one, RelationDeclaration } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 
 /** A `fields` selection with no `true` entry selects nothing in particular: the whole row is read. */
 const AUTHOR_TABLE = 'lite_fields_author';
+
 const BOOK_TABLE = 'lite_fields_book';
 
 const authorTable = sqliteTable(AUTHOR_TABLE, {
@@ -23,17 +24,23 @@ const bookTable = sqliteTable(BOOK_TABLE, {
   id: integer('id').primaryKey(),
   authorId: integer('author_id')
     .notNull()
-    .references(() => authorTable.id),
+    .references(() => {
+      return authorTable.id;
+    }),
 });
 
 const AuthorBase = ModelFactory.defineEntity({
   table: authorTable,
-  relations: () => ({ books: many(bookTable, { relationName: 'author' }) }),
+  relations: () => {
+    return { books: many(bookTable, { relationName: 'author' }) };
+  },
 });
 
 const BookBase = ModelFactory.defineEntity({
   table: bookTable,
-  relations: () => ({ author: one(authorTable) }),
+  relations: () => {
+    return { author: one(authorTable) };
+  },
 });
 
 @model({ name: AUTHOR_TABLE, type: 'entity', settings: { properties: { hidden: ['secret'] } } })
@@ -42,7 +49,7 @@ class Author extends AuthorBase {}
 @model({ name: BOOK_TABLE, type: 'entity' })
 class Book extends BookBase {}
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class FieldsDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -58,13 +65,13 @@ class FieldsDataSource extends BaseSqliteDataSource<
         [BOOK_TABLE]: bookTable,
         authorRelations: RelationsFactory.create({
           source: authorTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: AuthorBase.relationDefinitions ?? {},
           }),
         }).relations,
         bookRelations: RelationsFactory.create({
           source: bookTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: BookBase.relationDefinitions ?? {},
           }),
         }).relations,
@@ -78,7 +85,9 @@ class FieldsDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let authors: DefaultSqliteRepository<typeof authorTable>;
+
 let books: DefaultSqliteRepository<typeof bookTable>;
 
 beforeAll(async () => {

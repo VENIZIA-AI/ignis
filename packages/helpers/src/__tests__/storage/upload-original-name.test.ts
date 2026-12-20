@@ -4,11 +4,11 @@
  * the name still reaches a header carries it in a header-safe form.
  */
 
+import { type IUploadFile } from '#src/modules/storage/common/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import { type IUploadFile } from '@/modules/storage/common';
-import { DiskHelper } from '@/modules/storage/disk';
 
 /** Runs the upload and returns the thrown message - "" when it did NOT throw, which fails the match. */
 const captureError = async (opts: { task: Promise<unknown> }): Promise<string> => {
@@ -21,12 +21,14 @@ const captureError = async (opts: { task: Promise<unknown> }): Promise<string> =
   }
 };
 
-const buildFile = (opts: { originalName: string }): IUploadFile => ({
-  originalName: opts.originalName,
-  mimetype: 'application/octet-stream',
-  buffer: Buffer.from('content'),
-  size: 7,
-});
+const buildFile = (opts: { originalName: string }): IUploadFile => {
+  return {
+    originalName: opts.originalName,
+    mimetype: 'application/octet-stream',
+    buffer: Buffer.from('content'),
+    size: 7,
+  };
+};
 
 /** What a `resolveObjectName` hook typically does: keep the extension, generate the rest. */
 const generateKey = (opts: { file: { originalName: string } }): string => {
@@ -59,8 +61,12 @@ describe('BaseStorageHelper.upload - the original name when the key is generated
 
     spies.push(
       spyOn(helper, 'hasBucket').mockResolvedValue(true),
-      spyOn(fsp, 'mkdir').mockImplementation(async () => undefined),
-      spyOn(fsp, 'realpath').mockImplementation((async (target: string) => target) as never),
+      spyOn(fsp, 'mkdir').mockImplementation(async () => {
+        return undefined;
+      }),
+      spyOn(fsp, 'realpath').mockImplementation((async (target: string) => {
+        return target;
+      }) as never),
       spyOn(fsp, 'writeFile').mockImplementation(async (objectPath) => {
         writtenPaths.push(String(objectPath));
       }),
@@ -120,7 +126,9 @@ describe('BaseStorageHelper.upload - the original name when the key is generated
     const task = helper.upload({
       bucket: { name: 'assets' },
       files: [buildFile({ originalName: 'a&b.xlsx' })],
-      normalizeNameFn: ({ file }) => `imports/${file.originalName}`,
+      normalizeNameFn: ({ file }) => {
+        return `imports/${file.originalName}`;
+      },
     });
 
     const result = await captureError({ task });
@@ -135,8 +143,11 @@ describe('BaseStorageHelper.upload - the original name when the key is generated
         buildFile({ originalName: 'first.xlsx' }),
         buildFile({ originalName: 'second.xlsx' }),
       ],
-      normalizeNameFn: ({ file }) =>
-        file.originalName === 'second.xlsx' ? '../escape.xlsx' : `imports/${file.originalName}`,
+      normalizeNameFn: ({ file }) => {
+        return file.originalName === 'second.xlsx'
+          ? '../escape.xlsx'
+          : `imports/${file.originalName}`;
+      },
     });
 
     const result = await captureError({ task });

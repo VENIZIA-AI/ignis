@@ -87,7 +87,7 @@ export class ConfigurationController extends _Controller {
     // The @inject decorator tells the container to provide
     // an instance of ConfigurationRepository here.
     @inject({
-      key: BindingKeys.build<ConfigurationRepository>({
+      key: BindingKey.build<ConfigurationRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: ConfigurationRepository.name,
       }),
@@ -101,19 +101,19 @@ export class ConfigurationController extends _Controller {
 
 **Controller Transports:**
 
-The `@controller` decorator supports a `transport` field to distinguish between REST and gRPC controllers:
+The `@controller` decorator supports a `transport` field to distinguish between REST, gRPC and IPC controllers:
 
 ```typescript
 // REST controller (default - transport can be omitted)
 @controller({ path: '/users' })
-export class UserController extends BaseRestController { ... }
+export class UserController extends BaseRESTController { ... }
 
 // gRPC controller (transport is required)
 @controller({ path: '/greeter', transport: 'grpc', service: GreeterService })
-export class GreeterController extends BaseGrpcController { ... }
+export class GreeterController extends BaseGRPCController { ... }
 ```
 
-REST controllers extend `BaseRestController`, while gRPC controllers extend `BaseGrpcController`. The application must enable the appropriate transport(s) in its configuration.
+REST controllers extend `BaseRESTController`, while gRPC controllers extend `BaseGRPCController`. The application must enable the appropriate transport(s) in its configuration.
 
 ## 3. Component-Based Modularity
 
@@ -121,7 +121,7 @@ Components bundle a group of related, reusable, and pluggable features into self
 
 **Built-in Components:**
 - `AuthenticateComponent` - JWT authentication
-- `ApiReferenceComponent` - OpenAPI documentation
+- `APIReferenceComponent` - OpenAPI documentation
 - `HealthCheckComponent` - Health check endpoint
 - `RequestTrackerComponent` - Request logging
 
@@ -135,7 +135,7 @@ export class Application extends BaseApplication {
     // ...
     // Registering components plugs their functionality into the application.
     this.component(HealthCheckComponent);
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     // ...
   }
 }
@@ -154,7 +154,7 @@ You can encapsulate your own logic or third-party integrations (like Socket.IO, 
 **Example (`SocketIOComponent`):**
 
 ```typescript
-import { BaseApplication, BaseComponent, inject, CoreBindings, Binding, BindingKeys } from '@venizia/ignis';
+import { BaseApplication, BaseComponent, inject, CoreBindings, Binding, BindingKey } from '@venizia/ignis';
 
 export class MySocketComponent extends BaseComponent {
   constructor(
@@ -166,14 +166,14 @@ export class MySocketComponent extends BaseComponent {
       initDefault: { enable: true, container: application },
       bindings: {
         // Define default configuration binding
-        'my.socket.options': Binding.bind({ key: BindingKeys.build<unknown>({ key: 'my.socket.options' }) }).toValue({ port: 8080 }),
+        'my.socket.options': Binding.bind({ key: BindingKey.build<unknown>({ key: 'my.socket.options' }) }).toValue({ port: 8080 }),
       },
     });
   }
 
   // The binding method is called when the application configures components (registerComponents)
   override binding(): void {
-    const options = this.application.get({ key: BindingKeys.build<unknown>({ key: 'my.socket.options' }) });
+    const options = this.application.get({ key: BindingKey.build<unknown>({ key: 'my.socket.options' }) });
     
     this.logger.info('Initializing Socket.IO with options: %j', options);
     
@@ -246,10 +246,10 @@ Sixteen steps. Each one logs `Boot step n/16 <name>`.
 export const beConfigs: IApplicationConfigs = {
   path: { base: '/api', isStrict: true },
   artifacts: [
-    // Every decorated class under src/, regenerated with `bun run generate:artifacts`.
-    GeneratedArtifacts,
+    // Every decorated class under src/.
+    AutoArtifacts,
     // Then the framework components this application turns on.
-    { components: [AuthenticateComponent, ApiReferenceComponent] },
+    { components: [AuthenticateComponent, APIReferenceComponent] },
   ],
 };
 
@@ -268,7 +268,7 @@ export class Application extends BaseApplication {
   async postConfigure(): Promise<void> {
     // Access registered services
     const userRepository = this.get({
-      key: BindingKeys.build<UserRepository>({
+      key: BindingKey.build<UserRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: UserRepository.name,
       }),
@@ -298,7 +298,7 @@ export class Application extends BaseApplication {
 
 ## 6. Registration Surface & Capability Interfaces
 
-`RestApplication` - the kernel layer, two classes above `BaseApplication` - implements the full resource-registration surface directly: `configuration()`, `service()`, `repository()`, `dataSource()`, `controller()`, `component()` and `registerArtifacts()`. Extend `BaseApplication` and you inherit all of it. Most applications never call the first six, because `configs.artifacts` registers every decorated class - see [Registering artifacts](/guides/core-concepts/application/bootstrapping).
+`RESTApplication` - the kernel layer, two classes above `BaseApplication` - implements the full resource-registration surface directly: `configuration()`, `service()`, `repository()`, `dataSource()`, `controller()`, `component()` and `registerArtifacts()`. Extend `BaseApplication` and you inherit all of it. Most applications never call the first six, because `configs.artifacts` registers every decorated class - see [Registering artifacts](/guides/core-concepts/application/bootstrapping).
 
 **How registration works:**
 
@@ -328,7 +328,7 @@ Step 5 is why a service is `TRANSIENT` and a component `SINGLETON` without eithe
 
 **Capability interfaces:**
 
-Each registration capability is declared as a TypeScript interface. `IRestApplication` extends `IApplication` plus these five, and `BaseApplication` implements it. Reference them when you type your own application contracts:
+Each registration capability is declared as a TypeScript interface. `IRESTApplication` extends `IApplication` plus these five, and `BaseApplication` implements it. Reference them when you type your own application contracts:
 
 | Interface | Methods | Purpose |
 |-----------|---------|---------|
@@ -337,13 +337,6 @@ Each registration capability is declared as a TypeScript interface. `IRestApplic
 | `IComponentMixin` | `component()`, `registerComponents()` | Register modular components |
 | `IControllerMixin` | `controller()`, `registerControllers()` | Register controllers and mount routes |
 | `IStaticServeMixin` | `static()` | Serve static files |
-
-Two more interfaces live in the same file and are **not** part of `IRestApplication`, even though `RestApplication` implements both:
-
-| Interface | Methods | Purpose |
-|-----------|---------|---------|
-| `IConfigurationMixin` | `configuration()`, `registerConfigurations()` | Register configurations |
-| `IServerConfigMixin` | `staticConfigure()`, `preConfigure()`, `postConfigure()`, `getApplicationVersion()` | Lifecycle hooks |
 
 > [!NOTE]
 > Earlier releases also exported `ServiceMixin`, `RepositoryMixin`, and `ComponentMixin` as class-mixin **functions** you composed onto `AbstractApplication`. They duplicated `BaseApplication`'s own methods verbatim, drifted out of sync, and had no known consumers, so they were removed. The `IServiceMixin` / `IRepositoryMixin` / `IComponentMixin` **interfaces** remain - extend `BaseApplication` and call its registration methods directly.
@@ -355,15 +348,15 @@ Two more interfaces live in the same file and are **not** part of `IRestApplicat
 
 ## 7. Controller Factory Pattern
 
-`CrudControllerFactory.build()` generates a CRUD controller from a repository class, with the routes you list. This reduces boilerplate while maintaining full customization.
+`CRUDControllerFactory.build()` generates a CRUD controller from a repository class, with the routes you list. This reduces boilerplate while maintaining full customization.
 
 **Basic Usage:**
 ```typescript
-const _Controller = CrudControllerFactory.build({
+const _Controller = CRUDControllerFactory.build({
   repository: UserRepository, // The entity comes from @repository({ model }) on the class
   // Default: { path: true, requestSchema: true }
   isStrict: { path: true, requestSchema: true },
-  routes: CrudRoutes.READ, // A listed route exists; one that is not listed does not
+  routes: CRUDRoutes.READ, // A listed route exists; one that is not listed does not
 });
 
 // No constructor: the container injects the repository class. The path is only here.
@@ -373,7 +366,7 @@ export class UserController extends _Controller {}
 
 **Per-Route Authentication:**
 ```typescript
-const _Controller = CrudControllerFactory.build({
+const _Controller = CRUDControllerFactory.build({
   repository: UserRepository,
 
   // Apply JWT to all listed routes by default
@@ -396,7 +389,7 @@ const _Controller = CrudControllerFactory.build({
 
 **Custom Schemas Per Route:**
 ```typescript
-const _Controller = CrudControllerFactory.build({
+const _Controller = CRUDControllerFactory.build({
   repository: UserRepository,
 
   routes: {
@@ -444,4 +437,4 @@ const _Controller = CrudControllerFactory.build({
 | `restoreBy` | POST | `/restore` | Restore soft-deleted records by `where` in the query |
 
 > [!TIP]
-> The routes you list are the routes that exist: `CrudRoutes.READ` lists the four read routes, and a write route is listed by name. There is no `enabled`, `enabledRoutes` or `readonly`.
+> The routes you list are the routes that exist: `CRUDRoutes.READ` lists the four read routes, and a write route is listed by name. There is no `enabled`, `enabledRoutes` or `readonly`.

@@ -1,13 +1,13 @@
-import { describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { getError } from '#src/modules/error/index';
+import { BullMQHelper } from '#src/modules/queue/bullmq/index';
+import type { IRedisHelper } from '#src/modules/redis/index';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { Job, type JobsOptions, type Processor, type Queue, type Worker } from 'bullmq';
-import { readFileSync } from 'node:fs';
+import { describe, expect, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { getError } from '@/modules/error';
-import { BullMQHelper } from '@/modules/queue/bullmq';
-import type { IRedisHelper } from '@/modules/redis';
 
 /** The stamp, the prefix and `add` of `BullMQHelper`, on fakes: no Redis. */
 
@@ -37,8 +37,13 @@ class FakeWorker extends EventEmitter {
   async close() {}
 }
 
-const isQueue = (value: unknown): value is Queue => value instanceof FakeQueue;
-const isWorker = (value: unknown): value is Worker => value instanceof FakeWorker;
+const isQueue = (value: unknown): value is Queue => {
+  return value instanceof FakeQueue;
+};
+
+const isWorker = (value: unknown): value is Worker => {
+  return value instanceof FakeWorker;
+};
 
 class TestHelper<TMetadata extends object = Record<string, unknown>> extends BullMQHelper<
   unknown,
@@ -86,7 +91,12 @@ class TestHelper<TMetadata extends object = Record<string, unknown>> extends Bul
   }
 
   exposeWorkerOptions() {
-    return this.workerOptionsFor({ queueName: 'q', processor: async () => undefined });
+    return this.workerOptionsFor({
+      queueName: 'q',
+      processor: async () => {
+        return undefined;
+      },
+    });
   }
 
   exposeQueueName() {
@@ -95,17 +105,34 @@ class TestHelper<TMetadata extends object = Record<string, unknown>> extends Bul
 }
 
 /** The helper only reads `getClient()` and `duplicateClient()` off its redis connection. */
-const isRedisHelperFake = (value: unknown): value is IRedisHelper =>
-  typeof value === 'object' && value !== null && 'getClient' in value && 'duplicateClient' in value;
+const isRedisHelperFake = (value: unknown): value is IRedisHelper => {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'getClient' in value &&
+    'duplicateClient' in value
+  );
+};
 
 const redis = (opts?: { isCluster?: boolean }): IRedisHelper => {
   const client = Object.assign(new EventEmitter(), {
     status: 'ready',
     isCluster: opts?.isCluster ?? false,
-    quit: async () => 'OK',
-    disconnect: () => undefined,
+    quit: async () => {
+      return 'OK';
+    },
+    disconnect: () => {
+      return undefined;
+    },
   });
-  const helper = { getClient: () => client, duplicateClient: () => client };
+  const helper = {
+    getClient: () => {
+      return client;
+    },
+    duplicateClient: () => {
+      return client;
+    },
+  };
 
   if (!isRedisHelperFake(helper)) {
     throw getError({ message: 'the fake is not a redis helper' });
@@ -115,26 +142,33 @@ const redis = (opts?: { isCluster?: boolean }): IRedisHelper => {
 };
 
 /** BullMQ's `JobsOptions` is closed; the stamp is an option key it does not type. */
-const withMetadata = (opts: JobsOptions, metadata: unknown): JobsOptions =>
-  Object.assign({}, opts, { metadata });
+const withMetadata = (opts: JobsOptions, metadata: unknown): JobsOptions => {
+  return Object.assign({}, opts, { metadata });
+};
 
-const isJob = (value: unknown): value is Job =>
-  typeof value === 'object' && value !== null && 'id' in value && 'data' in value;
+const isJob = (value: unknown): value is Job => {
+  return typeof value === 'object' && value !== null && 'id' in value && 'data' in value;
+};
 
 const build = <TMetadata extends object = Record<string, unknown>>(
   options: Partial<ConstructorParameters<typeof TestHelper<TMetadata>>[0]> = {},
-) =>
-  new TestHelper<TMetadata>({
+) => {
+  return new TestHelper<TMetadata>({
     queueName: 'mail',
     identifier: 'test',
     role: 'queue',
     redisConnection: redis(),
     ...options,
   });
+};
 
 describe('the metadata stamp', () => {
   test('goes to opts.metadata, and data is exactly what was added', async () => {
-    const helper = build({ metadata: () => ({ requestId: 'r-1', tenant: 't' }) });
+    const helper = build({
+      metadata: () => {
+        return { requestId: 'r-1', tenant: 't' };
+      },
+    });
     const data = { to: 'a@b.c', metadata: { mine: true } };
 
     await helper.add({ name: 'send', data, opts: { attempts: 3 } });
@@ -161,25 +195,29 @@ describe('the metadata stamp', () => {
     await helper.add({ name: 'a', data: 1 });
     await helper.add({ name: 'a', data: 2 });
 
-    expect(helper.fakeQueue.added.map((entry) => entry.opts)).toEqual([
-      withMetadata({}, { n: 1 }),
-      withMetadata({}, { n: 2 }),
-    ]);
+    expect(
+      helper.fakeQueue.added.map((entry) => {
+        return entry.opts;
+      }),
+    ).toEqual([withMetadata({}, { n: 1 }), withMetadata({}, { n: 2 })]);
   });
 
   test('data of any shape is forwarded as it is', async () => {
-    const helper = build({ metadata: () => ({ a: 1 }) });
+    const helper = build({
+      metadata: () => {
+        return { a: 1 };
+      },
+    });
 
     for (const data of ['text', ['a', 'b'], 42, null]) {
       await helper.add({ name: 'x', data });
     }
 
-    expect(helper.fakeQueue.added.map((entry) => entry.data)).toEqual([
-      'text',
-      ['a', 'b'],
-      42,
-      null,
-    ]);
+    expect(
+      helper.fakeQueue.added.map((entry) => {
+        return entry.data;
+      }),
+    ).toEqual(['text', ['a', 'b'], 42, null]);
   });
 
   test('without the option, add forwards the options as given and stamps nothing', async () => {
@@ -198,29 +236,48 @@ describe('the metadata stamp', () => {
         throw getError({ message: 'no request context' });
       },
     });
-    const error = await RejectionUtility.rejectionOf({ task: helper.add({ name: 'x', data: 1 }) });
+    const error = await Rejection.of({ task: helper.add({ name: 'x', data: 1 }) });
 
     expect((error as Error).message).toContain('no request context');
     expect(helper.fakeQueue.added).toHaveLength(0);
   });
 
   test.each([
-    ['an array', () => [1]],
-    ['null', () => null],
-    ['a string', () => 'x'],
+    [
+      'an array',
+      () => {
+        return [1];
+      },
+    ],
+    [
+      'null',
+      () => {
+        return null;
+      },
+    ],
+    [
+      'a string',
+      () => {
+        return 'x';
+      },
+    ],
   ])('a stamp that is %s is refused', async (_name, stamp) => {
     const untypedOptions: Record<string, unknown> = { metadata: stamp };
     const helper = build({ ...untypedOptions });
-    const error = await RejectionUtility.rejectionOf({ task: helper.add({ name: 'x', data: 1 }) });
+    const error = await Rejection.of({ task: helper.add({ name: 'x', data: 1 }) });
 
     expect((error as Error).message).toContain('must answer a plain object');
     expect(helper.fakeQueue.added).toHaveLength(0);
   });
 
   test('a caller opts.metadata is refused, never overwritten', async () => {
-    const helper = build({ metadata: () => ({ a: 1 }) });
+    const helper = build({
+      metadata: () => {
+        return { a: 1 };
+      },
+    });
     const untyped: Record<string, unknown> = { metadata: { mine: 1 } };
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: helper.add({ name: 'x', data: 1, opts: untyped }),
     });
 
@@ -230,7 +287,7 @@ describe('the metadata stamp', () => {
 
   test('add needs a queue helper', async () => {
     const helper = build({ role: 'worker' });
-    const error = await RejectionUtility.rejectionOf({ task: helper.add({ name: 'x', data: 1 }) });
+    const error = await Rejection.of({ task: helper.add({ name: 'x', data: 1 }) });
 
     expect((error as Error).message).toContain("role 'queue'");
   });
@@ -346,12 +403,12 @@ describe('the prefix', () => {
   });
 
   test('a queueOptions.prefix or workerOptions.prefix that differs is refused, one that equals it is accepted', () => {
-    expect(() => build({ prefix: 'a', queueOptions: { prefix: 'b' } })).toThrow(
-      'queueOptions.prefix',
-    );
-    expect(() => build({ prefix: 'a', workerOptions: { prefix: 'b' } })).toThrow(
-      'workerOptions.prefix',
-    );
+    expect(() => {
+      return build({ prefix: 'a', queueOptions: { prefix: 'b' } });
+    }).toThrow('queueOptions.prefix');
+    expect(() => {
+      return build({ prefix: 'a', workerOptions: { prefix: 'b' } });
+    }).toThrow('workerOptions.prefix');
     expect(build({ prefix: 'a', queueOptions: { prefix: 'a' } }).exposeQueueOptions().prefix).toBe(
       'a',
     );
@@ -364,7 +421,9 @@ describe('the prefix', () => {
     ['with an opening brace', 'bull{x'],
     ['with a closing brace', 'bull}x'],
   ])('a prefix %s is refused', (_name, prefix) => {
-    expect(() => build({ prefix })).toThrow('Invalid prefix');
+    expect(() => {
+      return build({ prefix });
+    }).toThrow('Invalid prefix');
   });
 
   test('the cluster hash tag stays on the queue name, not in the prefix', () => {

@@ -1,23 +1,23 @@
-import type { ITransaction } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
 import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import { LogFormatUtility } from '@venizia/ignis-helpers';
+import { LogFormat } from '@venizia/ignis-helpers';
+import type { ITransaction } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import util from 'node:util';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 import {
   POSTGRES_TABLE_DDL,
   POSTGRES_TABLE_NAME,
+  postgresItemTable,
   SQLITE_TABLE_DDL,
   SQLITE_TABLE_NAME,
-  postgresItemTable,
   sqliteItemTable,
-} from './engine-fixtures';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from './engine-fixtures.ts';
 
 /**
  * A transaction handle travels inside options objects, and those get logged, inspected and
@@ -26,12 +26,18 @@ import { EmptyPGlite } from '../fixtures/empty-pglite';
  * ever appear in any rendering of a handle.
  */
 const PASSWORD_SENTINEL = 'PLACEHOLDER_SETTINGS_PASSWORD';
+
 const URL_CREDENTIAL_SENTINEL = 'PLACEHOLDER_URL_CREDENTIAL';
+
 const AUTH_TOKEN_SENTINEL = 'PLACEHOLDER_AUTH_TOKEN';
+
 const SENTINELS = [PASSWORD_SENTINEL, URL_CREDENTIAL_SENTINEL, AUTH_TOKEN_SENTINEL];
 
-const findSentinels = (opts: { rendered: string }): string[] =>
-  SENTINELS.filter((sentinel) => opts.rendered.includes(sentinel));
+const findSentinels = (opts: { rendered: string }): string[] => {
+  return SENTINELS.filter((sentinel) => {
+    return opts.rendered.includes(sentinel);
+  });
+};
 
 /**
  * JSON the way safe-stringify loggers and error reporters print it: a repeated object becomes a
@@ -67,15 +73,20 @@ const projectCycleSafe = (opts: {
 
   const projected: Record<string, unknown> = {};
 
-  for (const [key, entry] of Object.entries(value)) {
+  const entries = Object.entries(value);
+
+  for (const [key, entry] of entries) {
     projected[key] = projectCycleSafe({ value: entry, depth: depth + 1, seen });
   }
 
   return projected;
 };
 
-const stringifyCycleSafe = (opts: { value: unknown }): string =>
-  JSON.stringify(projectCycleSafe({ value: opts.value, depth: 0, seen: new WeakSet<object>() }));
+const stringifyCycleSafe = (opts: { value: unknown }): string => {
+  return JSON.stringify(
+    projectCycleSafe({ value: opts.value, depth: 0, seen: new WeakSet<object>() }),
+  );
+};
 
 interface IExposurePostgresSettings {
   host: string;
@@ -85,6 +96,7 @@ interface IExposurePostgresSettings {
 }
 
 const postgresSchema = { [POSTGRES_TABLE_NAME]: postgresItemTable };
+
 const sqliteSchema = { [SQLITE_TABLE_NAME]: sqliteItemTable };
 
 class ExposurePostgresDataSource extends BasePostgresDataSource<
@@ -144,13 +156,16 @@ class ExposureSqliteDataSource extends BaseSqliteDataSource<
   }
 
   override configure(): void {
-    this.useDriver({ driver: new LibSqlDriver<typeof sqliteSchema>({ client: this.libsql }) });
+    this.useDriver({ driver: new LibSQLDriver<typeof sqliteSchema>({ client: this.libsql }) });
   }
 }
 
 let pgliteClient: PGlite;
+
 let libsqlClient: Client;
+
 let postgresDataSource: ExposurePostgresDataSource;
+
 let sqliteDataSource: ExposureSqliteDataSource;
 
 // Every test renders a handle bound to a live PGlite connector; under a parallel suite that can pass 5 s.
@@ -180,23 +195,33 @@ afterAll(async () => {
 const ENGINES = [
   {
     engine: 'postgres (PGlite)',
-    begin: (): Promise<ITransaction> => postgresDataSource.beginTransaction(),
-    dataSource: (): object => postgresDataSource,
+    begin: (): Promise<ITransaction> => {
+      return postgresDataSource.beginTransaction();
+    },
+    dataSource: (): object => {
+      return postgresDataSource;
+    },
     allowedKeys: ['connector', 'isActive', 'commit', 'rollback', 'isolationLevel'],
   },
   {
     engine: 'sqlite (libsql :memory:)',
-    begin: (): Promise<ITransaction> => sqliteDataSource.beginTransaction(),
-    dataSource: (): object => sqliteDataSource,
+    begin: (): Promise<ITransaction> => {
+      return sqliteDataSource.beginTransaction();
+    },
+    dataSource: (): object => {
+      return sqliteDataSource;
+    },
     allowedKeys: ['connector', 'isActive', 'commit', 'rollback', 'beginMode'],
   },
 ];
 
 /** The shape a repository call hands the IGNIS logger when `log.use` is set. */
-const buildLoggedPayload = (opts: { transaction: object }) => ({
-  data: [{ name: 'logged-row' }],
-  options: { transaction: opts.transaction, log: { use: true } },
-});
+const buildLoggedPayload = (opts: { transaction: object }) => {
+  return {
+    data: [{ name: 'logged-row' }],
+    options: { transaction: opts.transaction, log: { use: true } },
+  };
+};
 
 for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
   describe(`A transaction handle exposes no datasource - ${engine}`, () => {
@@ -216,7 +241,7 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
     test('positive control: the same renderers DO show the sentinels when the datasource itself is logged', () => {
       const rendered = [
         util.inspect(dataSource(), { depth: 4 }),
-        LogFormatUtility.formatMessage({
+        LogFormat.message({
           message: 'x %s',
           args: [{ options: { leaked: dataSource() } }],
         }),
@@ -231,7 +256,11 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
           const keys = Object.keys(transaction);
 
           expect(keys).toContain('connector');
-          expect(keys.filter((key) => !allowedKeys.includes(key))).toEqual([]);
+          expect(
+            keys.filter((key) => {
+              return !allowedKeys.includes(key);
+            }),
+          ).toEqual([]);
         },
       });
     });
@@ -266,11 +295,11 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
       await withTransaction({
         run: ({ transaction }) => {
           const rendered = [
-            LogFormatUtility.formatMessage({
+            LogFormat.message({
               message: 'Executing with opts: %j',
               args: [buildLoggedPayload({ transaction })],
             }),
-            LogFormatUtility.formatMessage({ message: '%j', args: [{ transaction }] }),
+            LogFormat.message({ message: '%j', args: [{ transaction }] }),
           ].join('\n');
 
           expect(findSentinels({ rendered })).toEqual([]);
@@ -283,11 +312,11 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
       await withTransaction({
         run: ({ transaction }) => {
           const rendered = [
-            LogFormatUtility.formatMessage({
+            LogFormat.message({
               message: 'Executing with opts: %s',
               args: [buildLoggedPayload({ transaction })],
             }),
-            LogFormatUtility.formatMessage({ message: '%s', args: [{ transaction }] }),
+            LogFormat.message({ message: '%s', args: [{ transaction }] }),
           ].join('\n');
 
           expect(findSentinels({ rendered })).toEqual([]);
@@ -303,10 +332,14 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
           const rendered = [
             stringifyCycleSafe({ value: copy }),
             util.inspect(copy, { depth: null }),
-            LogFormatUtility.formatMessage({ message: '%j %s', args: [copy, copy] }),
+            LogFormat.message({ message: '%j %s', args: [copy, copy] }),
           ].join('\n');
 
-          expect(Object.keys(copy).filter((key) => !allowedKeys.includes(key))).toEqual([]);
+          expect(
+            Object.keys(copy).filter((key) => {
+              return !allowedKeys.includes(key);
+            }),
+          ).toEqual([]);
           expect(findSentinels({ rendered })).toEqual([]);
         },
       });

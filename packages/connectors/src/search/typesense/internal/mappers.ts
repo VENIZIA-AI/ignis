@@ -1,7 +1,8 @@
+import type { ISearchFacetCount, ISearchFacetStats, ISearchResult } from '#src/search/core/index';
+import type { ISynonym } from '#src/search/core/models/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Parser } from '@venizia/ignis-helpers/core';
-import type { ISearchFacetCount, ISearchFacetStats, ISearchResult } from '@/search/core';
-import type { ISynonym } from '@/search/core/models';
-import { TypesensePayloadReader } from './guards';
+import { TypesensePayloadReader } from './guards.ts';
 
 export class TypesenseMapper {
   /** Maps a raw Typesense search hit (snake_case `text_match`) onto the camelCase `ISearchResult` hit shape; read via bracket string access so no snake_case identifier is declared here. */
@@ -142,13 +143,17 @@ export class TypesenseMapper {
     }
 
     if (typeof raw['search_time_ms'] === 'number') {
-      result.searchTimeMs = raw['search_time_ms'];
+      result.searchTime = { value: raw['search_time_ms'], unit: DurationUnits.MILLISECOND };
     }
 
     if (Array.isArray(raw['facet_counts'])) {
       result.facetCounts = raw['facet_counts']
-        .map((entry) => TypesenseMapper.mapFacetCount({ raw: entry }))
-        .filter((facet): facet is ISearchFacetCount => facet !== null);
+        .map((entry) => {
+          return TypesenseMapper.mapFacetCount({ raw: entry });
+        })
+        .filter((facet): facet is ISearchFacetCount => {
+          return facet !== null;
+        });
     }
 
     if (Array.isArray(raw['grouped_hits'])) {
@@ -156,7 +161,9 @@ export class TypesenseMapper {
     }
 
     if (Array.isArray(raw['hits'])) {
-      result.hits = raw['hits'].map((hit) => TypesenseMapper.mapSearchHit<TDocument>({ hit }));
+      result.hits = raw['hits'].map((hit) => {
+        return TypesenseMapper.mapSearchHit<TDocument>({ hit });
+      });
     }
 
     return result;

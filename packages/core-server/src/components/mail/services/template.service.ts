@@ -1,13 +1,13 @@
+import { getError } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
 import type {
   IMailTemplateEngine,
   ITemplate,
   TMailTemplateFormat,
   TMailTemplateMissing,
-} from '../common';
-import { MailErrors } from '../common';
-import { MailTemplateRenderer } from '../utilities';
-import { getError } from '@venizia/ignis-helpers/core';
+} from '../common/index.ts';
+import { MailErrors } from '../common/index.ts';
+import { MailTemplateRenderer } from '../template/renderer.ts';
 
 /** In-memory template store and renderer. Templates registered here are lost on restart. */
 export class TemplateEngineService extends BaseService implements IMailTemplateEngine {
@@ -104,7 +104,12 @@ export class TemplateEngineService extends BaseService implements IMailTemplateE
     const { template, data } = opts;
     const { valueKeys, sectionKeys } = MailTemplateRenderer.readKeys({ template });
     // A section key is reported but never missing: an absent section is an optional block, not an error.
-    const allKeys = [...valueKeys, ...sectionKeys.filter((key) => !valueKeys.includes(key))];
+    const allKeys = [
+      ...valueKeys,
+      ...sectionKeys.filter((key) => {
+        return !valueKeys.includes(key);
+      }),
+    ];
     const missingKeys = valueKeys.filter((key) => {
       const value = MailTemplateRenderer.read({ data, key });
 

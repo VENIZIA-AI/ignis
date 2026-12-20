@@ -1,42 +1,42 @@
 import type { z } from '@hono/zod-openapi';
 import {
-  StorageUtility,
   type IBucketRef,
   type IObjectLocation,
   type IObjectRef,
   type IStorageHelper,
   type IUploadResult,
+  StorageResult,
 } from '@venizia/ignis-helpers';
 import {
-  ResolverUtility,
+  Resolver,
   type TValueOrAsyncResolver,
   type TValueOrPromise,
 } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
+import { StaticAssetCommitToken } from '../commit/commit-token.ts';
+import { StaticAssetPinnedFile } from '../commit/pinned-file.ts';
 import {
   StaticAssetDefaults,
   StaticAssetErrors,
   StaticAssetMetaLinkCodes,
   StaticAssetTokenStages,
-} from '../common';
-import { StaticAssetCommitTokenUtility } from '../utilities';
+} from '../common/index.ts';
 import type {
-  IStaticAssetValidation,
   IStaticAssetCommitTokenPayload,
   IStaticAssetPin,
   IStaticAssetValidateResult,
+  IStaticAssetValidation,
   IStaticAssetValidationResult,
-  TStaticAssetDirectUploadOptions,
   TMetaLinkConfig,
+  TStaticAssetDirectUploadOptions,
   TStaticAssetStorageType,
   TStaticAssetTokenMetadata,
   TStaticAssetUploadLabels,
-} from '../common';
-import { StaticAssetKeyScopeUtility } from '../utilities/key-scope.utility';
-import { StaticAssetMetaLinkUtility } from '../utilities/meta-link.utility';
-import { StaticAssetPinnedFile } from '../utilities/pinned-file';
-import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
+} from '../common/index.ts';
+import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models/index.ts';
+import { StaticAssetKeyScope } from '../objects/key-scope.ts';
+import { StaticAssetMetaLink } from '../objects/meta-link.ts';
 
 /** What a commit answers. `metaLink` is absent when the entry keeps no MetaLink table. */
 export interface IStaticAssetCommitResult {
@@ -95,7 +95,7 @@ export class StaticAssetUploadCommitService<
 
     this.options = opts;
 
-    const prefixes = StaticAssetKeyScopeUtility.resolveDirectUploadPrefixes({
+    const prefixes = StaticAssetKeyScope.resolveDirectUploadPrefixes({
       keyPrefix: opts.keyPrefix,
       pendingPrefix: opts.directUpload.pendingPrefix,
       helper: opts.helper,
@@ -111,11 +111,11 @@ export class StaticAssetUploadCommitService<
     token: string;
     owner: string;
   }): Promise<IStaticAssetCommitTokenPayload> {
-    const payload = StaticAssetCommitTokenUtility.read({
+    const payload = StaticAssetCommitToken.read({
       token: opts.token,
       secretKey: this.options.directUpload.secretKey,
     });
-    const bucketName = await ResolverUtility.resolveValueAsync({ value: this.options.bucket });
+    const bucketName = await Resolver.resolveValueAsync({ value: this.options.bucket });
 
     // One error for every refusal: a caller learns only that the token is no good for them. A token
     // another entry signed with the same secret must not land here, in its bucket or outside its scope.
@@ -172,7 +172,7 @@ export class StaticAssetUploadCommitService<
 
     return {
       ...result,
-      commitToken: StaticAssetCommitTokenUtility.build({
+      commitToken: StaticAssetCommitToken.build({
         payload: { ...payload, stage: StaticAssetTokenStages.VALIDATED, pin },
         secretKey: directUpload.secretKey,
       }),
@@ -262,11 +262,11 @@ export class StaticAssetUploadCommitService<
           ...stat,
           metadata: { ...stat.metadata, [StaticAssetDefaults.META_LINK_METADATA_KEY]: metadata },
         };
-        const data = await StaticAssetMetaLinkUtility.createRow({
+        const data = await StaticAssetMetaLink.createRow({
           metaLink,
           helper,
           storage,
-          uploadResult: StaticAssetMetaLinkUtility.buildStoredUploadResult({
+          uploadResult: StaticAssetMetaLink.buildStoredUploadResult({
             helper,
             bucket: bucketRef,
             object,
@@ -316,7 +316,7 @@ export class StaticAssetUploadCommitService<
       return { key: defaultKey };
     }
 
-    if (!StaticAssetKeyScopeUtility.isInScope({ key: resolved.key, keyPrefix: this.keyPrefix })) {
+    if (!StaticAssetKeyScope.isInScope({ key: resolved.key, keyPrefix: this.keyPrefix })) {
       throw getError({
         error: StaticAssetErrors.OBJECT_KEY_OUT_OF_SCOPE,
         message: `[${scope}] destination is outside the key prefix of this entry | keyPrefix: ${this.keyPrefix}`,
@@ -363,7 +363,7 @@ export class StaticAssetUploadCommitService<
     try {
       await this.options.helper.getStat({ bucket, object });
     } catch (error) {
-      if (StorageUtility.isNotFoundError({ error })) {
+      if (StorageResult.isNotFoundError({ error })) {
         return;
       }
 
@@ -396,8 +396,8 @@ export class StaticAssetUploadCommitService<
       // With a pin the object was there when it was validated: a miss now is a change as much as other content is.
       if (
         pin &&
-        (StorageUtility.isPreconditionFailedError({ error }) ||
-          StorageUtility.isNotFoundError({ error }))
+        (StorageResult.isPreconditionFailedError({ error }) ||
+          StorageResult.isNotFoundError({ error }))
       ) {
         throw getError({ error: StaticAssetErrors.UPLOAD_CHANGED, cause: error });
       }

@@ -5,9 +5,15 @@ import type { paths } from './schema';
 const TOKEN_KEY = 'ignis.token';
 
 export const tokenStore = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  get: () => {
+    return localStorage.getItem(TOKEN_KEY);
+  },
+  set: (token: string) => {
+    return localStorage.setItem(TOKEN_KEY, token);
+  },
+  clear: () => {
+    return localStorage.removeItem(TOKEN_KEY);
+  },
 };
 
 // Relative: the Vite dev server proxies /api to rpc-api-server.

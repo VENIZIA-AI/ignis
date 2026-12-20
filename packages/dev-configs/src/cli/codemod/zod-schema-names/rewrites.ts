@@ -2,7 +2,7 @@ import { ZodNameRoles } from './syntax';
 import type { IZodNameLocation, IZodPlannedUnit } from './types';
 
 /** What a rename writes at each place. */
-export class ZodNameRewrites {
+export class ZodNameRewrite {
   /**
    * The names written at `location`. A place of a name a const and a type share takes its side's name; an import takes
    * the names its file uses, and a re-export takes both.
@@ -31,13 +31,20 @@ export class ZodNameRewrites {
       return [value, type];
     }
 
-    const inFile = unit.locations.filter(({ file }) => file === location.file);
-    const isPassedOn = inFile.some(({ isLocalExport }) => isLocalExport);
-    const used = [value, type].filter(
-      (part) =>
+    const inFile = unit.locations.filter(({ file }) => {
+      return file === location.file;
+    });
+    const isPassedOn = inFile.some(({ isLocalExport }) => {
+      return isLocalExport;
+    });
+    const used = [value, type].filter((part) => {
+      return (
         isPassedOn ||
-        inFile.some(({ role }) => role === (part.isType ? ZodNameRoles.TYPE : ZodNameRoles.VALUE)),
-    );
+        inFile.some(({ role }) => {
+          return role === (part.isType ? ZodNameRoles.TYPE : ZodNameRoles.VALUE);
+        })
+      );
+    });
 
     return used.length > 0 ? used : [value, type];
   }
@@ -47,7 +54,7 @@ export class ZodNameRewrites {
     const { unit, location } = opts;
     const { isTypeOnlyClause, isTypeOnlySpecifier, role, prefix, suffix } = location;
     const isSpecifier = role === ZodNameRoles.IMPORT || role === ZodNameRoles.EXPORT;
-    const parts = ZodNameRewrites.partsOf({ unit, location }).map((part, index) => {
+    const parts = ZodNameRewrite.partsOf({ unit, location }).map((part, index) => {
       // A `type` written before the specifier stays with the first name only.
       const isMarked =
         unit.isShared &&
@@ -73,7 +80,7 @@ export class ZodNameRewrites {
     for (const unit of opts.units) {
       for (const location of unit.locations) {
         const { file, start, length } = location;
-        const text = ZodNameRewrites.textAt({ unit, location });
+        const text = ZodNameRewrite.textAt({ unit, location });
         const known = edits.get(file) ?? [];
         known.push({ start, length, text });
         edits.set(file, known);
@@ -83,14 +90,16 @@ export class ZodNameRewrites {
     return new Map(
       [...edits].map(([file, changes]) => {
         const text = changes
-          .toSorted((left, right) => right.start - left.start)
-          .reduce(
-            (source, change) =>
+          .toSorted((left, right) => {
+            return right.start - left.start;
+          })
+          .reduce((source, change) => {
+            return (
               source.slice(0, change.start) +
               change.text +
-              source.slice(change.start + change.length),
-            opts.read(file),
-          );
+              source.slice(change.start + change.length)
+            );
+          }, opts.read(file));
 
         return [file, { text, places: changes.length }];
       }),

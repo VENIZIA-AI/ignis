@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -74,7 +74,7 @@ export class NestedCases extends BaseTestCases {
       // Create channel with multiple products at different prices
       const channel = await saleChannelRepo.create({
         data: {
-          code: `NESTED_SCOPE_CH_${UuidHelper.getInstance().v4()}`,
+          code: `NESTED_SCOPE_CH_${UUIDHelper.getInstance().v4()}`,
           name: 'Nested Scope Channel',
         },
       });
@@ -82,17 +82,17 @@ export class NestedCases extends BaseTestCases {
       const products = await productRepo.createAll({
         data: [
           {
-            code: `NESTED_SCOPE_P1_${UuidHelper.getInstance().v4()}`,
+            code: `NESTED_SCOPE_P1_${UUIDHelper.getInstance().v4()}`,
             name: 'Cheap Product',
             price: 10,
           },
           {
-            code: `NESTED_SCOPE_P2_${UuidHelper.getInstance().v4()}`,
+            code: `NESTED_SCOPE_P2_${UUIDHelper.getInstance().v4()}`,
             name: 'Medium Product',
             price: 50,
           },
           {
-            code: `NESTED_SCOPE_P3_${UuidHelper.getInstance().v4()}`,
+            code: `NESTED_SCOPE_P3_${UUIDHelper.getInstance().v4()}`,
             name: 'Expensive Product',
             price: 200,
           },
@@ -101,7 +101,9 @@ export class NestedCases extends BaseTestCases {
       });
 
       await junctionRepo.createAll({
-        data: products.data!.map((p) => ({ productId: p.id, saleChannelId: channel.data.id })),
+        data: products.data!.map((p) => {
+          return { productId: p.id, saleChannelId: channel.data.id };
+        }),
       });
 
       // Find channel with products filtered by price (only expensive)
@@ -128,10 +130,12 @@ export class NestedCases extends BaseTestCases {
 
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
       const saleChannelProducts = (channelWithExpensive as any)?.saleChannelProducts ?? [];
-      const expensiveProducts = saleChannelProducts.filter((scp: any) => scp.product?.price > 100);
-      const nullProducts = saleChannelProducts.filter(
-        (scp: any) => scp.product === null || scp.product === undefined,
-      );
+      const expensiveProducts = saleChannelProducts.filter((scp: any) => {
+        return scp.product?.price > 100;
+      });
+      const nullProducts = saleChannelProducts.filter((scp: any) => {
+        return scp.product === null || scp.product === undefined;
+      });
 
       // We created 3 products: price 10, 50, 200 - only 1 (price=200) is > 100
       // The nested scope filter should either:

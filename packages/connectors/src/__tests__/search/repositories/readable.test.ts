@@ -1,14 +1,13 @@
-import { describe, test, expect, beforeEach } from 'bun:test';
+import type { TSearchDocument } from '#src/search/core/models/index';
+import { ReadableSearchRepository, SearchModes } from '#src/search/typesense/repositories/index';
 import { getError } from '@venizia/ignis-helpers/core';
-
-import { ReadableSearchRepository, SearchModes } from '@/search/typesense/repositories';
 import { DEFAULT_LIMIT } from '@venizia/ignis-kernel';
-import type { TSearchDocument } from '@/search/core/models';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,
   ProductDocumentWithDefaultLimit,
-} from './fake-search-connector';
+} from './fake-search-connector.ts';
 
 /** `TSearchDocument` derives `{ id: string; title: string }` directly from the collection definition - no hand-written document interface needed. */
 type TProductWithDefaultLimitDocument = TSearchDocument<

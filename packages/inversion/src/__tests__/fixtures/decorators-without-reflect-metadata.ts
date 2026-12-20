@@ -1,12 +1,13 @@
 // Deliberately no `import 'reflect-metadata'`, and nothing from the package entry: a split chunk
 // can evaluate these modules before the entry does.
+
+import { BindingKey } from '#src/modules/binding/common/constants';
 import { inject } from '../../modules/metadata/injectors';
 import { metadataRegistry } from '../../modules/registry';
-import { BindingKeys } from '@/modules/binding/common/constants';
 
 class Consumer {
   constructor(
-    @inject({ key: BindingKeys.build<unknown>({ key: 'values.dependency' }) })
+    @inject({ key: BindingKey.build<unknown>({ key: 'values.dependency' }) })
     readonly dependency: string,
   ) {}
 }

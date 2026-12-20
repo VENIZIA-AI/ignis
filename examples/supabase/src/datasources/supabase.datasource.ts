@@ -1,10 +1,10 @@
-import { EnvironmentKeys } from '@/common/environments';
+import { EnvironmentKeys } from '#src/common/environments';
 import { datasource, type TAnyDataSourceSchema, type TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PostgresJsDriver } from '@venizia/ignis-connectors/postgres/postgres-js';
 import {
-  SupabasePooler,
   PoolerModes,
+  SupabasePooler,
   type TPoolerMode,
 } from '@venizia/ignis-connectors/postgres/supabase';
 import { AppEnvs, getError, Parser } from '@venizia/ignis-helpers';
@@ -37,8 +37,9 @@ export class SupabaseDataSource extends BasePostgresDataSource<
       config: {
         url: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_SUPABASE_DATABASE_URL),
         mode: AppEnvs.get<TPoolerMode>(EnvironmentKeys.APP_ENV_SUPABASE_POOLER_MODE, {
-          transform: (raw) =>
-            raw !== undefined && PoolerModes.isValid(raw) ? raw : PoolerModes.DIRECT,
+          transform: (raw) => {
+            return raw !== undefined && PoolerModes.isValid(raw) ? raw : PoolerModes.DIRECT;
+          },
         }),
         max: AppEnvs.get(EnvironmentKeys.APP_ENV_SUPABASE_POOL_MAX, {
           transform: (raw) => {

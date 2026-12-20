@@ -1,8 +1,8 @@
-import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '@/build-info';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '#src/build-info/index';
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
 /** Every key the resolver reads, so a key added later is cleaned up here without a second list. */
 const ENV_KEYS = [
@@ -12,9 +12,31 @@ const ENV_KEYS = [
   ...BuildInfoEnvironmentKeys.BUILT_AT,
 ];
 
-/** `symbolic-ref` names the branch on every git, where `init --initial-branch` needs 2.28. */
+/** `symbolic-ref` names the branch on every git, where `init --initial-branch` needs 2.28. A git variable from a hook, or a failed init, would leave git on the checkout that holds the folder: both are refused before the first write. */
 const initRepository = async (opts: { root: string }): Promise<void> => {
+  for (const name of [
+    'GIT_DIR',
+    'GIT_WORK_TREE',
+    'GIT_INDEX_FILE',
+    'GIT_COMMON_DIR',
+    'GIT_OBJECT_DIRECTORY',
+  ]) {
+    if (process.env[name] !== undefined) {
+      throw new Error(`${name} is set | git would work on that repository, not on ${opts.root}`);
+    }
+  }
+
   await Bun.$`git init -q .`.cwd(opts.root).quiet();
+
+  const result = await Bun.$`git rev-parse --absolute-git-dir`.cwd(opts.root).quiet().text();
+  const gitDir = result.trim();
+
+  if (realpathSync(gitDir) !== realpathSync(join(opts.root, '.git'))) {
+    throw new Error(
+      `git init did not make ${opts.root} a repository of its own | its git directory is ${gitDir}`,
+    );
+  }
+
   await Bun.$`git symbolic-ref HEAD refs/heads/stamped`.cwd(opts.root).quiet();
 };
 
@@ -40,7 +62,11 @@ const manifestRoot = (opts: { name: string; version: string }): string => {
  * read them - so every key is cleared BEFORE each test, not only after, and the runner's own
  * values are put back once the file is done.
  */
-const inherited = new Map(ENV_KEYS.map((key) => [key, process.env[key]]));
+const inherited = new Map(
+  ENV_KEYS.map((key) => {
+    return [key, process.env[key]];
+  }),
+);
 
 beforeEach(() => {
   for (const key of ENV_KEYS) {

@@ -1,8 +1,9 @@
-import type { IMeilisearchClientLike } from '@/search/meilisearch/common';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
+import type { IMeilisearchClientLike } from '#src/search/meilisearch/common/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, spyOn, test } from 'bun:test';
-import { FakeMeilisearchClient } from './fake-client';
-import { captureRejection } from './test-helpers';
+import { FakeMeilisearchClient } from './fake-client.ts';
+import { captureRejection } from './test-helpers.ts';
 
 describe('MeilisearchConnector.deleteByFilter - a finished task with no count', () => {
   test('says what is missing, though the polled task carries no taskUid', async () => {
@@ -10,16 +11,16 @@ describe('MeilisearchConnector.deleteByFilter - a finished task with no count', 
     const connector = new MeilisearchConnector({
       name: 'task-id',
       host: 'http://localhost:7700',
-      taskIntervalMs: 1,
+      taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
       client,
     });
     await connector.collection.ensure({ schema: { uid: 'docs', primaryKey: 'id', settings: {} } });
     // The SDK's `getTask` names the id `uid`.
     spyOn(client, 'getTask').mockResolvedValue({ status: 'succeeded', details: {} });
 
-    const error = await captureRejection(() =>
-      connector.document.deleteBy({ collection: 'docs', filterBy: 'id = 1' }),
-    );
+    const error = await captureRejection(() => {
+      return connector.document.deleteBy({ collection: 'docs', filterBy: 'id = 1' });
+    });
 
     expect(String(error)).toContain('reported no deletedDocuments count | collection: docs');
     expect(String(error)).not.toContain('undefined');

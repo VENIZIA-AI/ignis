@@ -3,8 +3,8 @@
  * `agent-contracts/ignis/2026-09-08-ssrf-fetch-guard-input.md`, and is the floor this must meet.
  */
 
+import { URLPolicy, URLSchemes } from '#src/modules/network/url/safety/policy';
 import { describe, expect, test } from 'bun:test';
-import { UrlPolicy, UrlSchemes } from '@/modules/network/utilities/url-safety/policy';
 
 const NON_PUBLIC = [
   '169.254.169.254',
@@ -46,10 +46,10 @@ const captureMessage = (task: () => unknown): string => {
 
 const refuseWith = (
   url: string,
-  policy?: Parameters<typeof UrlPolicy.assertSafeUrl>[0]['policy'],
+  policy?: Parameters<typeof URLPolicy.assertSafeURL>[0]['policy'],
 ): unknown => {
   try {
-    UrlPolicy.assertSafeUrl({ url, policy });
+    URLPolicy.assertSafeURL({ url, policy });
   } catch (error) {
     return error;
   }
@@ -57,90 +57,100 @@ const refuseWith = (
   return undefined;
 };
 
-describe('UrlPolicy.isNonPublicAddress', () => {
+describe('URLPolicy.isNonPublicAddress', () => {
   test.each(NON_PUBLIC)('rejects %s', (address) => {
-    expect(UrlPolicy.isNonPublicAddress({ address })).toBe(true);
+    expect(URLPolicy.isNonPublicAddress({ address })).toBe(true);
   });
 
   test.each(PUBLIC)('accepts %s', (address) => {
-    expect(UrlPolicy.isNonPublicAddress({ address })).toBe(false);
+    expect(URLPolicy.isNonPublicAddress({ address })).toBe(false);
   });
 });
 
-describe('UrlPolicy.assertSafeUrl', () => {
+describe('URLPolicy.assertSafeURL', () => {
   test('accepts an https url on a public host', () => {
-    expect(() => UrlPolicy.assertSafeUrl({ url: 'https://cdn.example.com/a.png' })).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'https://cdn.example.com/a.png' });
+    }).not.toThrow();
   });
 
   test('refuses a scheme outside the allow-list', () => {
-    const message = captureMessage(() => UrlPolicy.assertSafeUrl({ url: 'file:///etc/passwd' }));
+    const message = captureMessage(() => {
+      return URLPolicy.assertSafeURL({ url: 'file:///etc/passwd' });
+    });
     expect(message).toContain('scheme');
   });
 
   test('refuses plain http by default', () => {
-    const message = captureMessage(() =>
-      UrlPolicy.assertSafeUrl({ url: 'http://cdn.example.com/a.png' }),
-    );
+    const message = captureMessage(() => {
+      return URLPolicy.assertSafeURL({ url: 'http://cdn.example.com/a.png' });
+    });
     expect(message).toContain('scheme');
   });
 
   test('accepts plain http when the CALLER allows it', () => {
-    expect(() =>
-      UrlPolicy.assertSafeUrl({
+    expect(() => {
+      return URLPolicy.assertSafeURL({
         url: 'http://cdn.example.com/a.png',
-        policy: { allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS] },
-      }),
-    ).not.toThrow();
+        policy: { allowedSchemes: [URLSchemes.HTTP, URLSchemes.HTTPS] },
+      });
+    }).not.toThrow();
   });
 
   test('refuses a literal non-public address without resolving anything', () => {
-    const message = captureMessage(() =>
-      UrlPolicy.assertSafeUrl({ url: 'https://169.254.169.254/latest' }),
-    );
+    const message = captureMessage(() => {
+      return URLPolicy.assertSafeURL({ url: 'https://169.254.169.254/latest' });
+    });
     expect(message).toContain('non-public');
   });
 
   test('refuses a bracketed IPv6 loopback literal', () => {
-    const message = captureMessage(() => UrlPolicy.assertSafeUrl({ url: 'https://[::1]/latest' }));
+    const message = captureMessage(() => {
+      return URLPolicy.assertSafeURL({ url: 'https://[::1]/latest' });
+    });
     expect(message).toContain('non-public');
   });
 
   test('refuses a malformed url', () => {
-    const message = captureMessage(() => UrlPolicy.assertSafeUrl({ url: 'not a url at all' }));
+    const message = captureMessage(() => {
+      return URLPolicy.assertSafeURL({ url: 'not a url at all' });
+    });
     expect(message).toContain('Malformed');
   });
 
   test('allowPrivateAddress lets a literal private address through', () => {
-    expect(() =>
-      UrlPolicy.assertSafeUrl({
+    expect(() => {
+      return URLPolicy.assertSafeURL({
         url: 'https://127.0.0.1/health',
         policy: { allowPrivateAddress: true },
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 
   test('a strict trusted list refuses every origin outside it', () => {
     const policy = { hosts: { trusted: ['https://cdn.example.com' as const], strict: true } };
 
-    expect(() =>
-      UrlPolicy.assertSafeUrl({ url: 'https://cdn.example.com/a.png', policy }),
-    ).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'https://cdn.example.com/a.png', policy });
+    }).not.toThrow();
     expect(
-      captureMessage(() => UrlPolicy.assertSafeUrl({ url: 'https://evil.test/a.png', policy })),
+      captureMessage(() => {
+        return URLPolicy.assertSafeURL({ url: 'https://evil.test/a.png', policy });
+      }),
     ).toContain('not trusted');
     expect(
-      captureMessage(() =>
-        UrlPolicy.assertSafeUrl({ url: 'https://cdn.example.com:8443/a', policy }),
-      ),
+      captureMessage(() => {
+        return URLPolicy.assertSafeURL({ url: 'https://cdn.example.com:8443/a', policy });
+      }),
     ).toContain('not trusted');
   });
 
-  test('a hostname is left for UrlGuard - this half never resolves', () => {
-    // `assertSafeUrl` is the browser-pure half: it cannot do DNS, so a hostname that resolves to
-    // loopback passes HERE and is caught by `UrlGuard.assertPublicHost`.
-    expect(() =>
-      UrlPolicy.assertSafeUrl({ url: 'https://localhost.example.com/a.png' }),
-    ).not.toThrow();
+  test('a hostname is left for URLGuard - this half never resolves', () => {
+    // `assertSafeURL` is the browser-pure half: it cannot do DNS, so a hostname that resolves to
+    // loopback passes HERE and is caught by `URLGuard.assertPublicHost`.
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'https://localhost.example.com/a.png' });
+    }).not.toThrow();
   });
 });
 
@@ -149,8 +159,8 @@ describe('UrlPolicy.assertSafeUrl', () => {
  * produces. `new URL` rewrites a v4-mapped literal into hex, so a dotted-quad-only check was green
  * over a live bypass. These drive real urls.
  */
-describe('UrlPolicy.assertSafeUrl - addresses the URL parser rewrites', () => {
-  const httpPolicy = { allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS] };
+describe('URLPolicy.assertSafeURL - addresses the URL parser rewrites', () => {
+  const httpPolicy = { allowedSchemes: [URLSchemes.HTTP, URLSchemes.HTTPS] };
 
   test.each([
     ['v4-mapped metadata, hex after parsing', 'http://[::ffff:169.254.169.254]/latest/meta-data/'],
@@ -162,21 +172,23 @@ describe('UrlPolicy.assertSafeUrl - addresses the URL parser rewrites', () => {
     ['hex form', 'http://0x7f.0.0.1/'],
     ['short form', 'http://127.1/'],
   ])('refuses %s', (_label, url) => {
-    expect(captureMessage(() => UrlPolicy.assertSafeUrl({ url, policy: httpPolicy }))).toContain(
-      'non-public',
-    );
+    expect(
+      captureMessage(() => {
+        return URLPolicy.assertSafeURL({ url, policy: httpPolicy });
+      }),
+    ).toContain('non-public');
   });
 
   test('a v4-mapped PUBLIC address still passes', () => {
-    expect(() =>
-      UrlPolicy.assertSafeUrl({ url: 'http://[::ffff:8.8.8.8]/', policy: httpPolicy }),
-    ).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'http://[::ffff:8.8.8.8]/', policy: httpPolicy });
+    }).not.toThrow();
   });
 
   test('what the parser hands the predicate is the hex form, not the dotted one', () => {
     // Pins the reason the earlier suite was green over a hole.
     expect(new URL('http://[::ffff:169.254.169.254]/').hostname).toBe('[::ffff:a9fe:a9fe]');
-    expect(UrlPolicy.isNonPublicAddress({ address: '::ffff:a9fe:a9fe' })).toBe(true);
+    expect(URLPolicy.isNonPublicAddress({ address: '::ffff:a9fe:a9fe' })).toBe(true);
   });
 });
 
@@ -271,36 +283,36 @@ const NON_CANONICAL_IPV4 = [
   ' 8.8.8.8',
 ];
 
-describe('UrlPolicy.isNonPublicAddress - canonical text only (#939)', () => {
+describe('URLPolicy.isNonPublicAddress - canonical text only (#939)', () => {
   test.each(NON_CANONICAL_IPV4)('refuses the non-canonical IPv4 text %j', (address) => {
-    expect(UrlPolicy.isNonPublicAddress({ address })).toBe(true);
+    expect(URLPolicy.isNonPublicAddress({ address })).toBe(true);
   });
 
   test('a canonical public IPv4 still passes', () => {
-    expect(UrlPolicy.isNonPublicAddress({ address: '8.8.8.8' })).toBe(false);
-    expect(UrlPolicy.isNonPublicAddress({ address: '203.0.113.10' })).toBe(false);
+    expect(URLPolicy.isNonPublicAddress({ address: '8.8.8.8' })).toBe(false);
+    expect(URLPolicy.isNonPublicAddress({ address: '203.0.113.10' })).toBe(false);
   });
 
   test('a string longer than any IPv6 text answers at once, however it is built', () => {
     const started = performance.now();
     const hostile = `::${'1'.repeat(160_000)}.1.1.1x`;
 
-    expect(UrlPolicy.isNonPublicAddress({ address: hostile })).toBe(true);
+    expect(URLPolicy.isNonPublicAddress({ address: hostile })).toBe(true);
     expect(performance.now() - started).toBeLessThan(100);
   });
 });
 
-describe('UrlPolicy.isNonPublicAddress - IPv6 ranges and spellings (#939)', () => {
+describe('URLPolicy.isNonPublicAddress - IPv6 ranges and spellings (#939)', () => {
   test.each(NON_PUBLIC_IPV6)('rejects %s', (address) => {
-    expect(UrlPolicy.isNonPublicAddress({ address })).toBe(true);
+    expect(URLPolicy.isNonPublicAddress({ address })).toBe(true);
   });
 
   test.each(MALFORMED_IPV6)('a string that is not an IPv6 literal fails closed: %s', (address) => {
-    expect(UrlPolicy.isNonPublicAddress({ address })).toBe(true);
+    expect(URLPolicy.isNonPublicAddress({ address })).toBe(true);
   });
 
   test.each(PUBLIC_IPV6)('accepts %s', (address) => {
-    expect(UrlPolicy.isNonPublicAddress({ address })).toBe(false);
+    expect(URLPolicy.isNonPublicAddress({ address })).toBe(false);
   });
 
   test('every spelling of one address gets one answer', () => {
@@ -311,20 +323,19 @@ describe('UrlPolicy.isNonPublicAddress - IPv6 ranges and spellings (#939)', () =
       '::0:1',
     ];
 
-    expect(spellings.map((address) => UrlPolicy.isNonPublicAddress({ address }))).toEqual([
-      true,
-      true,
-      true,
-      true,
-    ]);
+    expect(
+      spellings.map((address) => {
+        return URLPolicy.isNonPublicAddress({ address });
+      }),
+    ).toEqual([true, true, true, true]);
   });
 
   test('a domain name is not an IP literal and answers true', () => {
-    expect(UrlPolicy.isNonPublicAddress({ address: 'example.com' })).toBe(true);
+    expect(URLPolicy.isNonPublicAddress({ address: 'example.com' })).toBe(true);
   });
 });
 
-describe('UrlPolicy.assertSafeUrl - IPv6 literals through NAT64 and 6to4 (#939)', () => {
+describe('URLPolicy.assertSafeURL - IPv6 literals through NAT64 and 6to4 (#939)', () => {
   test.each([
     'https://[64:ff9b::a9fe:a9fe]/',
     'https://[64:ff9b::169.254.169.254]/latest/meta-data',
@@ -334,24 +345,32 @@ describe('UrlPolicy.assertSafeUrl - IPv6 literals through NAT64 and 6to4 (#939)'
     'https://[::127.0.0.1]/',
     'https://[0:0:0:0:0:0:0:1]/',
   ])('refuses %s', (url) => {
-    expect(captureMessage(() => UrlPolicy.assertSafeUrl({ url }))).toContain('non-public address');
+    expect(
+      captureMessage(() => {
+        return URLPolicy.assertSafeURL({ url });
+      }),
+    ).toContain('non-public address');
   });
 
   test('a NAT64 or 6to4 address of a PUBLIC host passes', () => {
-    expect(() => UrlPolicy.assertSafeUrl({ url: 'https://[64:ff9b::808:808]/' })).not.toThrow();
-    expect(() => UrlPolicy.assertSafeUrl({ url: 'https://[2002:808:808::1]/' })).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'https://[64:ff9b::808:808]/' });
+    }).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'https://[2002:808:808::1]/' });
+    }).not.toThrow();
   });
 });
 
-describe('UrlPolicy.assertSafeUrl - userinfo (#939)', () => {
+describe('URLPolicy.assertSafeURL - userinfo (#939)', () => {
   const refuse = (
     url: string,
-    policy?: Parameters<typeof UrlPolicy.assertSafeUrl>[0]['policy'],
+    policy?: Parameters<typeof URLPolicy.assertSafeURL>[0]['policy'],
   ) => {
     let thrown: unknown;
 
     try {
-      UrlPolicy.assertSafeUrl({ url, policy });
+      URLPolicy.assertSafeURL({ url, policy });
     } catch (error) {
       thrown = error;
     }
@@ -369,7 +388,7 @@ describe('UrlPolicy.assertSafeUrl - userinfo (#939)', () => {
     const error = refuse(url);
 
     expect(error).toBeInstanceOf(Error);
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect((error as Error).message).toContain('username or a password');
   });
 
@@ -379,26 +398,30 @@ describe('UrlPolicy.assertSafeUrl - userinfo (#939)', () => {
       hosts: { trusted: ['https://example.com' as const] },
     });
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
   });
 
   test('a url without userinfo, with an @ in the path or query, still passes', () => {
-    expect(() => UrlPolicy.assertSafeUrl({ url: 'https://example.com/a@b?x=y@z' })).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'https://example.com/a@b?x=y@z' });
+    }).not.toThrow();
   });
 });
 
-describe('UrlPolicy - trusted origins (policy.hosts)', () => {
-  const trust = (...trusted: string[]) => ({ hosts: { trusted: trusted as never } });
+describe('URLPolicy - trusted origins (policy.hosts)', () => {
+  const trust = (...trusted: string[]) => {
+    return { hosts: { trusted: trusted as never } };
+  };
 
   test('a trusted origin passes although it is private, and carries its own scheme', () => {
     const policy = trust('http://10.0.0.5:8080', 'http://vault.corp.local');
 
-    expect(() =>
-      UrlPolicy.assertSafeUrl({ url: 'http://10.0.0.5:8080/v1/key', policy }),
-    ).not.toThrow();
-    expect(() =>
-      UrlPolicy.assertSafeUrl({ url: 'http://vault.corp.local/x', policy }),
-    ).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'http://10.0.0.5:8080/v1/key', policy });
+    }).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'http://vault.corp.local/x', policy });
+    }).not.toThrow();
   });
 
   test('an origin is exact: another port, scheme or host keeps the full guard', () => {
@@ -409,14 +432,16 @@ describe('UrlPolicy - trusted origins (policy.hosts)', () => {
       'https://10.0.0.5:8080/',
       'http://10.0.0.6:8080/',
     ]) {
-      expect(UrlPolicy.isRefusedError({ error: refuseWith(url, policy) })).toBe(true);
+      expect(URLPolicy.isRefusedError({ error: refuseWith(url, policy) })).toBe(true);
     }
   });
 
   test('trusting one origin opens nothing else: public hosts still pass, private ones do not', () => {
     const policy = trust('http://10.0.0.5');
 
-    expect(() => UrlPolicy.assertSafeUrl({ url: 'https://example.com/', policy })).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'https://example.com/', policy });
+    }).not.toThrow();
     expect(refuseWith('https://10.9.9.9/', policy)).toBeInstanceOf(Error);
   });
 
@@ -430,24 +455,26 @@ describe('UrlPolicy - trusted origins (policy.hosts)', () => {
     const policy = { hosts: { trusted: ['http://10.0.0.5' as const], strict: true } };
 
     expect((refuseWith('https://example.com/', policy) as Error).message).toContain('not trusted');
-    expect(() => UrlPolicy.assertSafeUrl({ url: 'http://10.0.0.5/', policy })).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({ url: 'http://10.0.0.5/', policy });
+    }).not.toThrow();
     expect(
-      captureMessage(() =>
-        UrlPolicy.assertSafeUrl({
+      captureMessage(() => {
+        return URLPolicy.assertSafeURL({
           url: 'https://example.com/',
           policy: { hosts: { trusted: [], strict: true } },
-        }),
-      ),
+        });
+      }),
     ).toContain('at least one trusted origin');
   });
 
   test('a policy that still carries allowedHosts is refused, naming the replacement', () => {
-    const message = captureMessage(() =>
-      UrlPolicy.assertSafeUrl({
+    const message = captureMessage(() => {
+      return URLPolicy.assertSafeURL({
         url: 'https://example.com/',
         policy: { allowedHosts: ['example.com'] } as never,
-      }),
-    );
+      });
+    });
 
     expect(message).toContain('allowedHosts was removed');
     expect(message).toContain('policy.hosts');
@@ -475,24 +502,28 @@ describe('UrlPolicy - trusted origins (policy.hosts)', () => {
     ' https://cdn.example.com',
     '',
   ])('refuses the trusted entry %j with a configuration error', (entry) => {
-    const message = captureMessage(() =>
-      UrlPolicy.resolveTrustedOrigins({ scope: 'test', trusted: [entry] }),
-    );
+    const message = captureMessage(() => {
+      return URLPolicy.resolveTrustedOrigins({ scope: 'test', trusted: [entry] });
+    });
 
     expect(message).toContain(' holds ');
   });
 
   test('refuses a trusted list that is not a list, and an entry that is not text', () => {
     expect(
-      captureMessage(() => UrlPolicy.resolveTrustedOrigins({ scope: 't', trusted: 'x' })),
+      captureMessage(() => {
+        return URLPolicy.resolveTrustedOrigins({ scope: 't', trusted: 'x' });
+      }),
     ).toContain('must be a list');
     expect(
-      captureMessage(() => UrlPolicy.resolveTrustedOrigins({ scope: 't', trusted: [1] })),
+      captureMessage(() => {
+        return URLPolicy.resolveTrustedOrigins({ scope: 't', trusted: [1] });
+      }),
     ).toContain(' holds ');
   });
 
   test('accepts the origins the parser writes: name, port, IPv4 and bracketed IPv6', () => {
-    const set = UrlPolicy.resolveTrustedOrigins({
+    const set = URLPolicy.resolveTrustedOrigins({
       scope: 't',
       trusted: [
         'https://cdn.example.com',
@@ -513,28 +544,36 @@ describe('UrlPolicy - trusted origins (policy.hosts)', () => {
   test('isTrustedAllowed: false judges a trusted private origin like any other', () => {
     const policy = trust('http://10.0.0.5:8080');
 
-    expect(() =>
-      UrlPolicy.assertSafeUrl({ url: 'http://10.0.0.5:8080/', policy, isTrustedAllowed: true }),
-    ).not.toThrow();
+    expect(() => {
+      return URLPolicy.assertSafeURL({
+        url: 'http://10.0.0.5:8080/',
+        policy,
+        isTrustedAllowed: true,
+      });
+    }).not.toThrow();
     expect(
-      captureMessage(() =>
-        UrlPolicy.assertSafeUrl({ url: 'https://10.0.0.5:8080/', policy, isTrustedAllowed: false }),
-      ),
+      captureMessage(() => {
+        return URLPolicy.assertSafeURL({
+          url: 'https://10.0.0.5:8080/',
+          policy,
+          isTrustedAllowed: false,
+        });
+      }),
     ).toContain('non-public');
   });
 
   test('a trusted metadata literal is the one way to open a metadata address', () => {
-    expect(() =>
-      UrlPolicy.assertSafeUrl({
+    expect(() => {
+      return URLPolicy.assertSafeURL({
         url: 'http://169.254.169.254/latest/meta-data/',
         policy: trust('http://169.254.169.254'),
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
     expect(refuseWith('http://169.254.169.254/', trust('http://10.0.0.5'))).toBeInstanceOf(Error);
   });
 });
 
-describe('UrlPolicy.isMetadataAddress', () => {
+describe('URLPolicy.isMetadataAddress', () => {
   test.each([
     '169.254.169.254',
     '169.254.0.1',
@@ -553,7 +592,7 @@ describe('UrlPolicy.isMetadataAddress', () => {
     '64:ff9b:1::1',
     'not-an-address',
   ])('names %s as a metadata address', (address) => {
-    expect(UrlPolicy.isMetadataAddress({ address })).toBe(true);
+    expect(URLPolicy.isMetadataAddress({ address })).toBe(true);
   });
 
   test.each([
@@ -565,16 +604,16 @@ describe('UrlPolicy.isMetadataAddress', () => {
     '::1',
     '::ffff:10.0.0.5',
   ])('does not name %s', (address) => {
-    expect(UrlPolicy.isMetadataAddress({ address })).toBe(false);
+    expect(URLPolicy.isMetadataAddress({ address })).toBe(false);
   });
 });
 
-describe('UrlPolicy.isLoopbackHost', () => {
+describe('URLPolicy.isLoopbackHost', () => {
   test.each(['localhost', '127.0.0.1', '127.9.9.9', '[::1]'])('%s is loopback', (hostname) => {
-    expect(UrlPolicy.isLoopbackHost({ hostname })).toBe(true);
+    expect(URLPolicy.isLoopbackHost({ hostname })).toBe(true);
   });
 
   test.each(['example.com', '10.0.0.5', '[::2]', '128.0.0.1'])('%s is not', (hostname) => {
-    expect(UrlPolicy.isLoopbackHost({ hostname })).toBe(false);
+    expect(URLPolicy.isLoopbackHost({ hostname })).toBe(false);
   });
 });

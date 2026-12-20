@@ -7,8 +7,6 @@ description: What changed in @venizia/ignis 0.0.11-0 / @venizia/ignis-helpers 0.
 
 **Target audience:** any application upgrading from `@venizia/ignis@0.0.10-x` / `@venizia/ignis-helpers@0.0.9-x`.
 
-**Verification status:** every step below was validated against a full copy of a consumer's `packages/core-server` source compiled against the release tarballs. The migration ends at **zero compile errors**. The search branch was additionally validated end to end against a live 3-node Typesense cluster.
-
 ## What changed (summary)
 
 IGNIS core was restructured around ONE engine-neutral repository family:
@@ -31,8 +29,6 @@ IGNIS core was restructured around ONE engine-neutral repository family:
 | `ITransaction<Schema>` (with `.connector`) | `IDatabaseTransaction<Schema>` |
 | `ITransactionOptions` (postgres isolation levels) | `IDatabaseTransactionOptions` |
 | `IExtraOptions` used as the repository 4th generic | `IDatabaseExtraOptions` |
-
-Measured impact on a consumer: 398 files, one mechanical rewrite, proven zero-error:
 
 ```bash
 grep -rl 'ITransaction\|IExtraOptions' packages/*/src --include='*.ts' \
@@ -59,7 +55,7 @@ const nodes = AppEnvs.get(Keys.NODES, {
 });
 ```
 
-Measured impact on a consumer: **5 call sites** use the positional form. They fail at compile time (not silently), so `tsc` will point at each one:
+Call sites using the positional form fail at compile time, so `tsc` points at each one:
 
 ```bash
 grep -rnE "AppEnvs.get(<[^>]*>)?\([^,)]+, [^{]" packages/*/src --include='*.ts'
@@ -79,7 +75,7 @@ Run this once after the version bump, before trusting the first `tsc` run.
 
 ### 4. Auth endpoint error contract (only if you assert on it)
 
-The three auth endpoints backed by unimplemented service methods (`refreshToken`, `getUserInformation`) now return the standardized NotSupported error: HTTP 501 with `normalized.code` `core.not_supported` and message `[AuthController] <feature> is not supported.`. Previously this was a plain `Method not implemented`. A consumer was scanned: no code asserts on the old string - listed for completeness.
+The three auth endpoints backed by unimplemented service methods (`refreshToken`, `getUserInformation`) now return the standardized NotSupported error: HTTP 501 with `normalized.code` `core.not_supported` and message `[AuthController] <feature> is not supported.`. Previously this was a plain `Method not implemented`.
 
 ## Strongly recommended (not compile-blocking)
 
@@ -99,9 +95,9 @@ bun 1.3.14 silently DROPS `@inject` constructor-parameter decorators when the ap
 
 All IGNIS examples now declare these explicitly.
 
-## Rollout procedure (proven order)
+## Rollout procedure
 
-1. Bump `@venizia/ignis` -> `0.0.11-0` and `@venizia/ignis-helpers` -> `0.0.10-0` in ONE canary package first - `packages/commerce` is the recommended canary (heaviest transaction + ControllerFactory usage).
+1. Bump `@venizia/ignis` -> `0.0.11-0` and `@venizia/ignis-helpers` -> `0.0.10-0` in one canary package first (pick a package with heavy transaction and `ControllerFactory` usage).
 2. Run migrations 1-3 on the canary; `bun check` must exit 0 (a failing run exits 1, so test for `!= 0`).
 3. Run the canary's test suite.
 4. Green -> apply migrations repo-wide, bump the remaining packages, full suite.
@@ -110,5 +106,5 @@ All IGNIS examples now declare these explicitly.
 
 - No import-path changes: root-barrel imports of `BaseDataSource`, `BaseEntity`, `DefaultCRUDRepository`, decorators, etc. all keep working (dual-door export model + compatibility aliases).
 - No repository/generic signature changes: `DefaultCRUDRepository<Schema, DataObject, PersistObject, ...>` call sites are unchanged (a 4th options generic was APPENDED with a default).
-- No runtime behavior changes on the postgres path: the whole pre-existing RDB behavior suite runs unchanged inside the release gates. Every behavior delta was verified to have no trigger inside a consumer (`@model` tableName divergence: 0 occurrences; message-string assertions: 0).
-- Nothing search-related: A consumer imports zero search symbols today.
+- No runtime behavior changes on the postgres path: existing RDB behavior stays unchanged.
+- Nothing search-related if your application does not import search symbols.

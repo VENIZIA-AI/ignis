@@ -14,7 +14,7 @@ description: "Every export of @venizia/ignis-helpers/bullmq, from the built decl
 *class*
 
 Wraps a BullMQ `Queue` or `Worker` (per `role`) on one Redis connection.
-Worker concurrency is `numberOfWorker`; `lockDuration` is in milliseconds.
+Worker concurrency is `numberOfWorker`; `lockDuration` is an `IDuration`.
 
 ```ts
 export declare class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown, TMetadata extends object = Record<string, unknown>> extends BaseHelper {
@@ -24,7 +24,8 @@ export declare class BullMQHelper<TQueueElement = unknown, TQueueResult = unknow
     queue: Queue<TQueueElement, TQueueResult>;
     worker: Worker<TQueueElement, TQueueResult>;
     protected numberOfWorker: number;
-    protected lockDuration: number;
+    /** Milliseconds. */
+    private lockDuration;
     protected queueOptions?: Omit<QueueOptions, 'connection'>;
     protected workerOptions?: Omit<WorkerOptions, 'connection' | 'concurrency' | 'lockDuration'>;
     protected prefix?: string;
@@ -132,10 +133,10 @@ export interface IBullMQOptions<TQueueElement = unknown, TQueueResult = unknown,
      */
     numberOfWorker?: number;
     /**
-     * How long a worker holds a job's lock, in milliseconds.
-     * @default BullMQDefaults.LOCK_DURATION_MS
+     * How long a worker holds a job's lock.
+     * @default BullMQDefaults.LOCK_DURATION
      */
-    lockDuration?: number;
+    lockDuration?: IDuration;
     /**
      * The prefix of every Redis key of the queue, on the Queue AND the Worker so they cannot disagree. Opt-in: unset is BullMQ's own
      * `bull`, so no key moves. A `queueOptions.prefix` or `workerOptions.prefix` that differs is refused. Switching it strands the

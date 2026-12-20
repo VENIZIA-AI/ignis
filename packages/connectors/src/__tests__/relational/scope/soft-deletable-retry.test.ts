@@ -1,16 +1,15 @@
+import type { TTableObject } from '#src/relational/core/models/index';
+import { BaseRelationalEntity } from '#src/relational/core/models/index';
+import type { RelationalBaseRepository } from '#src/relational/core/repositories/base';
+import { SoftDeletableRelationalRepository } from '#src/relational/core/repositories/soft-deletable';
+import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers';
+import { DurationUnits, type TNullable } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { model, RepositoryErrors } from '@venizia/ignis-kernel';
+import type { TDataWithRange } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
-import type { TNullable } from '@venizia/ignis-helpers/common';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers';
-import { model } from '@venizia/ignis-kernel';
-import type { TDataWithRange } from '@venizia/ignis-kernel';
-import { RepositoryErrors } from '@venizia/ignis-kernel';
-import { StubDataSource } from '../fixtures/stub-datasource.fixture';
-import type { TTableObject } from '@/relational/core/models';
-import { BaseRelationalEntity } from '@/relational/core/models';
-import type { RelationalBaseRepository } from '@/relational/core/repositories/base';
-import { SoftDeletableRelationalRepository } from '@/relational/core/repositories/soft-deletable';
+import { StubDataSource } from '../fixtures/stub-datasource.fixture.ts';
 
 /**
  * `SoftDeletableRelationalRepository` is the class most consumers extend, so its `findById`
@@ -21,7 +20,7 @@ import { SoftDeletableRelationalRepository } from '@/relational/core/repositorie
 
 const FAST_RETRY_BACKOFF = {
   strategy: RetryBackoffStrategies.FIXED,
-  initialDelayMs: 1,
+  initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
   jitter: RetryJitterModes.NONE,
 } as const;
 
@@ -53,14 +52,38 @@ const buildQueuedSelectConnector = (opts: { rowSets: Array<Array<Record<string, 
 
   const buildChain = (rows: Array<Record<string, unknown>>): Record<string, unknown> => {
     const chain: Record<string, unknown> = {};
-    chain.from = () => chain;
-    chain.$dynamic = () => chain;
-    chain.where = () => chain;
-    chain.orderBy = () => chain;
-    chain.limit = () => chain;
-    chain.offset = () => chain;
-    chain.for = () => chain;
-    chain.then = (resolve: (value: unknown) => void) => resolve(rows);
+
+    chain.from = () => {
+      return chain;
+    };
+
+    chain.$dynamic = () => {
+      return chain;
+    };
+
+    chain.where = () => {
+      return chain;
+    };
+
+    chain.orderBy = () => {
+      return chain;
+    };
+
+    chain.limit = () => {
+      return chain;
+    };
+
+    chain.offset = () => {
+      return chain;
+    };
+
+    chain.for = () => {
+      return chain;
+    };
+
+    chain.then = (resolve: (value: unknown) => void) => {
+      return resolve(rows);
+    };
 
     return chain;
   };
@@ -74,7 +97,9 @@ const buildQueuedSelectConnector = (opts: { rowSets: Array<Array<Record<string, 
 
         return buildChain(rows);
       },
-      $count: async () => 0,
+      $count: async () => {
+        return 0;
+      },
     },
   };
 };
@@ -97,6 +122,7 @@ const buildRepository = (opts: {
 };
 
 const PENDING_ROW = { id: 1, email: 'a@b.c', status: 'pending', deletedAt: null };
+
 const READY_ROW = { id: 1, email: 'a@b.c', status: 'ready', deletedAt: null };
 
 describe('SoftDeletableRelationalRepository.findById - read retry', () => {
@@ -180,7 +206,9 @@ describe('SoftDeletableRelationalRepository.findById - read retry', () => {
         retry: {
           maxAttempts: 3,
           backoff: FAST_RETRY_BACKOFF,
-          until: (row) => row?.status === 'ready',
+          until: (row) => {
+            return row?.status === 'ready';
+          },
         },
       },
     });

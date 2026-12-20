@@ -1,5 +1,3 @@
-import { Trash2 } from 'lucide-react';
-import { ListBase, useDelete, useListContext, useNotify, useRefresh } from 'ra-core';
 import { Button } from '~/components/ui/button';
 import {
   Table,
@@ -9,6 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from '~/components/ui/table';
+import { Trash2 } from 'lucide-react';
+import { ListBase, useDelete, useListContext, useNotify, useRefresh } from 'ra-core';
 import type { INoteRecord } from './types';
 
 const NoteRows = () => {
@@ -56,7 +56,7 @@ const NoteRows = () => {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-muted-foreground text-sm">
-        {total ?? notes.length} note(s), read through <code>DefaultRestDataProvider</code>
+        {total ?? notes.length} note(s), read through <code>fetch</code>
       </p>
       <Table>
         <TableHeader>
@@ -68,25 +68,31 @@ const NoteRows = () => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {notes.map((note) => (
-            <TableRow key={String(note.id)}>
-              <TableCell className="font-medium">{note.title}</TableCell>
-              <TableCell className="text-muted-foreground max-w-md truncate">
-                {note.body ?? ''}
-              </TableCell>
-              <TableCell className="text-muted-foreground tabular-nums">{note.createdAt}</TableCell>
-              <TableCell>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Delete ${note.title}`}
-                  onClick={() => onDelete(note)}
-                >
-                  <Trash2 />
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
+          {notes.map((note) => {
+            return (
+              <TableRow key={String(note.id)}>
+                <TableCell className="font-medium">{note.title}</TableCell>
+                <TableCell className="text-muted-foreground max-w-md truncate">
+                  {note.body ?? ''}
+                </TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">
+                  {note.createdAt}
+                </TableCell>
+                <TableCell>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${note.title}`}
+                    onClick={() => {
+                      return onDelete(note);
+                    }}
+                  >
+                    <Trash2 />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>

@@ -1,7 +1,7 @@
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
+import type { TWhere } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { jsonb, PgDialect, pgTable, serial } from 'drizzle-orm/pg-core';
-import type { TWhere } from '@venizia/ignis-kernel';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
 
 /**
  * A JSON `#>>` extraction is TEXT: numeric comparison needs a numeric cast or Postgres raises
@@ -27,7 +27,9 @@ const compile = (where: TWhere): string => {
 };
 
 /** The CASE expression is the numeric cast - its presence tells the two paths apart. */
-const isNumericCast = (statement: string) => statement.includes('::numeric');
+const isNumericCast = (statement: string) => {
+  return statement.includes('::numeric');
+};
 
 describe('a numeric operand gets the numeric cast', () => {
   test('gt', () => {

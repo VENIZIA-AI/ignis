@@ -1,15 +1,15 @@
 import 'reflect-metadata';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { BaseApplication } from '#src/applications/index';
+import { GRPCBindingKeys } from '#src/components/controller/grpc/index';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import { controller } from '#src/metadata/index';
+import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC, HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { GRPC, HTTP, SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ControllerTransports, type IApplicationInfo } from '@venizia/ignis-kernel';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { BaseApplication } from '@/base/applications';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import { GrpcBindingKeys } from '@/components/controller/grpc';
-import { controller } from '@/base/metadata';
-import { RequestSpyMiddleware } from '@/base/middlewares/request-spy/request-spy.middleware';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -21,10 +21,11 @@ const GreeterService = serviceDesc(
 
 /** The limit of every route, and the larger one of an RPC message. */
 const GLOBAL_LIMIT = 100;
+
 const MESSAGE_LIMIT = 1_000;
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
-class GreeterController extends BaseGrpcController {
+class GreeterController extends BaseGRPCController {
   constructor() {
     super({ scope: 'GreeterController' });
   }
@@ -32,9 +33,11 @@ class GreeterController extends BaseGrpcController {
   override binding() {
     this.defineRoute({
       configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
-      handler: (opts) => ({
-        message: String(String(Reflect.get(Object(opts.request), 'name')).length),
-      }),
+      handler: (opts) => {
+        return {
+          message: String(String(Reflect.get(Object(opts.request), 'name')).length),
+        };
+      },
     });
   }
 }
@@ -47,8 +50,8 @@ class GreeterApplication extends BaseApplication {
   override staticConfigure() {}
 
   override preConfigure() {
-    this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
-      limits: { messageSize: MESSAGE_LIMIT },
+    this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+      limits: { maxMessageSize: { value: MESSAGE_LIMIT, unit: SizeUnits.BYTE } },
     });
     this.controller(GreeterController);
   }
@@ -57,7 +60,9 @@ class GreeterApplication extends BaseApplication {
 
   override setupMiddlewares() {
     this.getServer().use('*', new RequestSpyMiddleware().value());
-    this.getRootRouter().post('/echo', (context) => context.json({ ok: true }));
+    this.getRootRouter().post('/echo', (context) => {
+      return context.json({ ok: true });
+    });
   }
 }
 
@@ -68,7 +73,7 @@ const application = new GreeterApplication({
     port: 0,
     path: { base: '/api', isStrict: false },
     transports: [ControllerTransports.REST, ControllerTransports.GRPC],
-    middlewares: { bodyLimit: { maxSize: GLOBAL_LIMIT } },
+    middlewares: { bodyLimit: { maxSize: { value: GLOBAL_LIMIT, unit: SizeUnits.BYTE } } },
   },
 });
 
@@ -96,7 +101,9 @@ const post = async (opts: { path: string; body: string | ReadableStream<Uint8Arr
   return { status: response.status, body };
 };
 
-const message = (length: number) => JSON.stringify({ name: 'a'.repeat(length) });
+const message = (length: number) => {
+  return JSON.stringify({ name: 'a'.repeat(length) });
+};
 
 const chunked = (text: string) => {
   return new ReadableStream<Uint8Array>({
@@ -108,14 +115,14 @@ const chunked = (text: string) => {
 };
 
 describe('an RPC route owns its request body', () => {
-  test('a message over the limit of every route, under messageSize, reaches the handler', async () => {
+  test('a message over the limit of every route, under maxMessageSize, reaches the handler', async () => {
     const result = await post({ path: RPC, body: message(500) });
 
     expect(result).toEqual({ status: 200, body: { message: '500' } });
   });
 
   for (const shape of ['sized', 'chunked'] as const) {
-    test(`a ${shape} message over messageSize is resource_exhausted`, async () => {
+    test(`a ${shape} message over maxMessageSize is resource_exhausted`, async () => {
       const text = message(MESSAGE_LIMIT);
       const result = await post({ path: RPC, body: shape === 'sized' ? text : chunked(text) });
 
@@ -154,7 +161,9 @@ describe('an RPC route owns its request body', () => {
     const probe = new Hono();
     probe.use('*', spy.value());
     probe.route('/grpc', router);
-    probe.post('/echo', (context) => context.json({ ok: true }));
+    probe.post('/echo', (context) => {
+      return context.json({ ok: true });
+    });
 
     const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' };
     await probe.request('/grpc/greeter.v1.GreeterService/SayHello', init);
@@ -181,7 +190,9 @@ describe('an RPC route owns its request body', () => {
       debug: capture,
       emerg: capture,
       log: capture,
-      for: () => logger,
+      for: () => {
+        return logger;
+      },
     };
     spy.logger = logger;
 
@@ -191,7 +202,9 @@ describe('an RPC route owns its request body', () => {
     const probe = new Hono();
     probe.use('*', spy.value());
     probe.route('/grpc', server.getRouter());
-    probe.post('/echo', (context) => context.json({ ok: true }));
+    probe.post('/echo', (context) => {
+      return context.json({ ok: true });
+    });
 
     const send = (path: string, name: string) => {
       return probe.request(path, {
@@ -210,15 +223,24 @@ describe('an RPC route owns its request body', () => {
     expect(logged).not.toContain('rpc-secret');
   });
 
-  for (const messageSize of [0, -1, 1.5, Number.NaN]) {
-    test(`messageSize ${messageSize} stops configure()`, async () => {
+  const malformedSizes = [
+    1_000,
+    '1kb',
+    { value: 0, unit: SizeUnits.BYTE },
+    { value: -1, unit: SizeUnits.BYTE },
+    { value: Number.NaN, unit: SizeUnits.BYTE },
+    { value: 1, unit: 'kb' },
+  ];
+
+  for (const maxMessageSize of malformedSizes) {
+    test(`maxMessageSize ${JSON.stringify(maxMessageSize)} stops configure()`, async () => {
       const server = new GreeterController();
       server.service = GreeterService;
-      server.limits = { messageSize };
+      server.limits = { maxMessageSize: Reflect.get(Object({ maxMessageSize }), 'maxMessageSize') };
 
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: server.configure(),
-        message: /limits\.messageSize must be a positive integer/,
+        message: /limits\.maxMessageSize must be a positive size/,
       });
     });
   }

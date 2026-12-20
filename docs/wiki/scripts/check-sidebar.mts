@@ -6,11 +6,14 @@
  * The changelog entries are not in a menu: `content/changelogs/index.md` mounts the index component,
  * which lists every dated entry from the files themselves, so an entry cannot be missed.
  */
-import { writeSync } from 'node:fs';
+
 import { Glob } from 'bun';
+import { writeSync } from 'node:fs';
 
 const WIKI = new URL('..', import.meta.url).pathname;
+
 const CONTENT = `${WIKI}content`;
+
 const CONFIG = `${WIKI}site/.vitepress/config.mts`;
 
 /** Author-facing skeletons, deliberately never linked from a reader-facing menu. */
@@ -29,21 +32,34 @@ const UNLISTED = [
 ];
 
 const config = await Bun.file(CONFIG).text();
+
 const linked = new Set(
   [...config.matchAll(/link:\s*'([^']+)'/g)]
-    .map((m) => m[1])
-    .filter((l) => !l.startsWith('http'))
-    .map((l) => l.replace(/#.*$/, '').replace(/^\//, '').replace(/\/$/, '/index')),
+    .map((m) => {
+      return m[1];
+    })
+    .filter((l) => {
+      return !l.startsWith('http');
+    })
+    .map((l) => {
+      return l.replace(/#.*$/, '').replace(/^\//, '').replace(/\/$/, '/index');
+    }),
 );
 
 const pages: Array<string> = [];
 
-for await (const file of new Glob('**/*.md').scan(CONTENT)) {
+const markdownFiles = new Glob('**/*.md').scan(CONTENT);
+
+for await (const file of markdownFiles) {
   pages.push(file.replace(/\.md$/, ''));
 }
 
 const orphans = pages
-  .filter((page) => !UNLISTED.some((pattern) => pattern.test(page)))
+  .filter((page) => {
+    return !UNLISTED.some((pattern) => {
+      return pattern.test(page);
+    });
+  })
   .filter((page) => {
     const asDirectory = page.endsWith('/index') ? page.slice(0, -'/index'.length) : null;
 
@@ -53,7 +69,9 @@ const orphans = pages
 const dead = [...new Set([...linked])].filter((link) => {
   const candidates = [link, `${link}/index`, link.replace(/\/index$/, '')];
 
-  return !candidates.some((candidate) => pages.includes(candidate));
+  return !candidates.some((candidate) => {
+    return pages.includes(candidate);
+  });
 });
 
 const problems: Array<string> = [];

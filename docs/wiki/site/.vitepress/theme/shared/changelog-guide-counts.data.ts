@@ -5,8 +5,9 @@
  * How many migration blocks each version has and which codemods run them: a few bytes per version, so the index and the
  * version page can link to the upgrade guide without loading it.
  */
-import { createGuideCountsLoader } from './changelog-loader';
+
 import type { TGuideCount } from './changelog-guides';
+import { createGuideCountsLoader } from './changelog-loader';
 
 declare const data: TGuideCount[];
 

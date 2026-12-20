@@ -1,10 +1,10 @@
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { DuckTyping } from '#src/common/internal/index';
+import { RelationalDialects } from '#src/relational/core/drivers/index';
 import { getError } from '@venizia/ignis-helpers/core';
-import { DuckTypingUtility } from '@/common/internal';
-import { RelationalDialects } from '@/relational/core/drivers';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
-import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver.ts';
 
 /** Driver over a `pg` `Pool`. Throws on construction if given anything without pool accounting, such as a bare `pg.Client`. */
 export class NodePostgresDriver<
@@ -20,7 +20,7 @@ export class NodePostgresDriver<
 
     // A bare `pg.Client` also exposes connect(), so only the pool accounting tells the two apart -
     // and a Client cannot hand out a dedicated connection per transaction.
-    const isPool = DuckTypingUtility.hasMembers({
+    const isPool = DuckTyping.hasMembers({
       value: client,
       members: { connect: 'function', totalCount: 'number' },
     });

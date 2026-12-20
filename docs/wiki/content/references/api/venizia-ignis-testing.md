@@ -53,7 +53,7 @@ test('the application boots offline', async () => {
 ```ts
 export declare class ApplicationBootAssertion {
     static assert<Application extends BaseApplication>(opts: {
-        application: Application | (() => Application | Promise<Application>);
+        application: TValueOrAsyncResolver<Application>;
         options?: IAssertApplicationBootsOptions;
     }): Promise<Application>;
 }

@@ -1,6 +1,7 @@
+import type { Rule, Scope } from 'eslint';
 import { matchesGlob, relative, sep } from 'node:path';
-import type { Linter, Rule, Scope } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 /** The checks of `@venizia/zod-schema-convention`, as its options take them. */
@@ -120,10 +121,9 @@ export class ZodSchemaConventionRule {
   private static readonly INFERENCES = new Set<unknown>(['infer', 'input', 'output']);
 
   private static readString(opts: { node: unknown; path: ReadonlyArray<string> }): string {
-    const value = opts.path.reduce<unknown>(
-      (node, key) => AstNode.readField({ node, key }),
-      opts.node,
-    );
+    const value = opts.path.reduce<unknown>((node, key) => {
+      return AstNode.readField({ node, key });
+    }, opts.node);
 
     return typeof value === 'string' ? value : '';
   }
@@ -315,8 +315,12 @@ export class ZodSchemaConventionRule {
 
     return opts.name
       .split(/[_$]+/)
-      .map((word) => (isUpper ? word.toLowerCase() : word))
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .map((word) => {
+        return isUpper ? word.toLowerCase() : word;
+      })
+      .map((word) => {
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      })
       .join('');
   }
 
@@ -388,11 +392,13 @@ export class ZodSchemaConventionRule {
 
     return (
       Array.isArray(globs) &&
-      globs.some((glob) => typeof glob === 'string' && matchesGlob(path, glob))
+      globs.some((glob) => {
+        return typeof glob === 'string' && matchesGlob(path, glob);
+      })
     );
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
@@ -430,7 +436,10 @@ export class ZodSchemaConventionRule {
     },
     create: (context) => {
       const options: unknown = context.options[0];
-      const read = (key: string) => AstNode.readField({ node: options, key });
+
+      const read = (key: string) => {
+        return AstNode.readField({ node: options, key });
+      };
 
       if (
         read('ignoreTests') !== false &&
@@ -570,12 +579,9 @@ export class ZodSchemaConventionRule {
         const fix: Rule.ReportFixer = (fixer) => {
           const end = context.sourceCode.getRange(node)[1];
           const tail: [number, number] = [end, context.sourceCode.getRange(outer)[1]];
-          const hasComment = context.sourceCode
-            .getAllComments()
-            .some(
-              (comment) =>
-                (comment.range?.[0] ?? 0) >= tail[0] && (comment.range?.[1] ?? 0) <= tail[1],
-            );
+          const hasComment = context.sourceCode.getAllComments().some((comment) => {
+            return (comment.range?.[0] ?? 0) >= tail[0] && (comment.range?.[1] ?? 0) <= tail[1];
+          });
 
           return hasComment
             ? null
@@ -646,11 +652,11 @@ export class ZodSchemaConventionRule {
         }),
       };
     },
-  };
+  });
 
   static build(
-    opts: IZodSchemaConventionOptions & { severity?: TRuleSeverity } = {},
-  ): Linter.RuleEntry {
+    opts: IZodSchemaConventionOptions & { severity?: TLintSeverity } = {},
+  ): TLintRuleEntry {
     const {
       severity = 'error',
       schemaName = true,

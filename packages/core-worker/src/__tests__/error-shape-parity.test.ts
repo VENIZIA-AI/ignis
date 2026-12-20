@@ -1,29 +1,35 @@
 import 'reflect-metadata';
-import { describe, expect, test } from 'bun:test';
+import { WorkerApplication } from '#src/applications/worker';
+import type { IBFFRequestEnvelope, IBFFResponseEnvelope } from '#src/envelope/common/index';
+import { BFFEnvelope } from '#src/envelope/encode';
+import { z } from '@hono/zod-openapi';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import type { ILogger } from '@venizia/ignis-helpers/core';
+import { getError } from '@venizia/ignis-helpers/core';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import {
   BaseAppErrorMiddleware,
-  BaseRestController,
+  BaseRESTController,
   controller,
-  OpenApiResponses,
-  RestApplication,
+  OpenAPIResponse,
+  RESTApplication,
 } from '@venizia/ignis-kernel';
-import type { ILogger } from '@venizia/ignis-helpers/core';
-import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { z } from '@hono/zod-openapi';
-import { WorkerApplication } from '@/applications/worker';
-import { BffEnvelope } from '@/envelope/encode';
-import type { IBffRequestEnvelope, IBffResponseEnvelope } from '@/envelope/common';
+import { describe, expect, test } from 'bun:test';
 
 const ORIGIN = 'http://ignis.internal';
+
 const ORDER_NOT_FOUND_CODE = 'server.sale.order.not_found';
 
 const QUANTITY_SCHEMA = z.object({
-  quantity: z.number().refine((n) => Number.isInteger(n * 10000), {
-    message: 'Must not exceed 4 decimal places',
-    params: { code: 'numeric.decimal.too_many_places' },
-  }),
+  quantity: z.number().refine(
+    (n) => {
+      return Number.isInteger(n * 10000);
+    },
+    {
+      message: 'Must not exceed 4 decimal places',
+      params: { code: 'numeric.decimal.too_many_places' },
+    },
+  ),
 });
 
 /** The two throws both hosts must render identically - defined once so neither host can drift into throwing something else. */
@@ -48,13 +54,13 @@ const THROWERS = {
 } as const;
 
 @controller({ path: '/orders' })
-class OrderController extends BaseRestController {
+class OrderController extends BaseRESTController {
   constructor() {
     super({ scope: OrderController.name, path: '/orders' });
   }
 
   override binding() {
-    const responses = OpenApiResponses.jsonResponse({
+    const responses = OpenAPIResponse.json({
       description: 'Order',
       schema: z.object({ id: z.string() }),
     });
@@ -90,18 +96,22 @@ class ParityWorkerApplication extends WorkerApplication {
   }
 }
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
 /**
  * What `@venizia/ignis` restores on top of the shared stack - one OPTION now, not a subclass.
  * `ErrorPrettier` is deliberately left out: it changes the log rendering only, never a byte of the
  * response body these tests read.
  */
-const SERVER_SHAPED_ENVIRONMENT = (): string | undefined => process.env.NODE_ENV;
+const SERVER_SHAPED_ENVIRONMENT = (): string | undefined => {
+  return process.env.NODE_ENV;
+};
 
 /** Silenced: both hosts log the thrown error, and neither log is what these tests read. */
 const SILENT_LOGGER: ILogger = {
@@ -111,7 +121,9 @@ const SILENT_LOGGER: ILogger = {
   info: () => {},
   debug: () => {},
   emerg: () => {},
-  for: () => SILENT_LOGGER,
+  for: () => {
+    return SILENT_LOGGER;
+  },
 };
 
 /**
@@ -120,7 +132,7 @@ const SILENT_LOGGER: ILogger = {
  * hand-copied out of step with it. `@venizia/ignis` is deliberately NOT a dependency of this
  * package and must never become one; only its error-middleware subclass is restated above.
  */
-class ServerShapedApplication extends RestApplication {
+class ServerShapedApplication extends RESTApplication {
   getAppInfo(): IApplicationInfo {
     return {
       name: 'core-worker-error-shape-parity-server',
@@ -196,15 +208,15 @@ const probeWorker = async (opts: { path: string }): Promise<IProbedResponse> => 
   const { port1, port2 } = new MessageChannel();
   await application.listen({ scope: port1 });
 
-  const received = new Promise<IBffResponseEnvelope>((resolve) => {
+  const received = new Promise<IBFFResponseEnvelope>((resolve) => {
     port2.addEventListener('message', (event) => {
-      resolve(event.data as IBffResponseEnvelope);
+      resolve(event.data as IBFFResponseEnvelope);
     });
     port2.start();
   });
 
   const request = new Request(`${ORIGIN}${opts.path}`);
-  const envelope: IBffRequestEnvelope = await BffEnvelope.encodeRequest({
+  const envelope: IBFFRequestEnvelope = await BFFEnvelope.encodeRequest({
     request,
     id: 'parity-1',
   });

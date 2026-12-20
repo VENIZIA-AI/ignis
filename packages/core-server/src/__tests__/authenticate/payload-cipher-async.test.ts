@@ -1,18 +1,21 @@
+import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '#src/components/auth/index';
+import { JWSTokenService } from '#src/components/auth/index';
+import { AES } from '@venizia/ignis-helpers';
 import { describe, expect, spyOn, test } from 'bun:test';
+import { decodeJwt, SignJWT } from 'jose';
 // `node:crypto` is the REFERENCE here only: it writes the stored envelopes the service must still read.
 import C from 'node:crypto';
-import { AES } from '@venizia/ignis-helpers';
-import { decodeJwt, SignJWT } from 'jose';
-import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '@/components/auth';
-import { JWSTokenService } from '@/components/auth';
 
 const JWT_SECRET = 'jwt-secret-that-is-long-enough-for-hs256';
+
 const APPLICATION_SECRET = '0123456789abcdef0123456789abcdef';
 
 const buildService = (overrides: Partial<IJWSTokenServiceOptions> = {}) => {
   return new JWSTokenService({
     jwtSecret: JWT_SECRET,
-    getTokenExpiresFn: () => 3600,
+    getTokenExpiresFn: () => {
+      return 3600;
+    },
     claims: { issuer: 'test-issuer', audience: 'test-audience' },
     applicationSecret: APPLICATION_SECRET,
     ...overrides,
@@ -92,9 +95,9 @@ describe('bearer token service - encryption is awaited, never leaked as a Promis
       payload: { userId: 42, roles: [{ id: 1, identifier: 'admin', priority: 0 }] },
     });
     const claims = decodeJwt(token) as Record<string, unknown>;
-    const custom = Object.entries(claims).filter(
-      ([name]) => !['iat', 'exp', 'nbf', 'iss', 'aud', 'sub', 'jti'].includes(name),
-    );
+    const custom = Object.entries(claims).filter(([name]) => {
+      return !['iat', 'exp', 'nbf', 'iss', 'aud', 'sub', 'jti'].includes(name);
+    });
 
     expect(custom.length).toBe(2);
 
@@ -115,7 +118,11 @@ describe('bearer token service - encryption is awaited, never leaked as a Promis
     expect(encrypted).toBeInstanceOf(Promise);
 
     const wire = await encrypted;
-    expect(Object.keys(wire).every((name) => name !== 'userId')).toBe(true);
+    expect(
+      Object.keys(wire).every((name) => {
+        return name !== 'userId';
+      }),
+    ).toBe(true);
     const result2 = await service.decryptPayload({
       result: { payload: wire, protectedHeader: { alg: 'HS256' } } as never,
     });
@@ -127,16 +134,24 @@ describe('bearer token service - encryption is awaited, never leaked as a Promis
       applicationSecret: `cold-secret-${crypto.randomUUID()}-padding`,
     });
     const tokens = await Promise.all(
-      Array.from({ length: 16 }, (_, index) =>
-        service.generate({ payload: { userId: index, roles: [] } }),
-      ),
+      Array.from({ length: 16 }, (_, index) => {
+        return service.generate({ payload: { userId: index, roles: [] } });
+      }),
     );
     const verified = await Promise.all(
-      tokens.map((token) => service.verify({ type: 'Bearer', token })),
+      tokens.map((token) => {
+        return service.verify({ type: 'Bearer', token });
+      }),
     );
 
-    expect(verified.map((entry) => entry.userId)).toEqual(
-      Array.from({ length: 16 }, (_, index) => index),
+    expect(
+      verified.map((entry) => {
+        return entry.userId;
+      }),
+    ).toEqual(
+      Array.from({ length: 16 }, (_, index) => {
+        return index;
+      }),
     );
   });
 

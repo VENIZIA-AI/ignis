@@ -2,10 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import ts from 'typescript';
 import { LoggerScopeRewriter } from '../cli/codemod/namespace-functions';
 
-const rewrite = (source: string) =>
-  LoggerScopeRewriter.rewrite({ typescript: ts, fileName: 'a.ts', source });
+const rewrite = (source: string) => {
+  return LoggerScopeRewriter.rewrite({ typescript: ts, fileName: 'a.ts', source });
+};
 
 const HEADER = `import { ApplicationLogger } from '@venizia/ignis-helpers';\n`;
+
 const FIXED_HEADER = `import { LoggerFactory } from '@venizia/ignis-helpers';\n`;
 
 describe('the ApplicationLogger call-shape rule: every form becomes LoggerFactory.getLogger([scope])', () => {
@@ -110,7 +112,11 @@ describe('the ApplicationLogger call-shape rule: every form becomes LoggerFactor
 
     expect(result.changed).toBe(false);
     expect(result.output).toBe(source);
-    expect(result.reports.map((report) => report.line)).toEqual([2, 3, 4]);
+    expect(
+      result.reports.map((report) => {
+        return report.line;
+      }),
+    ).toEqual([2, 3, 4]);
   });
 });
 
@@ -124,7 +130,11 @@ describe('the ApplicationLogger call-shape rule: what it lists or keeps safe', (
     expect(result.output).toContain(
       "import { ApplicationLogger, LoggerFactory } from '@venizia/ignis-helpers';",
     );
-    expect(result.reports.map((report) => report.line)).toEqual([3, 4]);
+    expect(
+      result.reports.map((report) => {
+        return report.line;
+      }),
+    ).toEqual([3, 4]);
     expect(result.reports[0]?.reason).toContain('no longer exists');
   });
 
@@ -142,7 +152,13 @@ describe('the ApplicationLogger call-shape rule: what it lists or keeps safe', (
     const result = rewrite(source);
 
     expect(result.changed).toBe(false);
-    expect(result.reports.map((report) => report.reason).join(' ')).toContain('type-only import');
+    expect(
+      result.reports
+        .map((report) => {
+          return report.reason;
+        })
+        .join(' '),
+    ).toContain('type-only import');
   });
 
   test('a LoggerFactory imported under another name is the name the calls use', () => {
@@ -175,7 +191,13 @@ describe('the ApplicationLogger call-shape rule: what it lists or keeps safe', (
 
     for (const result of [own, foreign]) {
       expect(result.changed).toBe(false);
-      expect(result.reports.map((report) => report.reason).join(' ')).toContain('already declared');
+      expect(
+        result.reports
+          .map((report) => {
+            return report.reason;
+          })
+          .join(' '),
+      ).toContain('already declared');
     }
   });
 

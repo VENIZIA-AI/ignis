@@ -1,7 +1,7 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { RelationalMigrationRunner } from '@/relational/core/migrations/runner';
-import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
-import { RelationalDialects } from '@/relational/core/drivers';
+import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/index';
+import { RelationalDialects } from '#src/relational/core/drivers/index';
+import { RelationalMigrationRunner } from '#src/relational/core/migrations/runner';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
 
@@ -13,8 +13,12 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
     const driver: IRelationalDriver<unknown> = {
       dialect: RelationalDialects.SQLITE,
-      createConnector: () => ({}),
-      getClient: () => ({}),
+      createConnector: () => {
+        return {};
+      },
+      getClient: () => {
+        return {};
+      },
       end: async () => {},
       acquire: async (): Promise<IRelationalConnection<unknown>> => {
         acquired += 1;
@@ -22,7 +26,9 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
         return {
           connector: {},
-          query: async () => [],
+          query: async () => {
+            return [];
+          },
           execute: async (opts) => {
             if (isFirst && ['select broken', 'ROLLBACK'].includes(opts.statement)) {
               throw getError({ message: '[test] broken session' });
@@ -38,7 +44,7 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
     };
     const runner = new RelationalMigrationRunner({ driver });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({ migrations: [{ name: 'one', sql: 'select broken' }] }),
       message: 'broken session',
     });
@@ -55,8 +61,12 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
     const driver: IRelationalDriver<unknown> = {
       dialect: RelationalDialects.SQLITE,
-      createConnector: () => ({}),
-      getClient: () => ({}),
+      createConnector: () => {
+        return {};
+      },
+      getClient: () => {
+        return {};
+      },
       end: async () => {},
       acquire: async (): Promise<IRelationalConnection<unknown>> => {
         acquired += 1;
@@ -66,7 +76,9 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
         return {
           connector: {},
-          query: async () => [],
+          query: async () => {
+            return [];
+          },
           execute: async (opts) => {
             sent.push(opts.statement);
 
@@ -85,7 +97,7 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
     const runner = new RelationalMigrationRunner({ driver });
 
     await runner.run({ migrations: [] });
-    const error = await RejectionUtility.rejectionOf({ task: runner.run({ migrations: [] }) });
+    const error = await Rejection.of({ task: runner.run({ migrations: [] }) });
     await runner.run({ migrations: [] });
 
     expect(error).toBe(refusal);
@@ -101,8 +113,12 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
     const driver: IRelationalDriver<unknown> = {
       dialect: RelationalDialects.SQLITE,
-      createConnector: () => ({}),
-      getClient: () => ({}),
+      createConnector: () => {
+        return {};
+      },
+      getClient: () => {
+        return {};
+      },
       end: async () => {},
       acquire: async (): Promise<IRelationalConnection<unknown>> => {
         acquired += 1;
@@ -110,7 +126,9 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
         return {
           connector: {},
-          query: async () => [],
+          query: async () => {
+            return [];
+          },
           execute: async (opts) => {
             if (id === 1 && opts.statement === 'ROLLBACK') {
               // The next run starts while this connection is still held.
@@ -134,16 +152,22 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
     };
     const runner = new RelationalMigrationRunner({ driver });
 
-    next.run = () => runner.run({ migrations: [] });
+    next.run = () => {
+      return runner.run({ migrations: [] });
+    };
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({ migrations: [{ name: 'one', sql: 'select broken' }] }),
       message: 'broken statement',
     });
     expect(second).toBeDefined();
     await second;
 
-    expect(releases.sort((left, right) => left.id - right.id)).toStrictEqual([
+    expect(
+      releases.sort((left, right) => {
+        return left.id - right.id;
+      }),
+    ).toStrictEqual([
       { id: 1, destroy: true },
       { id: 2, destroy: false },
     ]);

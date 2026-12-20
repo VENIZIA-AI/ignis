@@ -1,22 +1,22 @@
 import {
   createServer,
+  type Server as SocketServer,
   type ServerOpts,
   type Socket as SocketClient,
-  type Server as SocketServer,
 } from 'node:net';
-import { BaseNetworkTcpServer, type ITcpSocketServerOptions } from './base-tcp-server';
+import { BaseNetworkTCPServer, type ITCPSocketServerOptions } from './base-tcp-server.ts';
 
 /** Plain TCP server (`node:net`) on top of the shared base server; adds no behavior of its own. */
-export class NetworkTcpServer extends BaseNetworkTcpServer<ServerOpts, SocketServer, SocketClient> {
-  constructor(opts: Omit<ITcpSocketServerOptions, 'createServerFn'>) {
+export class NetworkTCPServer extends BaseNetworkTCPServer<ServerOpts, SocketServer, SocketClient> {
+  constructor(opts: Omit<ITCPSocketServerOptions, 'createServerFn'>) {
     super({
       ...opts,
-      scope: NetworkTcpServer.name,
+      scope: NetworkTCPServer.name,
       createServerFn: createServer,
     });
   }
 
-  static newInstance(opts: Omit<ITcpSocketServerOptions, 'createServerFn'>) {
-    return new NetworkTcpServer(opts);
+  static newInstance(opts: Omit<ITCPSocketServerOptions, 'createServerFn'>) {
+    return new NetworkTCPServer(opts);
   }
 }

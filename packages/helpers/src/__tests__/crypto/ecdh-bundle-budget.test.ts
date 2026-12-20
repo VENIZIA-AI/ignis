@@ -1,9 +1,9 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PACKAGE_ROOT } from '../package/package-root';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 
 /**
  * `ECDH` rides `@venizia/ignis-helpers/core` so a browser can speak the server's wire format. Its size IS part of
@@ -22,7 +22,7 @@ const bundle = async (opts: { name: string; source: string }) => {
   const outfile = path.join(probeDirectory, `${opts.name}.bundle.js`);
   await writeFile(entryPath, opts.source);
 
-  const build = SpawnUtility.spawnSyncBounded({
+  const build = Spawn.syncBounded({
     cmd: ['bun', 'build', '--target=browser', '--minify', entryPath, '--outfile', outfile],
     cwd: PACKAGE_ROOT,
     stdout: 'pipe',

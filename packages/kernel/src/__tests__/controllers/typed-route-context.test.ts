@@ -1,25 +1,27 @@
 // What `req.valid()` answers, by route config. The typecheck is the test of the types; the run checks one typed route.
-import { BaseRestController } from '@/base/controllers';
+import { BaseRESTController } from '#src/controllers/index';
 import type {
   IAuthRouteConfig,
   TContextOf,
   TRouteContext,
   TRouteHandler,
-} from '@/base/controllers';
-import { OpenApiResponses } from '@/base/models';
+} from '#src/controllers/index';
+import { OpenAPIResponse } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import type { Context, Env, MiddlewareHandler } from 'hono';
 import { describe, expect, test } from 'bun:test';
+import type { Context, Env, MiddlewareHandler } from 'hono';
 
 type TSame<Left, Right> =
   (<Probe>() => Probe extends Left ? 1 : 2) extends <Probe>() => Probe extends Right ? 1 : 2
     ? true
     : false;
 
-const check = <Holds extends true>(): Holds | undefined => undefined;
+const check = <Holds extends true>(): Holds | undefined => {
+  return undefined;
+};
 
-const responses = OpenApiResponses.jsonResponse({ schema: z.object({ name: z.string() }) });
+const responses = OpenAPIResponse.json({ schema: z.object({ name: z.string() }) });
 
 const CREATE = {
   method: 'post',
@@ -112,7 +114,9 @@ const untypedParts = (
 
 /** A handler typed from its route still goes where a context of no route in particular is asked for. */
 const forwarded = (context: TContextOf<typeof CREATE>) => {
-  const read = (any: TRouteContext) => any.req.valid<{ name: string }>('json');
+  const read = (any: TRouteContext) => {
+    return any.req.valid<{ name: string }>('json');
+  };
 
   return read(context);
 };
@@ -143,9 +147,11 @@ const handedToHono = (
 const handedWithAnAppEnv = (
   context: TContextOf<typeof CREATE, TAppEnv>,
   read: (any: Context<TAppEnv>) => string,
-) => read(context);
+) => {
+  return read(context);
+};
 
-class OrderController extends BaseRestController {
+class OrderController extends BaseRESTController {
   constructor() {
     super({ scope: OrderController.name, path: '/orders' });
   }
@@ -168,8 +174,12 @@ class OrderController extends BaseRestController {
         return context.json(form);
       },
     });
+
     // A handler written for no config in particular still registers.
-    const shared: TRouteHandler = (context) => context.json({ name: 'shared' });
+    const shared: TRouteHandler = (context) => {
+      return context.json({ name: 'shared' });
+    };
+
     this.defineRoute({ configs: BARE, handler: shared });
   }
 }

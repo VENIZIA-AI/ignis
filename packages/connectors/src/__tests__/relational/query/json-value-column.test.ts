@@ -1,41 +1,47 @@
+import { PostgresDataTypeEnricher } from '#src/relational/postgres/models/index';
+import { SqliteDataTypeEnricher } from '#src/relational/sqlite/models/index';
+import type { TJSONColumnKey, TWhere } from '@venizia/ignis-filter';
+import type { TJSONValue } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import type { TJsonColumnKey, TWhere } from '@venizia/ignis-filter';
-import type { TJsonValue } from '@venizia/ignis-helpers/common';
 import { pgTable } from 'drizzle-orm/pg-core';
 import { sqliteTable } from 'drizzle-orm/sqlite-core';
-import { PostgresDataTypeEnricher } from '@/relational/postgres/models';
-import { SqliteDataTypeEnricher } from '@/relational/sqlite/models';
 
 /** Each side is assignable to the other: the strict identity check cannot compare a recursive alias with its expansion. */
 type TEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 
 /** Fails to compile unless `Condition` is `true`. */
-const assertType = <Condition extends true>(): Condition | undefined => undefined;
+const assertType = <Condition extends true>(): Condition | undefined => {
+  return undefined;
+};
 
 const postgresTable = pgTable('json_values_pg', {
   ...PostgresDataTypeEnricher.generateColumnDefs(),
 });
+
 const sqliteTableDef = sqliteTable('json_values_sqlite', {
   ...SqliteDataTypeEnricher.generateColumnDefs(),
 });
 
 type TPostgresRow = typeof postgresTable.$inferSelect;
+
 type TPostgresInsert = typeof postgresTable.$inferInsert;
+
 type TSqliteRow = typeof sqliteTableDef.$inferSelect;
+
 type TSqliteInsert = typeof sqliteTableDef.$inferInsert;
 
 describe('the jValue column holds any JSON value, on both dialects', () => {
-  test('the column is a TJsonValue or null on read, and takes every TJsonValue on insert', () => {
-    assertType<TEqual<TPostgresRow['jValue'], TJsonValue | null>>();
-    assertType<TEqual<TSqliteRow['jValue'], TJsonValue | null>>();
-    assertType<[TJsonValue] extends [TPostgresInsert['jValue']] ? true : false>();
-    assertType<[TJsonValue] extends [TSqliteInsert['jValue']] ? true : false>();
+  test('the column is a TJSONValue or null on read, and takes every TJSONValue on insert', () => {
+    assertType<TEqual<TPostgresRow['jValue'], TJSONValue | null>>();
+    assertType<TEqual<TSqliteRow['jValue'], TJSONValue | null>>();
+    assertType<[TJSONValue] extends [TPostgresInsert['jValue']] ? true : false>();
+    assertType<[TJSONValue] extends [TSqliteInsert['jValue']] ? true : false>();
 
     expect(true).toBe(true);
   });
 
   test('an array, a record, a nested value and a scalar are assignable', () => {
-    const accounts: TJsonValue = [{ name: 'root' }, { name: 'guest' }];
+    const accounts: TJSONValue = [{ name: 'root' }, { name: 'guest' }];
     const rows: (TPostgresInsert | TSqliteInsert)[] = [
       { jValue: accounts },
       { jValue: { darkMode: true, tags: ['a', 'b'], nested: { depth: [1, [2, 3]] } } },
@@ -50,8 +56,12 @@ describe('the jValue column holds any JSON value, on both dialects', () => {
   });
 
   test('a function, a Date and an undefined member are refused', () => {
-    // @ts-expect-error a function is not JSON
-    const refusedFunction: TPostgresInsert = { jValue: () => 1 };
+    const refusedFunction: TPostgresInsert = {
+      // @ts-expect-error a function is not JSON
+      jValue: () => {
+        return 1;
+      },
+    };
     // @ts-expect-error a Date is not JSON: send its ISO string
     const refusedDate: TSqliteInsert = { jValue: new Date() };
     // @ts-expect-error undefined inside a record is not JSON
@@ -61,7 +71,7 @@ describe('the jValue column holds any JSON value, on both dialects', () => {
   });
 
   test('jValue stays a JSON-path column: its keys and a where on a path compile, a text column still refuses them', () => {
-    assertType<TEqual<Extract<TJsonColumnKey<TPostgresRow>, 'jValue'>, 'jValue'>>();
+    assertType<TEqual<Extract<TJSONColumnKey<TPostgresRow>, 'jValue'>, 'jValue'>>();
 
     const where: TWhere<TPostgresRow> = { 'jValue.a.b': 'x', 'jValue.tags[0]': { eq: 'a' } };
     // @ts-expect-error a text column takes no JSON path

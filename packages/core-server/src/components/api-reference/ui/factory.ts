@@ -1,9 +1,9 @@
-import type { IGetProviderParams, IUIProvider } from '../common';
-import { DocumentUITypes } from '../common';
-import { getError } from '@venizia/ignis-helpers/core';
 import { MemoryStorageHelper } from '@venizia/ignis-helpers';
-import { ScalarUIProvider } from './scalar';
-import { SwaggerUIProvider } from './swagger';
+import { getError } from '@venizia/ignis-helpers/core';
+import type { IGetProviderParams, IUIProvider } from '../common/index.ts';
+import { DocumentUITypes } from '../common/index.ts';
+import { ScalarUIProvider } from './scalar.ts';
+import { SwaggerUIProvider } from './swagger.ts';
 
 /** Process-wide registry of UI providers by type; obtain it with `getInstance()`. `register` creates the built-in `swagger` and `scalar` providers and throws for any other type. */
 export class UIProviderFactory extends MemoryStorageHelper<{

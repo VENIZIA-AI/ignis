@@ -6,23 +6,24 @@ difficulty: intermediate
 
 # Null Check Operators
 
-Checks whether a field is `NULL` or has a value, without comparing to a specific value.
+Null check operators test whether a field is `NULL` or has a value, without comparing against another value.
 
 | Operator | SQL | Meaning |
-|----------|-----|---------|
+|---|---|---|
 | `is` | `IS NULL` / `=` | Null check or equality |
-| `isn` | `IS NOT NULL` / `!=` | Not-null check or inequality |
+| `isn` | `IS NOT NULL` / `<>` | Not-null check or inequality |
 | `exists` | `IS NOT NULL` / `IS NULL` | Presence check |
 | `notExists` | `IS NULL` / `IS NOT NULL` | Inverse presence check |
 
 ## is
 
 ```typescript
-{ where: { deletedAt: { is: null } } }
+// filter.where value
+const where = { deletedAt: { is: null } };
 // SQL: WHERE "deleted_at" IS NULL
 ```
 
-**Notice:** `is` behaves exactly like `eq` - `is: null` compiles to `IS NULL`, `is: <value>` compiles to `=`.
+`is` behaves identically to `eq`: `is: null` compiles to `IS NULL`, and `is: <value>` compiles to `=`.
 
 **Edge cases:**
 - The bare shorthand `{ deletedAt: null }` (no operator key) is identical to `{ deletedAt: { is: null } }`.
@@ -31,50 +32,43 @@ Checks whether a field is `NULL` or has a value, without comparing to a specific
 ## isn
 
 ```typescript
-{ where: { verifiedAt: { isn: null } } }
+// filter.where value
+const where = { verifiedAt: { isn: null } };
 // SQL: WHERE "verified_at" IS NOT NULL
 ```
 
-**Notice:** `isn` behaves exactly like `ne`/`neq` - `isn: null` compiles to `IS NOT NULL`, `isn: <value>` compiles to `!=`.
+`isn` behaves identically to `ne`/`neq`: `isn: null` compiles to `IS NOT NULL`, and `isn: <value>` compiles to `<>`.
 
 **Edge cases:**
-- Same three-valued-logic caveat as `ne`: `{ isn: value }` for a real `value` never matches a `NULL` row.
+- Same three-valued-logic rule as `ne`: `{ isn: value }` with a non-null `value` never matches a `NULL` row.
 
 ## exists
 
 ```typescript
-{ where: { verifiedAt: { exists: true } } }
+// filter.where value
+const where = { verifiedAt: { exists: true } };
 // SQL: WHERE "verified_at" IS NOT NULL
 ```
 
-**Notice:** `exists` takes a boolean, not a value - `exists: false` compiles to `IS NULL`, anything else compiles to `IS NOT NULL`.
+`exists` checks presence. Only literal `false` selects the `IS NULL` branch; every other value selects `IS NOT NULL`.
 
 **Edge cases:**
-- Only the literal `false` selects the `IS NULL` branch.
-- Any other operand, including `0` or a truthy string, selects `IS NOT NULL`.
-- Also works over a JSON path key, for example `{ 'metadata.score': { exists: true } }`.
+- Values such as `0` or a non-empty string select `IS NOT NULL`.
+- Works on JSON path keys, such as `{ 'metadata.score': { exists: true } }`.
 
 ## notExists
 
 ```typescript
-{ where: { verifiedAt: { notExists: true } } }
+// filter.where value
+const where = { verifiedAt: { notExists: true } };
 // SQL: WHERE "verified_at" IS NULL
 ```
 
-**Notice:** the inverse of `exists` - `notExists: false` compiles to `IS NOT NULL`, anything else compiles to `IS NULL`.
-
-**Edge cases:**
-- Same `false`-only branch rule as `exists`.
+`notExists` is the inverse of `exists`. Only literal `false` selects the `IS NOT NULL` branch; every other value selects `IS NULL`.
 
 ## See also
 
-- [Filter System Overview](./) - the `filter` shape and the full `where` operator table
-- [Logical Operators](./logical-operators) - `not`, the general-purpose negation operator
-- [JSON Filtering](./json-filtering) - `exists` also works over a `'column.path'` key
-- [Quick Reference](./quick-reference) - every operator, one line each
-
-**Files:**
-
-- [`packages/connectors/src/relational/postgres/query/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/query/operators.ts) - `PostgresQueryOperators.FNS`, per-operator SQL builders
-- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder`, translates `TFilter` to Drizzle/SQL
-- [`packages/filter/src/common/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/operators.ts) - `QueryOperators` constants
+- [Filter System Overview](./): the `filter` shape and full `where` operator table
+- [Logical Operators](./logical-operators): `not`, the general-purpose negation operator
+- [JSON Filtering](./json-filtering): using `exists` and `notExists` on `'column.path'` keys
+- [Quick Reference](./quick-reference): every operator on one page

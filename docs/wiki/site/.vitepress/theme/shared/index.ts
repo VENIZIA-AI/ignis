@@ -4,9 +4,10 @@
 // The theme every wiki loads. The colours come from the manifest (wiki-theme.ts, called by config.mts). The
 // product's own files sit one folder up, under fixed names: design-tokens.css (its other tokens), style.css (the
 // rules only it has), HomeLanding.vue and home-content.ts.
-import { h } from 'vue';
+
 import type { Theme } from 'vitepress';
 import DefaultTheme from 'vitepress/theme';
+import { h } from 'vue';
 
 import './fonts.css';
 import './tokens.css';
@@ -24,11 +25,11 @@ import './docs-shell.css';
 import './docs-blocks.css';
 import './changelog.css';
 import './search.css';
+import { HOME, SITE } from '../home-content';
+import HomeLanding from '../HomeLanding.vue';
 import AtAGlance from './AtAGlance.vue';
 import SiteLayout from './SiteLayout.vue';
 import WhereToStart from './WhereToStart.vue';
-import HomeLanding from '../HomeLanding.vue';
-import { HOME, SITE } from '../home-content';
 
 export default {
   extends: DefaultTheme,

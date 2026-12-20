@@ -1,8 +1,7 @@
+import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
+import { CasbinEnforcerModelDrivers, TypedContext } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { ContextUtility } from '@venizia/ignis-kernel';
-import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
-import { CasbinEnforcerModelDrivers } from '@venizia/ignis-kernel';
 import type { Enforcer, FilteredAdapter, Model } from 'casbin';
 
 // Per-user adapter with a delay so two loads interleave, emitting the 5-column scoped line with dom = SYSTEM_WIDE so the matcher grants regardless of membership.
@@ -16,7 +15,9 @@ class DelayedPerUserAdapter implements FilteredAdapter {
     filter: { principal: { type: string; id: string | number } },
   ): Promise<void> {
     const { Helper } = await import('casbin');
-    await new Promise((resolve) => setTimeout(resolve, this.delayMs));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, this.delayMs);
+    });
     Helper.loadPolicyLine(
       `p, ${filter.principal.type}_${filter.principal.id}, SYSTEM_WIDE, ${filter.principal.id}_secret, read, allow`,
       model,
@@ -49,13 +50,13 @@ function poolEnforcer(adapter: FilteredAdapter, poolSize = 4) {
 async function decide(e: CasbinAuthorizationEnforcer, userId: string, obj: string) {
   const rules = await e.buildRules({
     user: { principalType: 'User', userId },
-    context: ContextUtility.asTypedContext({ context: {} }),
+    context: TypedContext.as({ context: {} }),
   });
 
   return e.evaluate({
     rules,
     request: { resource: obj, action: 'read', domain: 'SYSTEM_WIDE' },
-    context: ContextUtility.asTypedContext({ context: {} }),
+    context: TypedContext.as({ context: {} }),
   });
 }
 
@@ -147,17 +148,19 @@ describe('CasbinAuthorizationEnforcer — fail-closed', () => {
     await e.configure();
     const rules = await e.buildRules({
       user: { principalType: 'User', userId: 'A' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     e.destroy();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 0);
+    });
     let error: unknown;
 
     try {
       await e.evaluate({
         rules,
         request: { resource: 'A_secret', action: 'read', domain: 'SYSTEM_WIDE' },
-        context: ContextUtility.asTypedContext({ context: {} }),
+        context: TypedContext.as({ context: {} }),
       });
     } catch (err) {
       error = err;

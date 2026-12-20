@@ -1,10 +1,10 @@
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { CorsUtility } from '@/base/applications/cors';
-import { RestApplication } from '@/base/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { Cors } from '#src/applications/cors';
+import { RESTApplication } from '#src/applications/rest';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
-class WildcardApplication extends RestApplication {
+class WildcardApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'wildcard-app', version: '0.0.0', description: '' };
   }
@@ -24,7 +24,9 @@ const buildServer = async (middlewares: IApplicationConfigs['middlewares']) => {
   await application['registerDefaultMiddlewares']();
 
   const server = application.getServer();
-  server.get('/ping', (context) => context.json({ ok: true }));
+  server.get('/ping', (context) => {
+    return context.json({ ok: true });
+  });
 
   return server;
 };
@@ -38,10 +40,14 @@ const allowedOrigin = async (opts: {
   return response.headers.get('access-control-allow-origin');
 };
 
-const matches = (pattern: string, origin: string) =>
-  CorsUtility.matchOriginPattern({ pattern: CorsUtility.parseOriginPattern({ pattern }), origin });
+const matches = (pattern: string, origin: string) => {
+  return Cors.matchOriginPattern({
+    pattern: Cors.parseOriginPattern({ pattern }),
+    origin,
+  });
+};
 
-describe('CorsUtility.matchOriginPattern', () => {
+describe('Cors.matchOriginPattern', () => {
   const PATTERN = 'https://*.example.com';
 
   test('matches one or more subdomain labels', () => {
@@ -115,7 +121,7 @@ describe('CorsUtility.matchOriginPattern', () => {
   });
 });
 
-describe('CorsUtility.matchOriginPattern - any port (:*)', () => {
+describe('Cors.matchOriginPattern - any port (:*)', () => {
   const LOCALHOST = 'http://localhost:*';
 
   test('an exact host matches on any port and with no port', () => {
@@ -206,7 +212,7 @@ describe('CorsUtility.matchOriginPattern - any port (:*)', () => {
   });
 });
 
-describe('CorsUtility.parseOriginPattern', () => {
+describe('Cors.parseOriginPattern', () => {
   test('refuses a wildcard anywhere but the whole leftmost label', () => {
     for (const pattern of [
       'https://*',
@@ -237,14 +243,16 @@ describe('CorsUtility.parseOriginPattern', () => {
       '*://localhost:*',
       'localhost:*',
     ]) {
-      expect(() => CorsUtility.parseOriginPattern({ pattern })).toThrow(/invalid wildcard/);
+      expect(() => {
+        return Cors.parseOriginPattern({ pattern });
+      }).toThrow(/invalid wildcard/);
     }
   });
 
   test('isOriginPattern: a bare * is not a pattern, a plain origin is not either', () => {
-    expect(CorsUtility.isOriginPattern({ value: '*' })).toBe(false);
-    expect(CorsUtility.isOriginPattern({ value: 'https://app.example.com' })).toBe(false);
-    expect(CorsUtility.isOriginPattern({ value: 'https://*.example.com' })).toBe(true);
+    expect(Cors.isOriginPattern({ value: '*' })).toBe(false);
+    expect(Cors.isOriginPattern({ value: 'https://app.example.com' })).toBe(false);
+    expect(Cors.isOriginPattern({ value: 'https://*.example.com' })).toBe(true);
   });
 });
 
@@ -317,11 +325,13 @@ describe('configs.middlewares.cors - wildcard origins end to end', () => {
 
   test('a preflight is answered for a matching origin and is not for another', async () => {
     const server = await buildServer({ cors: { origin: 'https://*.example.com' } });
-    const preflight = (origin: string) =>
-      server.request('/ping', {
+
+    const preflight = (origin: string) => {
+      return server.request('/ping', {
         method: 'OPTIONS',
         headers: { origin, 'access-control-request-method': 'GET' },
       });
+    };
 
     const allowed = await preflight('https://app.example.com');
     const refused = await preflight('https://example.com.evil.net');
@@ -346,13 +356,16 @@ describe('configs.middlewares.cors - wildcard origins end to end', () => {
   });
 
   test('the string, list and function forms without a pattern are untouched', () => {
-    const fn = () => null;
+    const fn = () => {
+      return null;
+    };
+
     const list = ['https://a.example', 'https://b.example'];
 
-    expect(CorsUtility.resolveOrigin({ origin: 'https://a.example' })).toBe('https://a.example');
-    expect(CorsUtility.resolveOrigin({ origin: '*' })).toBe('*');
-    expect(CorsUtility.resolveOrigin({ origin: list })).toBe(list);
-    expect(CorsUtility.resolveOrigin({ origin: fn })).toBe(fn);
+    expect(Cors.resolveOrigin({ origin: 'https://a.example' })).toBe('https://a.example');
+    expect(Cors.resolveOrigin({ origin: '*' })).toBe('*');
+    expect(Cors.resolveOrigin({ origin: list })).toBe(list);
+    expect(Cors.resolveOrigin({ origin: fn })).toBe(fn);
   });
 
   test("a bare '*' with credentials is refused at boot, alone and inside a list", async () => {

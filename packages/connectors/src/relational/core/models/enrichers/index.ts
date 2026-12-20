@@ -1,1 +1,1 @@
-export * from './audit-user';
+export * from './audit-user.ts';

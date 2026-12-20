@@ -1,5 +1,5 @@
-import { BaseApplication } from '@/base/applications/base';
-import { SecretProviders, type TSecretsRegistration } from '@venizia/ignis-helpers';
+import { BaseApplication } from '#src/applications/base';
+import { SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
 import { describe, expect, test } from 'bun:test';
 
 class OrderApp extends BaseApplication {
@@ -18,7 +18,7 @@ class OrderApp extends BaseApplication {
   override postConfigure() {}
   override setupMiddlewares() {}
 
-  override registerSecrets(): TSecretsRegistration {
+  override registerSecrets(): TSecretRegistration {
     this.order.push('hydrate');
 
     return { provider: SecretProviders.SYSTEM_ENVS };

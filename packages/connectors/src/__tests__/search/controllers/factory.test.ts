@@ -1,19 +1,17 @@
-// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
+// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-
-import { repository, controller as controllerDecorator } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { SearchModes } from '@/search/core/repositories/common';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
-
+import { controller as controllerDecorator, repository } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 // Own datasource class: the model registry is a process-wide singleton keyed by class name.
 // `FakeSearchEngineHelper.multiSearch()` returns `Promise<never>`, which no subclass override can widen, so it is patched onto the fake instance directly.
@@ -48,8 +46,12 @@ const fakeContext = <TInput>(input: TInput, requestHeaders: Record<string, strin
 
   const context = {
     req: {
-      valid: () => input,
-      header: (name: string) => requestHeaders[name.toLowerCase()],
+      valid: () => {
+        return input;
+      },
+      header: (name: string) => {
+        return requestHeaders[name.toLowerCase()];
+      },
     },
     header: (name: string, value: string) => {
       responseHeaders[name.toLowerCase()] = value;
@@ -65,8 +67,12 @@ const fakeContext = <TInput>(input: TInput, requestHeaders: Record<string, strin
   return {
     context: context as any,
     responseHeaders,
-    getJsonBody: () => jsonBody,
-    getJsonStatus: () => jsonStatus,
+    getJSONBody: () => {
+      return jsonBody;
+    },
+    getJSONStatus: () => {
+      return jsonStatus;
+    },
   };
 };
 
@@ -89,7 +95,9 @@ describe('SearchControllerFactory.build', () => {
 
     // OpenAPIHono.openapi() registers more than one internal `.routes` entry per call (pre-existing Hono behavior), so route counts dedupe via Set.
     const distinctRoutes = new Set(
-      controller.router.routes.map((route) => `${route.method} ${route.path}`),
+      controller.router.routes.map((route) => {
+        return `${route.method} ${route.path}`;
+      }),
     );
     expect(distinctRoutes.size).toBe(2);
     expect(distinctRoutes).toContain('POST /search');
@@ -113,7 +121,9 @@ describe('SearchControllerFactory.build', () => {
     await controller.configure();
 
     const distinctRoutes = new Set(
-      controller.router.routes.map((route) => `${route.method} ${route.path}`),
+      controller.router.routes.map((route) => {
+        return `${route.method} ${route.path}`;
+      }),
     );
     expect(distinctRoutes).toEqual(new Set(['POST /search']));
   });
@@ -137,7 +147,7 @@ describe('SearchControllerFactory.build', () => {
     class ProductSearchController extends BuiltProductSearchController {}
     const controller = new ProductSearchController(repositoryInstance);
 
-    const { context, getJsonBody, getJsonStatus } = fakeContext({
+    const { context, getJSONBody, getJSONStatus } = fakeContext({
       mode: SearchModes.KEYWORD,
       query: 'foo',
       queryBy: ['title'],
@@ -147,12 +157,12 @@ describe('SearchControllerFactory.build', () => {
 
     expect(dataSource.fakeConnector.searchCalls.length).toBe(1);
     expect(dataSource.fakeConnector.searchCalls[0]?.collection).toBe('products');
-    expect(getJsonBody()).toEqual({
+    expect(getJSONBody()).toEqual({
       found: 1,
       isFoundExact: true,
       hits: [{ document: { id: '1', title: 'foo' } }],
     });
-    expect(getJsonStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
+    expect(getJSONStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
   });
 
   test('POST /multi-search dispatches to dataSource.multiSearch() and returns its result verbatim', async () => {
@@ -172,7 +182,7 @@ describe('SearchControllerFactory.build', () => {
     const controller = new ProductSearchController(repositoryInstance);
 
     const searches = [{ collection: 'products', query: 'foo' }];
-    const { context, getJsonBody, getJsonStatus } = fakeContext({ searches, union: true });
+    const { context, getJSONBody, getJSONStatus } = fakeContext({ searches, union: true });
 
     await controller['multiSearch']({ context });
 
@@ -183,8 +193,8 @@ describe('SearchControllerFactory.build', () => {
         union: true,
       },
     ]);
-    expect(getJsonBody()).toEqual({ results: [{ found: 2, isFoundExact: true, hits: [] }] });
-    expect(getJsonStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
+    expect(getJSONBody()).toEqual({ results: [{ found: 2, isFoundExact: true, hits: [] }] });
+    expect(getJSONStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
   });
 });
 
@@ -227,7 +237,7 @@ describe('AbstractSearchController list headers', () => {
       isFoundExact: false,
       hits: twoHits,
     });
-    const { context, responseHeaders, getJsonBody } = fakeContext({
+    const { context, responseHeaders, getJSONBody } = fakeContext({
       mode: SearchModes.KEYWORD,
       query: 'foo',
       queryBy: ['title'],
@@ -240,7 +250,7 @@ describe('AbstractSearchController list headers', () => {
     expect(responseHeaders[HTTP.Headers.RESPONSE_COUNT_DATA]).toBe('2');
     expect(responseHeaders[HTTP.Headers.RESPONSE_FORMAT]).toBe('array');
     // The body keeps its shape: `isFoundExact` has no place in a `{ count, data }` envelope.
-    expect(getJsonBody()).toEqual({ found: 7, isFoundExact: false, hits: twoHits });
+    expect(getJSONBody()).toEqual({ found: 7, isFoundExact: false, hits: twoHits });
   });
 
   test('POST /search in raw mode derives the start from page and per_page', async () => {

@@ -1,10 +1,12 @@
-import type { TSqliteBeginMode } from '@/relational/sqlite/datasources';
-import { SqliteBeginModes } from '@/relational/sqlite/datasources';
+import type { TSqliteBeginMode } from '#src/relational/sqlite/datasources/index';
+import { SqliteBeginModes } from '#src/relational/sqlite/datasources/index';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { SqliteDataSourceFixture } from './fixtures/sqlite-datasource.fixture';
+import { SqliteDataSourceFixture } from './fixtures/sqlite-datasource.fixture.ts';
 
 /** A mode the type forbids, on purpose: built through `JSON.parse`, which is the one way to hold a wrong-shaped value without a cast. */
-const wrongMode = (value: string): TSqliteBeginMode => JSON.parse(JSON.stringify(value));
+const wrongMode = (value: string): TSqliteBeginMode => {
+  return JSON.parse(JSON.stringify(value));
+};
 
 describe('BaseSqliteDataSource - beginMode validation', () => {
   test('defaults to IMMEDIATE', () => {
@@ -20,7 +22,9 @@ describe('BaseSqliteDataSource - beginMode validation', () => {
       SqliteBeginModes.EXCLUSIVE,
     ];
 
-    const statements = modes.map((beginMode) => dataSource.exposeBeginStatement({ beginMode }));
+    const statements = modes.map((beginMode) => {
+      return dataSource.exposeBeginStatement({ beginMode });
+    });
 
     expect(statements).toEqual(['BEGIN DEFERRED', 'BEGIN IMMEDIATE', 'BEGIN EXCLUSIVE']);
   });
@@ -28,26 +32,26 @@ describe('BaseSqliteDataSource - beginMode validation', () => {
   test('refuses an unknown mode before it becomes SQL', () => {
     const dataSource = new SqliteDataSourceFixture();
 
-    expect(() => dataSource.exposeBeginStatement({ beginMode: wrongMode('CONCURRENT') })).toThrow(
-      /beginMode.+CONCURRENT/,
-    );
+    expect(() => {
+      return dataSource.exposeBeginStatement({ beginMode: wrongMode('CONCURRENT') });
+    }).toThrow(/beginMode.+CONCURRENT/);
   });
 
   test('refuses a mode carrying injected SQL - the driver runs this statement verbatim', () => {
     const dataSource = new SqliteDataSourceFixture();
     const injected = 'IMMEDIATE; DROP TABLE users; --';
 
-    expect(() => dataSource.exposeBeginStatement({ beginMode: wrongMode(injected) })).toThrow(
-      /beginMode/,
-    );
+    expect(() => {
+      return dataSource.exposeBeginStatement({ beginMode: wrongMode(injected) });
+    }).toThrow(/beginMode/);
   });
 
   test('refuses lower-case: the mode is interpolated as written, never normalised', () => {
     const dataSource = new SqliteDataSourceFixture();
 
-    expect(() => dataSource.exposeBeginStatement({ beginMode: wrongMode('immediate') })).toThrow(
-      /beginMode/,
-    );
+    expect(() => {
+      return dataSource.exposeBeginStatement({ beginMode: wrongMode('immediate') });
+    }).toThrow(/beginMode/);
   });
 });
 

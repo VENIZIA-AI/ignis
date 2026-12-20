@@ -1,13 +1,13 @@
-import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type {
-  IBffErrorEnvelope,
-  IBffRequestEnvelope,
-  IBffResponseEnvelope,
-} from '@/envelope/common';
-import { type BffRoles, type ChannelMessageTypes } from './constants';
+  IBFFErrorEnvelope,
+  IBFFRequestEnvelope,
+  IBFFResponseEnvelope,
+} from '#src/envelope/common/index';
+import type { IDuration, TConstValue } from '@venizia/ignis-helpers/common';
+import { type BFFRoles, type ChannelMessageTypes } from './constants.ts';
 
-/** One of the `BffRoles` values: `electing`, `leader` or `follower`. */
-export type TBffRole = TConstValue<typeof BffRoles>;
+/** One of the `BFFRoles` values: `electing`, `leader` or `follower`. */
+export type TBFFRole = TConstValue<typeof BFFRoles>;
 
 /**
  * There is deliberately no "a new leader is ready" broadcast. A follower cannot act on one safely:
@@ -17,9 +17,9 @@ export type TBffRole = TConstValue<typeof BffRoles>;
  * timeout is the one honest answer for that window.
  */
 export type TChannelMessage =
-  | { type: typeof ChannelMessageTypes.REQUEST; envelope: IBffRequestEnvelope }
-  | { type: typeof ChannelMessageTypes.RESPONSE; envelope: IBffResponseEnvelope }
-  | { type: typeof ChannelMessageTypes.ERROR; envelope: IBffErrorEnvelope };
+  | { type: typeof ChannelMessageTypes.REQUEST; envelope: IBFFRequestEnvelope }
+  | { type: typeof ChannelMessageTypes.RESPONSE; envelope: IBFFResponseEnvelope }
+  | { type: typeof ChannelMessageTypes.ERROR; envelope: IBFFErrorEnvelope };
 
 export interface IPendingRequest {
   resolve: (response: Response) => void;
@@ -28,11 +28,14 @@ export interface IPendingRequest {
 }
 
 /** Options for the transport that shares one worker across tabs through a leader election. */
-export interface ISharedBffTransportOptions {
+export interface ISharedBFFTransportOptions {
   /** Builds the Worker. Called ONLY by whichever tab wins the election - the others never start one. */
   createWorker: () => Worker;
   /** Distinguishes independent BFFs on one origin. The lock name is derived from it. */
   channelName?: string;
-  timeoutMs?: number;
+  /** How long a request may wait for its response (30 s when unset). */
+  timeout?: IDuration;
+  /** Renamed `timeout` (a duration object); refused only at compile time. */
+  timeoutMs?: never;
   scope?: string;
 }

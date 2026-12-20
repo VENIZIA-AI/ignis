@@ -1,10 +1,10 @@
-import { getError } from '@venizia/ignis-helpers/core';
-import { BaseRelationalDataSource } from '@/relational/core/datasources';
-import type { TRelationalTransactionOptions } from '@/relational/core/datasources';
+import { BaseRelationalDataSource } from '#src/relational/core/datasources/index';
+import type { TRelationalTransactionOptions } from '#src/relational/core/datasources/index';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/query/common';
+} from '#src/relational/core/query/common/index';
+import { getError } from '@venizia/ignis-helpers/core';
 
 /**
  * A second engine shape - no isolation levels, its own `BEGIN IMMEDIATE` - proving

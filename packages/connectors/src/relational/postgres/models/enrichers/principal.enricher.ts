@@ -1,9 +1,9 @@
-import type { TIdSchemaType } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
+import type { TIdSchemaType } from '@venizia/ignis-kernel';
+import type { HasDefault, NotNull } from 'drizzle-orm';
 import type { PgIntegerBuilderInitial, PgTextBuilderInitial } from 'drizzle-orm/pg-core';
 import { integer, text } from 'drizzle-orm/pg-core';
-import type { TColumnDefinitions, TPrincipalEnricherOptions } from '../common/types';
-import type { HasDefault, NotNull } from 'drizzle-orm';
+import type { TColumnDefinitions, TPrincipalEnricherOptions } from '../common/types/index.ts';
 
 // A widened `boolean` flag takes the NOT NULL branch: the insert type then requires the value, which
 // is safe whichever way the flag resolves at runtime. With `isNullableDiscriminator: false` the type

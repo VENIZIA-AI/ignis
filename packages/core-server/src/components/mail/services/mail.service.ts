@@ -1,4 +1,7 @@
+import { inject } from '#src/metadata/index';
+import { Execution, Parser } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
 import type {
   IMailMessage,
@@ -7,15 +10,17 @@ import type {
   IMailTemplateEngine,
   IMailTransport,
   TMailOptions,
-} from '../common';
-import { MailDefaults, MailErrorCodes, MailErrors, MailKeys, MailTemplateFormats } from '../common';
-import { inject } from '@/base/metadata';
-import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
-import { Execution, Parser } from '@venizia/ignis-helpers';
-import { MailAttachment } from '../utilities/attachment';
-import { MailBodyUtility } from '../utilities/body.utility';
-import { MailHeaderUtility } from '../utilities/header.utility';
-import { MailMimeUtility } from '../utilities/mime.utility';
+} from '../common/index.ts';
+import {
+  MailDefaults,
+  MailErrorCodes,
+  MailErrors,
+  MailKeys,
+  MailTemplateFormats,
+} from '../common/index.ts';
+import { MailAttachment } from '../message/attachment.ts';
+import { MailMessage } from '../message/message.ts';
+import { MailMIME } from '../message/mime.ts';
 
 /** Sends mail through the bound transport. `send` validates the message, applies the attachment policy and defaults `from`; failures are thrown as application errors with a mail message code, except `sendBatch`, which reports each failure in its result. */
 export class MailService extends BaseService implements IMailService {
@@ -47,7 +52,7 @@ export class MailService extends BaseService implements IMailService {
         const result2 = await MailAttachment.resolve({
           attachments: message.attachments,
           attachmentRoot: this.options.attachmentRoot,
-          maxBytes: this.options.maxAttachmentBytes ?? MailDefaults.MAX_ATTACHMENT_BYTES,
+          maxSize: this.options.maxAttachmentSize ?? MailDefaults.MAX_ATTACHMENT_SIZE,
         });
         emailMessage.attachments = result2;
       }
@@ -93,17 +98,19 @@ export class MailService extends BaseService implements IMailService {
         .for(this.sendBatch.name)
         .info('Sending batch of %d emails with concurrency: %d', messages.length, concurrency);
 
-      const tasks = messages.map((message) => async () => {
-        try {
-          const result = await this.send(message);
+      const tasks = messages.map((message) => {
+        return async () => {
+          try {
+            const result = await this.send(message);
 
-          return result;
-        } catch (error) {
-          return {
-            success: false,
-            error: Parser.toError({ error }).message,
-          };
-        }
+            return result;
+          } catch (error) {
+            return {
+              success: false,
+              error: Parser.toError({ error }).message,
+            };
+          }
+        };
       });
 
       const results = await Execution.withLimit<IMailSendResult>({
@@ -111,7 +118,9 @@ export class MailService extends BaseService implements IMailService {
         limit: concurrency,
       });
 
-      const successCount = results.filter((r) => r.success).length;
+      const successCount = results.filter((r) => {
+        return r.success;
+      }).length;
       this.logger
         .for(this.sendBatch.name)
         .info(
@@ -223,8 +232,8 @@ export class MailService extends BaseService implements IMailService {
       });
     }
 
-    MailBodyUtility.assertIsText({ message });
-    MailHeaderUtility.assert({ message });
+    MailMessage.assertText({ message });
+    MailMessage.assertHeaders({ message });
   }
 
   protected getDefaultFrom(): string {
@@ -239,6 +248,6 @@ export class MailService extends BaseService implements IMailService {
       return from;
     }
 
-    return `"${MailMimeUtility.escapeQuotedString({ value: fromName })}" <${from}>`;
+    return `"${MailMIME.escapeQuotedString({ value: fromName })}" <${from}>`;
   }
 }

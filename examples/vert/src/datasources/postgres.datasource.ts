@@ -1,4 +1,4 @@
-import { EnvironmentKeys } from '@/common';
+import { EnvironmentKeys } from '#src/common/index';
 import { datasource, type TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
@@ -28,7 +28,9 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
       config: {
         host: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_HOST),
         port: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_PORT, {
-          transform: (raw) => Parser.toNumber({ input: raw }),
+          transform: (raw) => {
+            return Parser.toNumber({ input: raw });
+          },
         }),
         database: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_DATABASE),
         user: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_USERNAME),

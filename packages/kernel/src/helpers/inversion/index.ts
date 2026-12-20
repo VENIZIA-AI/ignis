@@ -1,10 +1,10 @@
-// DI-specific symbols only available in inversion (not in helpers)
+// The DI symbols of `@venizia/ignis-inversion`, re-exported for the kernel's own code.
 export {
   Binding,
-  BindingKeys,
+  BindingKey,
   BindingScopes,
   BindingValueTypes,
-  ResolverUtility,
+  Resolver,
   type IProvider,
   type TBindingKey,
   type TBindingKeyValue,
@@ -14,7 +14,7 @@ export {
   type TInjectTarget,
 } from '@venizia/ignis-inversion';
 
-export * from './common';
-export * from './container';
-export * from './registries';
-export * from './registry';
+export * from './common/index.ts';
+export * from './container.ts';
+export * from './registries/index.ts';
+export * from './registry.ts';

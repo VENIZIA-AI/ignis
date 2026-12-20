@@ -1,12 +1,11 @@
 // Import order guard: see controllers/route-registration.test.ts.
-import '@/base/applications';
+import '#src/applications/index';
 
+import { inject, model, repository } from '#src/metadata/index';
+import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
+import { BindingKey, MetadataRegistry, type TBindingKey } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-
-import { inject, model, repository } from '@/base/metadata';
-import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
-import { MetadataRegistry, BindingKeys, type TBindingKey } from '@venizia/ignis-kernel';
 
 const registry = MetadataRegistry.getInstance();
 
@@ -58,7 +57,7 @@ describe('@repository - datasource auto-injection at param[0]', () => {
     const injects = registry.getInjectMetadata({ target: AutoInjectedRepository });
     expect(injects?.[0]).toEqual({
       target: InjectorPrimaryDataSource,
-      key: BindingKeys.build<unknown>({ key: 'datasources.InjectorPrimaryDataSource' }),
+      key: BindingKey.build<unknown>({ key: 'datasources.InjectorPrimaryDataSource' }),
       index: 0,
       isOptional: false,
     });
@@ -79,9 +78,14 @@ describe('@repository - datasource auto-injection at param[0]', () => {
   test('resolver-form model and dataSource are resolved into the binding', () => {
     class ResolvedRepository {}
 
-    repository({ model: () => InjectorAccount, dataSource: () => InjectorPrimaryDataSource })(
-      ResolvedRepository,
-    );
+    repository({
+      model: () => {
+        return InjectorAccount;
+      },
+      dataSource: () => {
+        return InjectorPrimaryDataSource;
+      },
+    })(ResolvedRepository);
 
     const binding = registry.repositories.binding({ name: ResolvedRepository.name });
     expect(binding?.model).toBe(InjectorAccount);
@@ -100,7 +104,7 @@ describe('@repository - datasource auto-injection at param[0]', () => {
     applyParamInject({
       target: ExplicitInjectRepository,
       index: 0,
-      key: BindingKeys.build<unknown>({ key: 'datasources.InjectorSecondaryDataSource' }),
+      key: BindingKey.build<unknown>({ key: 'datasources.InjectorSecondaryDataSource' }),
     });
 
     repository({ model: InjectorAccount, dataSource: InjectorSecondaryDataSource })(
@@ -124,7 +128,7 @@ describe('@repository - datasource auto-injection at param[0]', () => {
     applyParamInject({
       target: ServiceInjectedRepository,
       index: 0,
-      key: BindingKeys.build<unknown>({ key: 'services.AccountService' }),
+      key: BindingKey.build<unknown>({ key: 'services.AccountService' }),
     });
 
     expect(() => {
@@ -169,7 +173,7 @@ describe('@repository - datasource auto-injection at param[0]', () => {
       }).not.toThrow();
       expect(registry.getInjectMetadata({ target: TypeOnlyParameterRepository })?.[0]).toEqual({
         target: InjectorPrimaryDataSource,
-        key: BindingKeys.build<unknown>({ key: 'datasources.InjectorPrimaryDataSource' }),
+        key: BindingKey.build<unknown>({ key: 'datasources.InjectorPrimaryDataSource' }),
         index: 0,
         isOptional: false,
       });
@@ -238,7 +242,7 @@ describe('@inject - property injection', () => {
       dataSource!: InjectorPrimaryDataSource;
     }
 
-    inject({ key: BindingKeys.build<unknown>({ key: 'datasources.InjectorPrimaryDataSource' }) })(
+    inject({ key: BindingKey.build<unknown>({ key: 'datasources.InjectorPrimaryDataSource' }) })(
       PropertyInjectedService.prototype,
       'dataSource',
       undefined,
@@ -248,7 +252,7 @@ describe('@inject - property injection', () => {
       target: PropertyInjectedService.prototype,
     });
     expect(properties?.get('dataSource')).toEqual({
-      bindingKey: BindingKeys.build<unknown>({ key: 'datasources.InjectorPrimaryDataSource' }),
+      bindingKey: BindingKey.build<unknown>({ key: 'datasources.InjectorPrimaryDataSource' }),
       isOptional: false,
     });
     expect(registry.getInjectMetadata({ target: PropertyInjectedService })).toBeUndefined();
@@ -256,7 +260,7 @@ describe('@inject - property injection', () => {
 
   test('@inject outside a property or constructor parameter is rejected', () => {
     expect(() => {
-      inject({ key: BindingKeys.build<unknown>({ key: 'datasources.InjectorPrimaryDataSource' }) })(
+      inject({ key: BindingKey.build<unknown>({ key: 'datasources.InjectorPrimaryDataSource' }) })(
         class Orphan {},
         undefined,
         undefined,

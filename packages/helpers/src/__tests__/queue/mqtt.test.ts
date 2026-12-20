@@ -1,8 +1,8 @@
-import { getError } from '@/modules/error';
-import { type IMQTTClientOptions, MQTTClientHelper } from '@/modules/queue/mqtt';
+import { getError } from '#src/modules/error/index';
+import { type IMQTTClientOptions, MQTTClientHelper } from '#src/modules/queue/mqtt/index';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { MqttClient } from 'mqtt';
 import { EventEmitter } from 'node:events';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 type TDriverCallback = (error?: Error | null) => void;
 
@@ -117,7 +117,9 @@ describe('MQTTClientHelper — hooks, subscribe/publish guards, teardown', () =>
   });
 
   test('configure() rejects an empty url', () => {
-    expect(() => buildHelper({ url: '' })).toThrow('Invalid url to configure mqtt client');
+    expect(() => {
+      return buildHelper({ url: '' });
+    }).toThrow('Invalid url to configure mqtt client');
   });
 
   test('every declared hook is wired to its driver event', () => {
@@ -127,11 +129,21 @@ describe('MQTTClientHelper — hooks, subscribe/publish guards, teardown', () =>
     const closes: Array<Error | undefined> = [];
 
     const helper = buildHelper({
-      onConnect: () => calls.push('connect'),
-      onDisconnect: () => calls.push('disconnect'),
-      onMessage: (payload) => messages.push(payload),
-      onError: (error) => errors.push(error),
-      onClose: (error) => closes.push(error),
+      onConnect: () => {
+        return calls.push('connect');
+      },
+      onDisconnect: () => {
+        return calls.push('disconnect');
+      },
+      onMessage: (payload) => {
+        return messages.push(payload);
+      },
+      onError: (error) => {
+        return errors.push(error);
+      },
+      onClose: (error) => {
+        return closes.push(error);
+      },
     });
 
     const client = helper.fakeClient;
@@ -145,7 +157,11 @@ describe('MQTTClientHelper — hooks, subscribe/publish guards, teardown', () =>
     expect(messages.length).toBe(1);
     expect(messages[0].topic).toBe('topic-a');
     expect(messages[0].message.toString()).toBe('hello');
-    expect(errors.map((error) => error.message)).toEqual(['driver blew up']);
+    expect(
+      errors.map((error) => {
+        return error.message;
+      }),
+    ).toEqual(['driver blew up']);
     expect(closes).toEqual([undefined]);
   });
 
@@ -170,11 +186,21 @@ describe('MQTTClientHelper — hooks, subscribe/publish guards, teardown', () =>
 
     const client = helper.fakeClient;
 
-    expect(() => client.emit('connect')).not.toThrow();
-    expect(() => client.emit('disconnect')).not.toThrow();
-    expect(() => client.emit('message', 'topic-a', Buffer.from('x'))).not.toThrow();
-    expect(() => client.emit('error', new Error('driver blew up'))).not.toThrow();
-    expect(() => client.emit('close')).not.toThrow();
+    expect(() => {
+      return client.emit('connect');
+    }).not.toThrow();
+    expect(() => {
+      return client.emit('disconnect');
+    }).not.toThrow();
+    expect(() => {
+      return client.emit('message', 'topic-a', Buffer.from('x'));
+    }).not.toThrow();
+    expect(() => {
+      return client.emit('error', new Error('driver blew up'));
+    }).not.toThrow();
+    expect(() => {
+      return client.emit('close');
+    }).not.toThrow();
   });
 
   test('subscribe/publish reject while disconnected and resolve once connected', async () => {

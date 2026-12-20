@@ -1,6 +1,6 @@
-import { LoggerFactory } from '@/modules/logger/factory';
-import { ExecutionModes } from './common/constants';
-import type { IExecutionFrame } from './common/types';
+import { LoggerFactory } from '#src/modules/logger/factory/index';
+import { ExecutionModes } from './common/constants.ts';
+import type { IExecutionFrame } from './common/types.ts';
 
 /** The most hand-off names remembered as already warned about; a later one is not logged. */
 const MAX_WARNED = 100;
@@ -62,7 +62,9 @@ export class ExecutionFrames {
 
       return ExecutionFrames.root({
         userId: userId?.(),
-        task: () => handler.apply(this, args),
+        task: () => {
+          return handler.apply(this, args);
+        },
       });
     };
 
@@ -85,7 +87,9 @@ export class ExecutionFrames {
     const runner = globalThis.ignisExecutionRunner;
 
     if (!runner) {
-      return (task) => task();
+      return (task) => {
+        return task();
+      };
     }
 
     const current = runner.read();
@@ -102,7 +106,9 @@ export class ExecutionFrames {
       values: Object.freeze({ ...values }),
     });
 
-    return (task) => ExecutionFrames.run({ frame, task });
+    return (task) => {
+      return ExecutionFrames.run({ frame, task });
+    };
   }
 
   private static warnDropped(opts: { name: string }) {

@@ -1,5 +1,5 @@
+import { BasePoolHelper } from '#src/modules/pool/index';
 import { describe, expect, test } from 'bun:test';
-import { BasePoolHelper } from '@/modules/pool';
 
 interface IProbePool {
   pool: BasePoolHelper<number>;

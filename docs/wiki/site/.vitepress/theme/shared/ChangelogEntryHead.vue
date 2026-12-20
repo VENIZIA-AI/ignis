@@ -10,8 +10,8 @@
 <script setup lang="ts">
 import { useData } from 'vitepress';
 import { computed } from 'vue';
-import { data } from './changelog.data';
 import { formatDate } from './changelog-entries';
+import { data } from './changelog.data';
 
 const { page } = useData();
 

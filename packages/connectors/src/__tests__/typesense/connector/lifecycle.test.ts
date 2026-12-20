@@ -1,7 +1,7 @@
-import { describe, test, expect } from 'bun:test';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { describe, expect, test } from 'bun:test';
 import type { Client } from 'typesense';
-import { TypesenseConnector } from '@/search/typesense/connector';
-import { createFakeClient, makeHelper } from './fake-client';
+import { createFakeClient, makeHelper } from './fake-client.ts';
 
 describe('TypesenseConnector lifecycle', () => {
   test('getClient returns the injected client', () => {
@@ -46,21 +46,20 @@ describe('TypesenseConnector lifecycle', () => {
     const fake = createFakeClient();
     const boom = new Error('init boom');
     let received: unknown;
-    expect(
-      () =>
-        new TypesenseConnector({
-          name: 'err-test',
-          nodes: [{ host: 'localhost', port: 8108 }],
-          apiKey: 'k',
-          client: fake.client,
-          onInitialized: () => {
-            throw boom;
-          },
-          onError: ({ error }) => {
-            received = error;
-          },
-        }),
-    ).toThrow('init boom');
+    expect(() => {
+      return new TypesenseConnector({
+        name: 'err-test',
+        nodes: [{ host: 'localhost', port: 8108 }],
+        apiKey: 'k',
+        client: fake.client,
+        onInitialized: () => {
+          throw boom;
+        },
+        onError: ({ error }) => {
+          received = error;
+        },
+      });
+    }).toThrow('init boom');
     expect(received).toBe(boom);
   });
 });

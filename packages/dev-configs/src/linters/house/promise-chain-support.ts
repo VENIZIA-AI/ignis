@@ -1,6 +1,7 @@
 import { AstNode, AstNodeTypes } from './common';
 
 const CHAIN_METHODS = new Set(['then', 'catch', 'finally']);
+
 /** Wrappers that leave the value of the expression they hold unchanged: `x!`, `x as T`, `x satisfies T`, `<T>x`, `a?.b`. */
 const VALUE_WRAPPERS = new Set([
   AstNodeTypes.AS_EXPRESSION,
@@ -9,6 +10,7 @@ const VALUE_WRAPPERS = new Set([
   AstNodeTypes.TYPE_ASSERTION,
   AstNodeTypes.CHAIN_EXPRESSION,
 ]);
+
 const CONSTANT_UNARY_OPERATORS = new Set(['-', '+', '!', 'void']);
 
 /** The shared parts of the promise chain rules: what a chain call is, what a constant is, what a silent handler body is. */
@@ -124,7 +126,10 @@ export class PromiseChainSupport {
   static isConstant(opts: { node: unknown }): boolean {
     const node = PromiseChainSupport.unwrapTypes({ node: opts.node });
     const type = AstNode.getType({ node }) ?? '';
-    const constant = (child: unknown) => PromiseChainSupport.isConstant({ node: child });
+
+    const constant = (child: unknown) => {
+      return PromiseChainSupport.isConstant({ node: child });
+    };
 
     switch (type) {
       case AstNodeTypes.LITERAL: {
@@ -149,7 +154,9 @@ export class PromiseChainSupport {
 
         return (
           Array.isArray(elements) &&
-          elements.every((element) => element === null || constant(element))
+          elements.every((element) => {
+            return element === null || constant(element);
+          })
         );
       }
       case AstNodeTypes.OBJECT_EXPRESSION: {
@@ -157,14 +164,15 @@ export class PromiseChainSupport {
 
         return (
           Array.isArray(properties) &&
-          properties.every(
-            (property) =>
+          properties.every((property) => {
+            return (
               AstNode.getType({ node: property }) === AstNodeTypes.PROPERTY &&
               AstNode.readField({ node: property, key: 'computed' }) !== true &&
               AstNode.readField({ node: property, key: 'method' }) !== true &&
               AstNode.readField({ node: property, key: 'kind' }) === 'init' &&
-              constant(AstNode.readField({ node: property, key: 'value' })),
-          )
+              constant(AstNode.readField({ node: property, key: 'value' }))
+            );
+          })
         );
       }
       default: {

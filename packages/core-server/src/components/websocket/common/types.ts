@@ -1,6 +1,7 @@
+import type { z } from '@hono/zod-openapi';
 import type {
-  IRedisHelper,
   IBunWebSocketConfig,
+  IRedisHelper,
   TWebSocketAuthenticateFn,
   TWebSocketClientConnectedFn,
   TWebSocketClientDisconnectedFn,
@@ -10,15 +11,15 @@ import type {
   TWebSocketValidateRoomFn,
 } from '@venizia/ignis-helpers';
 import { WebSocketDefaults } from '@venizia/ignis-helpers';
-import type { z } from '@hono/zod-openapi';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 
 export interface IServerOptions {
   identifier: string;
   path?: string;
   defaultRooms?: string[];
   serverOptions?: IBunWebSocketConfig;
-  heartbeatInterval?: number;
-  heartbeatTimeout?: number;
+  heartbeatInterval?: IDuration;
+  heartbeatTimeout?: IDuration;
   requireEncryption?: boolean;
 }
 

@@ -1,15 +1,15 @@
-import { ObjectUtility } from '@venizia/ignis-inversion';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { ExecutionFrames } from '#src/modules/execution/index';
+import { Value } from '@venizia/ignis-inversion';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { HookUtility } from '../../common';
+import { QueueHook } from '../../common/index.ts';
 import {
   type IQueueCallback,
   QueueStatuses,
   type TQueueElement,
   type TQueueStatus,
-} from './common';
-import { ExecutionFrames } from '@/modules/execution';
+} from './common/index.ts';
 
 /** Calls `task` in the async context captured when the runner was made. */
 type TContextRunner = <Result>(task: () => Result) => Result;
@@ -77,7 +77,11 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     this.onDataEnqueue = opts.onDataEnqueue;
     this.onDataDequeue = opts.onDataDequeue;
     this.onStateChange = opts.onStateChange;
-    this.ownContext = this.captureContext({ run: (task) => ExecutionFrames.root({ task }) });
+    this.ownContext = this.captureContext({
+      run: (task) => {
+        return ExecutionFrames.root({ task });
+      },
+    });
   }
 
   /**
@@ -87,17 +91,23 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
   private captureContext(opts: { run: TContextRunner }): TContextRunner {
     const snapshot = AsyncLocalStorage.snapshot();
 
-    return (task) => snapshot(() => opts.run(task));
+    return (task) => {
+      return snapshot(() => {
+        return opts.run(task);
+      });
+    };
   }
 
   /** Announce a state transition, awaiting the hook but never letting it break the caller. */
   protected notifyStateChange(opts: { scope: string; from: TQueueStatus }): Promise<void> {
     const { scope, from } = opts;
 
-    return HookUtility.execute({
+    return QueueHook.execute({
       logger: this.logger,
       scope,
-      execution: () => this.onStateChange?.({ identifier: this.identifier, from, to: this.state }),
+      execution: () => {
+        return this.onStateChange?.({ identifier: this.identifier, from, to: this.state });
+      },
     });
   }
 
@@ -105,10 +115,12 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
   protected notifyStateChangeAsync(opts: { scope: string; from: TQueueStatus }): void {
     const { scope, from } = opts;
 
-    HookUtility.invoke({
+    QueueHook.invoke({
       logger: this.logger,
       scope,
-      execution: () => this.onStateChange?.({ identifier: this.identifier, from, to: this.state }),
+      execution: () => {
+        return this.onStateChange?.({ identifier: this.identifier, from, to: this.state });
+      },
     });
   }
 
@@ -120,7 +132,9 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     const head = this.getElementAt(0);
     const run = (head && this.elementContexts.get(head)) ?? this.ownContext;
 
-    return run(() => this.processHead());
+    return run(() => {
+      return this.processHead();
+    });
   }
 
   private async processHead() {
@@ -153,11 +167,15 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     this.processingEvents.add(this.getElementAt(0));
 
     // A failing handler must never leave the queue PROCESSING forever: the element would stay LOCKED at the head, nextMessage() would refuse every dispatch and storage would grow without bound. The handler owns its retry policy - here the element is logged, dropped, and the queue moves on.
-    await HookUtility.execute({
+    await QueueHook.execute({
       logger: this.logger,
       scope: this.handleMessage.name,
-      execution: () =>
-        this.onMessage?.({ identifier: this.identifier, queueElement: this.getElementAt(0) }),
+      execution: () => {
+        return this.onMessage?.({
+          identifier: this.identifier,
+          queueElement: this.getElementAt(0),
+        });
+      },
     });
 
     const doneElement = this.dequeue();
@@ -240,11 +258,14 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     this.elementContexts.set(queueElement, this.captureContext({ run }));
     this.storage.push(queueElement);
     this.totalEvent++;
-    await HookUtility.execute({
+    await QueueHook.execute({
       logger: this.logger,
       scope: this.enqueue.name,
-      execution: () =>
-        run(() => this.onDataEnqueue?.({ identifier: this.identifier, queueElement })),
+      execution: () => {
+        return run(() => {
+          return this.onDataEnqueue?.({ identifier: this.identifier, queueElement });
+        });
+      },
     });
 
     if (this.autoDispatch) {
@@ -255,11 +276,13 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
   dequeue() {
     const value = this.storage.shift();
 
-    if (value && !ObjectUtility.isEmpty({ value: value })) {
-      HookUtility.invoke({
+    if (value && !Value.isEmpty({ value: value })) {
+      QueueHook.invoke({
         logger: this.logger,
         scope: this.dequeue.name,
-        execution: () => this.onDataDequeue?.({ identifier: this.identifier, queueElement: value }),
+        execution: () => {
+          return this.onDataDequeue?.({ identifier: this.identifier, queueElement: value });
+        },
       });
     }
 

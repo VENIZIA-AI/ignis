@@ -23,12 +23,12 @@ Inside the Worker, extend `WorkerApplication` and call `listen()` instead of `st
 ```typescript
 // worker.ts
 import { z } from '@hono/zod-openapi';
-import { BaseRestController, controller, get, OpenApiResponses } from '@venizia/ignis-kernel';
+import { BaseRESTController, controller, get, OpenAPIResponse } from '@venizia/ignis-kernel';
 import { WorkerApplication } from '@venizia/ignis-worker';
 import type { Context } from 'hono';
 
 @controller({ path: '/notes' })
-class NoteController extends BaseRestController {
+class NoteController extends BaseRESTController {
   constructor() {
     super({ scope: NoteController.name });
   }
@@ -38,7 +38,7 @@ class NoteController extends BaseRestController {
   @get({
     configs: {
       path: '/',
-      responses: OpenApiResponses.jsonResponse({ schema: z.array(z.object({ title: z.string() })) }),
+      responses: OpenAPIResponse.json({ schema: z.array(z.object({ title: z.string() })) }),
     },
   })
   list(context: Context) {
@@ -72,9 +72,9 @@ On the page, create a transport and send it a `Request`:
 
 ```typescript
 // page.ts
-import { SharedBffTransport } from '@venizia/ignis-worker';
+import { SharedBFFTransport } from '@venizia/ignis-worker';
 
-const bff = new SharedBffTransport({
+const bff = new SharedBFFTransport({
   createWorker: () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }),
 });
 
@@ -87,13 +87,13 @@ request that arrives while the application is still booting.
 
 ## Make an existing client use it
 
-Most HTTP clients do not accept a custom fetcher. `BffFetchBridge.install` answers the page's global `fetch`
+Most HTTP clients do not accept a custom fetcher. `BFFFetchBridge.install` answers the page's global `fetch`
 for every URL under `basePath` and leaves every other call on the network:
 
 ```typescript
-import { BffFetchBridge } from '@venizia/ignis-worker';
+import { BFFFetchBridge } from '@venizia/ignis-worker';
 
-BffFetchBridge.install({ transport: bff, basePath: '/api' });
+BFFFetchBridge.install({ transport: bff, basePath: '/api' });
 
 await fetch('/api/notes'); // answered by the Worker
 ```
@@ -104,14 +104,14 @@ Install it before the code that calls `fetch` starts. It returns a function that
 
 | Export | What it does |
 |---|---|
-| `WorkerApplication` | A `RestApplication` host with `listen({ scope? })` and `stop()` in place of a socket |
-| `SharedBffTransport` | One Worker per origin. It elects one tab with the Web Locks API and forwards the other tabs' requests over a `BroadcastChannel`. Use it by default |
-| `WorkerBffTransport` | One Worker per transport, for a BFF that holds no origin-exclusive resource |
-| `InProcessBffTransport` | No Worker - the same envelope round trip in one thread, for tests |
-| `BffFetchBridge` | `BffFetchBridge.install` routes the global `fetch` into a transport |
-| `BffEnvelope`, `BFF_SYNTHETIC_ORIGIN` | The request, response and error envelopes that cross `postMessage` |
+| `WorkerApplication` | A `RESTApplication` host with `listen({ scope? })` and `stop()` in place of a socket |
+| `SharedBFFTransport` | One Worker per origin. It elects one tab with the Web Locks API and forwards the other tabs' requests over a `BroadcastChannel`. Use it by default |
+| `WorkerBFFTransport` | One Worker per transport, for a BFF that holds no origin-exclusive resource |
+| `InProcessBFFTransport` | No Worker - the same envelope round trip in one thread, for tests |
+| `BFFFetchBridge` | `BFFFetchBridge.install` routes the global `fetch` into a transport |
+| `BFFEnvelope`, `BFF_SYNTHETIC_ORIGIN` | The request, response and error envelopes that cross `postMessage` |
 
-`SharedBffTransport` exists because a database like PGlite in OPFS holds an exclusive per-origin
+`SharedBFFTransport` exists because a database like PGlite in OPFS holds an exclusive per-origin
 handle. A second tab starting its own Worker could not open it.
 
 The package has one entry point, `@venizia/ignis-worker`. `hono` and `@hono/zod-openapi` are its only

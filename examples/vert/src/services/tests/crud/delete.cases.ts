@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class DeleteCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case8DeleteByIdAndDeleteBy] DeleteById and DeleteBy');
 
-    const group = `REPO_DELETE_${UuidHelper.getInstance().v4()}`;
+    const group = `REPO_DELETE_${UUIDHelper.getInstance().v4()}`;
 
     try {
       const created = await repo.createAll({

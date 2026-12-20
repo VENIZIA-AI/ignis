@@ -1,7 +1,10 @@
-import { describe, test, expect } from 'bun:test';
 import { AuthorizationDecisions, type TAuthorizationDecision } from '@venizia/ignis-kernel';
-import type { IAuthorizationSpec, TAuthorizationVoter } from '@venizia/ignis-kernel';
-import type { TRouteAuthConfig } from '@venizia/ignis-kernel';
+import type {
+  IAuthorizationSpec,
+  TAuthorizationVoter,
+  TRouteAuthConfig,
+} from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 describe('Route Config Integration', () => {
   describe('TRouteAuthConfig type behavior', () => {
@@ -72,8 +75,9 @@ describe('Route Config Integration', () => {
     });
 
     test('should accept full spec with all optional fields', () => {
-      const voter: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> =>
-        AuthorizationDecisions.ALLOW;
+      const voter: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> => {
+        return AuthorizationDecisions.ALLOW;
+      };
 
       const spec: IAuthorizationSpec = {
         action: 'update',

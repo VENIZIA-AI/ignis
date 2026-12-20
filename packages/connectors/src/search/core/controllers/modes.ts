@@ -1,7 +1,7 @@
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import type { TSearchInput, TSearchMode } from '#src/search/core/repositories/common/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { SearchModes } from '@/search/core/repositories/common';
-import type { TSearchInput, TSearchMode } from '@/search/core/repositories/common';
 
 /** A mode `modes.allow` can name: every mode but `raw`, which is its own toggle (`modes.raw`). */
 export type TSearchFriendlyMode = Exclude<TSearchMode, typeof SearchModes.RAW>;
@@ -32,7 +32,9 @@ export class SearchModeAllowlist {
     const resolved: TSearchFriendlyMode[] = [];
 
     for (const name of allow) {
-      const mode = SearchModeAllowlist.DEFAULTS.find((candidate) => candidate === name);
+      const mode = SearchModeAllowlist.DEFAULTS.find((candidate) => {
+        return candidate === name;
+      });
 
       if (mode === undefined) {
         throw getError({

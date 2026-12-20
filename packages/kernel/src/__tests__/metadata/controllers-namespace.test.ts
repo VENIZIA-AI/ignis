@@ -1,12 +1,15 @@
-import { ControllerTransports } from '@/base/controllers/common/constants';
-import type { IAuthRouteConfig } from '@/base/controllers/common/types';
-import { MetadataRegistry } from '@/helpers/inversion';
+import { ControllerTransports } from '#src/controllers/common/constants';
+import type { IAuthRouteConfig } from '#src/controllers/common/types/index';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
+import type { TControllerMetadata } from '#src/helpers/inversion/index';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
 const { controllers } = MetadataRegistry.getInstance();
 
-const route = (path: string): IAuthRouteConfig => ({ path, method: 'get', responses: {} });
+const route = (path: string): IAuthRouteConfig => {
+  return { path, method: 'get', responses: {} };
+};
 
 describe('MetadataRegistry.controllers', () => {
   test('metadata is stored on the class and read along the prototype chain', () => {
@@ -47,6 +50,22 @@ describe('MetadataRegistry.controllers', () => {
     expect(controllers.rest.metadata({ target: Explicit })?.path).toBe('/explicit');
     expect(controllers.rest.metadata({ target: Remote })).toBeUndefined();
     expect(controllers.rest.metadata({ target: class Bare {} })).toBeUndefined();
+  });
+
+  test('an IPC controller keeps its contract, has no path and is neither a REST nor a gRPC controller', () => {
+    class Panel {}
+    const contract = { open: 'open' };
+    controllers.setMetadata({
+      target: Panel,
+      metadata: { transport: ControllerTransports.IPC, contract },
+    });
+
+    expect(controllers.metadata({ target: Panel })).toEqual({
+      transport: ControllerTransports.IPC,
+      contract,
+    });
+    expect(controllers.rest.metadata({ target: Panel })).toBeUndefined();
+    expect(controllers.grpc.metadata({ target: Panel })).toBeUndefined();
   });
 
   test('grpc.metadata answers only for a gRPC controller', () => {
@@ -130,18 +149,18 @@ describe('MetadataRegistry.controllers', () => {
     class First extends Base {}
     class Second extends Base {}
     const unary = { name: 'Base', method: GRPC.Methods.UNARY };
-    controllers.grpc.addRpc({ target: Base.prototype, methodName: 'base', configs: unary });
-    controllers.grpc.addRpc({
+    controllers.grpc.addRPC({ target: Base.prototype, methodName: 'base', configs: unary });
+    controllers.grpc.addRPC({
       target: First.prototype,
       methodName: 'first',
       configs: { name: 'First', method: GRPC.Methods.UNARY },
     });
-    controllers.grpc.addRpc({
+    controllers.grpc.addRPC({
       target: Second.prototype,
       methodName: 'second',
       configs: { name: 'Second', method: GRPC.Methods.UNARY },
     });
-    controllers.grpc.addRpc({
+    controllers.grpc.addRPC({
       target: Second.prototype,
       methodName: 'second',
       configs: { name: 'Again', method: GRPC.Methods.UNARY },
@@ -189,5 +208,24 @@ describe('MetadataRegistry.controllers', () => {
       tags: ['x'],
       description: 'd',
     });
+  });
+});
+
+describe('TControllerMetadata', () => {
+  test('path is read after narrowing on transport, because an IPC controller has none', () => {
+    const readPath = (metadata: TControllerMetadata): string | undefined => {
+      // @ts-expect-error an IPC member has no path
+      const unnarrowed: string = metadata.path;
+
+      if (metadata.transport === ControllerTransports.IPC) {
+        return undefined;
+      }
+
+      return metadata.path ?? unnarrowed;
+    };
+
+    expect(readPath({ path: '/a' })).toBe('/a');
+    expect(readPath({ path: '/b', transport: ControllerTransports.GRPC, service: {} })).toBe('/b');
+    expect(readPath({ transport: ControllerTransports.IPC, contract: {} })).toBeUndefined();
   });
 });

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PACKAGE_ROOT } from '../package/package-root';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 
 /**
  * A `bun build --compile` binary ships without `node_modules`, and an optional peer loaded by name
@@ -10,7 +10,7 @@ import { PACKAGE_ROOT } from '../package/package-root';
  * binary here is built and run for real, in an empty directory, the way a consumer's production image runs.
  */
 const PROBE = `
-import { LoggerFactory, ModuleUtility, RedisSingleHelper } from '${PACKAGE_ROOT}/dist/esm/index.js';
+import { LoggerFactory, Modular, RedisSingleHelper } from '${PACKAGE_ROOT}/dist/esm/index.js';
 import { BullMQHelper } from '${PACKAGE_ROOT}/dist/esm/modules/queue/bullmq/index.js';
 import * as ioredis from 'ioredis';
 import * as bullmq from 'bullmq';
@@ -20,7 +20,7 @@ LoggerFactory.use({ provider: { get: () => silent } });
 
 const mode = process.argv[2];
 if (mode === 'register') {
-  ModuleUtility.register({ modules: { ioredis } });
+  Modular.register({ modules: { ioredis } });
 }
 
 try {
@@ -57,6 +57,7 @@ const KILL_SIGNAL = 'SIGKILL';
 const BUILD_TIMEOUT_MS = 120_000;
 
 let workDirectory: string;
+
 let binary: string;
 
 const runBinary = (opts: { mode: string }): string => {
@@ -79,8 +80,9 @@ const runBinary = (opts: { mode: string }): string => {
     run.stdout
       .toString()
       .split('\n')
-      .find((line) => line.startsWith('RESULT')) ??
-    `no RESULT line | ${run.stderr.toString().slice(0, 300)}`
+      .find((line) => {
+        return line.startsWith('RESULT');
+      }) ?? `no RESULT line | ${run.stderr.toString().slice(0, 300)}`
   );
 };
 
@@ -125,7 +127,9 @@ describe('optional peers inside a compiled binary', () => {
   test(
     'without the module passed or registered, the binary says which peer and why',
     () => {
-      expect(runBinary({ mode: 'none' })).toContain('ioredis is required');
+      expect(runBinary({ mode: 'none' })).toContain(
+        'ioredis cannot be loaded in this compiled binary',
+      );
     },
     BINARY_TIMEOUT_MS + 5_000,
   );

@@ -1,6 +1,6 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import type { IRelationalDriver } from '../drivers';
-import { CommitOutcomes, RelationalDialects } from '../drivers';
+import type { IRelationalDriver } from '../drivers/index.ts';
+import { CommitOutcome, RelationalDialects } from '../drivers/index.ts';
 
 /** One migration to apply. `sql` may hold several statements separated by `--> statement-breakpoint`, as `drizzle-kit generate` writes them. */
 export interface IMigration {
@@ -167,8 +167,12 @@ export class RelationalMigrationRunner extends BaseHelper {
   static splitStatements(opts: { sql: string }): Array<string> {
     return opts.sql
       .split(STATEMENT_BREAKPOINT)
-      .map((statement) => statement.trim())
-      .filter((statement) => statement.length > 0);
+      .map((statement) => {
+        return statement.trim();
+      })
+      .filter((statement) => {
+        return statement.length > 0;
+      });
   }
 
   async run(opts: { migrations: ReadonlyArray<IMigration> }): Promise<void> {
@@ -187,13 +191,19 @@ export class RelationalMigrationRunner extends BaseHelper {
       await this.transact({
         connection,
         label: 'ledger',
-        work: () => this.createLedger({ connection }),
+        work: () => {
+          return this.createLedger({ connection });
+        },
       });
 
       const applied = await connection.query<{ name: string }>({
         statement: `SELECT "name" FROM ${this.ledgerName}`,
       });
-      const appliedNames = new Set(applied.map((row) => row.name));
+      const appliedNames = new Set(
+        applied.map((row) => {
+          return row.name;
+        }),
+      );
 
       for (const migration of migrations) {
         if (appliedNames.has(migration.name)) {
@@ -284,7 +294,7 @@ export class RelationalMigrationRunner extends BaseHelper {
     try {
       await work();
       const committed = await connection.execute({ statement: 'COMMIT' });
-      CommitOutcomes.assertCommitted({ result: committed });
+      CommitOutcome.assertCommitted({ result: committed });
     } catch (error) {
       this.logger
         .for(this.transact.name)

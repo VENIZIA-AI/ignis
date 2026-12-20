@@ -1,36 +1,37 @@
-import { HTTP } from '@/common/constants/http';
-import { BaseHelper } from '@/modules/base';
-import { getError, ApplicationError } from '@/modules/error';
-import { IntlTemporalAdapter } from '../adapters/intl';
-import { NativeTemporalAdapter } from '../adapters/native';
-import { TemporalCalendar } from '../calendar';
+import { HTTP } from '#src/common/constants/http';
+import type { TNullable } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { ApplicationError, getError } from '#src/modules/error/index';
+import { IntlTemporalAdapter } from '../adapters/intl.ts';
+import { NativeTemporalAdapter } from '../adapters/native.ts';
+import { TemporalCalendar } from '../calendar/index.ts';
 import {
   DEFAULT_TEMPORAL_LOCALE,
   DEFAULT_TEMPORAL_TZ as DEFAULT_TEMPORAL_TZ,
   TemporalUnits,
-} from '../common/constants';
+} from '../common/constants.ts';
 import type {
   TTemporalDurationStyle,
   TTemporalInclusivity,
   TTemporalUnit,
-} from '../common/constants';
+} from '../common/constants.ts';
 import type {
   ITemporalAdapter,
   ITemporalDurationParts,
+  ITemporalHelper,
   ITemporalLocaleNames,
   ITemporalParts,
-  TTemporalFields,
   IZonedTemporalParts,
+  TTemporalFields,
   TTemporalInput,
-  ITemporalHelper,
-} from '../common/types';
-import { TemporalLocale } from '../locale';
-import type { TNullable } from '@/common/types';
+} from '../common/types.ts';
+import { TemporalLocale } from '../locale/index.ts';
 
 const DAY_MILLISECONDS = 86_400_000;
 
 /** 0001-01-01T00:00:00.000Z and 9999-12-31T23:59:59.999Z. */
 const MIN_INSTANT = -62_135_596_800_000;
+
 const MAX_INSTANT = 253_402_300_799_999;
 
 const MAX_KNOWN_TIME_ZONES = 256;
@@ -120,10 +121,14 @@ export abstract class AbstractTemporalHelper extends BaseHelper implements ITemp
   protected static ensureNames(opts: {
     names: Record<string, ITemporalLocaleNames>;
   }): Record<string, ITemporalLocaleNames> {
-    for (const [locale, names] of Object.entries(opts.names)) {
+    const sourceEntries = Object.entries(opts.names);
+
+    for (const [locale, names] of sourceEntries) {
       AbstractTemporalHelper.ensureLocale({ locale });
 
-      for (const [key, length] of Object.entries(NAME_LENGTHS)) {
+      const fieldEntries = Object.entries(NAME_LENGTHS);
+
+      for (const [key, length] of fieldEntries) {
         const list: unknown = Reflect.get(names, key);
 
         if (list === undefined) {
@@ -133,7 +138,9 @@ export abstract class AbstractTemporalHelper extends BaseHelper implements ITemp
         if (
           !Array.isArray(list) ||
           list.length !== length ||
-          !list.every((entry) => typeof entry === 'string')
+          !list.every((entry) => {
+            return typeof entry === 'string';
+          })
         ) {
           throw getError({
             statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -163,7 +170,9 @@ export abstract class AbstractTemporalHelper extends BaseHelper implements ITemp
 
     // No entry for the exact tag: one for the same language serves - `vi` reads a `vi-VN` entry.
     const language = new Intl.Locale(locale).language;
-    const match = Object.keys(this.names).find((key) => new Intl.Locale(key).language === language);
+    const match = Object.keys(this.names).find((key) => {
+      return new Intl.Locale(key).language === language;
+    });
     const names = match === undefined ? undefined : this.names[match];
     this.namesByLocale.set(locale, names);
 
@@ -337,7 +346,9 @@ export abstract class AbstractTemporalHelper extends BaseHelper implements ITemp
       }
     }
 
-    instants.sort((left, right) => left - right);
+    instants.sort((left, right) => {
+      return left - right;
+    });
 
     return { instants, forward: local - before };
   }
@@ -374,12 +385,19 @@ export abstract class AbstractTemporalHelper extends BaseHelper implements ITemp
       return { start, end: this.earliestOf({ parts: nextParts, tz }) };
     }
 
-    const started = starts.instants.filter((instant) => instant <= epoch);
+    const started = starts.instants.filter((instant) => {
+      return instant <= epoch;
+    });
     const start = started.at(-1) ?? starts.instants[0] ?? starts.forward;
 
     const nexts = this.instantsOf({ parts: nextParts, tz });
-    const following = nexts.instants.find((instant) => instant > start) ?? nexts.forward;
-    const repeated = starts.instants.find((instant) => instant > start);
+    const following =
+      nexts.instants.find((instant) => {
+        return instant > start;
+      }) ?? nexts.forward;
+    const repeated = starts.instants.find((instant) => {
+      return instant > start;
+    });
 
     return { start, end: repeated === undefined ? following : Math.min(repeated, following) };
   }

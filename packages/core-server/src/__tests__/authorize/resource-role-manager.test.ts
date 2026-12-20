@@ -1,6 +1,6 @@
-import { ResourceRoleManager } from '@/components/auth/authorize/role-managers/resource';
-import { describe, expect, it } from 'bun:test';
+import { ResourceRoleManager } from '#src/components/auth/authorize/role-managers/resource';
 import type { ILogger } from '@venizia/ignis-helpers/core';
+import { describe, expect, it } from 'bun:test';
 
 const managerWith = async (edges: Array<[string, string]>) => {
   const manager = new ResourceRoleManager();
@@ -162,7 +162,9 @@ describe('ResourceRoleManager', () => {
       error: noop,
       emerg: noop,
       log: noop,
-      for: () => debuggingLogger,
+      for: () => {
+        return debuggingLogger;
+      },
     };
     manager.logger = debuggingLogger;
 

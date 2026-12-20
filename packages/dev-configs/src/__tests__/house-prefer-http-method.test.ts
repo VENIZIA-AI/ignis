@@ -1,17 +1,14 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import { Linter } from 'eslint';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import {
-  houseConfigs,
-  houseEslintPlugin,
-  PreferHttpMethodRule,
-  reactHouseConfigs,
-} from '../linters/house';
+import { houseEslintPlugin, PreferHTTPMethodRule } from '../linters/house';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
-const NAME = PreferHttpMethodRule.NAME;
+const NAME = PreferHTTPMethodRule.NAME;
+
 const roots: Array<string> = [];
 
 afterAll(() => {
@@ -45,13 +42,15 @@ const run = (opts: { code: string; root?: string; source?: string | null }) => {
       files: ['**/*.ts'],
       languageOptions: { parser: tseslint.parser },
       plugins: { '@venizia': houseEslintPlugin },
-      rules: { [NAME]: PreferHttpMethodRule.build({ source }) },
+      rules: { [NAME]: PreferHTTPMethodRule.build({ source }) },
     },
   ];
   const filename = join(root, 'src', 'a.ts');
 
   return {
-    found: linter.verify(code, config, filename).map((message) => message.messageId),
+    found: linter.verify(code, config, filename).map((message) => {
+      return message.messageId;
+    }),
     fixed: linter.verifyAndFix(code, config, filename).output,
   };
 };
@@ -81,7 +80,7 @@ describe('prefer-http-method: where a method is written', () => {
   test('a table of method names, another word and another key are left alone', () => {
     const { found } = run({
       code: [
-        "const mapping = { method: 'get', className: 'RequestUtility' };",
+        "const mapping = { method: 'get', className: 'Multipart' };",
         "const route = { method: 'connect', path: '/' };",
         "const other = { kind: 'get', path: '/' };",
         "const method = 'findOne';",
@@ -148,7 +147,7 @@ describe('prefer-http-method: the fix', () => {
         "export const c = { method: 'POST', path: '/', responses } satisfies IAuthRouteConfig;",
         "this.fetcher.send({ method: 'PUT', url });",
         "client.request({ method: 'DELETE', path: '/a' });",
-        "source.execute({ method: isNew ? 'POST' : 'PATCH', baseUrl });",
+        "source.execute({ method: isNew ? 'POST' : 'PATCH', baseURL });",
       ].join('\n'),
     });
 
@@ -160,7 +159,7 @@ describe('prefer-http-method: the fix', () => {
         "export const c = { method: HTTP.Methods.POST, path: '/', responses } satisfies IAuthRouteConfig;",
         'this.fetcher.send({ method: HTTP.Methods.PUT, url });',
         "client.request({ method: HTTP.Methods.DELETE, path: '/a' });",
-        'source.execute({ method: isNew ? HTTP.Methods.POST : HTTP.Methods.PATCH, baseUrl });',
+        'source.execute({ method: isNew ? HTTP.Methods.POST : HTTP.Methods.PATCH, baseURL });',
       ].join('\n'),
     );
   });
@@ -168,10 +167,10 @@ describe('prefer-http-method: the fix', () => {
   for (const from of ['@venizia/ignis-connectors', '@venizia/ardor/repository']) {
     test(`a repository execute with paths is rewritten | ${from}`, () => {
       const code = [
-        `import { HttpRepository } from '${from}';`,
-        'export class Merchants extends HttpRepository {',
+        `import { HTTPRepository } from '${from}';`,
+        'export class Merchants extends HTTPRepository {',
         '  aggregate(id: string, data: IMerchant) {',
-        "    return this.execute({ paths: [RestEndpoints.MERCHANT, encodeURIComponent(String(id)), 'aggregate'], method: 'PATCH', body: data, schema: z.custom<IMerchant>() });",
+        "    return this.execute({ paths: [RESTEndpoints.MERCHANT, encodeURIComponent(String(id)), 'aggregate'], method: 'PATCH', body: data, schema: z.custom<IMerchant>() });",
         '  }',
         '}',
       ].join('\n');
@@ -237,6 +236,22 @@ describe('prefer-http-method: the fix', () => {
   });
 });
 
+describe('prefer-http-method: a large object', () => {
+  test('a property that is not a method name does not read the keys of its object', () => {
+    const entries = Array.from({ length: 30_000 }, (_, index) => {
+      return `  key${index}: 'value',`;
+    });
+    const code = ['const messages = {', ...entries, "  method: 'get',", '  url,', '};'].join('\n');
+    const started = performance.now();
+    const { found } = run({ code });
+    const elapsed = performance.now() - started;
+
+    expect(found).toEqual(['constant']);
+    // Linear takes well under a second; reading every key per property takes minutes.
+    expect(elapsed).toBeLessThan(10_000);
+  });
+});
+
 describe('prefer-http-method: where it applies', () => {
   test('a project without an IGNIS dependency is not checked', () => {
     const plain = buildProject({ name: 'plain', dependsOn: 'express' });
@@ -246,7 +261,11 @@ describe('prefer-http-method: where it applies', () => {
 
   test('both presets turn it on as an error, and off in tests', () => {
     for (const preset of [houseConfigs, reactHouseConfigs]) {
-      const levels = preset.map((config) => config.rules?.[NAME]).filter(Boolean);
+      const levels = preset
+        .map((config) => {
+          return config.rules?.[NAME];
+        })
+        .filter(Boolean);
 
       expect(levels).toEqual([['error'], 'off']);
     }

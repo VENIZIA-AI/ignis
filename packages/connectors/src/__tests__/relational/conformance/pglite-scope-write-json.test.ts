@@ -1,20 +1,20 @@
-import type { TScopeResolution } from './scope-resolution';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { ModelFactory } from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { ModelFactory } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 import {
-  defineScopeWriteJsonCases,
-  type IJsonRow,
-  type IJsonScopeContext,
-  type TJsonScopeMode,
-} from './scope-write-json-cases';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+  defineScopeWriteJSONCases,
+  type IJSONRow,
+  type IJSONScopeContext,
+  type TJSONScopeMode,
+} from './scope-write-json-cases.ts';
 
 /** The write side of an access scope on a JSON member, on PGlite; the cases are shared with libsql. */
 const TABLE_NAME = 'json_scope_items';
@@ -26,7 +26,10 @@ const itemsTable = pgTable(TABLE_NAME, {
 });
 
 let scope: TScopeResolution = {};
-const resolve = () => scope;
+
+const resolve = () => {
+  return scope;
+};
 
 const ItemBase = ModelFactory.defineEntity({ table: itemsTable });
 
@@ -40,10 +43,10 @@ class AssignItem extends ItemBase {}
 class SharedItem extends ItemBase {}
 
 @datasource({ driver: PGliteDriver })
-class JsonScopeDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {}, PGlite> {
+class JSONScopeDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {}, PGlite> {
   constructor(opts: { client: PGlite }) {
     super({
-      name: JsonScopeDataSource.name,
+      name: JSONScopeDataSource.name,
       config: {},
       schema: { [TABLE_NAME]: itemsTable },
     });
@@ -63,9 +66,10 @@ class JsonScopeDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
 }
 
 let client: PGlite;
-let dataSource: JsonScopeDataSource;
 
-const repositoryOf = (opts: { mode: TJsonScopeMode }) => {
+let dataSource: JSONScopeDataSource;
+
+const repositoryOf = (opts: { mode: TJSONScopeMode }) => {
   switch (opts.mode) {
     case 'assign': {
       return new PGliteDefaultRepository<typeof itemsTable>(dataSource, {
@@ -91,7 +95,7 @@ beforeAll(async () => {
   await client.exec(
     `CREATE TABLE ${TABLE_NAME} (id serial primary key, name text not null, meta jsonb)`,
   );
-  dataSource = new JsonScopeDataSource({ client });
+  dataSource = new JSONScopeDataSource({ client });
 });
 
 afterAll(async () => {
@@ -102,7 +106,7 @@ const isMeta = (value: unknown): value is Record<string, unknown> | null => {
   return value === null || (typeof value === 'object' && !Array.isArray(value));
 };
 
-const context: IJsonScopeContext = {
+const context: IJSONScopeContext = {
   setScope: (opts) => {
     scope = opts.scope;
   },
@@ -122,30 +126,43 @@ const context: IJsonScopeContext = {
       `SELECT name, meta FROM ${TABLE_NAME} ORDER BY id`,
     );
 
-    return rows.map((row): IJsonRow => ({
-      name: row.name,
-      meta: isMeta(row.meta) ? row.meta : null,
-    }));
+    return rows.map((row): IJSONRow => {
+      return {
+        name: row.name,
+        meta: isMeta(row.meta) ? row.meta : null,
+      };
+    });
   },
   names: async (opts) => {
     const found = await repositoryOf(opts).find({ filter: { order: ['id asc'] } });
 
-    return found.map((row) => row.name);
+    return found.map((row) => {
+      return row.name;
+    });
   },
   count: async (opts) => {
     const { count } = await repositoryOf(opts).count({ where: {} });
 
     return count;
   },
-  create: (opts) => repositoryOf(opts).create({ data: opts.data }),
-  update: (opts) =>
-    repositoryOf(opts).updateBy({
+  create: (opts) => {
+    return repositoryOf(opts).create({ data: opts.data });
+  },
+  update: (opts) => {
+    return repositoryOf(opts).updateBy({
       where: opts.where,
       data: opts.data,
       options: { force: opts.force },
-    }),
-  remove: (opts) =>
-    repositoryOf(opts).deleteBy({ where: opts.where, options: { force: opts.force } }),
+    });
+  },
+  remove: (opts) => {
+    return repositoryOf(opts).deleteBy({ where: opts.where, options: { force: opts.force } });
+  },
 };
 
-defineScopeWriteJsonCases({ engine: 'PGlite', context: () => context });
+defineScopeWriteJSONCases({
+  engine: 'PGlite',
+  context: () => {
+    return context;
+  },
+});

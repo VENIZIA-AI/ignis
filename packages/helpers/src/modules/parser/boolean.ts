@@ -1,7 +1,7 @@
-import { TrueWords } from '@/common/true-words';
-import { getError } from '@/modules/error';
-import { LoggerDebugGate } from '@/modules/logger/common/debug-gate';
-import { toRejectedEcho } from './echo';
+import { TrueWords } from '#src/common/true-words';
+import { getError } from '#src/modules/error/index';
+import { LoggerDebugGate } from '#src/modules/logger/common/debug-gate';
+import { toRejectedEcho } from './echo.ts';
 
 /**
  * Reads a boolean setting with the words of `z.stringbool()`, trimmed and in any case: `true`, `1`, `yes`, `on`,

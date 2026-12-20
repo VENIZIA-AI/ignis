@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -44,7 +44,9 @@ export class CombinedCases extends BaseTestCases {
       });
 
       // Should find -100
-      const allNegative = results.every((r) => r.nValue !== null && r.nValue < 0);
+      const allNegative = results.every((r) => {
+        return r.nValue !== null && r.nValue < 0;
+      });
 
       if (allNegative && results.length >= 1) {
         this.context.logger.info(
@@ -53,7 +55,9 @@ export class CombinedCases extends BaseTestCases {
         );
         this.context.logger.info(
           '[NEGATIVE] Values: %j',
-          results.map((r) => r.nValue),
+          results.map((r) => {
+            return r.nValue;
+          }),
         );
       } else {
         this.context.logger.error('[NEGATIVE] FAILED | Expected negative values');
@@ -74,7 +78,12 @@ export class CombinedCases extends BaseTestCases {
         },
       });
 
-      if (results.length >= 1 && results.every((r) => r.nValue === 0)) {
+      if (
+        results.length >= 1 &&
+        results.every((r) => {
+          return r.nValue === 0;
+        })
+      ) {
         this.context.logger.info(
           '[ZERO] PASSED | Found %d records with nValue = 0',
           results.length,
@@ -149,7 +158,7 @@ export class CombinedCases extends BaseTestCases {
     }
   }
 
-  async testJsonDeeplyNestedPath(): Promise<void> {
+  async testJSONDeeplyNestedPath(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-DEEP] Deeply nested JSON path: { "jValue.metadata.level": 3 }');
 
@@ -180,7 +189,7 @@ export class CombinedCases extends BaseTestCases {
     }
   }
 
-  async testJsonEmptyObject(): Promise<void> {
+  async testJSONEmptyObject(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-EMPTY-OBJ] JSON with empty object metadata');
 
@@ -209,7 +218,7 @@ export class CombinedCases extends BaseTestCases {
   // SECTION 9: SECURITY TESTS
   // ================================================================
 
-  async testSqlInjectionInValue(): Promise<void> {
+  async testSQLInjectionInValue(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase(`[SEC-SQL-VALUE] SQL injection in value: { tValue: "'; DROP TABLE--" }`);
 
@@ -239,7 +248,7 @@ export class CombinedCases extends BaseTestCases {
     }
   }
 
-  async testSqlInjectionInLikePattern(): Promise<void> {
+  async testSQLInjectionInLikePattern(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[SEC-SQL-LIKE] SQL injection in LIKE pattern');
 
@@ -270,7 +279,7 @@ export class CombinedCases extends BaseTestCases {
     }
   }
 
-  async testSqlInjectionInArrayValues(): Promise<void> {
+  async testSQLInjectionInArrayValues(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[SEC-SQL-ARRAY] SQL injection in array values');
 
@@ -351,18 +360,28 @@ export class CombinedCases extends BaseTestCases {
       });
 
       // Verify no overlap
-      const page1Ids = new Set(page1.map((r) => r.id));
-      const hasOverlap = page2.some((r) => page1Ids.has(r.id));
+      const page1Ids = new Set(
+        page1.map((r) => {
+          return r.id;
+        }),
+      );
+      const hasOverlap = page2.some((r) => {
+        return page1Ids.has(r.id);
+      });
 
       if (!hasOverlap && page1.length === 3 && page2.length === 3) {
         this.context.logger.info('[COMBO-PAGINATE] PASSED | Pagination works correctly');
         this.context.logger.info(
           '[COMBO-PAGINATE] Page 1 values: %j',
-          page1.map((r) => r.nValue),
+          page1.map((r) => {
+            return r.nValue;
+          }),
         );
         this.context.logger.info(
           '[COMBO-PAGINATE] Page 2 values: %j',
-          page2.map((r) => r.nValue),
+          page2.map((r) => {
+            return r.nValue;
+          }),
         );
       } else {
         this.context.logger.error('[COMBO-PAGINATE] FAILED | Pagination issue detected');
@@ -455,26 +474,26 @@ export class CombinedCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[COMBO-PRODUCT] Product search: price range + tags (using Product repo)');
 
-    const testTag = `COMBO_TEST_${UuidHelper.getInstance().v4()}`;
+    const testTag = `COMBO_TEST_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Setup test products
       await repo.createAll({
         data: [
           {
-            code: `COMBO_A_${UuidHelper.getInstance().v4()}`,
+            code: `COMBO_A_${UUIDHelper.getInstance().v4()}`,
             name: 'Product A',
             price: 100,
             tags: [testTag, 'featured'],
           },
           {
-            code: `COMBO_B_${UuidHelper.getInstance().v4()}`,
+            code: `COMBO_B_${UUIDHelper.getInstance().v4()}`,
             name: 'Product B',
             price: 200,
             tags: [testTag, 'sale'],
           },
           {
-            code: `COMBO_C_${UuidHelper.getInstance().v4()}`,
+            code: `COMBO_C_${UUIDHelper.getInstance().v4()}`,
             name: 'Product C',
             price: 300,
             tags: [testTag],

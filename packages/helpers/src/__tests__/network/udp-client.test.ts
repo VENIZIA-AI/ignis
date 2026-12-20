@@ -1,7 +1,7 @@
+import { getError } from '#src/modules/error/index';
+import type { ILogger } from '#src/modules/logger/index';
+import { NetworkUdpClient } from '#src/modules/network/index';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { getError } from '@/modules/error';
-import type { ILogger } from '@/modules/logger';
-import { NetworkUdpClient } from '@/modules/network';
 import dgram from 'node:dgram';
 
 interface IDeferred<T> {
@@ -37,7 +37,9 @@ const buildErrorRecorder = (opts: { scope: string; recorded: Array<ILoggedError>
     error: (...args: Array<unknown>) => {
       recorded.push({ scope, args });
     },
-    for: (nextScope: string) => buildErrorRecorder({ scope: nextScope, recorded }),
+    for: (nextScope: string) => {
+      return buildErrorRecorder({ scope: nextScope, recorded });
+    },
   };
 };
 
@@ -66,6 +68,7 @@ const waitForLoggedError = async (opts: {
 };
 
 const openClients: Array<NetworkUdpClient> = [];
+
 const openSockets: Array<dgram.Socket> = [];
 
 afterEach(() => {

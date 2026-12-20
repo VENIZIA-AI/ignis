@@ -1,14 +1,13 @@
-import { type BaseApplication } from '@/base/applications';
-import { BaseComponent } from '@venizia/ignis-kernel';
-import { controller, inject } from '@/base/metadata';
-import { CoreBindings } from '@venizia/ignis-kernel';
-import { HealthCheckBindingKeys, type IHealthCheckOptions } from './common';
-import { HealthCheckController } from './controller';
-import { HealthCheckReporter } from './reporter';
+import { type BaseApplication } from '#src/applications/index';
+import { controller, inject } from '#src/metadata/index';
 import { Environment } from '@venizia/ignis-helpers';
-import { Binding } from '@venizia/ignis-kernel';
+import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
+import { HealthCheckBindingKeys, type IHealthCheckOptions } from './common/index.ts';
+import { HealthCheckController } from './controller.ts';
+import { HealthCheckReporter } from './reporter.ts';
 
 const DEFAULT_REST_PATH = '/health';
+
 const DEFAULT_OPTIONS: IHealthCheckOptions = {
   restOptions: { path: DEFAULT_REST_PATH },
 };
@@ -93,7 +92,7 @@ export class HealthCheckComponent extends BaseComponent<IHealthCheckOptions> {
     binding.toValue(appInfo);
 
     // The gate and the app identity are per container, but `@controller` writes the PATH onto this
-    // one shared class in the process-wide MetadataRegistry, and `RestComponent` reads it back at
+    // one shared class in the process-wide MetadataRegistry, and `RESTComponent` reads it back at
     // step 8. Two applications booted one after another are safe; two booted CONCURRENTLY with
     // different `restOptions.path` would race here, and nothing in this component prevents that.
     Reflect.decorate([controller({ path })], HealthCheckController);

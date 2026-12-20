@@ -1,11 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { ResponseFormats } from '#src/controllers/common/index';
+import type { TRouteContext } from '#src/controllers/common/index';
+import { BaseRESTController } from '#src/controllers/rest/base';
+import { DataRange } from '#src/repositories/common/types/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { ResponseFormats } from '@/base/controllers/common';
-import type { TRouteContext } from '@/base/controllers/common';
-import { BaseRestController } from '@/base/controllers/rest/base';
-import { DataRangeUtility } from '@/base/repositories/common/types';
+import { describe, expect, test } from 'bun:test';
 
-class ItemsController extends BaseRestController {
+class ItemsController extends BaseRESTController {
   constructor() {
     super({ scope: ItemsController.name, path: '/items' });
   }
@@ -21,13 +21,19 @@ const fakeContext = (opts: { requestHeaders?: Record<string, string> } = {}) => 
   const requestHeaders = opts.requestHeaders ?? {};
   const fake = {
     req: {
-      header: (name: string) => requestHeaders[name.toLowerCase()],
-      valid: () => ({}),
+      header: (name: string) => {
+        return requestHeaders[name.toLowerCase()];
+      },
+      valid: () => {
+        return {};
+      },
     },
     header: (name: string, value: string) => {
       responseHeaders[name.toLowerCase()] = value;
     },
-    json: (body: unknown) => body,
+    json: (body: unknown) => {
+      return body;
+    },
   };
 
   return { context: fake as unknown as TRouteContext, responseHeaders };
@@ -35,7 +41,7 @@ const fakeContext = (opts: { requestHeaders?: Record<string, string> } = {}) => 
 
 const rows = [{ id: 'a' }, { id: 'b' }];
 
-describe('BaseRestController list responses', () => {
+describe('BaseRESTController list responses', () => {
   test('respond with a range sets Content-Range, X-Response-Count, X-Response-Format and returns { count, data }', () => {
     const controller = new ItemsController();
     const { context, responseHeaders } = fakeContext();
@@ -149,22 +155,22 @@ describe('BaseRestController list responses', () => {
     expect(responseHeaders[HTTP.Headers.CONTENT_RANGE]).toBe('records */7');
   });
 
-  test('DataRangeUtility.toContentRange is exported and pure', () => {
-    expect(
-      DataRangeUtility.toContentRange({ range: { start: 0, end: 9, total: 42 }, count: 10 }),
-    ).toBe('records 0-9/42');
-    expect(
-      DataRangeUtility.toContentRange({ range: { start: 0, end: 0, total: 42 }, count: 0 }),
-    ).toBe('records */42');
+  test('DataRange.toContentRange is exported and pure', () => {
+    expect(DataRange.toContentRange({ range: { start: 0, end: 9, total: 42 }, count: 10 })).toBe(
+      'records 0-9/42',
+    );
+    expect(DataRange.toContentRange({ range: { start: 0, end: 0, total: 42 }, count: 0 })).toBe(
+      'records */42',
+    );
   });
 
-  test('DataRangeUtility.buildDataRange starts at skip or offset, and an empty page collapses end onto start', () => {
-    expect(DataRangeUtility.buildDataRange({ offset: 3, dataLength: 2, total: 7 })).toEqual({
+  test('DataRange.build starts at skip or offset, and an empty page collapses end onto start', () => {
+    expect(DataRange.build({ offset: 3, dataLength: 2, total: 7 })).toEqual({
       start: 3,
       end: 4,
       total: 7,
     });
-    expect(DataRangeUtility.buildDataRange({ skip: 5, dataLength: 0, total: 7 })).toEqual({
+    expect(DataRange.build({ skip: 5, dataLength: 0, total: 7 })).toEqual({
       start: 5,
       end: 5,
       total: 7,

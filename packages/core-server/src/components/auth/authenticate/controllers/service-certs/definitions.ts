@@ -1,6 +1,6 @@
-import { OpenApiResponses } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
 
 /**
  * Unauthenticated by design: it serves the PUBLIC key a callee needs to verify this service's
@@ -13,7 +13,7 @@ export const ServiceCertsRouteConfigs = {
   GET_SERVICE_CERTS: {
     path: '/',
     method: HTTP.Methods.GET,
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       schema: z
         .object({
           keys: z.array(

@@ -1,13 +1,15 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import { Linter } from 'eslint';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import type { IFrameworkApiPattern } from '../linters/house';
-import { houseConfigs, houseEslintPlugin, PreferFrameworkApiRule } from '../linters/house';
+import type { IFrameworkAPIPattern } from '../linters/house';
+import { houseEslintPlugin, PreferFrameworkAPIRule } from '../linters/house';
+import { houseConfigs } from './support/flat-configs';
 
-const NAME = PreferFrameworkApiRule.NAME;
+const NAME = PreferFrameworkAPIRule.NAME;
+
 const roots: Array<string> = [];
 
 afterAll(() => {
@@ -19,7 +21,11 @@ afterAll(() => {
 /** A package folder whose manifest has this name and these dependencies. */
 const project = (opts: { name?: string; dependencies?: string[] }) => {
   const root = mkdtempSync(join(tmpdir(), 'framework-rows-'));
-  const dependencies = Object.fromEntries((opts.dependencies ?? []).map((entry) => [entry, '1']));
+  const dependencies = Object.fromEntries(
+    (opts.dependencies ?? []).map((entry) => {
+      return [entry, '1'];
+    }),
+  );
 
   roots.push(root);
   mkdirSync(join(root, 'src'));
@@ -32,7 +38,9 @@ const project = (opts: { name?: string; dependencies?: string[] }) => {
 };
 
 const IGNIS = project({ dependencies: ['@venizia/ignis'] });
+
 const ARDOR = project({ dependencies: ['@venizia/ardor-react'] });
+
 const BARE = project({});
 
 const lint = (
@@ -42,7 +50,7 @@ const lint = (
     entry?: Linter.RuleEntry;
     hooks?: boolean;
     ignore?: string[];
-    extra?: IFrameworkApiPattern[];
+    extra?: IFrameworkAPIPattern[];
     file?: string;
   } = {},
 ) => {
@@ -56,17 +64,19 @@ const lint = (
           files: ['**/*.{ts,mts,js,mjs}'],
           languageOptions: { parser: tseslint.parser as Linter.Parser },
           plugins: { '@venizia': houseEslintPlugin },
-          rules: { [NAME]: entry ?? PreferFrameworkApiRule.build(options) },
+          rules: { [NAME]: entry ?? PreferFrameworkAPIRule.build(options) },
         },
       ],
       { filename: join(root, file) },
     )
-    .map((message) => message.message);
+    .map((message) => {
+      return message.message;
+    });
 };
 
 describe('@venizia/prefer-framework-api, rows outside React', () => {
   const CONVERSION_MESSAGE =
-    "Convert and default inside the read, not around it: `AppEnvs.get(key, { defaultValue: 'localhost' })`, or for a number `AppEnvs.get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue: 3000 })` (the defaults are examples): `import { Parser } from '@venizia/ignis-helpers/core';`";
+    "Convert and default inside the read, not around it: `AppEnvs.get(key, { defaultValue: 'localhost' })`, or for a number `AppEnvs.get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue: 3000 })` (the defaults are examples). A blank value answers the default, and `Parser.toNumber` throws for a text that is not a number: `import { Parser } from '@venizia/ignis-helpers/core';`";
 
   test('a conversion or a literal fallback around an env read names the transform form', () => {
     for (const code of [
@@ -105,7 +115,7 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
 
   test('an env value compared with a boolean word names Parser.toBoolean', () => {
     const message =
-      "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw, name: key })), defaultValue: false })` (`false` is an example default), not a comparison with `'true'` or `'false'`: `import { Parser } from '@venizia/ignis-helpers/core';`";
+      "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw, name: key })), defaultValue: false })` (`defaultValue` is what the old code answered for an unset key: `false` for `=== 'true'`, `true` for `!== 'false'`), not a comparison with `'true'` or `'false'`: `import { Parser } from '@venizia/ignis-helpers/core';`";
 
     for (const code of [
       "const a = AppEnvs.get('APP_ENV_A') === 'true';",
@@ -231,7 +241,9 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     for (const match of [{ type: 'literal' }, { type: 'member' }, { type: 'selector' }]) {
       const row = { id: 'broken', message: 'Broken.', match };
 
-      expect(() => lint("const a = 'text';", { entry: ['error', { extra: [row] }] })).toThrow();
+      expect(() => {
+        return lint("const a = 'text';", { entry: ['error', { extra: [row] }] });
+      }).toThrow();
     }
   });
 
@@ -275,7 +287,7 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     expect(lint('const a = process.env.APP_ENV_PORT;', { ignore: ['process-env'] })).toEqual([]);
   });
 
-  const extra: IFrameworkApiPattern[] = [
+  const extra: IFrameworkAPIPattern[] = [
     { id: 'no-pad', match: { type: 'import', sources: ['left-pad'] }, message: 'Use `padStart`.' },
     { id: 'no-with', match: { type: 'selector', selector: 'WithStatement' }, message: 'No with.' },
     {
@@ -305,6 +317,98 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
       return entry === undefined ? [] : [[config.files, Array.isArray(entry) ? entry[0] : entry]];
     });
 
-    expect(levels.map(([, level]) => level)).toEqual(['error', 'off']);
+    expect(
+      levels.map(([, level]) => {
+        return level;
+      }),
+    ).toEqual(['error', 'off']);
+  });
+});
+
+describe('@venizia/prefer-framework-api, the reuse rows', () => {
+  const HELPERS = project({
+    name: '@venizia/ignis-helpers',
+    dependencies: ['@venizia/ignis-inversion'],
+  });
+  const ROWS = [
+    {
+      name: 'a Promise.race against a timer',
+      hit: 'await Promise.race([work(), new Promise((_, reject) => setTimeout(reject, 5))]);',
+      pass: 'await Promise.race([work(), aborted.promise]);',
+      message: 'Use `Execution.withTimeout({ call, timeout })`',
+    },
+    {
+      name: 'a Promise.race against a timer built with a block body',
+      hit: 'await Promise.race([work(), new Promise((_, reject) => { setTimeout(reject, 5); })]);',
+      pass: 'await Promise.race([work(), aborted.promise]);',
+      message: 'Use `Execution.withTimeout({ call, timeout })`',
+    },
+    {
+      name: 'parseInt without a radix',
+      hit: 'const a = parseInt(text);',
+      pass: 'const a = parseInt(hex, 16);',
+      message: 'Use `Parser.toNumber({ input })`',
+    },
+    {
+      name: 'Number.parseFloat',
+      hit: 'const a = Number.parseFloat(text);',
+      pass: 'const a = Parser.toNumber({ input: text });',
+      message: 'Use `Parser.toNumber({ input })`',
+    },
+    {
+      name: 'parseInt with radix 10',
+      hit: 'const a = Number.parseInt(text, 10);',
+      pass: 'const a = Number.parseInt(octal, 8);',
+      message: 'Use `Parser.toNumber({ input })`',
+    },
+    {
+      name: 'fetch',
+      hit: "const response = await fetch('https://example.com');",
+      pass: "const response = await client.fetch('https://example.com');",
+      message: 'Use `NativeFetcher`',
+    },
+    {
+      name: 'AbortSignal.any',
+      hit: 'const signal = AbortSignal.any([a, b]);',
+      pass: 'const signal = Cancellation.any({ signals: [a, b] });',
+      message: 'Use `Cancellation.any({ signals })`',
+    },
+    {
+      name: 'a status property',
+      hit: 'const a = { status: 404 };',
+      pass: 'const a = { status: HTTP.ResultCodes.RS_4.NotFound, size: 404 };',
+      message: 'Write a status code with `HTTP.ResultCodes`',
+    },
+    {
+      name: 'a statusCode compare',
+      hit: 'if (response.statusCode !== 200) { fail(); }',
+      pass: "if (response.statusCode !== '200') { fail(); }",
+      message: 'Write a status code with `HTTP.ResultCodes`',
+    },
+    {
+      name: 'a .status() call',
+      hit: 'context.status(500);',
+      pass: 'context.status(HTTP.ResultCodes.RS_5.InternalServerError);',
+      message: 'Write a status code with `HTTP.ResultCodes`',
+    },
+  ];
+
+  test.each(ROWS)('$name is reported, and its allowed form is not', ({ hit, pass, message }) => {
+    const messages = lint(hit);
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toStartWith(message);
+    expect(lint(pass)).toEqual([]);
+  });
+
+  test.each(ROWS)('$name is not reported in the package that writes the API', ({ hit }) => {
+    expect(lint(hit, { root: HELPERS })).toEqual([]);
+  });
+
+  test('a parse of an env read is reported once, by env-read-conversion', () => {
+    const messages = lint("const a = Number.parseInt(AppEnvs.get('APP_ENV_A'), 10);");
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toStartWith('Convert and default inside the read');
   });
 });

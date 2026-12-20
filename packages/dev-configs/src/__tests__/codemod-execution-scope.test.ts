@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import {
-  ExecutionScopeRewrite,
   ExecutionScopeCommand,
+  ExecutionScopeRewrite,
   type TExecutionScopeMap,
 } from '../cli/codemod/execution-scope';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const MAP: TExecutionScopeMap = {
   runElevated: { mode: 'system' },
@@ -18,12 +19,15 @@ const MAP: TExecutionScopeMap = {
 };
 
 const HELPERS = "import { runElevated, runPinned } from './scope';";
+
 const IGNIS = "import { Execution, ExecutionModes } from '@venizia/ignis';";
 
-const lines = (...rows: string[]) => `${rows.join('\n')}\n`;
+const lines = (...rows: string[]) => {
+  return `${rows.join('\n')}\n`;
+};
 
-const rewrite = (source: string, opts?: { rewriteNested?: boolean }) =>
-  ExecutionScopeRewrite.rewrite({
+const rewrite = (source: string, opts?: { rewriteNested?: boolean }) => {
+  return ExecutionScopeRewrite.rewrite({
     typescript: ts,
     fileName: '/app/src/job.ts',
     shownName: 'src/job.ts',
@@ -31,11 +35,15 @@ const rewrite = (source: string, opts?: { rewriteNested?: boolean }) =>
     map: MAP,
     isNestedRewritten: opts?.rewriteNested ?? false,
   });
+};
 
-const SYSTEM = (method: string) =>
-  `Execution.run({ mode: ExecutionModes.SYSTEM, reason: 'TODO: reason (src/job.ts:${method})', task: `;
-const SCOPED = (values: string) =>
-  `Execution.run({ mode: ExecutionModes.SCOPED, values: { ${values} }, task: `;
+const SYSTEM = (method: string) => {
+  return `Execution.run({ mode: ExecutionModes.SYSTEM, reason: 'TODO: reason (src/job.ts:${method})', task: `;
+};
+
+const SCOPED = (values: string) => {
+  return `Execution.run({ mode: ExecutionModes.SCOPED, values: { ${values} }, task: `;
+};
 
 describe('devz codemod execution-scope: plain calls', () => {
   test('a system call gets a TODO reason, the import is added and the helper import goes', () => {
@@ -167,7 +175,11 @@ describe('devz codemod execution-scope: plain calls', () => {
     expect(once.changed).toBe(true);
     expect(twice.changed).toBe(false);
     expect(twice.output).toBe(once.output);
-    expect(twice.manual.some((entry) => entry.note.includes('inside a scoped'))).toBe(true);
+    expect(
+      twice.manual.some((entry) => {
+        return entry.note.includes('inside a scoped');
+      }),
+    ).toBe(true);
   });
 });
 
@@ -237,12 +249,16 @@ describe('devz codemod execution-scope: what it cannot read', () => {
       const result = rewrite(source);
 
       expect(result.output).toBe(source);
-      expect(result.manual.map((entry) => entry.line)).toEqual([2]);
+      expect(
+        result.manual.map((entry) => {
+          return entry.line;
+        }),
+      ).toEqual([2]);
     });
   }
 
   test('a file that defines a mapped helper is not touched', () => {
-    for (const source of [
+    const sources = [
       lines(
         'export function runElevated(task: () => void) { task(); }',
         'export const a = () => runElevated(() => 1);',
@@ -252,12 +268,20 @@ describe('devz codemod execution-scope: what it cannot read', () => {
         'export const runPinned = (ids: string[], task: () => void) => runElevated(task);',
       ),
       lines('export class Scope {', '  static elevate(task: () => void) { task(); }', '}'),
-    ]) {
+    ];
+
+    for (const source of sources) {
       const result = rewrite(source);
 
       expect(result.output).toBe(source);
       expect(result.manual).toEqual([]);
-      expect(result.info.map((entry) => entry.note).join()).toContain('defines');
+      expect(
+        result.info
+          .map((entry) => {
+            return entry.note;
+          })
+          .join(),
+      ).toContain('defines');
     }
   });
 
@@ -282,7 +306,11 @@ describe('devz codemod execution-scope: handlers and consumers', () => {
 
     expect(result.changed).toBe(false);
     expect(result.manual).toEqual([]);
-    expect(result.info.map((entry) => entry.line)).toEqual([1, 2, 3, 3, 4, 5, 6]);
+    expect(
+      result.info.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([1, 2, 3, 3, 4, 5, 6]);
   });
 });
 
@@ -300,23 +328,24 @@ describe('devz codemod execution-scope: the command', () => {
     );
   };
 
-  const run = (...args: string[]) =>
-    CodemodCommand.run({ root, args: ['execution-scope', ...args] });
+  const run = (...args: string[]) => {
+    return CodemodCommand.run({ root, args: ['execution-scope', ...args] });
+  };
 
   beforeEach(() => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'codemod-scope-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     writeFileSync(join(root, 'map.json'), JSON.stringify(MAP));
     logs = [];
     errors = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation(() => {});
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation(() => {});
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });
@@ -415,8 +444,9 @@ describe('devz codemod execution-scope: the module of a helper', () => {
     "import { runElevated as other } from 'some-lib';",
     'export const a = () => other(() => 2);',
   );
-  const run = (source: string, map: TExecutionScopeMap) =>
-    ExecutionScopeRewrite.rewrite({
+
+  const run = (source: string, map: TExecutionScopeMap) => {
+    return ExecutionScopeRewrite.rewrite({
       typescript: ts,
       fileName: '/app/src/job.ts',
       shownName: 'src/job.ts',
@@ -424,6 +454,7 @@ describe('devz codemod execution-scope: the module of a helper', () => {
       map,
       isNestedRewritten: false,
     });
+  };
 
   test('a package import of a mapped name is listed, not rewritten', () => {
     const result = run(library, MAP);

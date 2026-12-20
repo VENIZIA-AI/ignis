@@ -1,4 +1,5 @@
 import { useState } from 'react';
+
 import { $api } from './api/client';
 
 export const Configurations = () => {
@@ -7,7 +8,11 @@ export const Configurations = () => {
 
   const me = $api.useQuery('get', '/auth/who-am-i');
   const list = $api.useQuery('get', '/configurations');
-  const refetchListOnSuccess = { onSuccess: () => list.refetch() };
+  const refetchListOnSuccess = {
+    onSuccess: () => {
+      return list.refetch();
+    },
+  };
   const create = $api.useMutation('post', '/configurations', refetchListOnSuccess);
   const remove = $api.useMutation('delete', '/configurations/{id}', refetchListOnSuccess);
 
@@ -24,24 +29,38 @@ export const Configurations = () => {
           create.mutate({ body: { code, group } });
         }}
       >
-        <input placeholder="code" value={code} onChange={(event) => setCode(event.target.value)} />
+        <input
+          placeholder="code"
+          value={code}
+          onChange={(event) => {
+            return setCode(event.target.value);
+          }}
+        />
         <input
           placeholder="group"
           value={group}
-          onChange={(event) => setGroup(event.target.value)}
+          onChange={(event) => {
+            return setGroup(event.target.value);
+          }}
         />
         <button type="submit">Add</button>
       </form>
       {isError ? <p role="alert">Request failed - see the network tab.</p> : null}
       <ul>
-        {rows.map((row) => (
-          <li key={row.id}>
-            {row.code} ({row.group}){' '}
-            <button onClick={() => remove.mutate({ params: { path: { id: row.id } } })}>
-              Delete
-            </button>
-          </li>
-        ))}
+        {rows.map((row) => {
+          return (
+            <li key={row.id}>
+              {row.code} ({row.group}){' '}
+              <button
+                onClick={() => {
+                  return remove.mutate({ params: { path: { id: row.id } } });
+                }}
+              >
+                Delete
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

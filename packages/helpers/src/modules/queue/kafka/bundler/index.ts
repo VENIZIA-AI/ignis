@@ -1,2 +1,2 @@
-export * from './common';
-export * from './plugins';
+export * from './common/index.ts';
+export * from './plugins.ts';

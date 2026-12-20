@@ -2,7 +2,7 @@
 type: Architecture
 title: Repository hierarchy
 description: The engine-neutral repository base and the per-connector chains built on it, plus how the DataSource gets injected.
-resource: packages/kernel/src/base/repositories
+resource: packages/kernel/src/repositories
 tags: [architecture, repositories, drizzle, connectors]
 ---
 
@@ -28,7 +28,7 @@ family, under connector-specific names**.
 ## The engine-neutral base
 
 `AbstractRepository<TDataObject, TPersistObject, TOptions extends IExtraOptions>` in
-`packages/kernel/src/base/repositories/core/abstract.ts` extends `BaseHelper` and implements
+`packages/kernel/src/repositories/core/abstract.ts` extends `BaseHelper` and implements
 `IPersistableRepository`. It holds only what every engine needs: lazy `_dataSource` and `_entity`
 resolution (the latter from `@repository` metadata on first access), `hiddenFields` and the
 default-filter where clause read off `@model` settings, and `_operationScope`, defaulting to
@@ -46,9 +46,9 @@ Repository contracts are split by need. The capability interfaces `IReadableRepo
 `ICreatableRepository`, `IUpdatableRepository`, `IDeletableRepository` and `IRestorableRepository`
 extend only `IBaseRepository`, which carries `dataSource`. They do not require an entity, because a
 repository can be useful without a local model; a remote or raw repository has none.
-`IPersistableRepository` (and its alias `ICrudRepository`) still extends `IRepository`, so full CRUD
+`IPersistableRepository` (and its alias `ICRUDRepository`) still extends `IRepository`, so full CRUD
 repositories such as `AbstractRepository` and the relational and search repositories keep `entity`
-and `getEntity()`. `HttpRepository` implements the read, update and delete contracts and has no
+and `getEntity()`. `HTTPRepository` implements the read, update and delete contracts and has no
 `entity`; the protected `resource` field names the remote resource.
 
 ## The relational chain
@@ -111,10 +111,10 @@ Typesense and Meilisearch connectors add no repository classes - they contribute
 ## Opt-in read retry (read-after-write)
 
 A read right after a write can hit a lagging replica. `find`/`findOne`/`findById` accept an opt-in
-`retry: IReadRetryOptions<TResult>` (`maxAttempts?`, `maxTotalMs?`, `signal?`, `backoff?`,
+`retry: IReadRetryOptions<TResult>` (`maxAttempts?`, `maxTotal?` (an `IDuration`), `signal?`, `backoff?`,
 `until?`) that re-reads until the predicate passes.
 
-Type design (`packages/kernel/src/base/repositories/common/types/`):
+Type design (`packages/kernel/src/repositories/common/types/`):
 
 - `retry` exists ONLY on the read-verb option aliases: `TFindOptions` (predicate sees `Array<R>`),
   `TFindRangeOptions` (`TDataWithRange<R>`), `TFindOneOptions` (`TNullable<R>`).
@@ -127,10 +127,10 @@ Runtime (`AbstractRepository.executeReadWithRetry`, the shared orchestration poi
 - No `retry` -> direct execution, zero overhead.
 - Inside a transaction -> skipped with a debug log; pools route transactions to the primary.
   Locked reads require a transaction, so they never retry either.
-- Otherwise -> helpers' `executeWithRetryUntil` (see [helpers](/packages/helpers.md)) with a
+- Otherwise -> helpers' `Retry.until` (see [helpers](/packages/helpers.md)) with a
   read-tuned default backoff (EXPONENTIAL, 50ms initial, 500ms cap, EQUAL jitter) and a per-verb
   default `until`: `findOne`/`findById` retry while `null`/`undefined`, `find` while empty.
-- `maxTotalMs` only gates NEW attempts - an in-flight read is never interrupted; non-positive means
+- `maxTotal` only gates NEW attempts - an in-flight read is never interrupted; non-positive means
   "no retries", one read still runs. An aborted `signal` REJECTS the call. `maxAttempts` below `1`
   throws before any read.
 
@@ -186,7 +186,7 @@ explicit `@inject` already claims that slot, so the common case needs no constru
 export class UserRepository extends DefaultRelationalRepository<typeof User.schema> {}
 ```
 
-`registerDataSourceInjection` in `packages/kernel/src/base/metadata/persistents/repository/injection.ts` does the work,
+`registerDataSourceInjection` in `packages/kernel/src/decorators/persistents/repository/injection.ts` does the work,
 and it is strict:
 
 - With no explicit `@inject` at index 0, the decorator writes the injection: `{ target, key }` for a

@@ -1,58 +1,64 @@
 ---
-title: Performance Utility
-description: Checkpoint-based timing and a logging wrapper for measuring execution duration
+title: Timing
+description: A logging wrapper that measures how long a task takes, and a monotonic clock in seconds
 difficulty: beginner
-lastUpdated: 2026-10-30
 ---
 
-# Performance Utility
+# Timing
 
-`PerformanceUtility` measures and logs how long a code block takes to run, built on `performance.now()` (millisecond resolution). `BaseApplication` uses `PerformanceUtility.executeWithMeasure` internally to time component, controller, and datasource registration during startup.
+`Timing` measures and logs how long a task takes using `performance.now()` (millisecond resolution). `BaseApplication` uses `Timing.measure` during startup to time component, controller, and datasource registration.
 
-The old function names (`executeWithPerformanceMeasure`, `getPerformanceCheckpoint`, `getExecutedPerformance`) are removed; `bun run devz codemod namespace-functions` moves your calls.
-
-## In one example
+## Quick Example
 
 ```typescript
-import { PerformanceUtility } from '@venizia/ignis-helpers';
+import { Timing } from '@venizia/ignis-helpers';
 
-await PerformanceUtility.executeWithMeasure({
+await Timing.measure({
   logger: this.logger,
   scope: this.registerComponents.name,
   description: 'Register application components',
   task: async () => {
-    // ... logic to register components
+    // ... register components
   },
 });
 ```
 
+Logged output:
+
+```text
+[registerComponents] START | Register application components ...
+[registerComponents] DONE | Register application components | Took: 12.3456 (ms)
 ```
-[RegisterComponents] START | Register application components ...
-[RegisterComponents] DONE | Register application components | Took: 12.3456 (ms)
-```
+
+Import `Timing` from `@venizia/ignis-helpers` or `@venizia/ignis-helpers/core` (browser-pure).
 
 ## Methods
 
-| Method | Signature | What it does |
-|--------|-----------|---------------|
-| `PerformanceUtility.executeWithMeasure` | `executeWithMeasure<R>(opts): Promise<R>` | Runs `task` and logs `START` and `DONE` with the elapsed time |
-| `PerformanceUtility.getCheckpoint` | `getCheckpoint(): number` | Returns `performance.now()` - a starting timestamp to pass to `getExecuted`. |
-| `PerformanceUtility.getExecuted` | `getExecuted(opts: { from: number; digit?: number }): number` | Elapsed milliseconds since `from`, rounded to `digit` places (default `6`). |
+| Method | Signature | Default | Description |
+| --- | --- | --- | --- |
+| `Timing.measure` | `measure<R>(opts): Promise<R>` | required | Runs `task` and logs `START` and `DONE` with elapsed milliseconds. |
+| `Timing.seconds` | `seconds(): number` | none | Reads `performance.now() / 1000` rounded to nine decimals. Starts at `0` in each worker thread. |
 
-## Notes
+## `Timing.measure` Options
 
-- **`executeWithMeasure` resolves to whatever `task` returns**, sync or async.
-- **`opts`** is `{ logger?: ILogger; level?: string; description?: string; args?: unknown; scope: string; task: () => R | Promise<R> }`. `R` is inferred from `task`.
-- **Defaults:** `logger` falls back to `console`, `level` to `'debug'`, `description` to `'Executing'`.
-- **`args`, when provided, are logged as JSON (`%j`)** on both the `START` and `DONE` lines - handy for correlating a specific call's timing.
-- **`task` is wrapped in `Promise.resolve()`**, so a plain synchronous function works exactly like an `async` one.
-- **Prefer the checkpoint pair for granular, multi-point measurements** inside a single function, where wrapping the whole thing in `executeWithMeasure` would not isolate the segment you care about.
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `scope` | `string` | required | Prefix label logged in `[%s]`. |
+| `task` | `() => TValueOrPromise<R>` | required | Sync or async function to measure; `R` is inferred from `task`. |
+| `logger` | `ILogger` | `console` | Logger whose `level` method receives the log lines. |
+| `level` | `string` | `'debug'` | Method name looked up dynamically on `logger` via `Reflect.get(logger, level)`. |
+| `description` | `string` | `'Executing'` | Human-readable label shown in `START` and `DONE` lines. |
+| `args` | `unknown` | `undefined` | Optional context logged with `%j` on both `START` and `DONE` lines. |
 
-## See also
+## Behavior and Limits
 
-- [Utilities Overview](/references/utilities/) - all utility functions
-- [Logger](/extensions/helpers/logger/) - the `ILogger` type accepted by `PerformanceUtility.executeWithMeasure`
+- **Always logs `DONE`:** The elapsed time is logged in a `finally` block, so `DONE` is written even when `task()` throws or rejects. The return value or error passes through unchanged.
+- **Preserves `this` on the logger:** The method resolved via `Reflect.get(logger, level)` is invoked with `method.call(logger, ...)`.
+- **Truthy check on `args`:** `if (args)` decides whether to include `| Args: %j`. Falsy values (`0`, `''`, `false`) omit `Args`.
+- **Not a calendar clock:** `Timing.seconds()` uses `performance.now()`, which is monotonic for measuring intervals and cannot represent wall-clock dates.
 
-**Files:**
+## See Also
 
-- [`packages/helpers/src/utilities/performance.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/performance.utility.ts)
+- [Utilities Overview](/references/utilities/) - All utility classes, including `Execution.sleep()`.
+- [Duration](./duration.md) - `IDuration` units and conversions.
+- [Logger](/extensions/helpers/logger/) - The `ILogger` contract accepted by `Timing.measure`.

@@ -1,8 +1,8 @@
-import { ObjectUtility } from '@/common/utilities';
-import { CoreErrorCodes } from './core-error-codes';
-import { MessageCode } from './message-code';
-import { MessageTemplate } from './message-template';
-import type { TError, TErrorLogLevel, TErrorNormalized, TResponsedError } from './common';
+import { Value } from '#src/common/value';
+import type { TError, TErrorLogLevel, TErrorNormalized, TResponsedError } from './common/index.ts';
+import { CoreErrorCodes } from './core-error-codes.ts';
+import { MessageCode } from './message-code.ts';
+import { MessageTemplate } from './message-template.ts';
 
 /** Consumed keys. Everything else rides into `extra`. */
 const KNOWN_KEYS = [
@@ -20,9 +20,13 @@ const KNOWN_KEYS = [
 
 /** The HTTP error range: a wrapped value's own status counts only inside it, so a stray 200 or 0 never becomes the response status. */
 const MIN_WRAPPED_STATUS = 400;
+
 const MAX_WRAPPED_STATUS = 599;
+
 const MAX_CLIENT_STATUS = 499;
+
 const DEFAULT_WRAPPED_STATUS = 500;
+
 const NOT_SUPPORTED_STATUS = 501;
 
 /**
@@ -67,7 +71,7 @@ export class ApplicationError extends Error {
 
     // Explicit `extra` wins over swept keys.
     const merged = {
-      ...ObjectUtility.omit({ source: opts, keys: KNOWN_KEYS }),
+      ...Value.omit({ source: opts, keys: KNOWN_KEYS }),
       ...extra,
     };
     this.extra = Object.keys(merged).length > 0 ? merged : undefined;
@@ -270,8 +274,11 @@ export class ApplicationError extends Error {
 }
 
 /** Builds an `ApplicationError`; same as `ApplicationError.getError`. */
-export const getError = (opts: TError): ApplicationError => ApplicationError.getError(opts);
+export const getError = (opts: TError): ApplicationError => {
+  return ApplicationError.getError(opts);
+};
 
 /** Rebuilds an `ApplicationError` from the wire payload a client received; same as `ApplicationError.fromError`. */
-export const fromError = (opts: { error: TResponsedError }): ApplicationError =>
-  ApplicationError.fromError(opts);
+export const fromError = (opts: { error: TResponsedError }): ApplicationError => {
+  return ApplicationError.fromError(opts);
+};

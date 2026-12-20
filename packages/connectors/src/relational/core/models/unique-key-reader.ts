@@ -1,10 +1,9 @@
-import { EchoUtility } from '@/common/internal';
-import { getError } from '@venizia/ignis-helpers/core';
+import { Echo, getError } from '@venizia/ignis-helpers/core';
 import type { Column, SQL } from 'drizzle-orm';
 import { getTableColumns, getTableName, is, SQL as DrizzleSQL } from 'drizzle-orm';
 import { getTableConfig as getPgTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { getTableConfig as getSqliteTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
-import type { IUniqueKey, TTableColumnKey, TTableSchemaWithId } from './common/types';
+import type { IUniqueKey, TTableColumnKey, TTableSchemaWithId } from './common/types.ts';
 
 /** One unique-capable declaration as the table config lists it, engine set aside. */
 interface IDeclaredKey {
@@ -18,7 +17,7 @@ interface IDeclaredKey {
 
 /**
  * Reads unique keys off a Drizzle table. Internal: the `models` barrel does not export this file; the public entry is
- * `UniqueKeys.of`, and the repository reads the primary key through `primaryOf`.
+ * `UniqueKey.of`, and the repository reads the primary key through `primaryOf`.
  */
 export class UniqueKeyReader {
   /** The unique index, unique constraint or unique column named `index`; throws for a missing, non-unique or expression one. */
@@ -28,12 +27,16 @@ export class UniqueKeyReader {
   }): IUniqueKey<Schema> {
     const { table, index } = opts;
     const declared = UniqueKeyReader.listDeclared({ table });
-    const refuse = (detail: string) =>
-      getError({
-        message: `[UniqueKeys][of] Table: ${getTableName(table)} | ${detail} | index: '${EchoUtility.toSafeEcho({ value: String(index) })}'`,
-      });
 
-    const found = declared.find((key) => key.name === index);
+    const refuse = (detail: string) => {
+      return getError({
+        message: `[UniqueKey][of] Table: ${getTableName(table)} | ${detail} | index: '${Echo.text({ value: String(index) })}'`,
+      });
+    };
+
+    const found = declared.find((key) => {
+      return key.name === index;
+    });
 
     if (!found) {
       throw refuse('no index or constraint of the table has this name');
@@ -69,7 +72,9 @@ export class UniqueKeyReader {
     const composite = config.primaryKeys.at(0);
     const entries: ReadonlyArray<unknown> = composite
       ? composite.columns
-      : Object.values(UniqueKeyReader.columnsOf({ table })).filter((column) => column.primary);
+      : Object.values(UniqueKeyReader.columnsOf({ table })).filter((column) => {
+          return column.primary;
+        });
     const columns: Array<TTableColumnKey<Schema>> = [];
 
     for (const entry of entries) {
@@ -82,7 +87,7 @@ export class UniqueKeyReader {
 
     if (columns.length === 0 || columns.length !== entries.length) {
       throw getError({
-        message: `[UniqueKeys][primaryOf] Table: ${getTableName(table)} | the table declares no primary key`,
+        message: `[UniqueKey][primaryOf] Table: ${getTableName(table)} | the table declares no primary key`,
       });
     }
 
@@ -120,7 +125,9 @@ export class UniqueKeyReader {
       });
     }
 
-    for (const column of Object.values(UniqueKeyReader.columnsOf({ table }))) {
+    const columns = Object.values(UniqueKeyReader.columnsOf({ table }));
+
+    for (const column of columns) {
       if (column.isUnique && column.uniqueName) {
         keys.push({
           name: column.uniqueName,
@@ -146,7 +153,7 @@ export class UniqueKeyReader {
     }
 
     throw getError({
-      message: `[UniqueKeys] Table: ${getTableName(table)} | the table is neither a Postgres nor a SQLite table`,
+      message: `[UniqueKey] Table: ${getTableName(table)} | the table is neither a Postgres nor a SQLite table`,
     });
   }
 
@@ -173,10 +180,9 @@ export class UniqueKeyReader {
     const name = entry.name;
     const columns = UniqueKeyReader.columnsOf({ table });
 
-    return Object.keys(columns).find(
-      (key): key is TTableColumnKey<Schema> =>
-        UniqueKeyReader.isColumnKey(table, key) && columns[key].name === name,
-    );
+    return Object.keys(columns).find((key): key is TTableColumnKey<Schema> => {
+      return UniqueKeyReader.isColumnKey(table, key) && columns[key].name === name;
+    });
   }
 
   /** The table's columns by property. */

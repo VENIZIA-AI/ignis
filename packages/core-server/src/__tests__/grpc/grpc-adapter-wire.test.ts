@@ -1,16 +1,16 @@
 import 'reflect-metadata';
-import { afterAll, describe, expect, test } from 'bun:test';
-import * as connect from '@connectrpc/connect';
-import * as protocol from '@connectrpc/connect/protocol';
-import type { HandlerContext } from '@connectrpc/connect';
+import { GRPCRequestAdapter } from '#src/controllers/grpc/adapter';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
+import * as connect from '@connectrpc/connect';
+import type { HandlerContext } from '@connectrpc/connect';
+import * as protocol from '@connectrpc/connect/protocol';
+import { DurationUnits, GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { requestId } from 'hono/request-id';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import { GrpcRequestAdapter } from '@/base/controllers/grpc/adapter';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -19,13 +19,14 @@ const GreeterService = serviceDesc(
   ),
   0,
 );
+
 const PATH = '/api/grpc/greeter.v1.GreeterService/SayHello';
 
 const seen: { aborted: string[]; header?: string; contextHeader?: string; left?: number } = {
   aborted: [],
 };
 
-class GreeterController extends BaseGrpcController {
+class GreeterController extends BaseGRPCController {
   override binding() {
     this.defineRoute({
       configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
@@ -57,12 +58,24 @@ class GreeterController extends BaseGrpcController {
 }
 
 const controller = new GreeterController({ scope: 'GreeterController', path: '/grpc' });
+
 controller.service = GreeterService;
+
 await controller.configure();
 
 const application = new Hono();
-application.use('*', requestId({ generator: () => 'rid-1' }));
+
+application.use(
+  '*',
+  requestId({
+    generator: () => {
+      return 'rid-1';
+    },
+  }),
+);
+
 application.use('*', cors({ origin: 'https://app.example' }));
+
 // A middleware that reads the body first leaves it to Hono's cache: the adapter then rebuilds the request from it.
 application.use('*', async (context, next) => {
   if (context.req.header('x-read-body')) {
@@ -71,7 +84,9 @@ application.use('*', async (context, next) => {
 
   await next();
 });
+
 application.route('/api/grpc', controller.getRouter());
+
 const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: application.fetch });
 
 afterAll(async () => {
@@ -162,10 +177,10 @@ describe('gRPC adapter on the wire', () => {
     const abort = new AbortController();
     // The client's own request rejects when it leaves: settled here so the rejection is expected.
     const pending = Promise.allSettled([post({ body: '{"name":"slow"}', signal: abort.signal })]);
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
     abort.abort();
     await pending;
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
 
     expect(seen.aborted).toHaveLength(1);
   });
@@ -195,11 +210,17 @@ describe('gRPC adapter on the wire', () => {
   });
 
   test('the adapter answers a router and the paths it serves', async () => {
-    const adapter = await GrpcRequestAdapter.build({ controller, module: { connect, protocol } });
+    const adapter = await GRPCRequestAdapter.build({ controller, module: { connect, protocol } });
 
     expect(adapter.paths).toEqual(['/greeter.v1.GreeterService/SayHello']);
     // Each path is registered twice, whatever its methods: the body marker, then the call.
-    const routed = adapter.router.routes.map((route) => route.path);
-    expect(routed).toEqual(adapter.paths.flatMap((path) => [path, path]));
+    const routed = adapter.router.routes.map((route) => {
+      return route.path;
+    });
+    expect(routed).toEqual(
+      adapter.paths.flatMap((path) => {
+        return [path, path];
+      }),
+    );
   });
 });

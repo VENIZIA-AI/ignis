@@ -22,10 +22,10 @@ The note is still there after the reload. The database lives in the origin priva
 | `src/worker/application.ts` | `WorkerApplication` in place of `BaseApplication` |
 | `.configs/builders/vite.config.ts` | Adds `IgnisArtifactsVitePlugin` (from `@venizia/ignis-boot/vite`) to `worker.plugins`, which builds the decorated-class list into the Worker bundle |
 | `src/worker/index.ts` | The Worker entry: passes `AutoArtifacts` as `artifacts`, and calls `listen()` in place of `start()` |
-| `src/bff.ts` | The page side: a `SharedBffTransport` that starts the Worker |
-| `src/main.tsx` | `BffFetchBridge.install` routes `fetch('/api/...')` to the Worker, then renders the react-admin page |
+| `src/bff.ts` | The page side: a `SharedBFFTransport` that starts the Worker |
+| `src/main.tsx` | `BFFFetchBridge.install` routes `fetch('/api/...')` to the Worker, then renders the `ra-core` page, with its data provider bound in a `BrowserContainer` (`src/app/application.ts`) |
 
-The react-admin page uses the stock `DefaultRestDataProvider` pointed at `/api`. Nothing in it knows
+The page uses a small `fetch` data provider (`src/app/data-provider.ts`) pointed at `/api`. Nothing in it knows
 a Worker answers. The page shows notes only; comments are reachable through the API below.
 
 ## Endpoints
@@ -77,7 +77,7 @@ bun test
 ```
 
 The smoke test starts `src/worker/index.ts` in a Bun Worker with an in-memory database, then calls
-the controllers through `WorkerBffTransport` - the same envelope the page sends.
+the controllers through `WorkerBFFTransport` - the same envelope the page sends.
 
 ## Where the data goes
 
@@ -105,7 +105,7 @@ The datasource is `@datasource({ driver: PGliteDriver, open: { on: 'first-use' }
 PGlite on OPFS holds an access handle that is exclusive per origin. A second tab starting its own
 Worker could not open the database.
 
-`SharedBffTransport` fixes that. It elects one tab with the Web Locks API to run the Worker, and the
+`SharedBFFTransport` fixes that. It elects one tab with the Web Locks API to run the Worker, and the
 other tabs forward their requests to it over a `BroadcastChannel`. Close the leading tab and another
 tab takes over, with no reload.
 

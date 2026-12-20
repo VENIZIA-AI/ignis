@@ -3,7 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CodemodCommand } from '../cli/codemod';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 /**
  * `--write` with no path used to rewrite every source file under the working directory. For the codemods that
@@ -21,15 +22,15 @@ describe('devz codemod --write without a path', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'scope-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     errors = [];
     logs = [];
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation(() => {});
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation(() => {});
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
   });
@@ -40,7 +41,9 @@ describe('devz codemod --write without a path', () => {
   });
 
   const commit = (files: Record<string, string>) => {
-    for (const [path, content] of Object.entries(files)) {
+    const fileEntries = Object.entries(files);
+
+    for (const [path, content] of fileEntries) {
       writeFileSync(join(root, path), content);
     }
 
@@ -61,8 +64,13 @@ describe('devz codemod --write without a path', () => {
     );
   };
 
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const run = (args: string[]) => CodemodCommand.run({ root, args });
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
+  const run = (args: string[]) => {
+    return CodemodCommand.run({ root, args });
+  };
 
   const INLINE = 'test("a", async () => {\n  expect(await f()).toBe(1);\n});\n';
   const UNION = "export type TMode = 'read' | 'write';\n";
@@ -187,7 +195,7 @@ describe('devz codemod --write without a path', () => {
       const code = await run(['namespace-functions', '--write']);
 
       expect(code).toBe(0);
-      expect(read('src/a.ts')).toContain('MailTypeUtility.isTransport');
+      expect(read('src/a.ts')).toContain('MailGuard.isTransport');
     });
   });
 });

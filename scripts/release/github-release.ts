@@ -18,8 +18,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ReleaseMergeBack } from './merge-back';
 import { ReleaseOrder } from './release-constants';
-import { ReleaseTracks } from './release-track';
 import { ReleaseNotes } from './release-notes';
+import { ReleaseTracks } from './release-track';
 
 export class GithubReleaseConstants {
   /** The release the atlas index publishes its pairs to. */
@@ -152,7 +152,7 @@ export class GithubRelease {
       });
 
       return {
-        status: child.exitCode,
+        status: child.exitCode ?? 1,
         stdout: child.stdout.toString(),
         stderr: child.stderr.toString(),
       };

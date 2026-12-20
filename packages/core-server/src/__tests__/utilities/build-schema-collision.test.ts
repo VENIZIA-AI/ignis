@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { AbstractEntity, type IDataSource, MetadataRegistry } from '@venizia/ignis-kernel';
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 
 /** Only its class is registered (never built), so it carries just enough to satisfy `IDataSource`. */
 class SchemaTestDataSource implements IDataSource {
@@ -69,7 +69,9 @@ describe('datasources.schema - two datasources own models of the same class name
       dataSource: HeldAlphaDataSource,
     });
 
-    const take = () => buildModelClass({ name: 'Shared', schema: { marker: 'SECOND' } });
+    const take = () => {
+      return buildModelClass({ name: 'Shared', schema: { marker: 'SECOND' } });
+    };
 
     expect(take).toThrow("The name 'Shared' is held by Shared");
     expect(registry.datasources.models({ dataSource: HeldBetaDataSource })).toHaveLength(0);

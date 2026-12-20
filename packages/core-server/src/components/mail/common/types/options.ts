@@ -1,5 +1,6 @@
+import type { ISize } from '@venizia/ignis-helpers/common';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
-import type { IMailTransport } from './message';
+import type { IMailTransport } from './message.ts';
 
 /** Options shared by every mail provider. */
 export interface IBaseMailOptions {
@@ -16,11 +17,13 @@ export interface IBaseMailOptions {
    */
   attachmentRoot?: string;
   /**
-   * Bytes of attachment content one message may carry, all attachments together.
+   * Attachment content one message may carry, all attachments together. A positive size.
    *
-   * @default MailDefaults.MAX_ATTACHMENT_BYTES
+   * @default MailDefaults.MAX_ATTACHMENT_SIZE
    */
-  maxAttachmentBytes?: number;
+  maxAttachmentSize?: ISize;
+  /** Renamed `maxAttachmentSize`: the old key is refused. */
+  maxAttachmentBytes?: never;
 }
 
 /** Mail options for the `nodemailer` provider; `module` hands over the `nodemailer` module instead of loading it by name. */
@@ -38,10 +41,10 @@ export interface IMailgunMailOptions extends IBaseMailOptions {
 }
 
 /** Mail options for the `amazon-ses` provider (SES HTTPS API); use `nodemailer` for SES over SMTP. */
-export interface IAmazonSesMailOptions extends IBaseMailOptions {
+export interface IAmazonSESMailOptions extends IBaseMailOptions {
   provider: 'amazon-ses';
-  config: TAmazonSesConfig;
-  module?: TAmazonSesModule;
+  config: TAmazonSESConfig;
+  module?: TAmazonSESModule;
 }
 
 /** Mail options for the `custom` provider; `config` is the transport to use as is. */
@@ -59,7 +62,7 @@ export interface IGenericMailOptions extends IBaseMailOptions {
 /** Options passed to the mail component, discriminated by `provider`. */
 export type TMailOptions =
   | INodemailerMailOptions
-  | IAmazonSesMailOptions
+  | IAmazonSESMailOptions
   | IMailgunMailOptions
   | ICustomMailOptions
   | IGenericMailOptions;
@@ -110,20 +113,20 @@ export type TMailgunModule = new (formData: typeof FormData) => {
 };
 
 /** Amazon SES client configuration: `region` is required; `credentials` and `endpoint` are optional. */
-export type TAmazonSesConfig = {
+export type TAmazonSESConfig = {
   region: string;
   credentials?: { accessKeyId: string; secretAccessKey: string; sessionToken?: string };
   endpoint?: string;
 };
 
 /** The part of an `@aws-sdk/client-sesv2` client the transport calls; `send` resolves with the command's output. */
-export interface IAmazonSesClient {
+export interface IAmazonSESClient {
   send(command: object): Promise<unknown>;
   destroy?(): void;
 }
 
 /** The input of a `SendEmailCommand`: the sender, the recipients and the raw MIME body. */
-export interface IAmazonSesSendEmailInput {
+export interface IAmazonSESSendEmailInput {
   FromEmailAddress?: string;
   Destination: { ToAddresses: string[]; CcAddresses?: string[]; BccAddresses?: string[] };
   ReplyToAddresses?: string[];
@@ -131,16 +134,16 @@ export interface IAmazonSesSendEmailInput {
 }
 
 /** Same story as {@link TNodemailerModule} - a compiled binary hands this over explicitly since there is no `node_modules` to resolve `@aws-sdk/client-sesv2` against. */
-export type TAmazonSesModule<
-  TConfig = TAmazonSesConfig,
-  TClient extends IAmazonSesClient = IAmazonSesClient,
+export type TAmazonSESModule<
+  TConfig = TAmazonSESConfig,
+  TClient extends IAmazonSESClient = IAmazonSESClient,
 > = {
   SESv2Client: new (config: TConfig) => TClient;
-  SendEmailCommand: new (input: IAmazonSesSendEmailInput) => object;
+  SendEmailCommand: new (input: IAmazonSESSendEmailInput) => object;
   GetAccountCommand: new (input: object) => object;
 };
 
 /** An Amazon SES client with the command classes the transport sends and verifies with. */
-export type TAmazonSesClient = Pick<TAmazonSesModule, 'SendEmailCommand' | 'GetAccountCommand'> & {
-  client: IAmazonSesClient;
+export type TAmazonSESClient = Pick<TAmazonSESModule, 'SendEmailCommand' | 'GetAccountCommand'> & {
+  client: IAmazonSESClient;
 };

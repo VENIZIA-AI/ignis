@@ -56,7 +56,7 @@ const SECURE_ROUTE = {
   path: '/data',
   method: HTTP.Methods.GET,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-  responses: OpenApiResponses.jsonResponse({ description: 'Protected', schema: z.object({ data: z.any() }) }),
+  responses: OpenAPIResponse.json({ description: 'Protected', schema: z.object({ data: z.any() }) }),
 } as const;
 ```
 
@@ -67,7 +67,7 @@ const SECURE_ROUTE = {
 - **Strategies are manual, on purpose.** The component registers *token services* - JWS, JWKS, Basic - never *strategies*. Register strategies yourself after the component, via `AuthenticationStrategyRegistry.getInstance().register(...)`.
 - **The registry is a DI-backed singleton.** `AuthenticationStrategyRegistry` binds each strategy into the container as a singleton, under the key `authentication.strategy.<name>`. A route's `authenticate.strategies` list references strategies by that same name.
 - **`authenticate()` is the middleware entry point.** Route-level `authenticate: { strategies, mode }` config and the standalone `authenticate()` function both run through the same `AuthenticationProvider`, which sets `Authentication.CURRENT_USER` on success. See [Multi-strategy authentication](./usage#multi-strategy-authentication) for what `'any'` and `'all'` mode do.
-- **The auth controller is optional and generated.** Set `REST_OPTIONS.useAuthController: true` to call `AuthControllerFactory.build()`, which builds a `BaseRestController` subclass at runtime - routes for `/sign-in`, `/sign-up`, `/change-password`, `/token/refresh`, `/who-am-i`, and `/me`. You back it with your own `IAuthService` implementation.
+- **The auth controller is optional and generated.** Set `REST_OPTIONS.useAuthController: true` to call `AuthControllerFactory.build()`, which builds a `BaseRESTController` subclass at runtime - routes for `/sign-in`, `/sign-up`, `/change-password`, `/token/refresh`, `/who-am-i`, and `/me`. You back it with your own `IAuthService` implementation.
 
 **JOSE standards**
 
@@ -123,12 +123,12 @@ this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS })
 **Add Basic auth.** Provide a `verifyCredentials` callback. It becomes the `'basic'` strategy's source of truth.
 
 ```typescript
-import { CredentialUtility } from '@venizia/ignis-helpers';
+import { CredentialHash } from '@venizia/ignis-helpers';
 
 this.bind<TBasicTokenServiceOptions>({ key: AuthenticateBindingKeys.BASIC_OPTIONS }).toValue({
   verifyCredentials: async ({ credentials, context }) => {
     const user = await userRepo.findByUsername(credentials.username);
-    if (user && await CredentialUtility.verify({ password: credentials.password, hash: user.passwordHash })) {
+    if (user && await CredentialHash.verify({ password: credentials.password, hash: user.passwordHash })) {
       return { userId: user.id, roles: user.roles };
     }
     return null;
@@ -141,11 +141,11 @@ this.bind<TBasicTokenServiceOptions>({ key: AuthenticateBindingKeys.BASIC_OPTION
 ```typescript
 this.service(AuthenticationService);
 
-this.bind<TAuthenticationRestOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
+this.bind<TAuthenticationRESTOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
   useAuthController: true,
   controllerOpts: {
     restPath: '/auth',
-    serviceKey: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: AuthenticationService.name }),
+    serviceKey: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: AuthenticationService.name }),
   },
 });
 ```
@@ -157,19 +157,19 @@ const FALLBACK_AUTH_CONFIG = {
   path: '/api/data',
   method: HTTP.Methods.GET,
   authenticate: { strategies: [Authentication.STRATEGY_JWT, Authentication.STRATEGY_BASIC], mode: AuthenticationModes.ANY },
-  responses: OpenApiResponses.jsonResponse({ description: 'Data', schema: z.object({ data: z.any() }) }),
+  responses: OpenAPIResponse.json({ description: 'Data', schema: z.object({ data: z.any() }) }),
 } as const;
 ```
 
 **Add auth entity columns to a Drizzle table.** Spread helper functions into `pgTable()` for User/Role/Permission/PolicyDefinition columns.
 
 ```typescript
-import { AuthModelColumns, PostgresIdEnricher, PostgresTzEnricher } from '@venizia/ignis';
+import { AuthModelColumn, PostgresIdEnricher, PostgresTzEnricher } from '@venizia/ignis';
 
 export const users = pgTable('users', {
   ...PostgresIdEnricher.generateColumnDefs(),
   ...PostgresTzEnricher.generateColumnDefs(),
-  ...AuthModelColumns.buildUser({ idType: 'number' }),
+  ...AuthModelColumn.buildUser({ idType: 'number' }),
   username: text('username').unique().notNull(),
 });
 ```
@@ -186,7 +186,7 @@ export const users = pgTable('users', {
 **Files:**
 
 - [`packages/core-server/src/components/auth/authenticate/component/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/component/component.ts) - `AuthenticateComponent`
-- [`packages/kernel/src/base/auth/authenticate/common/types/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate/common/types/index.ts) - all option interfaces
-- [`packages/kernel/src/base/auth/authenticate/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate/common/keys.ts) - `AuthenticateBindingKeys`
-- [`packages/kernel/src/base/auth/authenticate/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate/common/constants/index.ts) - `Authentication`, `JOSEStandards`, `JWKSModes`, `JWKSKeyDrivers`, `JWKSKeyFormats`
-- [`packages/core-server/src/components/auth/models/entities`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities) - `AuthModelColumns.buildUser`, `AuthModelColumns.buildRole`, `AuthModelColumns.buildPermission`, `AuthModelColumns.buildPolicyDefinition`
+- [`packages/kernel/src/auth/authenticate/common/types/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/types/index.ts) - all option interfaces
+- [`packages/kernel/src/auth/authenticate/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/keys.ts) - `AuthenticateBindingKeys`
+- [`packages/kernel/src/auth/authenticate/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/constants/index.ts) - `Authentication`, `JOSEStandards`, `JWKSModes`, `JWKSKeyDrivers`, `JWKSKeyFormats`
+- [`packages/core-server/src/components/auth/models/entities`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities) - `AuthModelColumn.buildUser`, `AuthModelColumn.buildRole`, `AuthModelColumn.buildPermission`, `AuthModelColumn.buildPolicyDefinition`

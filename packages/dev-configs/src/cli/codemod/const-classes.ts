@@ -1,19 +1,23 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type ts from 'typescript';
+import { CLIOutput } from '../../common/cli-output';
 import { BindingKeysCommand } from './binding-keys';
-import { ConstClassSets } from './const-class-sets';
-import { CodemodFiles } from './files';
-import { CliOutput } from '../../common/cli-output';
+import { ConstClassSet } from './const-class-sets';
+import { CodemodFile } from './files';
 
 type TTypeScript = typeof ts;
 
 const DEFAULT_IMPORT_FROM = '@venizia/ignis-helpers/common';
+
 const TEST_FILE_PATTERN = /(?:^|\/)__tests__\/|\.(?:test|spec)\.[cm]?tsx?$/;
+
 /** Utility types whose type argument is a set of keys, not an enumerable value. */
 const KEY_SET_TYPES = new Set(['Pick', 'Omit', 'Extract', 'Exclude', 'Record']);
+
 /** A file that can hold a string-literal union: a quote beside a `|`. */
 const UNION_TEXT = /\|\s*['"]|['"]\s*\|/;
+
 const RESERVED_KEYS = new Set(['SCHEME_SET']);
 
 /** What the user may change for one declaration, from the mapping file. */
@@ -96,14 +100,16 @@ const toKey = (value: string): string | undefined => {
   return /^[0-9]/.test(key) ? `_${key}` : key;
 };
 
-const pascal = (word: string): string => `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+const pascal = (word: string): string => {
+  return `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+};
 
 /**
  * Turns the string-literal unions of exported declarations into const classes: an exported type
  * alias, and a property of an exported interface or object type. The values stay the same, so every
  * existing literal still type-checks and no call site changes. A union it cannot name is reported.
  */
-export class ConstClasses {
+export class ConstClassCodemod {
   static convert(opts: {
     typescript: TTypeScript;
     fileName: string;
@@ -121,7 +127,7 @@ export class ConstClasses {
       typescript.ScriptTarget.Latest,
       true,
     );
-    const taken = ConstClasses.declaredNames({ typescript, sourceFile });
+    const taken = ConstClassCodemod.declaredNames({ typescript, sourceFile });
     const proposals: IConstClassProposal[] = [];
     const untouched: IConstClassUntouched[] = [];
     const edits: IEdit[] = [];
@@ -135,8 +141,9 @@ export class ConstClasses {
       untouched.push({ line: line + 1, column: character + 1, reason });
     };
 
-    const lineOf = (node: ts.Node) =>
-      sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+    const lineOf = (node: ts.Node) => {
+      return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+    };
 
     /** Plans one conversion; `undefined` and a report when the names or the members do not work. */
     const plan = (planOpts: {
@@ -149,7 +156,7 @@ export class ConstClasses {
     }): void => {
       const { node, id, anchor } = planOpts;
       const override = overrides[id] ?? {};
-      const union = ConstClasses.readUnion({ typescript, node });
+      const union = ConstClassCodemod.readUnion({ typescript, node });
 
       if (override.skip) {
         handled.add(node);
@@ -161,12 +168,14 @@ export class ConstClasses {
       const typeName = planOpts.mayRenameType
         ? (override.type ?? planOpts.typeName)
         : planOpts.typeName;
-      const members = union.values.map((value) => ({
-        value,
-        key: override.members?.[value] ?? toKey(value) ?? '',
-      }));
+      const members = union.values.map((value) => {
+        return {
+          value,
+          key: override.members?.[value] ?? toKey(value) ?? '',
+        };
+      });
 
-      const problem = ConstClasses.checkPlan({
+      const problem = ConstClassCodemod.checkPlan({
         className,
         typeName,
         members,
@@ -197,9 +206,13 @@ export class ConstClasses {
         nullish: union.nullish,
       });
 
-      const classText = ConstClasses.renderClass({ className, members });
+      const classText = ConstClassCodemod.renderClass({ className, members });
       const reference = `TConstValue<typeof ${className}>`;
-      const nullishText = union.nullish.map((member) => ` | ${member}`).join('');
+      const nullishText = union.nullish
+        .map((member) => {
+          return ` | ${member}`;
+        })
+        .join('');
 
       if (planOpts.mayRenameType) {
         const aliasText = `export type ${typeName} = ${reference};\n\n`;
@@ -224,14 +237,14 @@ export class ConstClasses {
     };
 
     for (const statement of sourceFile.statements) {
-      if (!ConstClasses.isExported({ typescript, node: statement })) {
+      if (!ConstClassCodemod.isExported({ typescript, node: statement })) {
         continue;
       }
 
       if (typescript.isTypeAliasDeclaration(statement)) {
         const union = typescript.isUnionTypeNode(statement.type) ? statement.type : undefined;
 
-        if (union && ConstClasses.isEnumerable({ typescript, node: union })) {
+        if (union && ConstClassCodemod.isEnumerable({ typescript, node: union })) {
           const base = statement.name.text.replace(/^T(?=[A-Z])/, '');
           plan({
             node: union,
@@ -245,7 +258,7 @@ export class ConstClasses {
         }
 
         if (typescript.isTypeLiteralNode(statement.type)) {
-          ConstClasses.planMembers({
+          ConstClassCodemod.planMembers({
             typescript,
             container: statement,
             members: statement.type.members,
@@ -256,7 +269,7 @@ export class ConstClasses {
       }
 
       if (typescript.isInterfaceDeclaration(statement)) {
-        ConstClasses.planMembers({
+        ConstClassCodemod.planMembers({
           typescript,
           container: statement,
           members: statement.members,
@@ -265,7 +278,7 @@ export class ConstClasses {
         });
       }
 
-      ConstClasses.findStrays({ typescript, statement, handled, report });
+      ConstClassCodemod.findStrays({ typescript, statement, handled, report });
     }
 
     if (proposals.length === 0) {
@@ -277,7 +290,7 @@ export class ConstClasses {
     }
 
     // Last, so that at the top of a file the import lands above the class inserted at the same place.
-    const importEdit = ConstClasses.planImports({
+    const importEdit = ConstClassCodemod.planImports({
       typescript,
       sourceFile,
       importFrom,
@@ -293,7 +306,11 @@ export class ConstClasses {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
+    const sortedEdits = edits.sort((a, b) => {
+      return b.start - a.start || b.end - a.end;
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -325,7 +342,7 @@ export class ConstClasses {
 
       if (
         !typescript.isUnionTypeNode(member.type) ||
-        !ConstClasses.isEnumerable({ typescript, node: member.type })
+        !ConstClassCodemod.isEnumerable({ typescript, node: member.type })
       ) {
         continue;
       }
@@ -367,20 +384,23 @@ export class ConstClasses {
           names.add(namedBindings.name.text);
         }
 
-        if (namedBindings && typescript.isNamedImports(namedBindings)) {
-          for (const element of namedBindings.elements) {
-            names.add(element.name.text);
-          }
+        const namedElements =
+          namedBindings && typescript.isNamedImports(namedBindings) ? namedBindings.elements : [];
+
+        for (const element of namedElements) {
+          names.add(element.name.text);
         }
 
         continue;
       }
 
       if (typescript.isVariableStatement(statement)) {
-        for (const declaration of statement.declarationList.declarations) {
-          if (typescript.isIdentifier(declaration.name)) {
-            names.add(declaration.name.text);
-          }
+        const variableNames = statement.declarationList.declarations.flatMap((declaration) => {
+          return typescript.isIdentifier(declaration.name) ? [declaration.name.text] : [];
+        });
+
+        for (const variableName of variableNames) {
+          names.add(variableName);
         }
 
         continue;
@@ -408,7 +428,9 @@ export class ConstClasses {
     const modifiers = typescript.canHaveModifiers(node) ? typescript.getModifiers(node) : undefined;
 
     return (
-      modifiers?.some((modifier) => modifier.kind === typescript.SyntaxKind.ExportKeyword) === true
+      modifiers?.some((modifier) => {
+        return modifier.kind === typescript.SyntaxKind.ExportKeyword;
+      }) === true
     );
   }
 
@@ -513,10 +535,16 @@ export class ConstClasses {
     members: Array<{ value: string; key: string }>;
   }): string {
     const { className, members } = opts;
-    const quote = (value: string) => `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+
+    const quote = (value: string) => {
+      return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+    };
+
     const lines = [
       `export class ${className} extends ConstClass {`,
-      ...members.map(({ value, key }) => `  static readonly ${key} = ${quote(value)};`),
+      ...members.map(({ value, key }) => {
+        return `  static readonly ${key} = ${quote(value)};`;
+      }),
       '}',
     ];
 
@@ -542,8 +570,11 @@ export class ConstClasses {
         return;
       }
 
-      if (typescript.isUnionTypeNode(node) && ConstClasses.isEnumerable({ typescript, node })) {
-        if (!handled.has(node) && !ConstClasses.isKeySet({ typescript, node })) {
+      if (
+        typescript.isUnionTypeNode(node) &&
+        ConstClassCodemod.isEnumerable({ typescript, node })
+      ) {
+        if (!handled.has(node) && !ConstClassCodemod.isKeySet({ typescript, node })) {
           report(
             node,
             'a string-literal union in this position (a parameter, a return type, a generic or a nested type) has no name to give it; write the const class by hand',
@@ -620,14 +651,16 @@ export class ConstClasses {
       }
     }
 
-    const missing = opts.names.filter(({ name }) => !imported.has(name));
+    const missing = opts.names.filter(({ name }) => {
+      return !imported.has(name);
+    });
 
     if (missing.length === 0) {
       return undefined;
     }
 
     const bindings = sameModule?.importClause?.namedBindings;
-    const typeOnly = sameModule?.importClause?.isTypeOnly === true;
+    const typeOnly = sameModule?.importClause?.phaseModifier === typescript.SyntaxKind.TypeKeyword;
 
     // A type-only import cannot carry a value: that one gets an import line of its own.
     if (
@@ -635,12 +668,17 @@ export class ConstClasses {
       bindings &&
       typescript.isNamedImports(bindings) &&
       bindings.elements.length > 0 &&
-      !(typeOnly && missing.some(({ isType }) => !isType))
+      !(
+        typeOnly &&
+        missing.some(({ isType }) => {
+          return !isType;
+        })
+      )
     ) {
       const last = bindings.elements[bindings.elements.length - 1];
-      const specifiers = missing.map(({ name, isType }) =>
-        isType && !typeOnly ? `type ${name}` : name,
-      );
+      const specifiers = missing.map(({ name, isType }) => {
+        return isType && !typeOnly ? `type ${name}` : name;
+      });
 
       return {
         start: last?.end ?? bindings.end,
@@ -649,10 +687,12 @@ export class ConstClasses {
       };
     }
 
-    const allTypes = missing.every(({ isType }) => isType);
-    const specifiers = missing.map(({ name, isType }) =>
-      isType && !allTypes ? `type ${name}` : name,
-    );
+    const allTypes = missing.every(({ isType }) => {
+      return isType;
+    });
+    const specifiers = missing.map(({ name, isType }) => {
+      return isType && !allTypes ? `type ${name}` : name;
+    });
     const line = `import ${allTypes ? 'type ' : ''}{ ${specifiers.join(', ')} } from '${importFrom}';`;
 
     if (lastImportEnd > 0) {
@@ -729,7 +769,7 @@ export class ConstClassesCommand {
     const { root, args } = opts;
 
     if (args.includes(ConstClassFlags.HELP) || args.includes(ConstClassFlags.HELP_SHORT)) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -750,7 +790,7 @@ export class ConstClassesCommand {
         }
 
         if (!value || value.startsWith('-')) {
-          CliOutput.error(`devz codemod: ${name} needs a value\n${USAGE}`);
+          CLIOutput.error(`devz codemod: ${name} needs a value\n${USAGE}`);
 
           return USAGE_ERROR_CODE;
         }
@@ -766,11 +806,17 @@ export class ConstClassesCommand {
       }
     }
 
-    const unknown = flags.filter((flag) => !ConstClassFlags.isValid(flag));
+    const unknown = flags.filter((flag) => {
+      return !ConstClassFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
-      CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+      CLIOutput.error(
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -779,7 +825,7 @@ export class ConstClassesCommand {
     const isWrite = flags.includes(ConstClassFlags.WRITE);
     const isCheck = flags.includes(ConstClassFlags.CHECK);
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'const-classes',
       isWrite,
       isAll: flags.includes(ConstClassFlags.ALL),
@@ -787,7 +833,7 @@ export class ConstClassesCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -795,7 +841,7 @@ export class ConstClassesCommand {
     const includeTests = flags.includes(ConstClassFlags.INCLUDE_TESTS);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${ConstClassFlags.WRITE} and ${ConstClassFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
@@ -811,7 +857,7 @@ export class ConstClassesCommand {
       try {
         parsed = JSON.parse(readFileSync(resolve(root, mapPath), 'utf8'));
       } catch (error) {
-        CliOutput.error(
+        CLIOutput.error(
           `devz codemod: cannot read the mapping file ${mapPath}: ${error instanceof Error ? error.message : String(error)}`,
         );
 
@@ -819,7 +865,7 @@ export class ConstClassesCommand {
       }
 
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        CliOutput.error(
+        CLIOutput.error(
           `devz codemod: cannot read the mapping file ${mapPath}: the file must hold one JSON object`,
         );
 
@@ -835,12 +881,14 @@ export class ConstClassesCommand {
       const result2 = await import('typescript');
       typescript = result2.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
 
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     const importFrom = values.get(ConstClassFlags.IMPORT_FROM);
     const emitted: TConstClassMap = {};
     // Read before the first phase writes, so a file this run wrote is not mistaken for one the user changed.
@@ -848,7 +896,9 @@ export class ConstClassesCommand {
 
     if (isWrite) {
       for (const target of targets) {
-        for (const file of CodemodFiles.dirty({ target }) ?? []) {
+        const dirtyFiles = CodemodFile.dirty({ target }) ?? [];
+
+        for (const file of dirtyFiles) {
           dirty.add(resolve(file));
         }
       }
@@ -859,10 +909,10 @@ export class ConstClassesCommand {
     let untouchedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
+      const files = CodemodFile.collect({ target });
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -880,7 +930,7 @@ export class ConstClassesCommand {
           continue;
         }
 
-        const result = ConstClasses.convert({
+        const result = ConstClassCodemod.convert({
           typescript,
           fileName: file,
           source,
@@ -891,7 +941,7 @@ export class ConstClassesCommand {
 
         for (const item of result.untouched) {
           untouchedCount += 1;
-          CliOutput.warn(`${relativePath}:${item.line}:${item.column}  ${item.reason}`);
+          CLIOutput.warn(`${relativePath}:${item.line}:${item.column}  ${item.reason}`);
         }
 
         for (const proposal of result.proposals) {
@@ -899,20 +949,27 @@ export class ConstClassesCommand {
           emitted[proposal.id] = {
             class: proposal.className,
             ...(proposal.id.split('#')[1]?.includes('.') ? { type: proposal.typeName } : {}),
-            members: Object.fromEntries(proposal.members.map(({ value, key }) => [value, key])),
+            members: Object.fromEntries(
+              proposal.members.map(({ value, key }) => {
+                return [value, key];
+              }),
+            ),
           };
-          CliOutput.log(
-            `${isWrite ? 'converted' : 'would convert'}  ${relativePath}:${proposal.line}  ${proposal.typeName} -> class ${proposal.className} { ${proposal.members.map(({ key, value }) => `${key} = '${value}'`).join(', ')} }` +
-              `  [${proposal.id}]`,
+          CLIOutput.log(
+            `${isWrite ? 'converted' : 'would convert'}  ${relativePath}:${proposal.line}  ${proposal.typeName} -> class ${proposal.className} { ${proposal.members
+              .map(({ key, value }) => {
+                return `${key} = '${value}'`;
+              })
+              .join(', ')} }` + `  [${proposal.id}]`,
           );
         }
 
         if (result.changed) {
           changedFiles += 1;
+        }
 
-          if (isWrite) {
-            writeFileSync(file, result.output);
-          }
+        if (result.changed && isWrite) {
+          writeFileSync(file, result.output);
         }
       }
     }
@@ -931,22 +988,22 @@ export class ConstClassesCommand {
 
     if (emitPath) {
       writeFileSync(resolve(root, emitPath), `${JSON.stringify(emitted, null, 2)}\n`);
-      CliOutput.log(
+      CLIOutput.log(
         `Wrote ${Object.keys(emitted).length} proposal(s) to ${emitPath}; edit it, then pass --map ${emitPath}.`,
       );
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod const-classes: ${converted} union(s) ${isWrite ? 'converted' : 'would be converted'} in ${changedFiles} file(s), ${untouchedCount} left untouched`,
     );
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod const-classes: ${sets.classes} class(es) ${isWrite ? 'moved' : 'would move'} to ConstClass, ${sets.calls} SCHEME_SET call(s) ${isWrite ? 'rewritten' : 'would be rewritten'}, ${sets.manual} manual` +
         (sets.refused > 0 ? `, ${sets.refused} refused` : ''),
     );
 
     if (!isWrite && (changedFiles > 0 || sets.changedFiles > 0)) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${ConstClassFlags.WRITE} to apply (add --map to rename), then run your typecheck and lint.`,
       );
     }
@@ -982,9 +1039,13 @@ export class ConstClassesCommand {
   }> {
     const { typescript, root, targets, isWrite, includeTests, dirty, importFrom } = opts;
     const result = { classes: 0, calls: 0, manual: 0, refused: 0, changedFiles: 0 };
-    const collected = targets.map((target) => CodemodFiles.collect({ target }));
+    const collected = targets.map((target) => {
+      return CodemodFile.collect({ target });
+    });
     const all = collected.flat();
-    const mentions = all.filter((file) => readFileSync(file, 'utf8').includes('SCHEME_SET'));
+    const mentions = all.filter((file) => {
+      return readFileSync(file, 'utf8').includes('SCHEME_SET');
+    });
 
     if (mentions.length === 0) {
       return result;
@@ -992,8 +1053,11 @@ export class ConstClassesCommand {
 
     const program = BindingKeysCommand.createProgram({ typescript, root, files: all });
     const checker = program.getTypeChecker();
-    const isTest = (file: string) =>
-      TEST_FILE_PATTERN.test(relative(root, file).split('\\').join('/'));
+
+    const isTest = (file: string) => {
+      return TEST_FILE_PATTERN.test(relative(root, file).split('\\').join('/'));
+    };
+
     const converted = new Set<string>();
 
     for (const file of mentions) {
@@ -1003,7 +1067,9 @@ export class ConstClassesCommand {
         continue;
       }
 
-      for (const node of ConstClassSets.standardClasses({ typescript, sourceFile })) {
+      const standardClassNodes = ConstClassSet.standardClasses({ typescript, sourceFile });
+
+      for (const node of standardClassNodes) {
         if (node.name === undefined) {
           continue;
         }
@@ -1011,15 +1077,13 @@ export class ConstClassesCommand {
         // A class in a file with local changes stays, so its callers stay too.
         if (dirty.has(resolve(file))) {
           result.refused += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${relative(root, file).split('\\').join('/')}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           break;
         }
 
-        converted.add(
-          ConstClassSets.keyOf({ fileName: sourceFile.fileName, name: node.name.text }),
-        );
+        converted.add(ConstClassSet.keyOf({ fileName: sourceFile.fileName, name: node.name.text }));
       }
     }
 
@@ -1030,7 +1094,7 @@ export class ConstClassesCommand {
         continue;
       }
 
-      const rewrite = ConstClassSets.rewrite({
+      const rewrite = ConstClassSet.rewrite({
         typescript,
         source: readFileSync(file, 'utf8'),
         sourceFile,
@@ -1043,7 +1107,7 @@ export class ConstClassesCommand {
 
       for (const item of rewrite.manual) {
         result.manual += 1;
-        CliOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
+        CLIOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
       }
 
       if (!rewrite.changed) {
@@ -1052,7 +1116,7 @@ export class ConstClassesCommand {
 
       if (dirty.has(resolve(file))) {
         result.refused += 1;
-        CliOutput.warn(
+        CLIOutput.warn(
           `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
         );
         continue;
@@ -1063,7 +1127,7 @@ export class ConstClassesCommand {
       result.calls += rewrite.calls;
 
       for (const item of rewrite.classes) {
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'moved' : 'would move'}  ${shown}:${item.line}  class ${item.name} -> extends ConstClass`,
         );
       }

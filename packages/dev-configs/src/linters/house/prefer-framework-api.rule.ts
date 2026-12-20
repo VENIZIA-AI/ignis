@@ -1,11 +1,12 @@
+import type { Rule, Scope } from 'eslint';
 import { dirname } from 'node:path';
-import type { Linter, Rule, Scope } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
-import type { IBrowserApiPattern } from './browser-api-patterns';
-import { BrowserApiPatterns } from './browser-api-patterns';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
+import type { IBrowserAPIPattern } from './browser-api-patterns';
+import { BrowserAPIPatterns } from './browser-api-patterns';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
-import type { IFrameworkApiPattern } from './framework-api-patterns';
-import { FrameworkApiPatterns } from './framework-api-patterns';
+import type { IFrameworkAPIPattern } from './framework-api-patterns';
+import { FrameworkAPIPatterns } from './framework-api-patterns';
 import type { IPackageManifest } from './framework-exports';
 import { FrameworkExports } from './framework-exports';
 
@@ -18,11 +19,11 @@ const GLOBAL_OBJECTS: ReadonlyArray<string> = ['window', 'globalThis', 'self'];
 /**
  * `@venizia/prefer-framework-api`. A browser API that `@venizia/ardor-react` wraps in a hook (`window.matchMedia`, a
  * `ResizeObserver`, `navigator.onLine`, a `beforeunload` listener, `navigator.clipboard.writeText`, `window.confirm`...) is
- * used through the hook, which owns the subscribe and cleanup. The rows are `BrowserApiPatterns.TABLE`; the message names
+ * used through the hook, which owns the subscribe and cleanup. The rows are `BrowserAPIPatterns.TABLE`; the message names
  * the hook. The rule is for apps: the package that ships the hooks (the nearest `package.json` is named
  * `@venizia/ardor-react`) is not reported.
  *
- * The rows of `FrameworkApiPatterns.TABLE` and of the `extra` option are not about React: they report anywhere in a file,
+ * The rows of `FrameworkAPIPatterns.TABLE` and of the `extra` option are not about React: they report anywhere in a file,
  * with their own message, in a package their `dependsOn` and `owner` allow.
  *
  * For the hook rows, only a reference to the global is reported: a `window`, `navigator` or `document` the file binds itself is not. And only
@@ -30,7 +31,7 @@ const GLOBAL_OBJECTS: ReadonlyArray<string> = ['window', 'globalThis', 'self'];
  * module function, a class and an event handler making a one-off call are left alone. Hooks the author wants to bypass on
  * purpose take an `eslint-disable-next-line` with the reason, or `ignore` lists pattern ids.
  */
-export class PreferFrameworkApiRule {
+export class PreferFrameworkAPIRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/prefer-framework-api`;
 
   /** The dotted text of `a.b.c` (identifiers only), or `undefined` for anything else. */
@@ -49,7 +50,7 @@ export class PreferFrameworkApiRule {
 
     const property = AstNode.readField({ node, key: 'property' });
     const name = AstNode.readField({ node: property, key: 'name' });
-    const head = PreferFrameworkApiRule.pathOf({
+    const head = PreferFrameworkAPIRule.pathOf({
       node: AstNode.readField({ node, key: 'object' }),
     });
 
@@ -104,7 +105,7 @@ export class PreferFrameworkApiRule {
       return false;
     }
 
-    const cached = PreferFrameworkApiRule.jsxCache.get(node);
+    const cached = PreferFrameworkAPIRule.jsxCache.get(node);
 
     if (cached !== undefined) {
       return cached;
@@ -116,12 +117,14 @@ export class PreferFrameworkApiRule {
     for (const key of type === undefined ? [] : (context.sourceCode.visitorKeys[type] ?? [])) {
       const child = AstNode.readField({ node, key });
 
-      for (const entry of Array.isArray(child) ? child : [child]) {
-        found = found || PreferFrameworkApiRule.containsJsx({ context, node: entry });
+      const childNodes = Array.isArray(child) ? child : [child];
+
+      for (const entry of childNodes) {
+        found = found || PreferFrameworkAPIRule.containsJsx({ context, node: entry });
       }
     }
 
-    PreferFrameworkApiRule.jsxCache.set(node, found);
+    PreferFrameworkAPIRule.jsxCache.set(node, found);
 
     return found;
   }
@@ -157,7 +160,7 @@ export class PreferFrameworkApiRule {
 
   /** A hook (`useX`), or a component: a PascalCase function that draws JSX. */
   private static isReactFunction(opts: { context: Rule.RuleContext; fn: Rule.Node }): boolean {
-    const name = PreferFrameworkApiRule.nameOf({ fn: opts.fn });
+    const name = PreferFrameworkAPIRule.nameOf({ fn: opts.fn });
 
     if (name === undefined) {
       return false;
@@ -166,7 +169,7 @@ export class PreferFrameworkApiRule {
     return (
       /^use[A-Z0-9]/.test(name) ||
       (/^[A-Z]/.test(name) &&
-        PreferFrameworkApiRule.containsJsx({ context: opts.context, node: opts.fn }))
+        PreferFrameworkAPIRule.containsJsx({ context: opts.context, node: opts.fn }))
     );
   }
 
@@ -202,22 +205,24 @@ export class PreferFrameworkApiRule {
   }): boolean {
     const { context, node, subscribes } = opts;
 
-    for (const ancestor of [...context.sourceCode.getAncestors(node)].reverse()) {
+    const ancestorsInnermostFirst = [...context.sourceCode.getAncestors(node)].reverse();
+
+    for (const ancestor of ancestorsInnermostFirst) {
       const type = AstNode.getType({ node: ancestor });
 
       if (
         type === undefined ||
-        !PreferFrameworkApiRule.FUNCTIONS.has(type) ||
+        !PreferFrameworkAPIRule.FUNCTIONS.has(type) ||
         !AstNode.isNode(ancestor)
       ) {
         continue;
       }
 
-      if (PreferFrameworkApiRule.isReactFunction({ context, fn: ancestor })) {
+      if (PreferFrameworkAPIRule.isReactFunction({ context, fn: ancestor })) {
         return true;
       }
 
-      if (!subscribes && !PreferFrameworkApiRule.isHookCallback({ fn: ancestor })) {
+      if (!subscribes && !PreferFrameworkAPIRule.isHookCallback({ fn: ancestor })) {
         return false;
       }
     }
@@ -233,15 +238,15 @@ export class PreferFrameworkApiRule {
   private static rowsFor(opts: {
     filename: string;
     manifest: IPackageManifest | undefined;
-    extra: ReadonlyArray<IFrameworkApiPattern>;
+    extra: ReadonlyArray<IFrameworkAPIPattern>;
     ignore: ReadonlySet<unknown>;
-  }): ReadonlyArray<IFrameworkApiPattern> {
+  }): ReadonlyArray<IFrameworkAPIPattern> {
     const { manifest, extra, ignore } = opts;
-    const isDevToolConfig = PreferFrameworkApiRule.DEV_TOOL_CONFIG.test(
+    const isDevToolConfig = PreferFrameworkAPIRule.DEV_TOOL_CONFIG.test(
       opts.filename.replaceAll('\\', '/'),
     );
 
-    return [...FrameworkApiPatterns.TABLE, ...extra].filter((row) => {
+    return [...FrameworkAPIPatterns.TABLE, ...extra].filter((row) => {
       const { id, dependsOn, owner } = row;
 
       if (isDevToolConfig && id === 'localhost-url') {
@@ -254,7 +259,10 @@ export class PreferFrameworkApiRule {
 
       return (
         dependsOn === undefined ||
-        (manifest?.dependencies.some((entry) => entry.startsWith(dependsOn)) ?? false)
+        (manifest?.dependencies.some((entry) => {
+          return entry.startsWith(dependsOn);
+        }) ??
+          false)
       );
     });
   }
@@ -262,7 +270,7 @@ export class PreferFrameworkApiRule {
   /** The listeners the rows outside React need, by node type or selector. */
   private static rowListeners(opts: {
     context: Rule.RuleContext;
-    rows: ReadonlyArray<IFrameworkApiPattern>;
+    rows: ReadonlyArray<IFrameworkAPIPattern>;
   }): Array<[string, (node: Rule.Node) => void]> {
     const { context, rows } = opts;
     const listeners: Array<[string, (node: Rule.Node) => void]> = [];
@@ -282,17 +290,17 @@ export class PreferFrameworkApiRule {
         listeners.push([
           AstNodeTypes.MEMBER_EXPRESSION,
           (node) => {
-            const path = PreferFrameworkApiRule.pathOf({
+            const path = PreferFrameworkAPIRule.pathOf({
               node: given.key === '' ? node : AstNode.readField({ node, key: given.key }),
             });
 
             if (
               path !== undefined &&
-              !(given.isReadOnly === true && PreferFrameworkApiRule.isWritten({ node })) &&
+              !(given.isReadOnly === true && PreferFrameworkAPIRule.isWritten({ node })) &&
               (given.property === undefined ||
-                given.property.test(PreferFrameworkApiRule.memberName({ node }))) &&
-              given.accepts(PreferFrameworkApiRule.withoutGlobalRoot({ path })) &&
-              PreferFrameworkApiRule.isGlobal({ context, node, path })
+                given.property.test(PreferFrameworkAPIRule.memberName({ node }))) &&
+              given.accepts(PreferFrameworkAPIRule.withoutGlobalRoot({ path })) &&
+              PreferFrameworkAPIRule.isGlobal({ context, node, path })
             ) {
               report(node);
             }
@@ -302,14 +310,21 @@ export class PreferFrameworkApiRule {
 
       switch (match.type) {
         case 'path': {
-          onPath({ key: '', accepts: (bare) => match.paths.includes(bare) });
+          onPath({
+            key: '',
+            accepts: (bare) => {
+              return match.paths.includes(bare);
+            },
+          });
           break;
         }
 
         case 'member': {
           onPath({
             key: 'object',
-            accepts: (bare) => match.objects.includes(bare),
+            accepts: (bare) => {
+              return match.objects.includes(bare);
+            },
             property: match.property === undefined ? undefined : new RegExp(match.property),
             isReadOnly: match.isReadOnly,
           });
@@ -326,7 +341,7 @@ export class PreferFrameworkApiRule {
 
           const check = (node: Rule.Node, text: unknown) => {
             const isWanted =
-              match.isFallbackOnly !== true || PreferFrameworkApiRule.isFallback({ node });
+              match.isFallbackOnly !== true || PreferFrameworkAPIRule.isFallback({ node });
 
             if (typeof text === 'string' && isWanted && pattern.test(text)) {
               report(node);
@@ -335,7 +350,9 @@ export class PreferFrameworkApiRule {
 
           listeners.push([
             AstNodeTypes.LITERAL,
-            (node) => check(node, AstNode.readField({ node, key: 'value' })),
+            (node) => {
+              return check(node, AstNode.readField({ node, key: 'value' }));
+            },
           ]);
           listeners.push([
             AstNodeTypes.TEMPLATE_ELEMENT,
@@ -361,7 +378,7 @@ export class PreferFrameworkApiRule {
             if (
               typeof name === 'string' &&
               match.sources.includes(name) &&
-              !PreferFrameworkApiRule.isTypeOnly({ node })
+              !PreferFrameworkAPIRule.isTypeOnly({ node })
             ) {
               report(node);
             }
@@ -373,7 +390,7 @@ export class PreferFrameworkApiRule {
         }
 
         default: {
-          // The other types are hook rows of `BrowserApiPatterns`; as an `extra` row they match nothing here.
+          // The other types are hook rows of `BrowserAPIPatterns`; as an `extra` row they match nothing here.
           break;
         }
       }
@@ -401,9 +418,9 @@ export class PreferFrameworkApiRule {
   ]);
 
   /** Whether an `extra` entry is a row this rule can run. The option schema refuses the others before it gets here. */
-  private static isRow(value: unknown): value is IFrameworkApiPattern {
+  private static isRow(value: unknown): value is IFrameworkAPIPattern {
     const match = AstNode.readField({ node: value, key: 'match' });
-    const field = PreferFrameworkApiRule.ROW_FIELDS.get(AstNode.getType({ node: match }));
+    const field = PreferFrameworkAPIRule.ROW_FIELDS.get(AstNode.getType({ node: match }));
 
     return (
       typeof AstNode.readField({ node: value, key: 'id' }) === 'string' &&
@@ -428,7 +445,7 @@ export class PreferFrameworkApiRule {
 
     return {
       oneOf: shapes.map(({ type, more }) => {
-        const field = PreferFrameworkApiRule.ROW_FIELDS.get(type) ?? type;
+        const field = PreferFrameworkAPIRule.ROW_FIELDS.get(type) ?? type;
         const isText = type === 'selector' || type === 'literal';
 
         return {
@@ -486,7 +503,7 @@ export class PreferFrameworkApiRule {
     return (
       type === AstNodeTypes.PROPERTY &&
       AstNode.readField({ node: parent, key: 'value' }) === node &&
-      PreferFrameworkApiRule.FALLBACK_KEYS.has(
+      PreferFrameworkAPIRule.FALLBACK_KEYS.has(
         AstNode.readField({
           node: AstNode.readField({ node: parent, key: 'key' }),
           key: 'name',
@@ -499,8 +516,10 @@ export class PreferFrameworkApiRule {
   private static isTypeOnly(opts: { node: unknown }): boolean {
     const { node } = opts;
     const specifiers: unknown = AstNode.readField({ node, key: 'specifiers' });
-    const isType = (item: unknown) =>
-      AstNode.readField({ node: item, key: 'importKind' }) === 'type';
+
+    const isType = (item: unknown) => {
+      return AstNode.readField({ node: item, key: 'importKind' }) === 'type';
+    };
 
     return (
       isType(node) ||
@@ -519,18 +538,20 @@ export class PreferFrameworkApiRule {
     }
 
     return Object.fromEntries(
-      [...byKey].map(([key, all]) => [
-        key,
-        (node: Rule.Node) => {
-          for (const listener of all) {
-            listener(node);
-          }
-        },
-      ]),
+      [...byKey].map(([key, all]) => {
+        return [
+          key,
+          (node: Rule.Node) => {
+            for (const listener of all) {
+              listener(node);
+            }
+          },
+        ];
+      }),
     );
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       schema: [
@@ -548,7 +569,7 @@ export class PreferFrameworkApiRule {
                   message: { type: 'string' },
                   dependsOn: { type: 'string' },
                   owner: { type: 'string' },
-                  match: PreferFrameworkApiRule.matchSchema(),
+                  match: PreferFrameworkAPIRule.matchSchema(),
                 },
                 required: ['id', 'match', 'message'],
                 additionalProperties: false,
@@ -569,26 +590,30 @@ export class PreferFrameworkApiRule {
       const ignored = AstNode.readField({ node: options, key: 'ignore' });
       const ignore = new Set(Array.isArray(ignored) ? ignored : []);
       const added: unknown = AstNode.readField({ node: options, key: 'extra' });
-      const rows = PreferFrameworkApiRule.rowsFor({
+      const rows = PreferFrameworkAPIRule.rowsFor({
         filename: context.filename,
         manifest,
         extra: Array.isArray(added)
-          ? added.filter((row: unknown) => PreferFrameworkApiRule.isRow(row))
+          ? added.filter((row: unknown) => {
+              return PreferFrameworkAPIRule.isRow(row);
+            })
           : [],
         ignore,
       });
       // The package that ships the hooks writes them with the browser APIs they wrap.
       const patterns =
         AstNode.readField({ node: options, key: 'hooks' }) === false ||
-        manifest?.name === BrowserApiPatterns.PACKAGE
+        manifest?.name === BrowserAPIPatterns.PACKAGE
           ? []
-          : BrowserApiPatterns.TABLE.filter((pattern) => !ignore.has(pattern.id));
+          : BrowserAPIPatterns.TABLE.filter((pattern) => {
+              return !ignore.has(pattern.id);
+            });
 
-      const report = (opts: { node: Rule.Node; pattern: IBrowserApiPattern }) => {
+      const report = (opts: { node: Rule.Node; pattern: IBrowserAPIPattern }) => {
         const { node, pattern } = opts;
         const subscribes = pattern.match.type === 'listener' || pattern.match.type === 'new';
 
-        if (!PreferFrameworkApiRule.isInReact({ context, node, subscribes })) {
+        if (!PreferFrameworkAPIRule.isInReact({ context, node, subscribes })) {
           return;
         }
 
@@ -599,7 +624,7 @@ export class PreferFrameworkApiRule {
             hooks: pattern.hooks,
             // One import line, for the first hook the row suggests (the `useX` words are in backticks).
             name: /`(use\w+)`/.exec(pattern.hooks)?.[1],
-            package: BrowserApiPatterns.PACKAGE,
+            package: BrowserAPIPatterns.PACKAGE,
             written: pattern.written,
           },
         });
@@ -608,13 +633,13 @@ export class PreferFrameworkApiRule {
       const hooks: Record<string, (node: Rule.Node) => void> = {
         // `window.matchMedia`, `window.innerWidth`, `navigator.onLine`, `navigator.clipboard.writeText`...
         [AstNodeTypes.MEMBER_EXPRESSION]: (node: Rule.Node) => {
-          const path = PreferFrameworkApiRule.pathOf({ node });
+          const path = PreferFrameworkAPIRule.pathOf({ node });
 
-          if (path === undefined || !PreferFrameworkApiRule.isGlobal({ context, node, path })) {
+          if (path === undefined || !PreferFrameworkAPIRule.isGlobal({ context, node, path })) {
             return;
           }
 
-          const bare = PreferFrameworkApiRule.withoutGlobalRoot({ path });
+          const bare = PreferFrameworkAPIRule.withoutGlobalRoot({ path });
 
           for (const pattern of patterns) {
             const { match } = pattern;
@@ -645,7 +670,7 @@ export class PreferFrameworkApiRule {
                 pattern.match.type === 'global' &&
                 typeof name === 'string' &&
                 pattern.match.names.includes(name) &&
-                PreferFrameworkApiRule.isGlobal({ context, node, path: name })
+                PreferFrameworkAPIRule.isGlobal({ context, node, path: name })
               ) {
                 report({ node, pattern });
               }
@@ -653,7 +678,7 @@ export class PreferFrameworkApiRule {
           }
 
           // `<object>.addEventListener('<event>', ...)`.
-          const path = PreferFrameworkApiRule.pathOf({ node: callee });
+          const path = PreferFrameworkAPIRule.pathOf({ node: callee });
 
           if (path === undefined || typeof event !== 'string') {
             return;
@@ -670,7 +695,7 @@ export class PreferFrameworkApiRule {
           // A listener on a socket, an element or an `EventTarget` of the author's own is not the browser's.
           const isOwnerGlobal =
             owner === '' ||
-            (PreferFrameworkApiRule.isGlobal({ context, node, path: owner }) &&
+            (PreferFrameworkAPIRule.isGlobal({ context, node, path: owner }) &&
               GLOBAL_TARGETS.includes(owner));
 
           for (const pattern of patterns) {
@@ -687,15 +712,15 @@ export class PreferFrameworkApiRule {
           }
         },
         [AstNodeTypes.NEW_EXPRESSION]: (node: Rule.Node) => {
-          const path = PreferFrameworkApiRule.pathOf({
+          const path = PreferFrameworkAPIRule.pathOf({
             node: AstNode.readField({ node, key: 'callee' }),
           });
 
-          if (path === undefined || !PreferFrameworkApiRule.isGlobal({ context, node, path })) {
+          if (path === undefined || !PreferFrameworkAPIRule.isGlobal({ context, node, path })) {
             return;
           }
 
-          const bare = PreferFrameworkApiRule.withoutGlobalRoot({ path });
+          const bare = PreferFrameworkAPIRule.withoutGlobalRoot({ path });
 
           for (const pattern of patterns) {
             if (pattern.match.type === 'new' && pattern.match.callees.includes(bare)) {
@@ -705,27 +730,27 @@ export class PreferFrameworkApiRule {
         },
       };
 
-      return PreferFrameworkApiRule.merge({
+      return PreferFrameworkAPIRule.merge({
         listeners: [
           ...Object.entries(hooks),
-          ...PreferFrameworkApiRule.rowListeners({ context, rows }),
+          ...PreferFrameworkAPIRule.rowListeners({ context, rows }),
         ],
       });
     },
-  };
+  });
 
   /**
-   * `hooks: false` leaves out the rows of `BrowserApiPatterns`, for code that is not React: a `use...` function of another
+   * `hooks: false` leaves out the rows of `BrowserAPIPatterns`, for code that is not React: a `use...` function of another
    * library reads as a hook. An entry that sets options replaces the earlier ones, so it states `hooks` again.
    */
   static build(
     opts: {
-      severity?: TRuleSeverity;
+      severity?: TLintSeverity;
       hooks?: boolean;
       ignore?: ReadonlyArray<string>;
-      extra?: ReadonlyArray<IFrameworkApiPattern>;
+      extra?: ReadonlyArray<IFrameworkAPIPattern>;
     } = {},
-  ): Linter.RuleEntry {
+  ): TLintRuleEntry {
     const { severity = 'error', hooks, ignore, extra } = opts;
     // Only what was given: the option schema refuses a key whose value is `undefined`.
     const options: Record<string, unknown> = {};

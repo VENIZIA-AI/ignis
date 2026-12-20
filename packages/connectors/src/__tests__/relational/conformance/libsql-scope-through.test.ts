@@ -1,7 +1,13 @@
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { many, ModelFactory, one, RelationDeclaration } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
+import { Rejection } from '@venizia/dev-configs/testing';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { ExecutionModes } from '@venizia/ignis-helpers/core';
+import { ApplicationError, ExecutionModes } from '@venizia/ignis-helpers/core';
 import {
   datasource,
   model,
@@ -9,23 +15,18 @@ import {
   ScopeThrough,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { relatedOf } from './related-rows';
+import { relatedOf } from './related-rows.ts';
 
 /**
  * `access.through` on SQLite: the same chain as the Postgres suite (Option through Variant through Product), run
  * against libsql. The model registry is keyed by table name for the whole process, so these tables have their own names.
  */
 const PRODUCT_TABLE = 'lite_through_product';
+
 const VARIANT_TABLE = 'lite_through_variant';
+
 const OPTION_TABLE = 'lite_through_option';
 
 const productTable = sqliteTable(PRODUCT_TABLE, {
@@ -38,7 +39,9 @@ const variantTable = sqliteTable(VARIANT_TABLE, {
   id: integer('id').primaryKey({ autoIncrement: true }),
   productId: integer('product_id')
     .notNull()
-    .references(() => productTable.id),
+    .references(() => {
+      return productTable.id;
+    }),
   name: text('name').notNull(),
 });
 
@@ -46,7 +49,9 @@ const optionTable = sqliteTable(OPTION_TABLE, {
   id: integer('id').primaryKey({ autoIncrement: true }),
   variantId: integer('variant_id')
     .notNull()
-    .references(() => variantTable.id),
+    .references(() => {
+      return variantTable.id;
+    }),
   name: text('name').notNull(),
 });
 
@@ -54,7 +59,9 @@ let merchant: TNullable<string> | typeof ScopeFilters.UNRESTRICTED = 'm1';
 
 const ProductBase = ModelFactory.defineEntity({
   table: productTable,
-  relations: () => ({ variants: many(variantTable, { relationName: 'product' }) }),
+  relations: () => {
+    return { variants: many(variantTable, { relationName: 'product' }) };
+  },
 });
 
 @model({
@@ -76,10 +83,12 @@ class Product extends ProductBase {}
 
 const VariantBase = ModelFactory.defineEntity({
   table: variantTable,
-  relations: () => ({
-    product: one(productTable),
-    options: many(optionTable, { relationName: 'variant' }),
-  }),
+  relations: () => {
+    return {
+      product: one(productTable),
+      options: many(optionTable, { relationName: 'variant' }),
+    };
+  },
 });
 
 @model({
@@ -93,7 +102,9 @@ class Variant extends VariantBase {}
 
 const OptionBase = ModelFactory.defineEntity({
   table: optionTable,
-  relations: () => ({ variant: one(variantTable) }),
+  relations: () => {
+    return { variant: one(variantTable) };
+  },
 });
 
 @model({
@@ -110,19 +121,19 @@ const relationsOf = (opts: {
   source: typeof productTable | typeof variantTable | typeof optionTable;
   entity: {
     relationDefinitions:
-      | Parameters<typeof RelationDeclarations.toRelationConfigs>[0]['relations']
+      | Parameters<typeof RelationDeclaration.toConfigs>[0]['relations']
       | undefined;
   };
 }) => {
   return RelationsFactory.create({
     source: opts.source,
-    relations: RelationDeclarations.toRelationConfigs({
+    relations: RelationDeclaration.toConfigs({
       relations: opts.entity.relationDefinitions ?? {},
     }),
   }).relations;
 };
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class ThroughSqliteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -150,8 +161,11 @@ class ThroughSqliteDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let products: DefaultSqliteRepository<typeof productTable>;
+
 let variants: DefaultSqliteRepository<typeof variantTable>;
+
 let options: DefaultSqliteRepository<typeof optionTable>;
 
 beforeAll(async () => {
@@ -193,7 +207,13 @@ beforeEach(async () => {
   `);
 });
 
-const names = (rows: Array<{ name: string }>): string[] => rows.map((row) => row.name).sort();
+const names = (rows: Array<{ name: string }>): string[] => {
+  return rows
+    .map((row) => {
+      return row.name;
+    })
+    .sort();
+};
 
 describe('access.through on SQLite', () => {
   test('a child is scoped by its parent, at one hop and at two', async () => {
@@ -226,10 +246,18 @@ describe('access.through on SQLite', () => {
   test('a system frame leaves a missing parent to the database, not to the scope', async () => {
     const previous = globalThis.ignisExecutionRunner;
     globalThis.ignisExecutionRunner = {
-      read: () => ({ mode: ExecutionModes.SYSTEM, reason: 'test', values: {} }),
-      capture: () => ({ values: {} }),
-      run: (run) => run.task(),
-      runFrame: (run) => run.task(),
+      read: () => {
+        return { mode: ExecutionModes.SYSTEM, reason: 'test', values: {} };
+      },
+      capture: () => {
+        return { values: {} };
+      },
+      run: (run) => {
+        return run.task();
+      },
+      runFrame: (run) => {
+        return run.task();
+      },
     };
     const [outcome] = await Promise.allSettled([
       variants.create({ data: { productId: 999, name: 'orphan' } }),
@@ -245,7 +273,11 @@ describe('access.through on SQLite', () => {
     });
 
     expect(
-      scoped.map((row) => relatedOf({ row, relation: 'options' }).map((item) => item.name)),
+      scoped.map((row) => {
+        return relatedOf({ row, relation: 'options' }).map((item) => {
+          return item.name;
+        });
+      }),
     ).toEqual([['o1'], ['o2']]);
   });
 });
@@ -264,16 +296,24 @@ const refusal = async (write: () => Promise<unknown>): Promise<string> => {
 const variantNames = async (): Promise<string[]> => {
   const { rows } = await client.execute(`SELECT name FROM ${VARIANT_TABLE} ORDER BY id`);
 
-  return rows.map((row) => String(row.name));
+  return rows.map((row) => {
+    return String(row.name);
+  });
 };
 
 describe('a write to a through model on SQLite', () => {
   test('a create names a parent the caller may reach; a foreign and a missing parent give the same refusal', async () => {
     await variants.create({ data: { productId: 1, name: 'v-new' } });
-    const foreign = await refusal(() => variants.create({ data: { productId: 3, name: 'x' } }));
-    const missing = await refusal(() => variants.create({ data: { productId: 999, name: 'x' } }));
-    // @ts-expect-error `productId` is required; a caller that leaves it out must be refused
-    const nameless = await refusal(() => variants.create({ data: { name: 'x' } }));
+    const foreign = await refusal(() => {
+      return variants.create({ data: { productId: 3, name: 'x' } });
+    });
+    const missing = await refusal(() => {
+      return variants.create({ data: { productId: 999, name: 'x' } });
+    });
+    const nameless = await refusal(() => {
+      // @ts-expect-error `productId` is required; a caller that leaves it out must be refused
+      return variants.create({ data: { name: 'x' } });
+    });
 
     const result = await variantNames();
     expect(result).toEqual(['v1', 'v2', 'v3', 'v-new']);
@@ -283,14 +323,14 @@ describe('a write to a through model on SQLite', () => {
   });
 
   test('a batch with one foreign parent writes nothing', async () => {
-    const message = await refusal(() =>
-      variants.createAll({
+    const message = await refusal(() => {
+      return variants.createAll({
         data: [
           { productId: 1, name: 'a' },
           { productId: 3, name: 'b' },
         ],
-      }),
-    );
+      });
+    });
 
     expect(message).toContain('write refused by the access scope');
     const result2 = await variantNames();
@@ -314,7 +354,9 @@ describe('a write to a through model on SQLite', () => {
   });
 
   test('moving a row to a foreign parent is refused', async () => {
-    const message = await refusal(() => variants.updateById({ id: 1, data: { productId: 3 } }));
+    const message = await refusal(() => {
+      return variants.updateById({ id: 1, data: { productId: 3 } });
+    });
 
     expect(message).toContain('write refused by the access scope');
   });
@@ -325,7 +367,11 @@ describe('a write to a through model on SQLite', () => {
     await variants.create({ data: { productId: 1, name: 'unlocked' } });
 
     expect(select.mock.calls.length).toBeGreaterThan(0);
-    expect(select.mock.calls.every(([opts]) => opts.lock === undefined)).toBe(true);
+    expect(
+      select.mock.calls.every(([opts]) => {
+        return opts.lock === undefined;
+      }),
+    ).toBe(true);
     select.mockRestore();
   });
 });
@@ -336,16 +382,18 @@ describe('upsert on a through model', () => {
       `SELECT id, product_id, name FROM ${VARIANT_TABLE} ORDER BY id`,
     );
 
-    return rows.map((row) => ({
-      id: Number(row.id),
-      productId: Number(row.product_id),
-      name: String(row.name),
-    }));
+    return rows.map((row) => {
+      return {
+        id: Number(row.id),
+        productId: Number(row.product_id),
+        name: String(row.name),
+      };
+    });
   };
 
   const expectDenied = async (task: () => Promise<unknown>) => {
     const before = await variantRows();
-    const error = await RejectionUtility.rejectionOf({ task: task() });
+    const error = await Rejection.of({ task: task() });
     const after = await variantRows();
 
     expect(ApplicationError.isApplicationError(error) ? error.statusCode : undefined).toBe(403);
@@ -356,18 +404,22 @@ describe('upsert on a through model', () => {
   };
 
   test("a variant of another merchant's product is not overwritten by upserting on its id", async () => {
-    await expectDenied(() => variants.upsert({ data: { id: 3, productId: 1, name: 'stolen' } }));
+    await expectDenied(() => {
+      return variants.upsert({ data: { id: 3, productId: 1, name: 'stolen' } });
+    });
   });
 
   test("a new variant under another merchant's product is refused, and nothing is written", async () => {
     // The update branch writes no parent key, so only the CREATE guard can refuse the new row.
-    await expectDenied(() =>
-      variants.upsert({ data: { id: 99, productId: 3, name: 'new' }, update: ['name'] }),
-    );
+    await expectDenied(() => {
+      return variants.upsert({ data: { id: 99, productId: 3, name: 'new' }, update: ['name'] });
+    });
   });
 
   test("my variant cannot be moved under another merchant's product", async () => {
-    await expectDenied(() => variants.upsert({ data: { id: 1, productId: 3, name: 'moved' } }));
+    await expectDenied(() => {
+      return variants.upsert({ data: { id: 1, productId: 3, name: 'moved' } });
+    });
   });
 
   test('a variant of my own product is updated through its id, in one owned transaction', async () => {

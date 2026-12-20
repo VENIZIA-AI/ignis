@@ -1,13 +1,13 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { SearchConfig } from '#src/search/core/controllers/settings';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { model, repository } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchSettingsUtility } from '@/search/core/controllers/settings';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { FakeSearchDataSource } from '../repositories/fake-search-connector';
+import { describe, expect, test } from 'bun:test';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 @model({ type: 'entity', name: 'settings_value_documents' })
 class SettingsDocument extends BaseSearchEntity {
@@ -25,25 +25,27 @@ class SettingsRepository extends DefaultSearchRepository {}
 const catalog = { fields: new Map(), hidden: new Set<string>(), defaultQueryBy: [] };
 
 const check = (opts: { settings: object; isFixed?: boolean; allowed?: string[] }) => {
-  return () =>
-    SearchSettingsUtility.assert({
+  return () => {
+    return SearchConfig.assert({
       settings: opts.settings,
       scope: 'settings',
       catalog,
       allowedTuning: new Set(opts.allowed),
       isFixed: opts.isFixed ?? true,
     });
+  };
 };
 
 const build = (sortBy: string) => {
-  return () =>
-    SearchControllerFactory.build({
+  return () => {
+    return SearchControllerFactory.build({
       repository: SettingsRepository,
       routes: { search: { use: true } },
       authenticate: { skip: true },
       // @ts-expect-error: the repository declares no tuning type; the setting is read at run time
       query: { fixed: { tuning: { sortBy } } },
     });
+  };
 };
 
 describe('an undefined tuning value in the settings is not given', () => {
@@ -67,7 +69,7 @@ describe('an undefined tuning value in the settings is not given', () => {
   test.each(['numTypos', 'num_typos'])(
     'a request value of undefined for %s keeps the server default',
     (name) => {
-      const merged = SearchSettingsUtility.merge({
+      const merged = SearchConfig.merge({
         input: { mode: 'keyword', query: 'x', engineParams: { [name]: undefined } },
         fixed: {},
         defaults: { tuning: { numTypos: 1 } },

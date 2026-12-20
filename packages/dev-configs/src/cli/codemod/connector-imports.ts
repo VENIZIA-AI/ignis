@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { CodemodFiles } from './files';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
+import { CodemodFile } from './files';
 
 const USAGE = `Usage: devz codemod connector-imports [paths...] [--write | --check] [--reverse]
 
@@ -31,6 +31,7 @@ files git knows (tracked, or untracked and not ignored), and --write refuses a f
 const USAGE_ERROR_CODE = 2;
 
 const CONNECTORS_PACKAGE = '@venizia/ignis-connectors';
+
 const OLD_PREFIX = '@venizia/ignis/';
 
 /** The call names that take a module name as their first argument besides `require` and `import()`. */
@@ -84,15 +85,16 @@ export class ConnectorSpecifiers {
   ];
 
   static readonly MOVES: ReadonlyMap<string, string> = new Map(
-    ConnectorSpecifiers.SUBPATHS.map((subpath) => [
-      `${OLD_PREFIX}${subpath}`,
-      `${CONNECTORS_PACKAGE}/${subpath}`,
-    ]),
+    ConnectorSpecifiers.SUBPATHS.map((subpath) => {
+      return [`${OLD_PREFIX}${subpath}`, `${CONNECTORS_PACKAGE}/${subpath}`];
+    }),
   );
 
   /** The same table backward, for a downgrade. */
   static readonly REVERSE_MOVES: ReadonlyMap<string, string> = new Map(
-    [...ConnectorSpecifiers.MOVES].map(([from, to]) => [to, from]),
+    [...ConnectorSpecifiers.MOVES].map(([from, to]) => {
+      return [to, from];
+    }),
   );
 }
 
@@ -104,7 +106,7 @@ export interface IConnectorImportsResult {
 }
 
 /** Rewrites the module specifiers of the removed connector sub-paths. */
-export class ConnectorImports {
+export class ConnectorImport {
   static rewrite(opts: {
     typescript: typeof import('typescript');
     fileName: string;
@@ -189,7 +191,11 @@ export class ConnectorImports {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => b.start - a.start)) {
+    const sortedEdits = edits.sort((a, b) => {
+      return b.start - a.start;
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -216,7 +222,7 @@ export class ConnectorImports {
         try {
           manifest = JSON.parse(readFileSync(candidate, 'utf8'));
         } catch (error) {
-          CliOutput.warn(
+          CLIOutput.warn(
             `${candidate}  is not valid JSON, so its dependencies were not checked | ${error instanceof Error ? error.message : String(error)}`,
           );
 
@@ -259,19 +265,29 @@ export class ConnectorImportsCommand {
       args.includes(ConnectorImportsFlags.HELP) ||
       args.includes(ConnectorImportsFlags.HELP_SHORT)
     ) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
 
-    const unknown = flags.filter((flag) => !ConnectorImportsFlags.isValid(flag));
+    const unknown = flags.filter((flag) => {
+      return !ConnectorImportsFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
-      CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+      CLIOutput.error(
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -283,7 +299,7 @@ export class ConnectorImportsCommand {
     const marker = isReverse ? `${CONNECTORS_PACKAGE}/` : OLD_PREFIX;
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${ConnectorImportsFlags.WRITE} and ${ConnectorImportsFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
@@ -296,23 +312,25 @@ export class ConnectorImportsCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
 
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     const missing = new Set<string>();
     let changedCount = 0;
     let specifierCount = 0;
     let refusedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -324,7 +342,7 @@ export class ConnectorImportsCommand {
           continue;
         }
 
-        const result = ConnectorImports.rewrite({
+        const result = ConnectorImport.rewrite({
           typescript,
           fileName: file,
           source,
@@ -339,7 +357,7 @@ export class ConnectorImportsCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -347,11 +365,11 @@ export class ConnectorImportsCommand {
 
         changedCount += 1;
         specifierCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} specifier(s))`,
         );
 
-        const manifest = ConnectorImports.findManifest({ file, root });
+        const manifest = ConnectorImport.findManifest({ file, root });
 
         if (!isReverse && manifest && !manifest.hasConnectors) {
           missing.add(relative(root, manifest.path).split('\\').join('/') || manifest.path);
@@ -363,19 +381,21 @@ export class ConnectorImportsCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod connector-imports: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${specifierCount} specifier(s) ${isWrite ? 'moved' : 'would be moved'}` +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
-    for (const manifestPath of [...missing].sort()) {
-      CliOutput.warn(
+    const sortedMissing = [...missing].sort();
+
+    for (const manifestPath of sortedMissing) {
+      CLIOutput.warn(
         `${manifestPath}  does not list ${CONNECTORS_PACKAGE}: add it as a dependency, because the imports now come from it`,
       );
     }
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${ConnectorImportsFlags.WRITE} to apply, then ${isReverse ? 'remove the dependency if nothing else uses it and ' : 'add the dependency and '}run your typecheck.`,
       );
     }

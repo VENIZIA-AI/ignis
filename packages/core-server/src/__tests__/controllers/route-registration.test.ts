@@ -1,26 +1,38 @@
-// Must precede the controllers import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
-import '@/base/applications';
+// Must precede the controllers import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
+import '#src/applications/index';
 
-import { describe, expect, test } from 'bun:test';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
-import { CrudControllerFactory, CrudRoutes } from '@venizia/ignis-kernel';
-import { api, controller, del, get, model, patch, post, put, repository } from '@/base/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import type { TRouteContext } from '#src/controllers/index';
+import { BaseRESTController } from '#src/controllers/index';
+import {
+  api,
+  controller,
+  del,
+  get,
+  model,
+  patch,
+  post,
+  put,
+  repository,
+} from '#src/metadata/index';
+import { z } from '@hono/zod-openapi';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,
   DefaultCRUDRepository,
 } from '@venizia/ignis-connectors/postgres';
-import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getDroppedRouteDecorators } from '@venizia/ignis-kernel';
-import { applyMethodDecorator, fakeCrudRepository } from './fixtures';
+import {
+  CRUDControllerFactory,
+  CRUDRoutes,
+  getDroppedRouteDecorators,
+  OpenAPIResponse,
+} from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
+import { applyMethodDecorator, fakeCRUDRepository } from './fixtures.ts';
 
-const okResponse = OpenApiResponses.jsonResponse({
+const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),
   description: 'ok',
 });
@@ -28,7 +40,7 @@ const okResponse = OpenApiResponses.jsonResponse({
 // --- 1. The three route APIs -----------------------------------------------------------------
 
 @controller({ path: '/decorated' })
-class DecoratedRoutesController extends BaseRestController {
+class DecoratedRoutesController extends BaseRESTController {
   constructor() {
     super({ scope: DecoratedRoutesController.name });
   }
@@ -67,26 +79,31 @@ applyMethodDecorator({
   target: DecoratedRoutesController.prototype,
   methodName: 'getRoute',
 });
+
 applyMethodDecorator({
   decorator: post({ configs: { path: '/post-route', responses: okResponse } }),
   target: DecoratedRoutesController.prototype,
   methodName: 'postRoute',
 });
+
 applyMethodDecorator({
   decorator: put({ configs: { path: '/put-route', responses: okResponse } }),
   target: DecoratedRoutesController.prototype,
   methodName: 'putRoute',
 });
+
 applyMethodDecorator({
   decorator: patch({ configs: { path: '/patch-route', responses: okResponse } }),
   target: DecoratedRoutesController.prototype,
   methodName: 'patchRoute',
 });
+
 applyMethodDecorator({
   decorator: del({ configs: { path: '/delete-route', responses: okResponse } }),
   target: DecoratedRoutesController.prototype,
   methodName: 'deleteRoute',
 });
+
 applyMethodDecorator({
   decorator: api({
     configs: { method: HTTP.Methods.GET, path: '/api-route', responses: okResponse },
@@ -96,7 +113,7 @@ applyMethodDecorator({
 });
 
 @controller({ path: '/mixed' })
-class MixedRoutesController extends BaseRestController {
+class MixedRoutesController extends BaseRESTController {
   override binding(): TValueOrPromise<void> {
     this.defineRoute({
       configs: {
@@ -114,7 +131,7 @@ class MixedRoutesController extends BaseRestController {
         method: HTTP.Methods.POST,
         path: '/fluent',
         request: {
-          body: OpenApiResponses.jsonContent({
+          body: OpenAPIResponse.jsonContent({
             description: 'body',
             schema: z.object({ id: z.string() }),
           }),
@@ -142,17 +159,20 @@ applyMethodDecorator({
 });
 
 @controller({ path: '/duplicated' })
-class DuplicateRouteController extends BaseRestController {
+class DuplicateRouteController extends BaseRESTController {
   override binding(): TValueOrPromise<void> {
     this.defineRoute({
       configs: { method: HTTP.Methods.GET, path: '/dup', responses: okResponse },
-      handler: (context: TRouteContext) => context.json({ hit: 'first' }, HTTP.ResultCodes.RS_2.Ok),
+      handler: (context: TRouteContext) => {
+        return context.json({ hit: 'first' }, HTTP.ResultCodes.RS_2.Ok);
+      },
     });
 
     this.defineRoute({
       configs: { method: HTTP.Methods.GET, path: '/dup', responses: okResponse },
-      handler: (context: TRouteContext) =>
-        context.json({ hit: 'second' }, HTTP.ResultCodes.RS_2.Ok),
+      handler: (context: TRouteContext) => {
+        return context.json({ hit: 'second' }, HTTP.ResultCodes.RS_2.Ok);
+      },
     });
   }
 }
@@ -183,13 +203,13 @@ class RouteOrderSubscriberRepository extends DefaultCRUDRepository<
   typeof RouteOrderSubscriber.schema
 > {}
 
-const SubscriberCrudController = CrudControllerFactory.build({
+const SubscriberCRUDController = CRUDControllerFactory.build({
   repository: RouteOrderSubscriberRepository,
-  routes: { ...CrudRoutes.READ, create: true, updateById: true, deleteById: true },
+  routes: { ...CRUDRoutes.READ, create: true, updateById: true, deleteById: true },
 });
 
 @controller({ path: '/subscribers' })
-class RouteOrderSubscriberController extends SubscriberCrudController {
+class RouteOrderSubscriberController extends SubscriberCRUDController {
   unsubscribe(context: TRouteContext) {
     return context.json({ hit: 'unsubscribe' }, HTTP.ResultCodes.RS_2.Ok);
   }
@@ -202,13 +222,13 @@ applyMethodDecorator({
 });
 
 // The shape consumer apps use to hand-write an id endpoint: the generated findById is disabled and a decorator route takes its place, while the generated static routes (/count) stay enabled.
-const CountOnlyCrudController = CrudControllerFactory.build({
+const CountOnlyCRUDController = CRUDControllerFactory.build({
   repository: RouteOrderSubscriberRepository,
   routes: { count: true },
 });
 
 @controller({ path: '/subscribers' })
-class RouteOrderCountOnlyController extends CountOnlyCrudController {
+class RouteOrderCountOnlyController extends CountOnlyCRUDController {
   customFindById(context: TRouteContext) {
     return context.json({ hit: 'customFindById' }, HTTP.ResultCodes.RS_2.Ok);
   }
@@ -228,7 +248,9 @@ describe('Route registration - decorator, imperative, fluent', () => {
     await restController.configure();
 
     const mounted = new Set(
-      restController.getRouter().routes.map((route) => `${route.method} ${route.path}`),
+      restController.getRouter().routes.map((route) => {
+        return `${route.method} ${route.path}`;
+      }),
     );
 
     expect(mounted).toContain('GET /get-route');
@@ -263,7 +285,9 @@ describe('Route registration - decorator, imperative, fluent', () => {
     await restController.configure();
 
     const mounted = new Set(
-      restController.getRouter().routes.map((route) => `${route.method} ${route.path}`),
+      restController.getRouter().routes.map((route) => {
+        return `${route.method} ${route.path}`;
+      }),
     );
     expect(mounted).toContain('GET /imperative');
     expect(mounted).toContain('POST /fluent');
@@ -299,9 +323,9 @@ describe('Route registration - decorator, imperative, fluent', () => {
     const restController = new DuplicateRouteController({ scope: 'DuplicateRouteController' });
     await restController.configure();
 
-    const duplicates = restController
-      .getRouter()
-      .routes.filter((route) => route.method === 'GET' && route.path === '/dup');
+    const duplicates = restController.getRouter().routes.filter((route) => {
+      return route.method === 'GET' && route.path === '/dup';
+    });
     expect(duplicates.length).toBeGreaterThan(1);
 
     const response = await restController.getRouter().request('/dup');
@@ -311,7 +335,7 @@ describe('Route registration - decorator, imperative, fluent', () => {
 
   test('a static decorator route wins over an inherited CRUD param route on the same path segment', async () => {
     const restController = new RouteOrderSubscriberController(
-      fakeCrudRepository({
+      fakeCRUDRepository({
         repository: RouteOrderSubscriberRepository,
         records: [{ id: 1, email: 'a@b.c' }],
       }),
@@ -327,7 +351,7 @@ describe('Route registration - decorator, imperative, fluent', () => {
 
   test('a decorator PARAM route does NOT swallow the generated static routes of its CRUD base', async () => {
     const restController = new RouteOrderCountOnlyController(
-      fakeCrudRepository({
+      fakeCRUDRepository({
         repository: RouteOrderSubscriberRepository,
         records: [{ id: 1, email: 'a@b.c' }],
       }),

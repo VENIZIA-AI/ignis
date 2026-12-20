@@ -1,17 +1,21 @@
-import type { TFilter, TWhere } from '@venizia/ignis-kernel';
-import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import type { ISqliteExtraOptions } from '@/relational/sqlite/repositories/common';
-import { SqliteFilterBuilder } from '@/relational/sqlite/query/filter';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { SqliteFilterBuilder } from '#src/relational/sqlite/query/filter';
+import type { ISqliteExtraOptions } from '#src/relational/sqlite/repositories/common/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TFilter, TWhere } from '@venizia/ignis-kernel';
+import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
 import { eq } from 'drizzle-orm';
@@ -24,8 +28,11 @@ import { integer, SQLiteSyncDialect, sqliteTable, text } from 'drizzle-orm/sqlit
  * name`. The model name differs from the SQL table name for the same reason as the Postgres suite.
  */
 const ORDER_TABLE = 'json_path_qualified_sqlite_order';
+
 const SUPPLIER_TABLE = 'json_path_qualified_sqlite_supplier';
-const ORDER_MODEL_NAME = 'JsonPathSqliteOrder';
+
+const ORDER_MODEL_NAME = 'JSONPathSqliteOrder';
+
 const QUALIFIED_METADATA = `"${ORDER_TABLE}"."metadata"`;
 
 const orderTable = sqliteTable(ORDER_TABLE, {
@@ -60,27 +67,31 @@ const supplierRelationsConfig: TRelationConfig[] = [
 ];
 
 @model({ type: 'entity' })
-class JsonPathSqliteOrder extends BaseSqliteEntity<typeof orderTable> {
+class JSONPathSqliteOrder extends BaseSqliteEntity<typeof orderTable> {
   static override schema = orderTable;
-  static override relations = (): TRelationConfig[] => orderRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return orderRelationsConfig;
+  };
 }
 
 @model({ type: 'entity' })
-class JsonPathSqliteSupplier extends BaseSqliteEntity<typeof supplierTable> {
+class JSONPathSqliteSupplier extends BaseSqliteEntity<typeof supplierTable> {
   static override schema = supplierTable;
-  static override relations = (): TRelationConfig[] => supplierRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return supplierRelationsConfig;
+  };
 }
 
-@datasource({ driver: LibSqlDriver })
-class JsonPathSqliteDataSource extends BaseSqliteDataSource<{ url: string }, {}, {}, Client> {
+@datasource({ driver: LibSQLDriver })
+class JSONPathSqliteDataSource extends BaseSqliteDataSource<{ url: string }, {}, {}, Client> {
   constructor(opts: { client: Client }) {
     super({
-      name: JsonPathSqliteDataSource.name,
+      name: JSONPathSqliteDataSource.name,
       config: { url: ':memory:' },
       schema: {
         // Keyed by the registered model name, as auto-discovery keys a real application.
         [ORDER_MODEL_NAME]: orderTable,
-        JsonPathSqliteSupplier: supplierTable,
+        JSONPathSqliteSupplier: supplierTable,
         orderRelations: RelationsFactory.create({
           source: orderTable,
           relations: orderRelationsConfig,
@@ -103,7 +114,7 @@ type TRepository<Schema extends TTableSchemaWithId> = DefaultSqliteRepository<
   TTableObject<Schema>,
   TTableInsert<Schema>,
   ISqliteExtraOptions,
-  JsonPathSqliteDataSource
+  JSONPathSqliteDataSource
 >;
 
 interface IOrderRow {
@@ -117,18 +128,24 @@ interface ISupplierRow {
 }
 
 const sqliteDialect = new SQLiteSyncDialect();
+
 const builder = new SqliteFilterBuilder();
 
-const compile = (expression: SQL | undefined): string =>
-  expression ? sqliteDialect.sqlToQuery(expression).sql : '';
+const compile = (expression: SQL | undefined): string => {
+  return expression ? sqliteDialect.sqlToQuery(expression).sql : '';
+};
 
-const renderWhere = (where: TWhere): string =>
-  compile(builder.toWhere({ tableName: ORDER_MODEL_NAME, schema: orderTable, where }));
+const renderWhere = (where: TWhere): string => {
+  return compile(builder.toWhere({ tableName: ORDER_MODEL_NAME, schema: orderTable, where }));
+};
 
-const renderOrderBy = (order: string[]): string[] =>
-  builder
+const renderOrderBy = (order: string[]): string[] => {
+  return builder
     .toOrderBy({ tableName: ORDER_MODEL_NAME, schema: orderTable, order })
-    .map((entry) => compile(entry));
+    .map((entry) => {
+      return compile(entry);
+    });
+};
 
 /** Every `"metadata"` in the statement belongs to the order table - none is left bare. */
 const expectOnlyQualifiedMetadata = (statement: string) => {
@@ -137,7 +154,9 @@ const expectOnlyQualifiedMetadata = (statement: string) => {
 };
 
 let client: Client;
+
 let orderRepository: TRepository<typeof orderTable>;
+
 let supplierRepository: TRepository<typeof supplierTable>;
 
 /** Ids of the orders a join of both tables selects, or the database's refusal. */
@@ -167,7 +186,11 @@ const selectJoinedOrderIds = async (opts: {
 
     const rows = await ordered;
 
-    return { ids: rows.map((row) => row.id) };
+    return {
+      ids: rows.map((row) => {
+        return row.id;
+      }),
+    };
   } catch (error) {
     // Drizzle wraps the driver error; the database's own refusal is its cause.
     if (error instanceof Error && error.cause instanceof Error) {
@@ -196,21 +219,21 @@ beforeAll(async () => {
       ('o4', 1, '{"tier":"gold","priority":7}');
   `);
 
-  const dataSource = new JsonPathSqliteDataSource({ client });
+  const dataSource = new JSONPathSqliteDataSource({ client });
   orderRepository = new DefaultSqliteRepository<
     typeof orderTable,
     TTableObject<typeof orderTable>,
     TTableInsert<typeof orderTable>,
     ISqliteExtraOptions,
-    JsonPathSqliteDataSource
-  >(dataSource, { entityClass: JsonPathSqliteOrder });
+    JSONPathSqliteDataSource
+  >(dataSource, { entityClass: JSONPathSqliteOrder });
   supplierRepository = new DefaultSqliteRepository<
     typeof supplierTable,
     TTableObject<typeof supplierTable>,
     TTableInsert<typeof supplierTable>,
     ISqliteExtraOptions,
-    JsonPathSqliteDataSource
-  >(dataSource, { entityClass: JsonPathSqliteSupplier });
+    JSONPathSqliteDataSource
+  >(dataSource, { entityClass: JSONPathSqliteSupplier });
 });
 
 afterAll(() => {
@@ -292,7 +315,11 @@ describe('SQLite - a JSON-path key in the relational query API (aliased tables)'
     };
     const rows = await orderRepository.find<IOrderRow>({ filter });
 
-    expect(rows.map((row) => ({ id: row.id, supplierId: row.supplier?.id }))).toEqual([
+    expect(
+      rows.map((row) => {
+        return { id: row.id, supplierId: row.supplier?.id };
+      }),
+    ).toEqual([
       { id: 2, supplierId: 2 },
       { id: 4, supplierId: 1 },
       { id: 1, supplierId: 1 },
@@ -312,7 +339,14 @@ describe('SQLite - a JSON-path key in the relational query API (aliased tables)'
     const rows = await supplierRepository.find<ISupplierRow>({ filter });
 
     expect(
-      rows.map((row) => ({ id: row.id, orders: row.orders?.map((order) => order.id) })),
+      rows.map((row) => {
+        return {
+          id: row.id,
+          orders: row.orders?.map((order) => {
+            return order.id;
+          }),
+        };
+      }),
     ).toEqual([
       { id: 1, orders: [4, 1] },
       { id: 2, orders: [2] },

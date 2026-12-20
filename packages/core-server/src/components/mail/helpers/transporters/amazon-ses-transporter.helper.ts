@@ -1,28 +1,29 @@
+import { Modular, Parser } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { ModuleUtility, Parser } from '@venizia/ignis-helpers';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import {
-  MailErrors,
+  type IAmazonSESClient,
   type IMailMessage,
   type IMailSendResult,
-  type IAmazonSesClient,
   type IMailTransport,
-  type TAmazonSesClient,
-  type TAmazonSesConfig,
-  type TAmazonSesModule,
-} from '../../common';
-import { MailAddressUtility, MailMimeUtility } from '../../utilities';
-import { MailAttachment } from '../../utilities/attachment';
+  MailErrors,
+  type TAmazonSESClient,
+  type TAmazonSESConfig,
+  type TAmazonSESModule,
+} from '../../common/index.ts';
+import { MailAttachment } from '../../message/attachment.ts';
+import { MailMessage } from '../../message/message.ts';
+import { MailMIME } from '../../message/mime.ts';
 
 /** Amazon SES transport over the HTTPS API (`@aws-sdk/client-sesv2`), sending each message as a raw MIME body. */
-export class AmazonSesTransportHelper extends BaseHelper implements IMailTransport {
-  private client: IAmazonSesClient;
-  private sendEmailCommandConstructor: TAmazonSesClient['SendEmailCommand'];
-  private getAccountCommandConstructor: TAmazonSesClient['GetAccountCommand'];
-  private module?: TAmazonSesModule;
+export class AmazonSESTransportHelper extends BaseHelper implements IMailTransport {
+  private client: IAmazonSESClient;
+  private sendEmailCommandConstructor: TAmazonSESClient['SendEmailCommand'];
+  private getAccountCommandConstructor: TAmazonSESClient['GetAccountCommand'];
+  private module?: TAmazonSESModule;
 
-  constructor(opts: { config: TAmazonSesConfig; module?: TAmazonSesModule }) {
-    super({ scope: AmazonSesTransportHelper.name });
+  constructor(opts: { config: TAmazonSESConfig; module?: TAmazonSESModule }) {
+    super({ scope: AmazonSESTransportHelper.name });
 
     this.module = opts.module;
     this.configure(opts.config);
@@ -35,23 +36,23 @@ export class AmazonSesTransportHelper extends BaseHelper implements IMailTranspo
     try {
       logger.debug('Sending email with Amazon SES to: %s', message.to);
 
-      const rawMessage = await MailMimeUtility.buildRawMessage({ message });
+      const rawMessage = await MailMIME.buildRawMessage({ message });
       const command = new this.sendEmailCommandConstructor({
         // `FromEmailAddress` carries the same RFC 5321/5322 mailbox syntax as the raw `From:`
         // header and is subject to the same 7-bit-ASCII requirement - encoding it separately
         // here (instead of passing `message.from` through untouched) is what keeps a non-ASCII
         // display name from reaching the SES API as raw UTF-8 bytes.
         FromEmailAddress: message.from
-          ? MailMimeUtility.formatAddressHeader({ value: message.from })
+          ? MailMIME.formatAddressHeader({ value: message.from })
           : message.from,
         Destination: {
-          ToAddresses: MailAddressUtility.splitList({ value: message.to }),
-          CcAddresses: message.cc ? MailAddressUtility.splitList({ value: message.cc }) : undefined,
+          ToAddresses: MailMessage.splitAddresses({ value: message.to }),
+          CcAddresses: message.cc ? MailMessage.splitAddresses({ value: message.cc }) : undefined,
           BccAddresses: message.bcc
-            ? MailAddressUtility.splitList({ value: message.bcc })
+            ? MailMessage.splitAddresses({ value: message.bcc })
             : undefined,
         },
-        // No `ReplyToAddresses` here: `MailMimeUtility.buildRawMessage` already writes a single, RFC
+        // No `ReplyToAddresses` here: `MailMIME.buildRawMessage` already writes a single, RFC
         // 2047-encoded `Reply-To` header into the raw content. Setting both sends the same
         // address through two channels SES treats independently - a client can end up showing a
         // reply-to derived from whichever one SES prioritizes, and the other becomes a silent,
@@ -121,7 +122,7 @@ export class AmazonSesTransportHelper extends BaseHelper implements IMailTranspo
   }
 
   // ------------------------------------------------------------------------------------
-  configure(config: TAmazonSesConfig): void {
+  configure(config: TAmazonSESConfig): void {
     this.validateConfig(config);
 
     const { client, SendEmailCommand, GetAccountCommand } = this.buildClient(config);
@@ -132,9 +133,9 @@ export class AmazonSesTransportHelper extends BaseHelper implements IMailTranspo
   }
 
   // ------------------------------------------------------------------------------------
-  protected buildClient(config: TAmazonSesConfig): TAmazonSesClient {
+  protected buildClient(config: TAmazonSESConfig): TAmazonSESClient {
     const sesModule =
-      this.module ?? ModuleUtility.loadSync<TAmazonSesModule>({ module: '@aws-sdk/client-sesv2' });
+      this.module ?? Modular.loadSync<TAmazonSESModule>({ module: '@aws-sdk/client-sesv2' });
 
     const client = new sesModule.SESv2Client({
       region: config.region,
@@ -150,7 +151,7 @@ export class AmazonSesTransportHelper extends BaseHelper implements IMailTranspo
   }
 
   // ------------------------------------------------------------------------------------
-  private validateConfig(config: TAmazonSesConfig): void {
+  private validateConfig(config: TAmazonSESConfig): void {
     if (config.region) {
       return;
     }

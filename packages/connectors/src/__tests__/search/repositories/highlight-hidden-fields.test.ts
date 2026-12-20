@@ -1,13 +1,14 @@
-import { describe, expect, test } from 'bun:test';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { ReadableSearchRepository } from '#src/search/core/repositories/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { PersistableSearchRepository } from '#src/search/typesense/repositories/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { model } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { ReadableSearchRepository } from '@/search/core/repositories';
-import { MeilisearchDataSource } from '@/search/meilisearch';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client';
-import { FakeSearchDataSource } from './fake-search-connector';
-import { PersistableSearchRepository } from '@/search/typesense/repositories';
+import { describe, expect, test } from 'bun:test';
+import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
+import { FakeSearchDataSource } from './fake-search-connector.ts';
 
 /**
  * A highlight is built from the document's own fields, so it loses the hidden fields the document loses, on every engine. On
@@ -36,7 +37,7 @@ const buildMeilisearch = async () => {
   const connector = new MeilisearchConnector({
     name: 'highlight-meili',
     host: 'http://localhost:7700',
-    taskIntervalMs: 1,
+    taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
     client,
   });
   await connector.collection.ensure({
@@ -131,10 +132,14 @@ describe('Meilisearch: a highlight carries no hidden field', () => {
     const original = index.search.bind(index);
 
     // An index whose engine ignores attributesToRetrieve (a different version, a proxy): the repository still shapes the hit.
-    (client as unknown as { index: () => unknown }).index = () => ({
-      ...index,
-      search: (query: string | null) => original(query, {}),
-    });
+    (client as unknown as { index: () => unknown }).index = () => {
+      return {
+        ...index,
+        search: (query: string | null) => {
+          return original(query, {});
+        },
+      };
+    };
 
     const result = await repository.search({
       mode: 'keyword',

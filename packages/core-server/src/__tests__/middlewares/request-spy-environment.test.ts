@@ -3,10 +3,10 @@
 // the rest of the file assumes.
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
 
+import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
+import type { ILogger } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
-import type { ILogger } from '@venizia/ignis-helpers/core';
-import { RequestSpyMiddleware } from '@/base/middlewares/request-spy/request-spy.middleware';
 
 /**
  * Body logging is fail-CLOSED on environment.
@@ -44,13 +44,17 @@ const captureLoggedLines = async (opts: { environment?: string }): Promise<strin
     debug: () => {},
     emerg: () => {},
     log: () => {},
-    for: () => logger,
+    for: () => {
+      return logger;
+    },
   };
   middleware.logger = logger;
 
   const application = new Hono();
   application.use(middleware.value());
-  application.post('/users', (context) => context.json({ ok: true }));
+  application.post('/users', (context) => {
+    return context.json({ ok: true });
+  });
 
   await application.request('/users', {
     method: 'POST',

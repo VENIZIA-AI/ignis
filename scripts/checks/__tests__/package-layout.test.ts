@@ -11,11 +11,13 @@ const REQUIRED = [
   'LICENSE.md',
   'Makefile',
   'README.md',
-  'bunfig.toml',
   'package.json',
   'src',
   'tsconfig.json',
 ];
+/** The one package whose root holds a folder besides `src`: the lint presets Bun reads by file. */
+const EXTRA_ROOT: Record<string, string[]> = { 'dev-configs': ['linters'] };
+
 const FILES = [
   'README.md',
   'LICENSE.md',
@@ -43,14 +45,34 @@ const trackedRootOf = (opts: { name: string }): string[] => {
 
 describe('package layout', () => {
   test.each(PACKAGES)('%s tracks exactly the shared root entries', (name) => {
-    expect(trackedRootOf({ name })).toEqual(REQUIRED);
+    expect(trackedRootOf({ name })).toEqual([...REQUIRED, ...(EXTRA_ROOT[name] ?? [])].sort());
+  });
+
+  test('no bunfig.toml is tracked', () => {
+    const listed = Bun.spawnSync(['git', 'ls-files', '*bunfig.toml'], {
+      cwd: ROOT,
+    }).stdout.toString();
+
+    expect(listed.trim()).toBe('');
+  });
+
+  test.each(PACKAGES)('%s has a test script that loads the temp preload', async (name) => {
+    const manifest = await Bun.file(join(ROOT, 'packages', name, 'package.json')).json();
+
+    expect(manifest.scripts.test).toContain(
+      name === 'dev-configs'
+        ? '--preload ./src/testing/tmpdir-preload.ts'
+        : '--preload @venizia/dev-configs/testing/tmpdir-preload',
+    );
   });
 
   test.each(PACKAGES)('%s publishes the shared files list', async (name) => {
     const manifest = await Bun.file(join(ROOT, 'packages', name, 'package.json')).json();
-    // dev-configs also ships its tsconfig bases, which consumers extend.
+    // dev-configs also ships its tsconfig bases, which consumers extend, and the lint preset files `bun lint` reads.
     const expected =
-      name === 'dev-configs' ? [...FILES.slice(0, 3), 'src/tsconfig', ...FILES.slice(3)] : FILES;
+      name === 'dev-configs'
+        ? [...FILES.slice(0, 3), 'src/tsconfig', 'linters', ...FILES.slice(3)]
+        : FILES;
 
     expect(manifest.files).toEqual(expected);
   });

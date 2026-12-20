@@ -47,7 +47,7 @@ interface IKafkaProducerOptions<KeyType, ValueType, HeaderKeyType, HeaderValueTy
 | `transactionalId` | `string` | - | Transactional ID for exactly-once across partitions |
 | `strict` | `boolean` | `true` | Strict mode - fail on unknown topics |
 | `autocreateTopics` | `boolean` | `false` | Auto-create topics on first produce |
-| `shutdownTimeout` | `number` | `30000` | Graceful shutdown timeout in ms. A positive number, at most `2147483647` |
+| `shutdownTimeout` | `IDuration` | `{ value: 30, unit: DurationUnits.SECOND }` | Graceful shutdown timeout. Positive, at most `2147483647` milliseconds |
 | `registry` | `SchemaRegistry` | - | Schema registry for auto ser/deser |
 | `onBrokerConnect` | `TKafkaBrokerEventCallback` | - | Called when broker connects |
 | `onBrokerDisconnect` | `TKafkaBrokerEventCallback` | - | Called when broker disconnects |
@@ -63,11 +63,11 @@ Plus the shared [Connection & Authentication](#connection-authentication) option
 | `bootstrapBrokers` | `string[]` | - | Broker addresses (`host:port`). **Required** |
 | `clientId` | `string` | - | Unique client identifier. **Required** |
 | `retries` | `number` | `3` | Connection retries before failing |
-| `retryDelay` | `number` | `1000` | Delay between retries (ms) |
+| `retryDelay` | `IDuration` | `{ value: 1, unit: DurationUnits.SECOND }` | Delay between retries |
 | `sasl` | `SASLOptions` | - | SASL authentication |
 | `tls` / `ssl` | `TLSConnectionOptions` | - | TLS options (`ssl` is an alias for `tls`) |
-| `connectTimeout` | `number` | - | TCP connection timeout (ms) |
-| `requestTimeout` | `number` | - | Kafka request timeout (ms) |
+| `connectTimeout` | `IDuration` | - | TCP connection timeout |
+| `requestTimeout` | `IDuration` | - | Kafka request timeout |
 
 **SASL mechanisms** (`@platformatic/kafka` supports five):
 
@@ -80,6 +80,7 @@ Plus the shared [Connection & Authentication](#connection-authentication) option
 
 ```typescript
 import fs from 'node:fs';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { KafkaProducerHelper } from '@venizia/ignis-helpers/kafka';
 
 const producer = KafkaProducerHelper.newInstance({
@@ -91,8 +92,8 @@ const producer = KafkaProducerHelper.newInstance({
     cert: fs.readFileSync('/path/to/client-cert.pem'),
     key: fs.readFileSync('/path/to/client-key.pem'),
   },
-  connectTimeout: 30_000,
-  requestTimeout: 30_000,
+  connectTimeout: { value: 30, unit: DurationUnits.SECOND },
+  requestTimeout: { value: 30, unit: DurationUnits.SECOND },
 });
 ```
 
@@ -414,5 +415,5 @@ await producer.send({
 **Files:**
 
 - [`packages/helpers/src/modules/queue/kafka/producer/producer.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/producer/producer.ts) - `KafkaProducerHelper`
-- [`packages/helpers/src/modules/queue/kafka/base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/base/base.ts) - `BaseKafkaHelper`, shared health tracking and shutdown
+- [`packages/helpers/src/modules/queue/kafka/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/base.ts) - `BaseKafkaHelper`, shared health tracking and shutdown
 - [`packages/helpers/src/modules/queue/kafka/common/types/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/common/types) - `IKafkaProducerOptions`, `IKafkaConnectionOptions`, `IKafkaTransactionContext`

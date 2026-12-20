@@ -4,7 +4,7 @@ import type {
   IRedisHelperCallbacks,
   IRedisModuleOption,
   IRedisNode,
-} from './../common';
+} from './../common/index.ts';
 
 /** Connection settings for a Redis Cluster: the startup `nodes` and one credential pair for every node, plus raw ioredis `clusterOptions` that override the helper defaults. The credentials go through `redisOptions`, so nodes found after startup get them too. */
 export interface IRedisClusterHelperProps extends IRedisCredentials {

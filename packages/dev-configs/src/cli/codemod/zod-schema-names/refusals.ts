@@ -1,7 +1,7 @@
 import type TypeScript from 'typescript';
 import { ZodNameLocator } from './locator';
 import type { ZodNamesProject } from './project';
-import { ZodNameRewrites } from './rewrites';
+import { ZodNameRewrite } from './rewrites';
 import { ZodNameRoles, ZodNameSyntax } from './syntax';
 import type { IZodNameLocation, IZodPlannedUnit, TTypeScript } from './types';
 
@@ -17,7 +17,7 @@ export interface IZodNameCollision {
 }
 
 /** Why a unit may not be renamed. */
-export class ZodNameRefusals {
+export class ZodNameRefusal {
   /** What the unit's own places say, whatever the other units do. */
   static ofPlaces(opts: {
     unit: IZodPlannedUnit;
@@ -57,31 +57,37 @@ export class ZodNameRefusals {
   }): Map<IZodPlannedUnit, IZodNameCollision[]> {
     const { units, project } = opts;
     const owners = new Map<string, IZodPlannedUnit>(
-      units.flatMap((unit) =>
-        [...unit.declarations].map((key): [string, IZodPlannedUnit] => [key, unit]),
-      ),
+      units.flatMap((unit) => {
+        return [...unit.declarations].map((key): [string, IZodPlannedUnit] => {
+          return [key, unit];
+        });
+      }),
     );
 
     const found = new Map(
-      units.map((unit) => [
-        unit,
-        unit.locations
-          .filter(({ isScoped }) => isScoped)
-          .flatMap((location) =>
-            project.holding(location.file).flatMap(({ entry, source }) =>
-              ZodNameRefusals.at({
-                ...opts,
-                unit,
-                location,
-                source,
-                checker: entry.service.getProgram()?.getTypeChecker(),
-                owners,
-              }),
-            ),
-          ),
-      ]),
+      units.map((unit) => {
+        return [
+          unit,
+          unit.locations
+            .filter(({ isScoped }) => {
+              return isScoped;
+            })
+            .flatMap((location) => {
+              return project.holding(location.file).flatMap(({ entry, source }) => {
+                return ZodNameRefusal.at({
+                  ...opts,
+                  unit,
+                  location,
+                  source,
+                  checker: entry.service.getProgram()?.getTypeChecker(),
+                  owners,
+                });
+              });
+            }),
+        ];
+      }),
     );
-    ZodNameRefusals.giveToLater({ found, shown: opts.shown });
+    ZodNameRefusal.giveToLater({ found, shown: opts.shown });
 
     return found;
   }
@@ -101,13 +107,13 @@ export class ZodNameRefusals {
           return true;
         }
 
-        if (ZodNameRefusals.isBefore({ unit: rival, other: unit })) {
+        if (ZodNameRefusal.isBefore({ unit: rival, other: unit })) {
           return true;
         }
 
         found.get(rival)?.push({
           ...collision,
-          reason: ZodNameRefusals.wantedBy({ name: collision.name, winner: unit, shown }),
+          reason: ZodNameRefusal.wantedBy({ name: collision.name, winner: unit, shown }),
           while: unit,
         });
 
@@ -146,9 +152,13 @@ export class ZodNameRefusals {
     owners: ReadonlyMap<string, IZodPlannedUnit>;
   }): IZodNameCollision[] {
     const { typescript: ts, units, unit, location, source, checker, owners } = opts;
-    const names = ZodNameRewrites.partsOf({ unit, location })
-      .map(({ name }) => name)
-      .filter((name) => name !== unit.oldName);
+    const names = ZodNameRewrite.partsOf({ unit, location })
+      .map(({ name }) => {
+        return name;
+      })
+      .filter((name) => {
+        return name !== unit.oldName;
+      });
 
     if (!checker || names.length === 0) {
       return [];
@@ -164,46 +174,54 @@ export class ZodNameRefusals {
     const ownersOf = (symbol: TypeScript.Symbol) => {
       const target = symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 
-      return ZodNameLocator.keysOf({ typescript: ts, symbol: target }).map((key) =>
-        owners.get(key),
-      );
+      return ZodNameLocator.keysOf({ typescript: ts, symbol: target }).map((key) => {
+        return owners.get(key);
+      });
     };
 
-    const isLocalAlias = (symbol: TypeScript.Symbol) =>
-      (symbol.declarations ?? []).some(
-        (each) => ts.isImportSpecifier(each) && each.propertyName !== undefined,
-      );
+    const isLocalAlias = (symbol: TypeScript.Symbol) => {
+      return (symbol.declarations ?? []).some((each) => {
+        return ts.isImportSpecifier(each) && each.propertyName !== undefined;
+      });
+    };
+
     const place = `${opts.shown(location.file)}:${location.line}`;
 
     const isInferredAlike = (symbol: TypeScript.Symbol) => {
       const target = symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 
-      return (target.declarations ?? []).some(
-        (each) =>
-          ZodNameSyntax.inferenceOf({ typescript: ts, node: each })?.schema === unit.typeSchema,
-      );
+      return (target.declarations ?? []).some((each) => {
+        return (
+          ZodNameSyntax.inferenceOf({ typescript: ts, node: each })?.schema === unit.typeSchema
+        );
+      });
     };
 
     return names.flatMap((name) => {
       const reason = `"${name}" is already visible at ${place}`;
       const found: IZodNameCollision[] = [];
-      const held = visible.find((symbol) => symbol.name === name);
+      const held = visible.find((symbol) => {
+        return symbol.name === name;
+      });
 
       if (held) {
         const holders = ownersOf(held);
         const isLeaving =
           !isLocalAlias(held) &&
           holders.length > 0 &&
-          holders.every(
-            (holder) =>
-              holder !== undefined && holder.valueName !== name && holder.typeName !== name,
-          );
+          holders.every((holder) => {
+            return holder !== undefined && holder.valueName !== name && holder.typeName !== name;
+          });
 
         found.push({
           reason,
           name,
           isSibling: unit.typeSchema !== undefined && isInferredAlike(held),
-          unless: isLeaving ? holders.flatMap((holder) => holder ?? []) : [],
+          unless: isLeaving
+            ? holders.flatMap((holder) => {
+                return holder ?? [];
+              })
+            : [],
         });
       }
 
@@ -215,13 +233,13 @@ export class ZodNameRefusals {
           (other.valueName === name || other.typeName === name);
         const isSeen =
           isRival &&
-          visible.some(
-            (symbol) => symbol.name === other.oldName && ownersOf(symbol).includes(other),
-          );
+          visible.some((symbol) => {
+            return symbol.name === other.oldName && ownersOf(symbol).includes(other);
+          });
 
         if (isSeen) {
           found.push({
-            reason: ZodNameRefusals.wantedBy({ name, winner: other, shown: opts.shown }),
+            reason: ZodNameRefusal.wantedBy({ name, winner: other, shown: opts.shown }),
             name,
             isSibling: unit.typeSchema !== undefined && other.typeSchema === unit.typeSchema,
             unless: [],

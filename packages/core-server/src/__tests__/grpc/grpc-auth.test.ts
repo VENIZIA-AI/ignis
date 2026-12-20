@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { describe, expect, test } from 'bun:test';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -13,11 +13,11 @@ import {
 import type {
   IAuthenticationStrategy,
   IAuthorizeOptions,
-  IRpcMetadata,
+  IRPCMetadata,
+  TContext,
 } from '@venizia/ignis-kernel';
-import type { TContext } from '@venizia/ignis-kernel';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import { createFreshRegistry, TestAuthorizationEnforcer } from '../authorize/helpers';
+import { describe, expect, test } from 'bun:test';
+import { createFreshRegistry, TestAuthorizationEnforcer } from '../authorize/helpers.ts';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -46,6 +46,7 @@ const headerStrategy = (header: string) => {
 };
 
 const KEY = 'x-grpc-key';
+
 const TENANT = 'x-grpc-tenant';
 
 AuthenticationStrategyRegistry.getInstance().register({
@@ -80,12 +81,12 @@ const useEnforcer = () => {
 };
 
 const call = async (opts: {
-  configs: Pick<IRpcMetadata, 'authenticate' | 'authorize'>;
+  configs: Pick<IRPCMetadata, 'authenticate' | 'authorize'>;
   headers?: Record<string, string>;
 }) => {
   let ran = 0;
 
-  class GreeterController extends BaseGrpcController {
+  class GreeterController extends BaseGRPCController {
     override binding() {
       this.defineRoute({
         configs: { name: 'sayHello', method: GRPC.Methods.UNARY, ...opts.configs },
@@ -147,7 +148,7 @@ describe('gRPC adapter - the real authenticate and authorize middleware', () => 
   });
 
   test('ALL mode needs both credentials', async () => {
-    const configs: Pick<IRpcMetadata, 'authenticate'> = {
+    const configs: Pick<IRPCMetadata, 'authenticate'> = {
       authenticate: { strategies: [KEY, TENANT], mode: AuthenticationModes.ALL },
     };
     const missing = await call({ configs, headers: { [KEY]: 'ok' } });
@@ -169,7 +170,7 @@ describe('gRPC adapter - the real authenticate and authorize middleware', () => 
     expect(result.ran).toBe(0);
   });
 
-  const empty: IRpcMetadata['authenticate'][] = [
+  const empty: IRPCMetadata['authenticate'][] = [
     { strategies: [] },
     {},
     { mode: AuthenticationModes.ALL },

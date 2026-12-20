@@ -9,6 +9,166 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 4 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `QueueHook`
+
+*class*
+
+Runs user-supplied hooks so a throw or rejection is logged and never breaks the caller.
+
+```ts
+export declare class QueueHook {
+    /** Fire-and-forget a hook from inside an event listener. Takes a thunk because `Execution.fireAndForget` takes a VALUE - a synchronous throw would escape the guard and, inside an emitter callback, take the process down. Rejections still route to the logger. */
+    static invoke(opts: {
+        logger: ILogger;
+        scope: string;
+        execution: () => TValueOrPromise<unknown>;
+    }): void;
+    /** Await a user-supplied hook, absorbing sync throws and rejections without breaking the caller's state machine. */
+    static execute(opts: {
+        logger: ILogger;
+        scope: string;
+        execution: () => TValueOrPromise<unknown>;
+    }): Promise<void>;
+}
+```
+
+Source: `packages/helpers/src/modules/queue/common/hook.ts`
+
+## `QueueStatuses`
+
+*class*
+
+Lifecycle states of a sequential queue; the numeric prefix orders them.
+
+```ts
+export declare class QueueStatuses {
+    static readonly WAITING = "000_WAITING";
+    static readonly PROCESSING = "100_PROCESSING";
+    static readonly LOCKED = "200_LOCKED";
+    static readonly SETTLED = "300_SETTLED";
+}
+```
+
+Source: `packages/helpers/src/modules/queue/internal/sequential/common/types.ts`
+
+## `REDIS_HELPER_BRAND`
+
+*const*
+
+Registry symbol that marks an instance as a Redis helper; `AbstractRedisHelper.isRedisHelper` tests for it.
+
+```ts
+export declare const REDIS_HELPER_BRAND: unique symbol;
+```
+
+Source: `packages/helpers/src/modules/redis/abstract.helper.ts`
+
+## `RedisClusterHelper`
+
+*class*
+
+Redis helper over an ioredis `Cluster`. `autoConnect: false` creates the client with `lazyConnect`; `clusterOptions` is applied last and overrides the defaults.
+
+```ts
+export declare class RedisClusterHelper extends AbstractRedisHelper<Cluster> {
+    private startupNodes;
+    private clusterOpts;
+    private ioredis;
+    constructor(opts: IRedisClusterHelperOptions);
+    duplicateClient(): Cluster;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/cluster/cluster.helper.ts`
+
+## `RedisConcurrency`
+
+*class*
+
+Ceiling on a caller-sized fan-out over one connection; a burst larger than this queues rather than piles up.
+
+```ts
+export declare class RedisConcurrency {
+    static readonly PUBLISH_LIMIT = 32;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/common/constants.ts`
+
+## `RedisConnection`
+
+*class*
+
+Static helpers for working with ioredis clients.
+
+```ts
+export declare class RedisConnection {
+    /** Resolves once the client reaches `ready`; rejects on the first client error or when `timeout` elapses. */
+    static waitForReady(opts: {
+        client: TRedisClient;
+        timeout?: IDuration;
+        /** Renamed `timeout`: the old key is refused at compile time only. */
+        timeoutMs?: never;
+    }): Promise<void>;
+    /** Kicks off connection for clients still parked in `wait` - duplicated clients inherit `lazyConnect` from their parent and never dial on their own. */
+    static ensureConnecting(opts: {
+        clients: TRedisClient[];
+        logger?: ILogger;
+        scope: string;
+    }): void;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/connection/connection.ts`
+
+## `RedisDefaults`
+
+*class*
+
+Reconnect defaults of a Redis helper.
+
+```ts
+export declare class RedisDefaults {
+    /** The port of a data node when none is given. */
+    static readonly PORT = 6379;
+    /** Reconnect attempts before the helper gives up: `0` never reconnects, `RETRY_FOREVER` never stops. */
+    static readonly MAX_RETRY = 5;
+    static readonly RETRY_FOREVER = -1;
+    /** The wait before reconnect attempt N, computed by `Retry.delayOf`. */
+    static readonly RECONNECT_BACKOFF: {
+        strategy: "exponential";
+        initialDelay: {
+            value: number;
+            unit: "second";
+        };
+        multiplier: number;
+        maxDelay: {
+            value: number;
+            unit: "second";
+        };
+        jitter: "equal";
+    };
+}
+```
+
+Source: `packages/helpers/src/modules/redis/common/constants.ts`
+
+## `RedisHelperFactory`
+
+*class*
+
+Creates the Redis helper of one topology: `single`, `cluster` or `sentinel`. Each returns its concrete helper type.
+
+```ts
+export declare class RedisHelperFactory {
+    static single(opts: IRedisSingleHelperOptions): RedisSingleHelper;
+    static cluster(opts: IRedisClusterHelperOptions): RedisClusterHelper;
+    static sentinel(opts: IRedisSentinelHelperOptions): RedisSentinelHelper;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/factory/factory.ts`
+
 ## `RedisSentinelDefaults`
 
 *class*
@@ -67,75 +227,20 @@ export declare class RedisSingleHelper extends AbstractRedisHelper<Redis> {
 
 Source: `packages/helpers/src/modules/redis/single/single.helper.ts`
 
-## `RedisUtility`
+## `RetryDefaults`
 
 *class*
 
-Static helpers for working with ioredis clients.
+The backoff delays used when `backoff` leaves one unset.
 
 ```ts
-export declare class RedisUtility {
-    /** Resolves once the client reaches `ready`; rejects on the first client error or when `timeoutMs` elapses. */
-    static waitForReady(opts: {
-        client: TRedisClient;
-        timeoutMs?: number;
-    }): Promise<void>;
-    /** Kicks off connection for clients still parked in `wait` - duplicated clients inherit `lazyConnect` from their parent and never dial on their own. */
-    static ensureConnecting(opts: {
-        clients: TRedisClient[];
-        logger?: ILogger;
-        scope: string;
-    }): void;
+export declare class RetryDefaults {
+    static readonly INITIAL_DELAY: IDuration;
+    static readonly MAX_DELAY: IDuration;
 }
 ```
 
-Source: `packages/helpers/src/modules/redis/utility/utility.ts`
-
-## `RequestUtility`
-
-*class*
-
-Multipart body parsing and `Content-Disposition` header building and parsing for requests and uploads.
-
-```ts
-export declare class RequestUtility {
-    /** Built on first use: a helper opens a logger, which is work an import alone should not do. */
-    private static uploadTokens?;
-    /** Uniqueness for a spooled filename, not a secret; the helper's 16-byte floor is the shortest it makes. */
-    private static getUploadTokens;
-    static parseMultipartBody<C extends IMultipartContext = IMultipartContext>(opts: IParseMultipartOptions<C>): Promise<IParsedMultipartBody>;
-    private static removeSpooled;
-    private static readParts;
-    /** Sanitizes a filename by removing path components and dangerous characters. The result is printable ASCII. */
-    static sanitizeFilename(opts: {
-        filename: string;
-    }): string;
-    static encodeRfc5987(opts: {
-        filename: string;
-    }): string;
-    static buildContentDispositionHeader(opts: {
-        filename: string;
-        type: TContentDispositionType;
-    }): string;
-}
-
-/** The part of a request context a multipart body is read from: its `formData()`. A Hono context satisfies it. */
-interface IMultipartContext {
-    req: {
-        formData: () => Promise<FormData>;
-    };
-}
-
-interface IParseMultipartOptions<C extends IMultipartContext = IMultipartContext> {
-    storage?: TMultipartStorage;
-    uploadDir?: string;
-    /** The most file parts one request may carry; more is refused (413) before anything is spooled. Unset: no limit. */
-    maxFiles?: number;
-    context: C;
-}
-```
-
-Source: `packages/helpers/src/utilities/request.utility.ts`
+Source: `packages/helpers/src/modules/retry/common/constants.ts`
 
 ## `RSA`
 
@@ -264,6 +369,22 @@ export declare class S3Signing {
 
 Source: `packages/helpers/src/modules/storage/common/constants.ts`
 
+## `SecretHelperFactory`
+
+*class*
+
+Builds the `ISecretHelper` for a registration by its `provider`. Throws when the provider is unknown, or when the provider package is neither installed, registered, nor injected through the config.
+
+```ts
+export declare class SecretHelperFactory {
+    static create(opts: TSecretRegistration & {
+        identifier?: string;
+    }): Promise<ISecretHelper>;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/factory/factory.ts`
+
 ## `SecretProviders`
 
 *class*
@@ -278,23 +399,7 @@ export declare class SecretProviders extends ConstClass {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/constants.ts`
-
-## `SecretsHelperFactory`
-
-*class*
-
-Builds the `ISecretsHelper` for a registration by its `provider`. Throws when the provider is unknown, or when the provider package is neither installed, registered, nor injected through the config.
-
-```ts
-export declare class SecretsHelperFactory {
-    static create(opts: TSecretsRegistration & {
-        identifier?: string;
-    }): Promise<ISecretsHelper>;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/factory/factory.ts`
+Source: `packages/helpers/src/modules/secret/common/constants.ts`
 
 ## `SequentialQueueHelper`
 
@@ -436,8 +541,8 @@ Size ceilings the storage helpers enforce: a name or key in UTF-8 bytes, and the
 
 ```ts
 export declare class StorageLimits {
-    static readonly MAX_SEGMENT_BYTES = 255;
-    static readonly MAX_KEY_BYTES = 1024;
+    static readonly MAX_SEGMENT_SIZE: ISize;
+    static readonly MAX_KEY_SIZE: ISize;
     static readonly MAX_LIST_KEYS = 1000;
 }
 ```
@@ -475,29 +580,14 @@ export declare class StoragePresignLimits {
 
 Source: `packages/helpers/src/modules/storage/common/constants.ts`
 
-## `StorageTypes`
-
-*class*
-
-The backend a storage helper writes to. A helper declares its own, so a caller never tells one apart with `instanceof`.
-
-```ts
-export declare class StorageTypes {
-    static readonly DISK = "disk";
-    static readonly BUN_S3 = "bun-s3";
-}
-```
-
-Source: `packages/helpers/src/modules/storage/common/constants.ts`
-
-## `StorageUtility`
+## `StorageResult`
 
 *class*
 
 Backend-neutral checks shared by storage helpers: recognising a "not found" error and turning an `IDuration` into presign seconds.
 
 ```ts
-export declare class StorageUtility {
+export declare class StorageResult {
     /** "Not there", across SDKs. Both minio and Bun report `S3Error` in `name`, so `code` and status decide. */
     static isNotFoundError(opts: {
         error: unknown;
@@ -519,16 +609,31 @@ export declare class StorageUtility {
 }
 ```
 
-Source: `packages/helpers/src/modules/storage/common/utility.ts`
+Source: `packages/helpers/src/modules/storage/common/storage-result.ts`
 
-## `SystemEnvsHelper`
+## `StorageTypes`
+
+*class*
+
+The backend a storage helper writes to. A helper declares its own, so a caller never tells one apart with `instanceof`.
+
+```ts
+export declare class StorageTypes {
+    static readonly DISK = "disk";
+    static readonly BUN_S3 = "bun-s3";
+}
+```
+
+Source: `packages/helpers/src/modules/storage/common/constants.ts`
+
+## `SystemEnvHelper`
 
 *class*
 
 Secrets provider that serves the current `process.env` entries. Dynamic leases are not supported: `lease()` throws.
 
 ```ts
-export declare class SystemEnvsHelper extends AbstractSecretsHelper {
+export declare class SystemEnvHelper extends AbstractSecretHelper {
     constructor(opts: {
         identifier?: string;
         clock?: IClock;
@@ -546,7 +651,7 @@ export declare class SystemEnvsHelper extends AbstractSecretsHelper {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/system-envs/system-envs.helper.ts`
+Source: `packages/helpers/src/modules/secret/system-env/system-env.helper.ts`
 
 ## `TAESSecret`
 
@@ -572,14 +677,14 @@ export type TBullQueueRole = TConstValue<typeof BullQueueRoles>;
 
 Source: `packages/helpers/src/modules/queue/common/constants.ts`
 
-## `TcpClientStates`
+## `TCPClientStates`
 
 *class*
 
 Where a TCP client is in the authentication handshake.
 
 ```ts
-export declare class TcpClientStates {
+export declare class TCPClientStates {
     static readonly UNAUTHORIZED = "unauthorized";
     static readonly AUTHENTICATING = "authenticating";
     static readonly AUTHENTICATED = "authenticated";
@@ -685,7 +790,7 @@ Valid multipart storage values.
 export type TMultipartStorage = TConstValue<typeof MultipartStorages>;
 ```
 
-Source: `packages/helpers/src/utilities/request.utility.ts`
+Source: `packages/helpers/src/modules/request/multipart.ts`
 
 ## `TObjectStreamOptions`
 
@@ -774,7 +879,19 @@ Union of the `SecretProviders` values.
 export type TSecretProvider = TConstValue<typeof SecretProviders>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/constants.ts`
+Source: `packages/helpers/src/modules/secret/common/constants.ts`
+
+## `TSecretRegistration`
+
+*type*
+
+Declares a secrets provider with the bundles to hydrate and the secrets to lease: the `provider` selects the shape of `config`.
+
+```ts
+export type TSecretRegistration = ISystemEnvSecretRegistration | IHashiCorpSecretRegistration | IDotenvSecretRegistration;
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
 
 ## `TSecretRotationHandler`
 
@@ -786,19 +903,7 @@ Callback run when a leased secret is renewed with new values; may be async.
 export type TSecretRotationHandler = (event: ISecretRotationEvent) => TValueOrPromise<void>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/lease.ts`
-
-## `TSecretsRegistration`
-
-*type*
-
-Declares a secrets provider with the bundles to hydrate and the secrets to lease: the `provider` selects the shape of `config`.
-
-```ts
-export type TSecretsRegistration = ISystemEnvsSecretsRegistration | IHashiCorpSecretsRegistration | IDotenvSecretsRegistration;
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
+Source: `packages/helpers/src/modules/secret/common/types/lease.ts`
 
 ## `TStorageType`
 
@@ -824,14 +929,14 @@ export type TTask<T> = (...args: never[]) => Promise<T>;
 
 Source: `packages/helpers/src/modules/execution/execution.ts`
 
-## `TTcpClientState`
+## `TTCPClientState`
 
 *type*
 
 Valid TCP client state values.
 
 ```ts
-export type TTcpClientState = TConstValue<typeof TcpClientStates>;
+export type TTCPClientState = TConstValue<typeof TCPClientStates>;
 ```
 
 Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`
@@ -846,7 +951,7 @@ Opaque handle returned by `ITimerAdapter.set`.
 export type TTimerHandle = ReturnType<typeof setTimeout> | number | object;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/timer.ts`
+Source: `packages/helpers/src/modules/secret/common/types/timer.ts`
 
 ## `TUploadNaming`
 
@@ -870,7 +975,7 @@ Union of the `VaultAuthMethods` values.
 export type TVaultAuthMethod = TConstValue<typeof VaultAuthMethods>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/constants.ts`
+Source: `packages/helpers/src/modules/secret/common/constants.ts`
 
 ## `TWebSocketAuthenticateFn`
 
@@ -1048,18 +1153,18 @@ export type TWebSocketValidateRoomFn = (opts: {
 
 Source: `packages/helpers/src/modules/socket/websocket/common/types/hooks.ts`
 
-## `UrlGuard`
+## `URLGuard`
 
 *class*
 
-The server half of the url guard, the one name for it. As a fetcher's engine: `new NativeFetcher({ ..., guardEngine: UrlGuard })`, then `guard: {}` (or a policy)
+The server half of the url guard, the one name for it. As a fetcher's engine: `new NativeFetcher({ ..., guardEngine: URLGuard })`, then `guard: {}` (or a policy)
 on a call. Per hop the host is resolved ONCE, every answer is checked, and the request connects to those addresses and
 to no other, so a DNS answer that changes after the check (DNS rebinding) is never looked up again.
 
 ```ts
-export declare class UrlGuard {
+export declare class URLGuard {
     static createRoute(opts: {
-        policy: IUrlSafetyPolicy;
+        policy: IURLSafetyPolicy;
     }): IFetchGuardRoute;
     /**
      * Resolves `hostname` once and returns every address it answered, refusing the host when ANY of them is non-public.
@@ -1073,7 +1178,7 @@ export declare class UrlGuard {
     static resolvePublicAddresses(opts: {
         hostname: string;
         trusted?: boolean;
-        policy?: IUrlSafetyPolicy;
+        policy?: IURLSafetyPolicy;
         signal?: AbortSignal;
     }): Promise<string[]>;
     /**
@@ -1085,28 +1190,28 @@ export declare class UrlGuard {
     static assertPublicHost(opts: {
         hostname: string;
         trusted?: boolean;
-        policy?: IUrlSafetyPolicy;
+        policy?: IURLSafetyPolicy;
     }): Promise<void>;
     /** Both halves, in the order they must run: shape first, then the network. */
-    static assertReachableUrl(opts: {
+    static assertReachableURL(opts: {
         url: string;
-        policy?: IUrlSafetyPolicy;
+        policy?: IURLSafetyPolicy;
     }): Promise<URL>;
     /** Settles with `work`, or rejects with the signal's reason when the deadline passes first: a slow resolver must not outlive it. */
     private static withDeadline;
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/guard.ts`
+Source: `packages/helpers/src/modules/network/url/safety/guard.ts`
 
-## `UrlSafetyRefusals`
+## `URLSafetyRefusal`
 
 *class*
 
 Telling a url-guard refusal from a failure worth another attempt.
 
 ```ts
-export declare class UrlSafetyRefusals {
+export declare class URLSafetyRefusal {
     /** Whether `error` is a refusal that repeats: the guard's `URL_REFUSED` (an address, a scheme, a hop count) or a `BODY_TOO_LARGE`. A caller that retries must drop it. */
     static is(opts: {
         error: unknown;
@@ -1118,7 +1223,7 @@ export declare class UrlSafetyRefusals {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/errors.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/errors.ts`
 
 ## `VaultAuthMethods`
 
@@ -1134,7 +1239,7 @@ export declare class VaultAuthMethods extends ConstClass {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/constants.ts`
+Source: `packages/helpers/src/modules/secret/common/constants.ts`
 
 ## `WebSocketChannels`
 
@@ -1186,7 +1291,7 @@ Source: `packages/helpers/src/modules/socket/websocket/common/constants.ts`
 
 *class*
 
-Default WebSocket server settings. Timeouts of `AUTH_TIMEOUT`, `HEARTBEAT_INTERVAL` and `HEARTBEAT_TIMEOUT` are milliseconds, `IDLE_TIMEOUT` is seconds, and payload and backpressure limits are bytes.
+Default WebSocket server settings. Timeouts and intervals are `IDuration`, and payload and backpressure limits are `ISize`.
 
 ```ts
 export declare class WebSocketDefaults {
@@ -1194,14 +1299,14 @@ export declare class WebSocketDefaults {
     static readonly ROOM = "ws-default";
     static readonly NOTIFICATION_ROOM = "ws-notification";
     static readonly BROADCAST_TOPIC = "ws:internal:broadcast";
-    static readonly MAX_PAYLOAD_LENGTH: number;
-    static readonly IDLE_TIMEOUT = 60;
-    static readonly BACKPRESSURE_LIMIT: number;
+    static readonly MAX_PAYLOAD_SIZE: ISize;
+    static readonly IDLE_TIMEOUT: IDuration;
+    static readonly BACKPRESSURE_LIMIT: ISize;
     static readonly SEND_PINGS = true;
     static readonly PUBLISH_TO_SELF = false;
-    static readonly AUTH_TIMEOUT = 5000;
-    static readonly HEARTBEAT_INTERVAL = 30000;
-    static readonly HEARTBEAT_TIMEOUT = 90000;
+    static readonly AUTH_TIMEOUT: IDuration;
+    static readonly HEARTBEAT_INTERVAL: IDuration;
+    static readonly HEARTBEAT_TIMEOUT: IDuration;
     static readonly ENCRYPTED_BATCH_LIMIT = 10;
 }
 ```
@@ -1313,8 +1418,11 @@ export declare class WebSocketServerHelper<AuthDataType extends Record<string, u
     private messageHandler?;
     private defaultRooms;
     private serverOptions;
+    /** Milliseconds. */
     private authTimeout;
+    /** Milliseconds. */
     private heartbeatInterval;
+    /** Milliseconds. */
     private heartbeatTimeout;
     private heartbeatTimer;
     private requireEncryption;

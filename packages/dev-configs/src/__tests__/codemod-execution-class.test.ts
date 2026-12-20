@@ -1,16 +1,17 @@
 import { describe, expect, test } from 'bun:test';
 import ts from 'typescript';
-import { ClassRenames } from '../cli/codemod/class-renames';
+import { ClassRename } from '../cli/codemod/class-renames';
 import { ExecutionClassTable } from '../cli/codemod/execution-class';
 
-const rewrite = (lines: string[], reverse = false) =>
-  ClassRenames.rewrite({
+const rewrite = (lines: string[], reverse = false) => {
+  return ClassRename.rewrite({
     typescript: ts,
     fileName: 'file.ts',
     source: lines.join('\n'),
     rows: ExecutionClassTable.ROWS,
     reverse,
   }).output.split('\n');
+};
 
 describe('devz codemod execution-class', () => {
   test('the class and the two renamed methods, from every package that exports it', () => {

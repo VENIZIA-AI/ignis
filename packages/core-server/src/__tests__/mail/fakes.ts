@@ -1,11 +1,11 @@
+import { BaseApplication } from '#src/applications/index';
 import type {
   IMailMessage,
+  IMailProcessorResult,
   IMailSendResult,
   IMailTransport,
-  IMailProcessorResult,
-} from '@/components/mail/common';
-import { BaseApplication } from '@/base/applications';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+} from '#src/components/mail/common/index';
+import { DurationUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 
@@ -52,7 +52,14 @@ export class FakeLogger {
 
   for(_scope: string) {
     const record = (message: unknown, ...args: unknown[]) => {
-      this.lines.push([String(message), ...args.map((arg) => JSON.stringify(arg))].join(' | '));
+      this.lines.push(
+        [
+          String(message),
+          ...args.map((arg) => {
+            return JSON.stringify(arg);
+          }),
+        ].join(' | '),
+      );
     };
 
     return { debug: record, info: record, warn: record, error: record };
@@ -62,7 +69,7 @@ export class FakeLogger {
 export const successProcessorResult: IMailProcessorResult = {
   success: true,
   message: 'sent',
-  expiresInMinutes: 5,
+  expiresIn: { value: 5, unit: DurationUnits.MINUTE },
 };
 
 /** Resolves once the processor has been invoked `expected` times (no sleep-and-hope). */
@@ -80,7 +87,9 @@ export class ProcessorCallTracker {
         continue;
       }
 
-      this.waiters = this.waiters.filter((candidate) => candidate !== waiter);
+      this.waiters = this.waiters.filter((candidate) => {
+        return candidate !== waiter;
+      });
       waiter.resolve();
     }
   }
@@ -162,4 +171,8 @@ export class MailTestApplication extends BaseApplication {
 }
 
 /** For a test that feeds a wrong shape on purpose: `JSON.parse` answers `any`, and its reviver swaps in `value` as is, so it passes any typed parameter without a cast. */
-export const wrongShape = (value: unknown) => JSON.parse('null', () => value);
+export const wrongShape = (value: unknown) => {
+  return JSON.parse('null', () => {
+    return value;
+  });
+};

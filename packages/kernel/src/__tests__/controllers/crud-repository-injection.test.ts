@@ -1,17 +1,17 @@
-import { CrudRoutes } from '@/base/controllers/common';
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
+import { BindingNamespaces } from '#src/common/bindings';
+import { CRUDRoutes } from '#src/controllers/common/index';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
 import {
   controller as controllerDecorator,
   inject,
   repository as repositoryDecorator,
-} from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container, MetadataRegistry } from '@/helpers/inversion';
+} from '#src/decorators/index';
+import { BindingKey, Container, MetadataRegistry } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { StubRepository } from './stub-repository.ts';
 
 const itemSchema = z.object({ id: z.string(), title: z.string() });
 
@@ -30,7 +30,7 @@ class InjectionProbeItem extends AbstractEntity<typeof itemSchema> {
 class InjectionProbeItemRepository extends StubRepository {}
 
 const repositoryKey = (opts: { name: string }) => {
-  return BindingKeys.build<unknown>({ namespace: BindingNamespaces.REPOSITORY, key: opts.name });
+  return BindingKey.build<unknown>({ namespace: BindingNamespaces.REPOSITORY, key: opts.name });
 };
 
 const buildContainer = () => {
@@ -45,19 +45,19 @@ const buildContainer = () => {
   return container;
 };
 
-const ItemCrudController = CrudControllerFactory.build({
+const ItemCRUDController = CRUDControllerFactory.build({
   repository: InjectionProbeItemRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
 });
 
 @controllerDecorator({ path: '/items' })
-class ItemController extends ItemCrudController {}
+class ItemController extends ItemCRUDController {}
 
 @controllerDecorator({ path: '/items' })
-class ExplicitItemController extends ItemCrudController {
+class ExplicitItemController extends ItemCRUDController {
   constructor(
     @inject({ key: repositoryKey({ name: 'ExplicitProbeRepository' }) })
-    repository: ConstructorParameters<typeof ItemCrudController>[0],
+    repository: ConstructorParameters<typeof ItemCRUDController>[0],
   ) {
     super(repository);
   }
@@ -65,7 +65,7 @@ class ExplicitItemController extends ItemCrudController {
 
 /** A second subclass of the same generated base with no constructor: the explicit sibling above must not have rewritten what the base injects. */
 @controllerDecorator({ path: '/items' })
-class SiblingItemController extends ItemCrudController {}
+class SiblingItemController extends ItemCRUDController {}
 
 const countThrough = async (opts: { controller: ItemController }) => {
   const router = await opts.controller.configure();
@@ -75,7 +75,7 @@ const countThrough = async (opts: { controller: ItemController }) => {
   return { status: response.status, body: result };
 };
 
-describe('CrudControllerFactory.build injects the repository class it is given', () => {
+describe('CRUDControllerFactory.build injects the repository class it is given', () => {
   test('a subclass with no constructor resolves its repository and serves GET /count', async () => {
     const container = buildContainer();
     const resolved = container.resolve(ItemController);
@@ -115,17 +115,17 @@ describe('CrudControllerFactory.build injects the repository class it is given',
 
     Object.defineProperty(Anonymous, 'name', { value: '' });
 
-    expect(() => CrudControllerFactory.build({ repository: Anonymous })).toThrow(
-      '[CrudControllerFactory.build] Invalid repository name',
-    );
+    expect(() => {
+      return CRUDControllerFactory.build({ repository: Anonymous });
+    }).toThrow('[CRUDControllerFactory.build] Invalid repository name');
   });
 });
 
-describe('CrudControllerFactory.registerRepositoryInjection - the one injection every generated controller uses', () => {
+describe('CRUDControllerFactory.registerRepositoryInjection - the one injection every generated controller uses', () => {
   test('records repositories.<name> at parameter 0, required', () => {
     class GeneratedProbeController {}
 
-    CrudControllerFactory.registerRepositoryInjection({
+    CRUDControllerFactory.registerRepositoryInjection({
       target: GeneratedProbeController,
       factoryName: 'defineProbeController',
       repositoryName: 'ProbeRepository',
@@ -137,9 +137,11 @@ describe('CrudControllerFactory.registerRepositoryInjection - the one injection 
   });
 
   test('the target is a class - a plain function is a compile error', () => {
-    const plainFunction = () => undefined;
+    const plainFunction = () => {
+      return undefined;
+    };
 
-    CrudControllerFactory.registerRepositoryInjection({
+    CRUDControllerFactory.registerRepositoryInjection({
       // @ts-expect-error - a factory registers the injection on the class it generated, never on a plain function
       target: plainFunction,
       factoryName: 'defineProbeController',
@@ -154,13 +156,13 @@ describe('CrudControllerFactory.registerRepositoryInjection - the one injection 
   test('an empty name throws before anything is recorded, naming the calling factory', () => {
     class NamelessProbeController {}
 
-    expect(() =>
-      CrudControllerFactory.registerRepositoryInjection({
+    expect(() => {
+      return CRUDControllerFactory.registerRepositoryInjection({
         target: NamelessProbeController,
         factoryName: 'defineProbeController',
         repositoryName: '',
-      }),
-    ).toThrow('[defineProbeController] Invalid repository name');
+      });
+    }).toThrow('[defineProbeController] Invalid repository name');
     expect(
       MetadataRegistry.getInstance().getInjectMetadata({ target: NamelessProbeController }),
     ).toBeUndefined();

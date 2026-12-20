@@ -1,4 +1,5 @@
-import { RedisUtility, type TRedisClient } from '@/modules/redis';
+import { DurationUnits } from '#src/common/constants/duration';
+import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
 import { describe, expect, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 
@@ -32,7 +33,10 @@ describe('waitForRedisReady', () => {
     let caught: unknown;
 
     try {
-      await RedisUtility.waitForReady({ client: asRedisClient(client), timeoutMs: 50 });
+      await RedisConnection.waitForReady({
+        client: asRedisClient(client),
+        timeout: { value: 0.05, unit: DurationUnits.SECOND },
+      });
     } catch (error) {
       caught = error;
     }
@@ -44,9 +48,9 @@ describe('waitForRedisReady', () => {
   test('resolves as soon as the client emits ready', async () => {
     const client = new FakeRedisClient();
 
-    const execution = RedisUtility.waitForReady({
+    const execution = RedisConnection.waitForReady({
       client: asRedisClient(client),
-      timeoutMs: 1_000,
+      timeout: { value: 1_000, unit: DurationUnits.MILLISECOND },
     });
     client.status = 'ready';
     client.emit('ready');
@@ -61,7 +65,7 @@ describe('ensureRedisClientsConnecting', () => {
     const connected = new FakeRedisClient();
     connected.status = 'ready';
 
-    RedisUtility.ensureConnecting({
+    RedisConnection.ensureConnecting({
       clients: [asRedisClient(waiting), asRedisClient(connected)],
       scope: 'configure',
     });

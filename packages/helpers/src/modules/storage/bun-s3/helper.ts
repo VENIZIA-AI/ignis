@@ -1,10 +1,11 @@
-import { HTTP, type THttpMethod } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import { ErrorPrettier } from '@/modules/logger';
-import { EchoUtility } from '@/utilities/echo.utility';
+import { HTTP, type THTTPMethod } from '#src/common/constants/http';
+import { type ISize, SizeMultipliers } from '#src/common/constants/size';
+import { getError } from '#src/modules/error/index';
+import { ErrorPrettier } from '#src/modules/logger/index';
+import { Echo } from '#src/modules/parser/echo';
 import { S3Client } from 'bun';
 import { Readable } from 'node:stream';
-import { BaseStorageHelper } from '../base';
+import { BaseStorageHelper } from '../base.ts';
 import type {
   IBucketInfo,
   IBucketRef,
@@ -23,18 +24,18 @@ import type {
   IWriteStreamOptions,
   TObjectStreamOptions,
   TS3Audience,
-} from '../common';
+} from '../common/index.ts';
 import {
   S3Audiences,
   S3Defaults,
   S3Headers,
   StorageErrors,
   StorageLimits,
-  StorageTypes,
-  StorageUtility,
   StoragePresignDefaults,
-} from '../common';
-import { S3SignatureUtility } from './utility';
+  StorageResult,
+  StorageTypes,
+} from '../common/index.ts';
+import { S3Signature } from './s3-signature.ts';
 
 /** One lower-case DNS label: the only shape a bucket may have when it becomes part of a host. */
 const S3_HOST_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -59,7 +60,7 @@ export interface IBunS3HelperOptions extends IStorageHelperOptions {
    * @default false
    */
   virtualHostedStyle?: boolean;
-  partSize?: number;
+  partSize?: ISize;
   queueSize?: number;
 
   /** Retries Bun performs on a failed part before the write fails. */
@@ -103,7 +104,9 @@ export class BunS3Helper extends BaseStorageHelper {
     };
 
     this.transfer = {
-      partSize: options.partSize,
+      partSize: options.partSize
+        ? SizeMultipliers.requireBytes({ size: options.partSize, name: 'partSize' })
+        : undefined,
       queueSize: options.queueSize,
       retry: options.retry,
     };
@@ -133,7 +136,7 @@ export class BunS3Helper extends BaseStorageHelper {
     // The bucket becomes a label of the host, so it must be one: anything else (a dot, a slash, an `@`, a port) would steer the request to another host.
     if (!S3_HOST_LABEL_PATTERN.test(opts.bucket)) {
       throw getError({
-        message: `[objectEndpoint] A bucket used in a host must be one lower-case DNS label (a-z, 0-9, hyphen; 1-63 characters) | bucket: '${EchoUtility.toSafeText({ value: opts.bucket })}'`,
+        message: `[objectEndpoint] A bucket used in a host must be one lower-case DNS label (a-z, 0-9, hyphen; 1-63 characters) | bucket: '${Echo.text({ value: opts.bucket })}'`,
       });
     }
 
@@ -189,10 +192,10 @@ export class BunS3Helper extends BaseStorageHelper {
       return true;
     } catch (error) {
       // A missing bucket is the answer; a credentials or network failure is not, and must not vanish.
-      if (!StorageUtility.isNotFoundError({ error })) {
+      if (!StorageResult.isNotFoundError({ error })) {
         this.logger.warn(
           '[hasBucket] Cannot determine bucket existence - reporting false | bucket: %s | %s',
-          EchoUtility.toSafeEcho({ value: name }),
+          Echo.safe({ value: name }),
           ErrorPrettier.format({ error }),
         );
       }
@@ -234,7 +237,11 @@ export class BunS3Helper extends BaseStorageHelper {
 
     const buckets = await this.getBuckets();
 
-    return buckets.find((bucket) => bucket.name === name) ?? null;
+    return (
+      buckets.find((bucket) => {
+        return bucket.name === name;
+      }) ?? null
+    );
   }
 
   async createBucket(opts: { bucket: IBucketRef }): Promise<IBucketInfo | null> {
@@ -281,7 +288,7 @@ export class BunS3Helper extends BaseStorageHelper {
       bucket,
       object: destination,
       headers: {
-        [S3Headers.COPY_SOURCE]: S3SignatureUtility.buildCopySource({
+        [S3Headers.COPY_SOURCE]: S3Signature.buildCopySource({
           bucket: bucket.name,
           key: source.key,
           versionId: sourceVersionId,
@@ -297,7 +304,7 @@ export class BunS3Helper extends BaseStorageHelper {
     const {
       bucket,
       object,
-      maxBytes,
+      maxSize,
       contentType,
       expiresIn = StoragePresignDefaults.POST_EXPIRES_IN,
     } = opts;
@@ -309,11 +316,11 @@ export class BunS3Helper extends BaseStorageHelper {
       bucket: bucket.name,
       audience: S3Audiences.BROWSER,
     });
-    const { formData, expiresAt } = await S3SignatureUtility.buildPostPolicy({
+    const { formData, expiresAt } = await S3Signature.buildPostPolicy({
       bucket: bucket.name,
       key: object.key,
-      maxBytes,
-      expiresInSeconds: StorageUtility.toExpirySeconds({ expiresIn, operation: 'presignPost' }),
+      maxSize,
+      expiresInSeconds: StorageResult.toExpirySeconds({ expiresIn, operation: 'presignPost' }),
       accessKey,
       secretKey,
       region,
@@ -342,7 +349,7 @@ export class BunS3Helper extends BaseStorageHelper {
       audience: S3Audiences.BROWSER,
     });
 
-    return S3SignatureUtility.buildPresignedUrl({
+    return S3Signature.buildPresignedURL({
       method: HTTP.Methods.PUT,
       endpoint,
       path: `${pathPrefix}/${object.key}`,
@@ -350,9 +357,9 @@ export class BunS3Helper extends BaseStorageHelper {
       secretKey,
       region,
       sessionToken,
-      expiresInSeconds: StorageUtility.toExpirySeconds({ expiresIn, operation: 'presignPut' }),
+      expiresInSeconds: StorageResult.toExpirySeconds({ expiresIn, operation: 'presignPut' }),
       headers: {
-        [S3Headers.TAGGING]: tagging && S3SignatureUtility.buildTaggingHeader({ tags: tagging }),
+        [S3Headers.TAGGING]: tagging && S3Signature.buildTaggingHeader({ tags: tagging }),
         [HTTP.Headers.CONTENT_LENGTH]: contentLength?.toString(),
         [HTTP.Headers.CONTENT_TYPE]: contentType || undefined,
       },
@@ -371,7 +378,7 @@ export class BunS3Helper extends BaseStorageHelper {
     return this.client.presign(object.key, {
       ...this.presignOptions({ bucket: bucket.name }),
       method: 'GET',
-      expiresIn: StorageUtility.toExpirySeconds({ expiresIn, operation: 'presignGet' }),
+      expiresIn: StorageResult.toExpirySeconds({ expiresIn, operation: 'presignGet' }),
       type: responseContentType,
       contentDisposition: responseContentDisposition,
     });
@@ -397,7 +404,7 @@ export class BunS3Helper extends BaseStorageHelper {
       });
     }
 
-    return S3SignatureUtility.parseTaggingXml({ xml: body });
+    return S3Signature.parseTaggingXML({ xml: body });
   }
 
   override async replaceObjectTags(
@@ -408,7 +415,7 @@ export class BunS3Helper extends BaseStorageHelper {
       bucket: opts.bucket,
       object: opts.object,
       query: { tagging: '' },
-      body: S3SignatureUtility.buildTaggingXml({ tags: opts.tags }),
+      body: S3Signature.buildTaggingXML({ tags: opts.tags }),
     });
 
     if (!response.ok) {
@@ -444,7 +451,7 @@ export class BunS3Helper extends BaseStorageHelper {
     // The same depth rule `upload` applies: one object, two doors, one answer.
     if (!this.isValidObjectKey({ object, maxDepth: opts.maxFolderDepth })) {
       throw getError({
-        message: `[writeStream] Invalid object name | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[writeStream] Invalid object name | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -503,7 +510,7 @@ export class BunS3Helper extends BaseStorageHelper {
 
   /** Signs and sends one request: the one place credentials, signing and the verb's case meet. */
   private async send(opts: {
-    method: THttpMethod;
+    method: THTTPMethod;
     endpoint: string;
     path: string;
     query?: Record<string, string | undefined>;
@@ -513,7 +520,7 @@ export class BunS3Helper extends BaseStorageHelper {
     const { method, body } = opts;
     const { accessKey, secretKey, region, sessionToken } = this.credentials;
 
-    const request = await S3SignatureUtility.buildSignedRequest({
+    const request = await S3Signature.buildSignedRequest({
       ...opts,
       accessKey,
       secretKey,
@@ -525,13 +532,13 @@ export class BunS3Helper extends BaseStorageHelper {
   }
 
   /** A bucket operation is a call this process makes, so it goes to the default host. */
-  private bucketFetch(opts: { method: THttpMethod; path: string }): Promise<Response> {
+  private bucketFetch(opts: { method: THTTPMethod; path: string }): Promise<Response> {
     return this.send({ ...opts, endpoint: this.credentials.endpoint.default });
   }
 
   /** One object-level request, addressed in the configured style on the host this process talks to. */
   private signedFetch(opts: {
-    method: THttpMethod;
+    method: THTTPMethod;
     bucket: IBucketRef;
     object: IObjectRef;
     query?: Record<string, string | undefined>;
@@ -559,7 +566,7 @@ export class BunS3Helper extends BaseStorageHelper {
     if (response.status === HTTP.ResultCodes.RS_4.PreconditionFailed) {
       throw getError({
         error: StorageErrors.PRECONDITION_FAILED,
-        message: `[${operation}] The object changed | bucket: ${EchoUtility.toSafeText({ value: bucket.name })} | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[${operation}] The object changed | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -574,7 +581,7 @@ export class BunS3Helper extends BaseStorageHelper {
 
     if (!response.ok) {
       throw getError({
-        message: `[${operation}] S3 error | bucket: ${EchoUtility.toSafeText({ value: bucket.name })} | key: ${EchoUtility.toSafeText({ value: object.key })} | status: ${response.status}`,
+        message: `[${operation}] S3 error | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })} | status: ${response.status}`,
       });
     }
   }
@@ -601,7 +608,7 @@ export class BunS3Helper extends BaseStorageHelper {
 
     if (!response.body) {
       throw getError({
-        message: `[getObjectStream] The response has no body | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[getObjectStream] The response has no body | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -623,7 +630,7 @@ export class BunS3Helper extends BaseStorageHelper {
       metadata: { mimetype: response.headers.get(HTTP.Headers.CONTENT_TYPE) ?? undefined },
       lastModified: lastModified === null ? undefined : new Date(lastModified),
       etag: response.headers.get(HTTP.Headers.ETAG) ?? undefined,
-      versionId: StorageUtility.realVersionId({
+      versionId: StorageResult.realVersionId({
         value: response.headers.get(S3Headers.VERSION_ID),
       }),
     };
@@ -650,7 +657,9 @@ export class BunS3Helper extends BaseStorageHelper {
 
     await this.mapWithConcurrency({
       items: objects,
-      task: ({ item: object }) => this.removeObject({ bucket, object }),
+      task: ({ item: object }) => {
+        return this.removeObject({ bucket, object });
+      },
     });
   }
 

@@ -1,87 +1,106 @@
 ---
 title: Schema Utility
-description: Zod and OpenAPI helpers for JSON response schemas, path params, string constraints, and case conversion
+description: Zod and OpenAPI helpers for JSON and HTML responses, path params, string constraints, and branded entity IDs
 difficulty: beginner
-lastUpdated: 2026-07-16
 ---
 
 # Schema Utility
 
-Helper functions and predefined schemas for working with `zod` and `@hono/zod-openapi` - building JSON request/response schemas, path-param schemas, and case-converting schemas for API routes.
+`OpenAPIResponse`, `OpenAPISchema`, and `EntityId` provide reusable Zod and `@hono/zod-openapi` builders for route requests, responses, and typed entity IDs. All exports are available from `@venizia/ignis` and `@venizia/ignis-kernel`.
 
-## In one example
+## Quick Example
 
 ```typescript
-import { OpenApiResponses, OpenApiSchemas } from '@venizia/ignis';
 import { z } from '@hono/zod-openapi';
+import { OpenAPIResponse, OpenAPISchema } from '@venizia/ignis';
 
-const UserSchema = z.object({ id: z.number(), name: OpenApiSchemas.requiredString({ min: 1, max: 50 }) });
+const UserSchema = z.object({
+  id: z.number(),
+  name: OpenAPISchema.requiredString({ min: 1, max: 50 }),
+});
 
 this.defineRoute({
   configs: {
     path: '/{id}',
     method: 'get',
-    request: { params: OpenApiSchemas.idParams({ idType: 'number' }) },
-    responses: OpenApiResponses.jsonResponse({ schema: UserSchema, description: 'A single user object' }),
+    request: {
+      params: z.object({ id: z.coerce.number() }),
+    },
+    responses: OpenAPIResponse.json({
+      schema: UserSchema,
+      description: 'A single user object',
+    }),
   },
   handler: (context) => {
     const { id } = context.req.valid('param');
-    // ...
+
+    return context.json({ id, name: 'Alice' });
   },
 });
 ```
 
-## Functions
+## `OpenAPIResponse`
 
-| Function | Signature | What it does |
-|----------|-----------|---------------|
-| `jsonContent` | `jsonContent(opts: { schema: ZodType; description: string; required?: boolean }): { description; content; required }` | Builds a standard OpenAPI content object for an `application/json` payload. |
-| `jsonResponse` | `jsonResponse(opts: { schema; description?; required?; headers? }): Record<number \| string, ...>` | Builds a full response map: a `200` success plus the `4XX` and `5XX` entries of `errorResponses()`. |
-| `errorResponses` | `errorResponses(): { '4XX': ...; '5XX': ... }` | The JSON error body under `4XX` and `5XX`. |
-| `requiredString` | `requiredString(opts?: { min?: number; max?: number; fixed?: number }): ZodString` | A non-empty (`.nonempty()`) Zod string, optionally constrained by `min`, `max`, or an exact `fixed` length. |
-| `idParams` | `idParams<T extends TIdSchemaType>(opts: { idType: T }): ZodObject` | Builds a path-param schema for `{ id }`; `idType` types `id` as `number` or `string`. |
+| Method | Signature | Default | Returns |
+| --- | --- | --- | --- |
+| `OpenAPIResponse.json` | `json({ schema, description?, required?, headers? })` | `description`: `'Success Response'` | `{ 200: jsonContent(...), '4XX': ErrorSchema, '5XX': ErrorSchema }`. |
+| `OpenAPIResponse.jsonContent` | `jsonContent({ schema, description, required? })` | `required`: `undefined` | OpenAPI `application/json` content object. |
+| `OpenAPIResponse.html` | `html({ description, required? })` | `required`: `false` | `{ 200: htmlContent(...), '4XX': ErrorSchema, '5XX': ErrorSchema }`. |
+| `OpenAPIResponse.htmlContent` | `htmlContent({ description, required? })` | `required`: `false` | OpenAPI `text/html` content object (`z.string()`). |
+| `OpenAPIResponse.errors` | `errors()` | none | `{ '4XX': ErrorSchema, '5XX': ErrorSchema }`. |
 
-Details:
+For a route with a non-JSON success body (such as a binary image or stream), spread `OpenAPIResponse.errors()` alongside your `200` entry:
 
-- `jsonResponse`: `schema` is a `ZodType` and `headers` is a `Record<string, THeaderObject>`. The `200` success goes through `jsonContent`, and the description defaults to `'Success Response'`.
-- `errorResponses`: both keys are `jsonContent({ description: 'Error Response', schema: ErrorSchema })`. Spread it into a route whose success body is not JSON.
-- `idParams`: `TIdSchemaType` is `'number' \| 'string'`. `idType` is required and any other value throws. An `idType` known only as `TIdSchemaType` types `id` as `string | number`.
+```typescript
+import { OpenAPIResponse } from '@venizia/ignis';
+import { HTTP } from '@venizia/ignis-helpers';
 
-## Predefined schemas and types
-
-| Export | What it is |
-|--------|------------|
-| `AnyObjectSchema` | `z.object().catchall(z.any())`, OpenAPI-described as `'Unknown schema'` - a permissive object schema. |
-| `TAnyObjectSchema` | Type alias for `z.ZodObject<z.ZodRawShape>`. |
-| `TInferSchema<T>` | Type alias for `z.infer<T>` - the TypeScript type inferred from a Zod schema `T`. |
-
-## Notes
-
-- **Two source files, one page.** `requiredString`, `AnyObjectSchema`, `TAnyObjectSchema`, and `TInferSchema` live in `base/controllers/common/schema-builders.ts` (they call `z.object()` at module load, so they sit with the REST surface rather than in the zod-free `utilities/` barrel); `jsonContent`, `jsonResponse`, and `idParams` live in `base/models/common/schemas.ts`. Both are re-exported from the `@venizia/ignis` root barrel, so the import path is the same either way.
-- **`jsonResponse`'s error branch is fixed** - it always uses `ErrorSchema` under the `4XX` and `5XX` keys (the only range keys OpenAPI accepts, so client generators type the error body); only the success schema, description, and headers are customizable per call.
-- **`ErrorSchema` is the named component `ErrorResponse`.** Every route's `4XX` and `5XX` reference `#/components/schemas/ErrorResponse`, so a generated client types the error as `components['schemas']['ErrorResponse']`. A schema that extends `ErrorSchema` is documented as `allOf` that reference plus its own fields. Only one schema can own the name, so rename a component of your own called `ErrorResponse`.
-- **A route with a non-JSON success body** (a file stream, an image) spreads `errorResponses()` beside its own `200`:
-
-  ```typescript
-  responses: {
-    [HTTP.ResultCodes.RS_2.Ok]: {
-      description: 'PNG frame',
-      content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
-    },
-    ...errorResponses(),
+responses: {
+  [HTTP.ResultCodes.RS_2.Ok]: {
+    description: 'PNG frame',
+    content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
   },
-  ```
-- **`TInferSchema<T>` constrains `T` to `z.ZodType`.** The full declaration is `TInferSchema<T extends z.ZodType> = z.infer<T>`.
-- **HTML responses are a separate utility.** For `text/html` routes, use `htmlContent`/`htmlResponse` from the [JSX Utility](/references/utilities/jsx) instead of `jsonContent`/`jsonResponse`.
+  ...OpenAPIResponse.errors(),
+},
+```
 
-## See also
+## `OpenAPISchema`
 
-- [Utilities Overview](/references/utilities/) - all utility functions
-- [JSX Utility](/references/utilities/jsx) - `htmlContent()` / `htmlResponse()` for HTML routes
-- [REST Controllers Guide](/guides/core-concepts/rest-controllers) - defining routes with `request`/`responses`
+| Method | Signature | Default | Returns |
+| --- | --- | --- | --- |
+| `OpenAPISchema.requiredString` | `requiredString(opts?: { min?: number; max?: number; fixed?: number })` | all constraints omitted | `z.string().nonempty()` with optional `.min()`, `.max()`, and `.length()`. |
+| `OpenAPISchema.idParams` | `idParams<T extends 'string' \| 'number'>(opts: { idType: T })` | required | `z.object({ id: ... })` typed as `string` or `number`. |
 
-**Files:**
+- `OpenAPISchema.idParams` validates `opts.idType` with `Object.hasOwn` and throws `[OpenAPISchema.idParams] Invalid input idType | valid: [string | number] | idType: <value>` for anything other than `'string'` or `'number'`. An `idType` known only as `TIdSchemaType` types `id` as `string | number`.
+- **Coercion caveat for numeric path params:** Path parameters always arrive from HTTP validators as strings. `OpenAPISchema.idParams({ idType: 'number' })` uses raw `z.number()`, so it rejects `/accounts/7` unless coerced (for example `z.coerce.number()`). `CRUDControllerFactory` applies this coercion automatically.
 
-- [`packages/kernel/src/base/controllers/common/schema-builders.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/common/schema-builders.ts)
-- [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts)
-- [`packages/kernel/src/base/models/common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/utilities.ts)
+## `EntityId`
+
+`EntityId.from({ value })` is the single runtime entry into the branded `TEntityId` type:
+
+```typescript
+import { EntityId } from '@venizia/ignis';
+
+const id = EntityId.from({ value: 'ord_123' });
+```
+
+It rejects an empty string (`''`) by throwing `[EntityId.from] Refusing an empty string as an entity id`, because an empty ID would collapse a `where` condition.
+
+## Predefined Schemas and Types
+
+| Export | Description |
+| --- | --- |
+| `ErrorSchema` | Named OpenAPI component `ErrorResponse` (`#/components/schemas/ErrorResponse`) with `statusCode?`, `message`, `normalized?`, `extra?`, `requestId?`, and `details?`. |
+| `TErrorOutput` | `z.infer<typeof ErrorSchema>`. |
+| `AnyObjectSchema` | `z.object().catchall(z.any())` described as `'Unknown schema'`. |
+| `TAnyObjectSchema` | Type alias for `z.ZodObject<z.ZodRawShape>`. |
+| `TInferSchema<T>` | Type alias for `z.infer<T>` where `T extends z.ZodType`. |
+
+- Because `ErrorSchema` owns the OpenAPI component name `ErrorResponse`, generated clients type route errors as `components['schemas']['ErrorResponse']`. A schema that extends `ErrorSchema` is documented as `allOf` that reference plus its own fields. Rename any custom component named `ErrorResponse`.
+- Built-in request header schemas (`TrackableHeadersSchema`, `CountableHeadersSchema`, `DefaultRequestHeadersSchema`) are documented in [Route Definitions](/references/base/controllers/route-definitions#built-in-header-schemas).
+
+## See Also
+
+- [Utilities Overview](/references/utilities/) - All utility classes.
+- [JSX/HTML Utility](./jsx.md) - `OpenAPIResponse.html()` and `OpenAPIResponse.htmlContent()`.
+- [Route Definitions](/references/base/controllers/route-definitions) - Defining routes with `request` and `responses`.

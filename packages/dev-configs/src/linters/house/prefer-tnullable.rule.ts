@@ -1,5 +1,6 @@
-import type { Linter, Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import type { Rule } from 'eslint';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { ImportSupport } from './import-support';
 
@@ -9,7 +10,7 @@ import { ImportSupport } from './import-support';
  * something different.
  *
  * The fix rewrites the union and adds the import. `source` is where `TNullable` comes from (default the helpers
- * `common` entry); `null` turns the import, and so the fix, off for a project that has no such package.
+ * `common` entry); `null` (or `false`, the spelling a `lint.toml` has) turns the import, and so the fix, off for a project that has no such package.
  */
 export class PreferTNullableRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/prefer-tnullable`;
@@ -40,14 +41,14 @@ export class PreferTNullableRule {
     }
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
       schema: [
         {
           type: 'object',
-          properties: { source: { type: ['string', 'null'] } },
+          properties: { source: { anyOf: [{ type: ['string', 'null'] }, { enum: [false] }] } },
           additionalProperties: false,
         },
       ],
@@ -60,7 +61,7 @@ export class PreferTNullableRule {
       const options: unknown = context.options[0];
       const configured = AstNode.readField({ node: options, key: 'source' });
       const source =
-        configured === null
+        configured === null || configured === false
           ? undefined
           : typeof configured === 'string'
             ? configured
@@ -74,11 +75,16 @@ export class PreferTNullableRule {
             return;
           }
 
-          const typeOf = (member: unknown) => AstNode.getType({ node: member });
-          const nulls = members.filter((member) => typeOf(member) === AstNodeTypes.NULL_KEYWORD);
-          const undefineds = members.filter(
-            (member) => typeOf(member) === AstNodeTypes.UNDEFINED_KEYWORD,
-          );
+          const typeOf = (member: unknown) => {
+            return AstNode.getType({ node: member });
+          };
+
+          const nulls = members.filter((member) => {
+            return typeOf(member) === AstNodeTypes.NULL_KEYWORD;
+          });
+          const undefineds = members.filter((member) => {
+            return typeOf(member) === AstNodeTypes.UNDEFINED_KEYWORD;
+          });
 
           if (nulls.length !== 1 || undefineds.length !== 1) {
             return;
@@ -98,25 +104,30 @@ export class PreferTNullableRule {
             return;
           }
 
-          const rest = members.filter(
-            (member) =>
+          const rest = members.filter((member) => {
+            return (
               typeOf(member) !== AstNodeTypes.NULL_KEYWORD &&
-              typeOf(member) !== AstNodeTypes.UNDEFINED_KEYWORD,
-          );
+              typeOf(member) !== AstNodeTypes.UNDEFINED_KEYWORD
+            );
+          });
           // A local TNullable is not known to mean what the framework's does, so it is never written toward.
           const local = ImportSupport.importedAs({ context, name: 'TNullable' });
           const isLocal = ImportSupport.isDeclared({ context, name: 'TNullable' });
           // A comment inside the union would be lost by the rewrite: the finding stays, the fix does not.
           const hasComments = context.sourceCode.getCommentsInside(node).length > 0;
-          const texts = rest.map((member) => PreferTNullableRule.textOf({ context, member }));
-          const ensure = (fixer: Rule.RuleFixer) =>
-            ImportSupport.ensure({
+          const texts = rest.map((member) => {
+            return PreferTNullableRule.textOf({ context, member });
+          });
+
+          const ensure = (fixer: Rule.RuleFixer) => {
+            return ImportSupport.ensure({
               context,
               fixer,
               name: 'TNullable',
               source: source ?? PreferTNullableRule.DEFAULT_SOURCE,
               isType: true,
             });
+          };
 
           context.report({
             node,
@@ -140,9 +151,11 @@ export class PreferTNullableRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity; source?: string | null } = {}): Linter.RuleEntry {
+  static build(
+    opts: { severity?: TLintSeverity; source?: string | null | false } = {},
+  ): TLintRuleEntry {
     const { severity = 'error', source } = opts;
 
     return source === undefined ? [severity] : [severity, { source }];

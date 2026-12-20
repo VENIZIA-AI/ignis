@@ -1,23 +1,21 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '#src/applications/index';
 
-import { describe, expect, test } from 'bun:test';
-import { pgTable, serial, text, varchar } from 'drizzle-orm/pg-core';
-
-import { CrudRoutes, CrudControllerFactory } from '@venizia/ignis-kernel';
-import { controller, model, repository } from '@/base/metadata';
-import { SchemaTypes } from '@venizia/ignis-kernel';
+import { controller, model, repository } from '#src/metadata/index';
+import { z } from '@hono/zod-openapi';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,
   DefaultCRUDRepository,
 } from '@venizia/ignis-connectors/postgres';
-import type { TAnyObjectSchema, TCrudRoutes } from '@venizia/ignis-kernel';
-import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { fakeCrudRepository } from './fixtures';
+import { CRUDControllerFactory, CRUDRoutes, SchemaTypes } from '@venizia/ignis-kernel';
+import type { TAnyObjectSchema, TCRUDRoutes } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { pgTable, serial, text, varchar } from 'drizzle-orm/pg-core';
+import { fakeCRUDRepository } from './fixtures.ts';
 
-class CrudFactoryDataSource extends BasePostgresDataSource<{}> {
+class CRUDFactoryDataSource extends BasePostgresDataSource<{}> {
   configure(): void {
     // no-op: this fixture never opens a real connection.
   }
@@ -29,7 +27,7 @@ class CrudFactoryDataSource extends BasePostgresDataSource<{}> {
 
 /** Numeric primary key - `getIdType()` resolves to 'number', the path-param branch under test. */
 @model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })
-class CrudFactoryAccount extends BasePostgresEntity<typeof CrudFactoryAccount.schema> {
+class CRUDFactoryAccount extends BasePostgresEntity<typeof CRUDFactoryAccount.schema> {
   static override schema = pgTable('crud_factory_account', {
     id: serial('id').primaryKey(),
     email: varchar('email', { length: 255 }),
@@ -39,33 +37,37 @@ class CrudFactoryAccount extends BasePostgresEntity<typeof CrudFactoryAccount.sc
 
 /** Text primary key - `getIdType()` resolves to 'string'. */
 @model({ type: 'entity' })
-class CrudFactoryDocument extends BasePostgresEntity<typeof CrudFactoryDocument.schema> {
+class CRUDFactoryDocument extends BasePostgresEntity<typeof CRUDFactoryDocument.schema> {
   static override schema = pgTable('crud_factory_document', {
     id: text('id').primaryKey(),
     title: varchar('title', { length: 255 }),
   });
 }
 
-@repository({ model: CrudFactoryAccount, dataSource: CrudFactoryDataSource })
-class CrudFactoryAccountRepository extends DefaultCRUDRepository<
-  typeof CrudFactoryAccount.schema
+@repository({ model: CRUDFactoryAccount, dataSource: CRUDFactoryDataSource })
+class CRUDFactoryAccountRepository extends DefaultCRUDRepository<
+  typeof CRUDFactoryAccount.schema
 > {}
 
-@repository({ model: CrudFactoryDocument, dataSource: CrudFactoryDataSource })
-class CrudFactoryDocumentRepository extends DefaultCRUDRepository<
-  typeof CrudFactoryDocument.schema
+@repository({ model: CRUDFactoryDocument, dataSource: CRUDFactoryDataSource })
+class CRUDFactoryDocumentRepository extends DefaultCRUDRepository<
+  typeof CRUDFactoryDocument.schema
 > {}
 
 const mountedRoutes = (opts: { router: { routes: Array<{ method: string; path: string }> } }) => {
-  return new Set(opts.router.routes.map((route) => `${route.method} ${route.path}`));
+  return new Set(
+    opts.router.routes.map((route) => {
+      return `${route.method} ${route.path}`;
+    }),
+  );
 };
 
-describe('CrudControllerFactory.build - generated routes', () => {
+describe('CRUDControllerFactory.build - generated routes', () => {
   test('mounts the nine CRUD routes, with /count and /find-one ahead of the /:id param route', async () => {
-    const AccountCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
+    const AccountCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
       routes: {
-        ...CrudRoutes.READ,
+        ...CRUDRoutes.READ,
         create: true,
         updateById: true,
         updateBy: true,
@@ -75,10 +77,10 @@ describe('CrudControllerFactory.build - generated routes', () => {
     });
 
     @controller({ path: '/accounts' })
-    class AccountController extends AccountCrudController {}
+    class AccountController extends AccountCRUDController {}
 
     const restController = new AccountController(
-      fakeCrudRepository({ repository: CrudFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await restController.configure();
 
@@ -96,22 +98,24 @@ describe('CrudControllerFactory.build - generated routes', () => {
       ]),
     );
 
-    const paths = restController.getRouter().routes.map((route) => route.path);
+    const paths = restController.getRouter().routes.map((route) => {
+      return route.path;
+    });
     expect(paths.indexOf('/count')).toBeLessThan(paths.indexOf('/:id'));
     expect(paths.indexOf('/find-one')).toBeLessThan(paths.indexOf('/:id'));
   });
 
-  test('CrudRoutes.READ registers only the four read routes', async () => {
-    const ReadCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
-      routes: CrudRoutes.READ,
+  test('CRUDRoutes.READ registers only the four read routes', async () => {
+    const ReadCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
+      routes: CRUDRoutes.READ,
     });
 
     @controller({ path: '/accounts' })
-    class ReadController extends ReadCrudController {}
+    class ReadController extends ReadCRUDController {}
 
     const restController = new ReadController(
-      fakeCrudRepository({ repository: CrudFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await restController.configure();
 
@@ -121,16 +125,16 @@ describe('CrudControllerFactory.build - generated routes', () => {
   });
 
   test('a listed route exists and an unlisted one does not', async () => {
-    const ListedCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
+    const ListedCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
       routes: { count: true, create: true },
     });
 
     @controller({ path: '/accounts' })
-    class ListedController extends ListedCrudController {}
+    class ListedController extends ListedCRUDController {}
 
     const restController = new ListedController(
-      fakeCrudRepository({ repository: CrudFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await restController.configure();
 
@@ -140,15 +144,15 @@ describe('CrudControllerFactory.build - generated routes', () => {
   });
 
   test('no routes map mounts no route', async () => {
-    const BareCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
+    const BareCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
     });
 
     @controller({ path: '/accounts' })
-    class BareController extends BareCrudController {}
+    class BareController extends BareCRUDController {}
 
     const restController = new BareController(
-      fakeCrudRepository({ repository: CrudFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await restController.configure();
 
@@ -156,30 +160,30 @@ describe('CrudControllerFactory.build - generated routes', () => {
   });
 
   test('defining the controller twice for one repository yields independent classes and routers', async () => {
-    const routes = { count: true, create: true } satisfies TCrudRoutes;
+    const routes = { count: true, create: true } satisfies TCRUDRoutes;
 
-    const FirstCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
+    const FirstCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
       routes,
     });
-    const SecondCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
+    const SecondCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
       routes,
     });
 
-    expect(FirstCrudController).not.toBe(SecondCrudController);
+    expect(FirstCRUDController).not.toBe(SecondCRUDController);
 
     @controller({ path: '/accounts' })
-    class FirstController extends FirstCrudController {}
+    class FirstController extends FirstCRUDController {}
 
     @controller({ path: '/accounts' })
-    class SecondController extends SecondCrudController {}
+    class SecondController extends SecondCRUDController {}
 
     const first = new FirstController(
-      fakeCrudRepository({ repository: CrudFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     const second = new SecondController(
-      fakeCrudRepository({ repository: CrudFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await first.configure();
     await second.configure();
@@ -192,19 +196,19 @@ describe('CrudControllerFactory.build - generated routes', () => {
   });
 });
 
-describe('CrudControllerFactory.build - request schemas', () => {
+describe('CRUDControllerFactory.build - request schemas', () => {
   test('GET /:id accepts a numeric id from the path (params arrive as strings)', async () => {
-    const AccountCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
+    const AccountCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
       routes: { findById: true },
     });
 
     @controller({ path: '/accounts' })
-    class AccountController extends AccountCrudController {}
+    class AccountController extends AccountCRUDController {}
 
     const restController = new AccountController(
-      fakeCrudRepository({
-        repository: CrudFactoryAccountRepository,
+      fakeCRUDRepository({
+        repository: CRUDFactoryAccountRepository,
         records: [{ id: 7, email: 'a@b.c' }],
       }),
     );
@@ -219,17 +223,17 @@ describe('CrudControllerFactory.build - request schemas', () => {
   });
 
   test('GET /:id accepts a string id when the entity id is text', async () => {
-    const DocumentCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryDocumentRepository,
+    const DocumentCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryDocumentRepository,
       routes: { findById: true },
     });
 
     @controller({ path: '/documents' })
-    class DocumentController extends DocumentCrudController {}
+    class DocumentController extends DocumentCRUDController {}
 
     const restController = new DocumentController(
-      fakeCrudRepository({
-        repository: CrudFactoryDocumentRepository,
+      fakeCRUDRepository({
+        repository: CRUDFactoryDocumentRepository,
         records: [{ id: 'doc-1', title: 'x' }],
       }),
     );
@@ -248,17 +252,17 @@ describe('CrudControllerFactory.build - request schemas', () => {
       id: z.string().openapi({ param: { name: 'id', in: 'path' } }),
     });
 
-    const OverriddenCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
+    const OverriddenCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
       routes: { findById: { request: { params: paramsSchema } } },
     });
 
     @controller({ path: '/accounts' })
-    class OverriddenController extends OverriddenCrudController {}
+    class OverriddenController extends OverriddenCRUDController {}
 
     const restController = new OverriddenController(
-      fakeCrudRepository({
-        repository: CrudFactoryAccountRepository,
+      fakeCRUDRepository({
+        repository: CRUDFactoryAccountRepository,
         records: [{ id: 'ext-1', email: 'a@b.c' }],
       }),
     );
@@ -273,28 +277,28 @@ describe('CrudControllerFactory.build - request schemas', () => {
   });
 
   test('the count route honors isStrict.requestSchema for its where param', async () => {
-    const StrictCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
+    const StrictCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
       isStrict: { path: true, requestSchema: true },
       routes: { count: true },
     });
-    const LooseCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
+    const LooseCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
       isStrict: { path: true, requestSchema: false },
       routes: { count: true },
     });
 
     @controller({ path: '/accounts' })
-    class StrictController extends StrictCrudController {}
+    class StrictController extends StrictCRUDController {}
 
     @controller({ path: '/accounts' })
-    class LooseController extends LooseCrudController {}
+    class LooseController extends LooseCRUDController {}
 
     const strict = new StrictController(
-      fakeCrudRepository({ repository: CrudFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     const loose = new LooseController(
-      fakeCrudRepository({ repository: CrudFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
     );
     await strict.configure();
     await loose.configure();
@@ -311,7 +315,7 @@ describe('CrudControllerFactory.build - request schemas', () => {
   });
 
   test('the generated select schema still declares @model hidden properties - they are stripped at SQL level, not by the schema', () => {
-    const entity = new CrudFactoryAccount();
+    const entity = new CRUDFactoryAccount();
     const selectSchema = entity.getSchema<TAnyObjectSchema>({ type: SchemaTypes.SELECT });
 
     // The response contract advertises `secret`; the repository is what never selects it. Pinned because the OpenAPI document, not the payload, is where the divergence shows up.
@@ -319,11 +323,11 @@ describe('CrudControllerFactory.build - request schemas', () => {
   });
 });
 
-describe('CrudControllerFactory.build - bulk where in the query or the body', () => {
+describe('CRUDControllerFactory.build - bulk where in the query or the body', () => {
   const buildBulkController = async () => {
     const calls: Array<{ verb: string; where: unknown; data?: unknown }> = [];
     const recordingRepository = Object.assign(
-      fakeCrudRepository({ repository: CrudFactoryAccountRepository, records: [] }),
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
       {
         updateBy: async (updateOpts: { where: unknown; data: unknown }) => {
           calls.push({ verb: 'updateBy', where: updateOpts.where, data: updateOpts.data });
@@ -338,13 +342,13 @@ describe('CrudControllerFactory.build - bulk where in the query or the body', ()
       },
     );
 
-    const BulkCrudController = CrudControllerFactory.build({
-      repository: CrudFactoryAccountRepository,
+    const BulkCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
       routes: { updateBy: true, deleteBy: true },
     });
 
     @controller({ path: '/accounts' })
-    class BulkController extends BulkCrudController {}
+    class BulkController extends BulkCRUDController {}
 
     const restController = new BulkController(recordingRepository);
     await restController.configure();
@@ -352,7 +356,9 @@ describe('CrudControllerFactory.build - bulk where in the query or the body', ()
     return { router: restController.getRouter(), calls };
   };
 
-  const ids = Array.from({ length: 2000 }, (_, index) => index + 1);
+  const ids = Array.from({ length: 2000 }, (_, index) => {
+    return index + 1;
+  });
   const where = { id: { inq: ids } };
   const json = { 'content-type': 'application/json' };
   const whereQuery = `?where=${encodeURIComponent(JSON.stringify({ id: 1 }))}`;

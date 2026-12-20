@@ -145,7 +145,7 @@ A transaction that never commits holds the one slot forever. Without a bound, ev
 
 | Option | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
-| `acquireTimeoutMs` | `number` | `PGliteDriver.DEFAULT_ACQUIRE_TIMEOUT_MS` (30000) | Max ms to wait for the session before rejecting |
+| `acquireTimeout` | `IDuration` | `PGliteDriver.DEFAULT_ACQUIRE_TIMEOUT` (`{ value: 30, unit: DurationUnits.SECOND }`) | Max time to wait for the session before rejecting |
 | `maxWaitingClients` | `number` | unlimited | Max queued waiters; over the limit, `acquire()` rejects immediately |
 | `scope` | `string` | `'PGliteDriver'` | Logger scope |
 | `client` | `PGlite` | required | The instance the driver borrows |
@@ -155,7 +155,7 @@ The timeout bounds the **wait for the slot**, never the transaction itself. It f
 ```
 [PGliteDriver][acquire] Could not borrow the single PGlite session
 | [acquire] Acquire timed out after 30000ms.
-| An unreleased transaction still holds it - commit/rollback it, or raise `acquireTimeoutMs`
+| An unreleased transaction still holds it - commit/rollback it, or raise `acquireTimeout`
 ```
 
 To change any of these, construct the driver yourself with `useDriver()`. That assigns the driver and builds the connector in one step, and bypasses `@datasource({ driver })`:
@@ -165,7 +165,7 @@ override configure(): TValueOrPromise<void> {
   const client = new PGlite(this.settings.dataDir);
 
   this.useDriver({
-    driver: new PGliteDriver({ client, acquireTimeoutMs: 120_000 }),
+    driver: new PGliteDriver({ client, acquireTimeout: { value: 2, unit: DurationUnits.MINUTE } }),
     schema: this.getSchema(),
   });
 }

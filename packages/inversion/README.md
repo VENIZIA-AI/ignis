@@ -18,12 +18,14 @@ must declare `experimentalDecorators: true` itself (see [Decorators](#decorators
 Bind values and classes under string keys, then ask the container for a key.
 
 ```typescript
-import { BindingScopes, Container, inject, BindingKeys } from '@venizia/ignis-inversion';
+import { BindingScopes, Container, inject, BindingKey } from '@venizia/ignis-inversion';
 
 class GreetingService {
   constructor(
-    @inject({ key: BindingKeys.build<string>({ key: 'config.prefix' }) }) private readonly prefix: string,
-    @inject({ key: BindingKeys.build<string>({ key: 'config.locale' }), isOptional: true }) private readonly locale?: string,
+    @inject({ key: BindingKey.build<string>({ key: 'config.prefix' }) })
+    private readonly prefix: string,
+    @inject({ key: BindingKey.build<string>({ key: 'config.locale' }), isOptional: true })
+    private readonly locale?: string,
   ) {}
 
   greet(name: string) {
@@ -33,13 +35,15 @@ class GreetingService {
 
 const container = new Container();
 
-container.bind({ key: BindingKeys.build<unknown>({ key: 'config.prefix' }) }).toValue('Hello');
+container.bind({ key: BindingKey.build<unknown>({ key: 'config.prefix' }) }).toValue('Hello');
 container
-  .bind({ key: BindingKeys.build<GreetingService>({ key: 'services.GreetingService' }) })
+  .bind({ key: BindingKey.build<GreetingService>({ key: 'services.GreetingService' }) })
   .toClass(GreetingService)
   .setScope(BindingScopes.SINGLETON);
 
-const service = container.get({ key: BindingKeys.build<GreetingService>({ key: 'services.GreetingService' }) });
+const service = container.get({
+  key: BindingKey.build<GreetingService>({ key: 'services.GreetingService' }),
+});
 console.log(service.greet('IGNIS')); // Hello IGNIS (en)
 
 // The first segment of a dotted key becomes a tag.
@@ -53,39 +57,39 @@ instead of throwing.
 
 Every method takes an options object: `container.get({ key })`, never `container.get(key)`.
 
-| Container member | What it does |
-| :--- | :--- |
-| `bind<T>({ key })` | Creates and registers a `Binding`, returned for chaining |
-| `get<T>({ key, isOptional })` | Resolves a key. Throws when the key is unbound, unless `isOptional` is `true`. `key` may also be `{ namespace, key }` |
-| `gets({ bindings })` | Resolves several keys; every entry is optional |
-| `getBinding({ key })`, `isBound({ key })`, `unbind({ key })`, `set({ binding })` | Read, test, remove, or register a `Binding` |
-| `instantiate(cls)` / `resolve(cls)` | Builds a class from its `@inject` metadata without binding it |
-| `findByTag({ tag, exclude })` | Every binding with a tag; `exclude` takes an array or a `Set` of keys |
-| `clear()` / `reset()` | Drops cached singletons / drops every binding |
-| `startResolutionCounting()`, `getResolutionCounts()`, `stopResolutionCounting()` | Counts how often each key is resolved, off by default |
+| Container member                                                                 | What it does                                                                                                          |
+| :------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `bind<T>({ key })`                                                               | Creates and registers a `Binding`, returned for chaining                                                              |
+| `get<T>({ key, isOptional })`                                                    | Resolves a key. Throws when the key is unbound, unless `isOptional` is `true`. `key` may also be `{ namespace, key }` |
+| `gets({ bindings })`                                                             | Resolves several keys; every entry is optional                                                                        |
+| `getBinding({ key })`, `isBound({ key })`, `unbind({ key })`, `set({ binding })` | Read, test, remove, or register a `Binding`                                                                           |
+| `instantiate(cls)` / `resolve(cls)`                                              | Builds a class from its `@inject` metadata without binding it                                                         |
+| `findByTag({ tag, exclude })`                                                    | Every binding with a tag; `exclude` takes an array or a `Set` of keys                                                 |
+| `clear()` / `reset()`                                                            | Drops cached singletons / drops every binding                                                                         |
+| `startResolutionCounting()`, `getResolutionCounts()`, `stopResolutionCounting()` | Counts how often each key is resolved, off by default                                                                 |
 
-| Binding member | What it does |
-| :--- | :--- |
-| `toValue(value)` | Returns the value as-is |
-| `toClass(Class)` | Instantiates the class through the container |
-| `toProvider(factory)` | Calls `(container) => T`, or instantiates a class with a `value(container)` method |
-| `setScope(scope)` | `BindingScopes.TRANSIENT` (default) or `BindingScopes.SINGLETON` |
-| `setTags(...tags)`, `hasTag(tag)`, `getTags()` | Tags for `findByTag` |
-| `clearCache()` | Discards the cached singleton |
+| Binding member                                 | What it does                                                                       |
+| :--------------------------------------------- | :--------------------------------------------------------------------------------- |
+| `toValue(value)`                               | Returns the value as-is                                                            |
+| `toClass(Class)`                               | Instantiates the class through the container                                       |
+| `toProvider(factory)`                          | Calls `(container) => T`, or instantiates a class with a `value(container)` method |
+| `setScope(scope)`                              | `BindingScopes.TRANSIENT` (default) or `BindingScopes.SINGLETON`                   |
+| `setTags(...tags)`, `hasTag(tag)`, `getTags()` | Tags for `findByTag`                                                               |
+| `clearCache()`                                 | Discards the cached singleton                                                      |
 
 `AbstractContainer` (the contract) and `BaseContainer` (the storage) are exported for custom
-containers. `BindingKeys.build<T>({ namespace, key })` joins a namespace and a key with a dot and types the key with the value bound under it; it is the only way to make a key.
+containers. `BindingKey.build<T>({ namespace, key })` joins a namespace and a key with a dot and types the key with the value bound under it; it is the only way to make a key.
 
 ## Decorators
 
 `@inject` marks a constructor parameter or a property. Pass a `key`, or a `target` class to
 resolve through the key that class was registered under.
 
-| Option | Type | Meaning |
-| :--- | :--- | :--- |
-| `key` | `TBindingKey` | The binding key to resolve, made by `BindingKeys.build<T>` |
-| `target` | class, or a function returning one | Resolve the class's recorded key. The function form survives an import cycle |
-| `isOptional` | `boolean` | Resolve an unbound key to `undefined` instead of throwing |
+| Option       | Type                               | Meaning                                                                      |
+| :----------- | :--------------------------------- | :--------------------------------------------------------------------------- |
+| `key`        | `TBindingKey`                      | The binding key to resolve, made by `BindingKey.build<T>`                   |
+| `target`     | class, or a function returning one | Resolve the class's recorded key. The function form survives an import cycle |
+| `isOptional` | `boolean`                          | Resolve an unbound key to `undefined` instead of throwing                    |
 
 Constructor parameters resolve before construction. Properties are assigned after it.
 
@@ -127,9 +131,9 @@ package (two versions nested by a package manager) each hold their own class, an
 
 ## Entry points
 
-| Entry point | What it gives | Extra peers |
-| :--- | :--- | :--- |
-| `@venizia/ignis-inversion` | Everything: container, bindings, `@inject`, `MetadataRegistry`, errors | none |
+| Entry point                | What it gives                                                          | Extra peers |
+| :------------------------- | :--------------------------------------------------------------------- | :---------- |
+| `@venizia/ignis-inversion` | Everything: container, bindings, `@inject`, `MetadataRegistry`, errors | none        |
 
 The package ships ES modules only (`dist/esm`). That build is what a browser bundle takes.
 

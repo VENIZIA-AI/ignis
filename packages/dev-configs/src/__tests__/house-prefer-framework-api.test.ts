@@ -1,18 +1,14 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import { Linter } from 'eslint';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import {
-  BrowserApiPatterns,
-  houseConfigs,
-  houseEslintPlugin,
-  PreferFrameworkApiRule,
-  reactHouseConfigs,
-} from '../linters/house';
+import { BrowserAPIPatterns, houseEslintPlugin, PreferFrameworkAPIRule } from '../linters/house';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
-const NAME = PreferFrameworkApiRule.NAME;
+const NAME = PreferFrameworkAPIRule.NAME;
+
 const roots: Array<string> = [];
 
 afterAll(() => {
@@ -22,7 +18,9 @@ afterAll(() => {
 });
 
 /** `code` as the body of a hook, which is where the rule looks. */
-const inHook = (code: string) => `export const useSubject = async () => {\n${code}\n};\n`;
+const inHook = (code: string) => {
+  return `export const useSubject = async () => {\n${code}\n};\n`;
+};
 
 const lint = (opts: { code: string; options?: Linter.RuleEntry; filename?: string }) => {
   const config: Linter.Config[] = [
@@ -182,11 +180,13 @@ describe('@venizia/prefer-framework-api', () => {
   });
 
   test('every row has a unique id, a hook and a written form', () => {
-    const ids = BrowserApiPatterns.TABLE.map((pattern) => pattern.id);
+    const ids = BrowserAPIPatterns.TABLE.map((pattern) => {
+      return pattern.id;
+    });
 
     expect(new Set(ids).size).toBe(ids.length);
 
-    for (const pattern of BrowserApiPatterns.TABLE) {
+    for (const pattern of BrowserAPIPatterns.TABLE) {
       expect(pattern.hooks).toContain('use');
       expect(pattern.written.length).toBeGreaterThan(0);
     }
@@ -217,7 +217,7 @@ describe('@venizia/prefer-framework-api', () => {
       ).length;
     };
 
-    expect(lintUnder({ manifest: { name: BrowserApiPatterns.PACKAGE } })).toBe(0);
+    expect(lintUnder({ manifest: { name: BrowserAPIPatterns.PACKAGE } })).toBe(0);
     expect(lintUnder({ manifest: { name: 'an-app' } })).toBe(1);
     expect(lintUnder({ manifest: { private: true } })).toBe(1);
     expect(lintUnder({})).toBe(1);
@@ -225,9 +225,12 @@ describe('@venizia/prefer-framework-api', () => {
 
   test('reactHouseConfigs turns it on for .ts and .tsx source and off for tests; houseConfigs carries no hook row', () => {
     const code = inHook(`const q = window.matchMedia('print');`);
-    const at = (filename: string, configs: Linter.Config[]) =>
-      new Linter().verify(code, configs, { filename }).filter((message) => message.ruleId === NAME)
-        .length;
+
+    const at = (filename: string, configs: Linter.Config[]) => {
+      return new Linter().verify(code, configs, { filename }).filter((message) => {
+        return message.ruleId === NAME;
+      }).length;
+    };
 
     expect(at('src/use-query.ts', reactHouseConfigs)).toBe(1);
     expect(at('src/view.tsx', reactHouseConfigs)).toBe(1);

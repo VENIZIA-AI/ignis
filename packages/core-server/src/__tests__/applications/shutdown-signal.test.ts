@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { BaseApplication } from '#src/applications/index';
+import { DurationUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution, ExecutionModes, getError } from '@venizia/ignis-helpers/core';
-import { CoreBindings, inject, type IApplicationInfo } from '@venizia/ignis-kernel';
-import { timed } from '../helpers/timed';
+import { CoreBindings, type IApplicationInfo, inject } from '@venizia/ignis-kernel';
 import { heapStats } from 'bun:jsc';
 import { describe, expect, test } from 'bun:test';
-import { setTimeout as delay } from 'node:timers/promises';
 import { streamSSE } from 'hono/streaming';
+import { setTimeout as delay } from 'node:timers/promises';
+import { timed } from '../helpers/timed.ts';
 
 /** A handler's dependency: it reads the signal by injection, with no reference to the application. */
 class DrainService {
@@ -27,7 +27,10 @@ class DrainApplication extends BaseApplication {
         host: '127.0.0.1',
         port: 0,
         path: { base: '/', isStrict: false },
-        server: { idleTimeout: 60, shutdownTimeout: 5_000 },
+        server: {
+          idleTimeout: { value: 60, unit: DurationUnits.SECOND },
+          shutdownTimeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+        },
       },
     });
   }
@@ -57,7 +60,11 @@ class DrainApplication extends BaseApplication {
       return streamSSE(context, async (stream) => {
         await stream.writeSSE({ event: 'ready', data: '' });
         const done = AbortSignal.any([shutdownSignal, context.req.raw.signal]);
-        await new Promise<void>((resolve) => done.addEventListener('abort', () => resolve()));
+        await new Promise<void>((resolve) => {
+          return done.addEventListener('abort', () => {
+            return resolve();
+          });
+        });
 
         if (shutdownSignal.aborted) {
           await stream.writeSSE({ event: 'reconnect', data: '' });
@@ -77,7 +84,7 @@ class DrainApplication extends BaseApplication {
       });
     });
     this.getServer().get('/slow', async (context) => {
-      await Execution.sleep({ ms: 300 });
+      await Execution.sleep({ duration: { value: 300, unit: DurationUnits.MILLISECOND } });
 
       return context.text(String(this.get({ target: DrainService }).shutdownSignal.aborted));
     });
@@ -92,20 +99,24 @@ const start = async () => {
   return application;
 };
 
-const urlOf = (opts: { application: DrainApplication; path: string }) =>
-  `http://127.0.0.1:${opts.application.getServerPort()}${opts.path}`;
+const urlOf = (opts: { application: DrainApplication; path: string }) => {
+  return `http://127.0.0.1:${opts.application.getServerPort()}${opts.path}`;
+};
 
-const signalOf = (application: DrainApplication) =>
-  application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL });
+const signalOf = (application: DrainApplication) => {
+  return application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL });
+};
 
 describe('the application shutdown signal', () => {
   test('an event stream sends a last event and ends, long before the limit', async () => {
     const application = await start();
     const response = await fetch(urlOf({ application, path: '/events' }));
     const body = response.text();
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
 
-    const took = await timed(() => application.stop());
+    const took = await timed(() => {
+      return application.stop();
+    });
 
     const text = await body;
     expect(text).toContain('event: reconnect');
@@ -131,7 +142,7 @@ describe('the application shutdown signal', () => {
     };
 
     const signalsAlive = async () => {
-      await Execution.sleep({ ms: 50 });
+      await Execution.sleep({ duration: { value: 50, unit: DurationUnits.MILLISECOND } });
       Bun.gc(true);
 
       return heapStats().objectTypeCounts.AbortSignal ?? 0;
@@ -162,7 +173,9 @@ describe('the application shutdown signal', () => {
 
         return close(isForced);
       });
-      signalOf(application).addEventListener('abort', () => order.push('signal'));
+      signalOf(application).addEventListener('abort', () => {
+        return order.push('signal');
+      });
 
       await application[path]();
 
@@ -173,7 +186,7 @@ describe('the application shutdown signal', () => {
   test('a request that ends in time answers, and reads the signal aborted', async () => {
     const application = await start();
     const request = fetch(urlOf({ application, path: '/slow' }));
-    await Execution.sleep({ ms: 100 });
+    await Execution.sleep({ duration: { value: 100, unit: DurationUnits.MILLISECOND } });
 
     await application.stop();
 
@@ -187,8 +200,9 @@ describe('the application shutdown signal', () => {
     const application = await start();
     const { shutdownSignal } = application.get({ target: DrainService });
     application.getServerInstance()?.reload({
-      fetch: (request, server) =>
-        server.upgrade(request, { data: undefined }) ? undefined : new Response('no'),
+      fetch: (request, server) => {
+        return server.upgrade(request, { data: undefined }) ? undefined : new Response('no');
+      },
       websocket: {
         message: () => {},
         open: (socket) => {
@@ -201,15 +215,25 @@ describe('the application shutdown signal', () => {
     });
     const socket = new WebSocket(urlOf({ application, path: '/ws' }).replace('http', 'ws'));
     const received: string[] = [];
-    socket.onmessage = (event) => received.push(String(event.data));
+
+    socket.onmessage = (event) => {
+      return received.push(String(event.data));
+    };
+
     const closed = new Promise<number>((resolve) => {
-      socket.onclose = (event) => resolve(event.code);
+      socket.onclose = (event) => {
+        return resolve(event.code);
+      };
     });
     await new Promise<void>((resolve) => {
-      socket.onopen = () => resolve();
+      socket.onopen = () => {
+        return resolve();
+      };
     });
 
-    const took = await timed(() => application.stop());
+    const took = await timed(() => {
+      return application.stop();
+    });
 
     const code = await closed;
     expect(received).toEqual(['reconnect']);
@@ -222,7 +246,9 @@ describe('the application shutdown signal', () => {
     application.init();
     const signal = signalOf(application);
     let aborts = 0;
-    signal.addEventListener('abort', () => (aborts += 1));
+    signal.addEventListener('abort', () => {
+      return (aborts += 1);
+    });
     expect(signal.aborted).toBe(false);
 
     await application.stop();
@@ -235,12 +261,16 @@ describe('the application shutdown signal', () => {
   test('a listener does not inherit the frame stop() was called in', async () => {
     const application = await start();
     const frames: unknown[] = [];
-    signalOf(application).addEventListener('abort', () => frames.push(Execution.current()));
+    signalOf(application).addEventListener('abort', () => {
+      return frames.push(Execution.current());
+    });
 
     await Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'stop',
-      task: () => application.stop(),
+      task: () => {
+        return application.stop();
+      },
     });
 
     expect(frames).toEqual([{ mode: ExecutionModes.SCOPED, values: {} }]);

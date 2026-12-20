@@ -1,12 +1,14 @@
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { RelationalDialects } from '#src/relational/core/drivers/index';
 import { getError } from '@venizia/ignis-helpers/core';
-import { RelationalDialects } from '@/relational/core/drivers';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import type { ISql, Sql } from 'postgres';
-import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver.ts';
 
 /** postgres 4 types a reserved connection as less than a `Sql`, which drizzle asks for; at runtime it is one once its `options` are set. */
-const isDrizzleClient = (value: ISql): value is Sql => 'options' in value;
+const isDrizzleClient = (value: ISql): value is Sql => {
+  return 'options' in value;
+};
 
 /** Driver over a `postgres` (postgres-js) `Sql` client. Throws on construction if the client lacks `reserve()` or `unsafe()`, such as a `pg.Pool`. */
 export class PostgresJsDriver<
@@ -21,9 +23,9 @@ export class PostgresJsDriver<
     const { client } = opts;
 
     // A `pg.Pool` has neither verb, so naming the wrong driver class fails here rather than at the first transaction.
-    const isSql = typeof client?.reserve === 'function' && typeof client?.unsafe === 'function';
+    const isSQL = typeof client?.reserve === 'function' && typeof client?.unsafe === 'function';
 
-    if (!isSql) {
+    if (!isSQL) {
       throw getError({
         message: `[${PostgresJsDriver.name}] Expected a \`postgres\` Sql | Got a client without reserve()/unsafe() - a \`pg.Pool\`? | Construct \`postgres({ ... })\`, or name NodePostgresDriver instead`,
       });

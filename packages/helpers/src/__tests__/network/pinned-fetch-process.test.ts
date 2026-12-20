@@ -11,8 +11,10 @@ import { join } from 'node:path';
 import tls from 'node:tls';
 
 const CHILD = join(import.meta.dir, 'fixtures', 'pinned-child.ts');
+
 const PACKAGE_DIR = join(import.meta.dir, '..', '..', '..');
-const hasOpenSsl = Bun.which('openssl') !== null;
+
+const hasOpenSSL = Bun.which('openssl') !== null;
 
 const runChild = async (env: Record<string, string>) => {
   const child = Bun.spawn(['bun', 'test', '--max-concurrency=6', CHILD], {
@@ -31,7 +33,7 @@ const runChild = async (env: Record<string, string>) => {
 };
 
 describe('pinned https keeps SNI and certificate verification', () => {
-  test.skipIf(!hasOpenSsl)(
+  test.skipIf(!hasOpenSSL)(
     'the handshake names the host, the certificate is checked for it, and nothing else is trusted',
     async () => {
       const directory = mkdtempSync(join(tmpdir(), 'pinned-tls-'));
@@ -82,7 +84,9 @@ describe('pinned https keeps SNI and certificate verification', () => {
           },
         );
 
-        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+        await new Promise<void>((resolve) => {
+          return server.listen(0, '127.0.0.1', resolve);
+        });
 
         try {
           const { port } = server.address() as { port: number };
@@ -112,12 +116,16 @@ describe('the environment proxy cannot undo the pin', () => {
     const proxy = Bun.serve({
       port: 0,
       hostname: '127.0.0.1',
-      fetch: () => new Response('via-proxy'),
+      fetch: () => {
+        return new Response('via-proxy');
+      },
     });
     const target = Bun.serve({
       port: 0,
       hostname: '127.0.0.1',
-      fetch: () => new Response('direct'),
+      fetch: () => {
+        return new Response('direct');
+      },
     });
 
     try {

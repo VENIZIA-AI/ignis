@@ -1,15 +1,17 @@
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { DuckTyping } from '#src/common/internal/index';
+import { RelationalDialects } from '#src/relational/core/drivers/index';
 import type { PGlite } from '@electric-sql/pglite';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { ILogger, IPoolControlOptions } from '@venizia/ignis-helpers/core';
 import { BaseHelper, BasePoolHelper, getError, Parser } from '@venizia/ignis-helpers/core';
-import { DuckTypingUtility } from '@/common/internal';
-import { RelationalDialects } from '@/relational/core/drivers';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { drizzle } from 'drizzle-orm/pglite';
-import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver.ts';
 
 // A type only, erased at build time: the constant lives with the repositories, so this entry loads no kernel.
 // A layer exception: this file is the published `./postgres/pglite` entry, and its type needs the datasource contract.
-export type { TPGliteDataSource } from '@/relational/postgres/datasources/common/pglite';
+export type { TPGliteDataSource } from '#src/relational/postgres/datasources/common/pglite';
 
 /** Pool knobs the driver forwards, minus `size`: one slot IS the mutual exclusion PGlite lacks. */
 export type TPGliteDriverOptions = Omit<IPoolControlOptions, 'size'> & { client: PGlite };
@@ -44,7 +46,7 @@ export class PGliteDriver<
    * in the process hangs forever and silently. 30s outlasts any honest transaction on an in-process
    * database with no network in it, and turns a leak into a named error instead of a dead process.
    */
-  static readonly DEFAULT_ACQUIRE_TIMEOUT_MS = 30_000;
+  static readonly DEFAULT_ACQUIRE_TIMEOUT: IDuration = { value: 30, unit: DurationUnits.SECOND };
 
   /**
    * PGlite's Emscripten runtime plants this status on the HOST process during ordinary operation -
@@ -58,11 +60,11 @@ export class PGliteDriver<
   private static readonly WASM_HOST_EXIT_STATUS = 99;
 
   constructor(opts: TPGliteDriverOptions) {
-    const { client, acquireTimeoutMs, maxWaitingClients, scope } = opts;
+    const { client, acquireTimeout, maxWaitingClients, scope } = opts;
 
     // PGlite is not a connection pool: it has no connect()/totalCount, which is what a `pg.Pool`
     // leads with. Probing its own verbs names the mistake here instead of at the first query.
-    const isPGlite = DuckTypingUtility.hasMembers({
+    const isPGlite = DuckTyping.hasMembers({
       value: client,
       members: { query: 'function', exec: 'function', close: 'function' },
     });
@@ -81,7 +83,7 @@ export class PGliteDriver<
 
     this.slot = new BasePoolHelper<PGlite>({
       size: 1,
-      acquireTimeoutMs: acquireTimeoutMs ?? PGliteDriver.DEFAULT_ACQUIRE_TIMEOUT_MS,
+      acquireTimeout: acquireTimeout ?? PGliteDriver.DEFAULT_ACQUIRE_TIMEOUT,
       maxWaitingClients,
       scope: scope ?? PGliteDriver.name,
       create: async () => {
@@ -89,7 +91,9 @@ export class PGliteDriver<
 
         return this.client;
       },
-      destroy: (resource) => this.scrubSession({ resource }),
+      destroy: (resource) => {
+        return this.scrubSession({ resource });
+      },
     });
   }
 
@@ -107,7 +111,7 @@ export class PGliteDriver<
       client = result2;
     } catch (error) {
       throw getError({
-        message: `[${PGliteDriver.name}][acquire] Could not borrow the single PGlite session | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeoutMs\``,
+        message: `[${PGliteDriver.name}][acquire] Could not borrow the single PGlite session | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeout\``,
       });
     }
 
@@ -169,7 +173,7 @@ export class PGliteDriver<
   async end(): Promise<void> {
     await this.slot.destroy();
     await this.client.close();
-    this.clearWasmHostExitStatus();
+    this.clearWASMHostExitStatus();
   }
 
   /**
@@ -182,7 +186,7 @@ export class PGliteDriver<
    * `undefined` and the optional chain short-circuits, while the member-access spelling is what the
    * purity gate treats as fatal.
    */
-  private clearWasmHostExitStatus(): void {
+  private clearWASMHostExitStatus(): void {
     const host = globalThis.process;
 
     if (host?.exitCode !== PGliteDriver.WASM_HOST_EXIT_STATUS) {

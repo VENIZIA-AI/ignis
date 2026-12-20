@@ -1,11 +1,11 @@
-import { HTTP } from '@/common/constants/http';
-import { ObjectUtility } from '@venizia/ignis-inversion';
-import { RedactUtility } from '@/common/redact';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
+import { HTTP } from '#src/common/constants/http';
+import { Redact } from '#src/common/redact';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { ExecutionFrames } from '#src/modules/execution/index';
+import { Value } from '@venizia/ignis-inversion';
 import mqtt from 'mqtt';
-import { HookUtility } from '../common';
-import { ExecutionFrames } from '@/modules/execution';
+import { QueueHook } from '../common/index.ts';
 
 /** Options for {@link MQTTClientHelper}. `onMessage` is required; `options` go to the `mqtt` client as-is. */
 export interface IMQTTClientOptions {
@@ -60,7 +60,7 @@ export class MQTTClientHelper extends BaseHelper {
       return;
     }
 
-    if (ObjectUtility.isEmpty({ value: this.url })) {
+    if (Value.isEmpty({ value: this.url })) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
         message: '[configure] Invalid url to configure mqtt client!',
@@ -72,48 +72,62 @@ export class MQTTClientHelper extends BaseHelper {
       .info(
         '[%s] Start configuring mqtt client | Url: %s | Options: %j',
         this.identifier,
-        RedactUtility.redactUrlCredentials({ url: this.url }),
-        RedactUtility.redactSecrets({ value: this.options }),
+        Redact.urlCredentials({ url: this.url }),
+        Redact.secrets({ value: this.options }),
       );
     this.client = this.createClient({ url: this.url, options: this.options });
 
     this.client.on('connect', () => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'onConnect',
-        execution: () => this.onConnect?.(),
+        execution: () => {
+          return this.onConnect?.();
+        },
       });
     });
 
     this.client.on('disconnect', () => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'onDisconnect',
-        execution: () => this.onDisconnect?.(),
+        execution: () => {
+          return this.onDisconnect?.();
+        },
       });
     });
 
     this.client.on('message', (topic, message) => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'onMessage',
-        execution: () => ExecutionFrames.root({ task: () => this.onMessage?.({ topic, message }) }),
+        execution: () => {
+          return ExecutionFrames.root({
+            task: () => {
+              return this.onMessage?.({ topic, message });
+            },
+          });
+        },
       });
     });
 
     this.client.on('error', (error) => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'onError',
-        execution: () => this.onError?.(error),
+        execution: () => {
+          return this.onError?.(error);
+        },
       });
     });
 
     this.client.on('close', (error?: Error) => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'onClose',
-        execution: () => this.onClose?.(error),
+        execution: () => {
+          return this.onClose?.(error);
+        },
       });
     });
   }

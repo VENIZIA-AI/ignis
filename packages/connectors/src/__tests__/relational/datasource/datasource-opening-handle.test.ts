@@ -1,20 +1,20 @@
+import type { TRelationalDataSourceOpening } from '#src/relational/core/datasources/common/index';
+import type { TTableInsert, TTableObject } from '#src/relational/core/models/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 import { type PGlite } from '@electric-sql/pglite';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { DurationUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { datasource, model, RestApplication, BindingKeys } from '@venizia/ignis-kernel';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { BindingKey, datasource, model, RESTApplication } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import type { TRelationalDataSourceOpening } from '@/relational/core/datasources/common';
-import type { TTableInsert, TTableObject } from '@/relational/core/models';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import type { TRelationalConnector } from '@/relational/postgres/drivers';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 9.1 s here, in a parallel run on a small runner.
@@ -134,7 +134,10 @@ abstract class OpeningBaseDataSource extends BasePostgresDataSource<{}, {}, {}, 
 @datasource({ driver: PGliteDriver, open: { on: 'first-use' } })
 class FirstUseOpeningDataSource extends OpeningBaseDataSource {}
 
-@datasource({ driver: PGliteDriver, open: { on: 'first-use', timeoutMs: 80 } })
+@datasource({
+  driver: PGliteDriver,
+  open: { on: 'first-use', timeout: { value: 80, unit: DurationUnits.MILLISECOND } },
+})
 class ShortTimeoutOpeningDataSource extends OpeningBaseDataSource {
   override getOpenTimeoutMs(): number {
     return Probe.openTimeoutMs;
@@ -145,7 +148,7 @@ class ShortTimeoutOpeningDataSource extends OpeningBaseDataSource {
 class StartOpeningDataSource extends OpeningBaseDataSource {}
 
 /** The real application boot: it is the only thing that hands a datasource that opens at start its handles. */
-class OpeningApplication extends RestApplication {
+class OpeningApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'opening-handle-app', version: '0.0.0', description: '' };
   }
@@ -188,7 +191,9 @@ const waitUntil = async (opts: { until: () => boolean; timeoutMs?: number }): Pr
   const deadline = Date.now() + (opts.timeoutMs ?? 10_000);
 
   while (!opts.until() && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 10);
+    });
   }
 };
 
@@ -215,7 +220,9 @@ const retryWhileAbandoned = async <T>(opts: {
       }
 
       // eslint-disable-next-line no-await-in-loop -- a pause between tries
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 20);
+      });
     }
   }
 
@@ -243,21 +250,29 @@ describe('the same configure() body at start and on first use', () => {
     const found = await repository.find({ filter: {} });
     const rows = found as Array<{ title: string }>;
 
-    expect(rows.map((row) => row.title)).toEqual(['seeded']);
+    expect(
+      rows.map((row) => {
+        return row.title;
+      }),
+    ).toEqual(['seeded']);
     expect(dataSource.isOpen()).toBe(true);
   });
 
   test('at start: the real boot passes the same handles, and the body works unchanged', async () => {
     const application = await bootApplication(StartOpeningDataSource);
     const dataSource = application.get({
-      key: BindingKeys.build<StartOpeningDataSource>({ key: 'datasources.StartOpeningDataSource' }),
+      key: BindingKey.build<StartOpeningDataSource>({ key: 'datasources.StartOpeningDataSource' }),
     });
     const repository = repositoryOf(dataSource);
 
     const found = await repository.find({ filter: {} });
     const rows = found as Array<{ title: string }>;
 
-    expect(rows.map((row) => row.title)).toEqual(['seeded']);
+    expect(
+      rows.map((row) => {
+        return row.title;
+      }),
+    ).toEqual(['seeded']);
     expect(dataSource.isOpen()).toBe(true);
   });
 
@@ -267,9 +282,13 @@ describe('the same configure() body at start and on first use', () => {
     const repository = repositoryOf(dataSource);
     const gate = Probe.gate();
 
-    const calls = Array.from({ length: 5 }, () => repository.find({ filter: {} }));
+    const calls = Array.from({ length: 5 }, () => {
+      return repository.find({ filter: {} });
+    });
 
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 30);
+    });
     expect(dataSource.isOpen()).toBe(false);
 
     gate.release();
@@ -277,7 +296,11 @@ describe('the same configure() body at start and on first use', () => {
     const results = settled as Array<Array<{ title: string }>>;
 
     for (const rows of results) {
-      expect(rows.map((row) => row.title)).toEqual(['seeded']);
+      expect(
+        rows.map((row) => {
+          return row.title;
+        }),
+      ).toEqual(['seeded']);
     }
 
     expect(Probe.clients).toHaveLength(1);
@@ -290,7 +313,7 @@ describe('the wrong ways to use the datasource inside configure()', () => {
     const dataSource = new FirstUseOpeningDataSource();
     dataSource.deferOpen({});
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repositoryOf(dataSource).find({ filter: {} }),
       message: /still opening.*opening argument/,
     });
@@ -306,7 +329,7 @@ describe('the wrong ways to use the datasource inside configure()', () => {
     const repository = repositoryOf(dataSource);
     Probe.repository = repository;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repository.find({ filter: {} }),
       message: /did not finish within 80 ms.*opening argument/,
     });
@@ -326,7 +349,7 @@ describe('an open that is abandoned after its timeout', () => {
     const repository = repositoryOf(dataSource);
     const gate = Probe.gate();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repository.find({ filter: {} }),
       message: /did not finish within 80 ms/,
     });
@@ -335,7 +358,11 @@ describe('an open that is abandoned after its timeout', () => {
 
     // The first configure() ends late, after the datasource gave up on it.
     gate.release();
-    await waitUntil({ until: () => Probe.clients[0]?.closed === true });
+    await waitUntil({
+      until: () => {
+        return Probe.clients[0]?.closed === true;
+      },
+    });
 
     expect(dataSource.isOpen()).toBe(false);
     expect(Probe.clients[0]?.closed).toBe(true);
@@ -347,11 +374,11 @@ describe('an open that is abandoned after its timeout', () => {
     const repository = repositoryOf(dataSource);
     const gate = Probe.gate();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repository.find({ filter: {} }),
       message: /did not finish/,
     });
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repository.find({ filter: {} }),
       message: /previous open is still running/,
     });
@@ -361,10 +388,18 @@ describe('an open that is abandoned after its timeout', () => {
     // The attempt that must finish boots a PGlite: no timeout, so a loaded machine cannot time it out.
     Probe.openTimeoutMs = 0;
     // The abandoned attempt closes its client, then clears its slot: retry until a call is no longer refused for it.
-    const found = await retryWhileAbandoned({ call: () => repository.find({ filter: {} }) });
+    const found = await retryWhileAbandoned({
+      call: () => {
+        return repository.find({ filter: {} });
+      },
+    });
     const rows = found as Array<{ title: string }>;
 
-    expect(rows.map((row) => row.title)).toEqual(['seeded']);
+    expect(
+      rows.map((row) => {
+        return row.title;
+      }),
+    ).toEqual(['seeded']);
     expect(Probe.clients).toHaveLength(2);
     expect(Probe.clients[0]?.closed).toBe(true);
     expect(Probe.clients[1]?.closed).toBe(false);
@@ -380,10 +415,16 @@ describe('stopping while the open fails', () => {
     const gate = Probe.gate();
 
     const failing = repository.find({ filter: {} }).then(
-      () => 'opened',
-      (error: Error) => error.message,
+      () => {
+        return 'opened';
+      },
+      (error: Error) => {
+        return error.message;
+      },
     );
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 20);
+    });
     const closing = dataSource.close();
 
     gate.release();
@@ -408,7 +449,9 @@ describe('the handles are not reachable from outside configure()', () => {
     const gate = Probe.gate();
 
     const opening = repository.find({ filter: {} });
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 20);
+    });
 
     // @ts-expect-error the handles are not on the type: only configure() receives them
     const accessor: unknown = dataSource.getOpening;
@@ -417,8 +460,12 @@ describe('the handles are not reachable from outside configure()', () => {
     expect('getOpening' in dataSource).toBe(false);
 
     // The public API still waits for the open and refuses while it is in flight.
-    expect(() => dataSource.getConnector()).toThrow(/still opening/);
-    expect(() => dataSource.getClient()).toThrow(/still opening/);
+    expect(() => {
+      return dataSource.getConnector();
+    }).toThrow(/still opening/);
+    expect(() => {
+      return dataSource.getClient();
+    }).toThrow(/still opening/);
 
     gate.release();
     await opening;

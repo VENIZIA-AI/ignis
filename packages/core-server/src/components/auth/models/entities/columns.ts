@@ -15,8 +15,8 @@ import type {
 } from '@venizia/ignis-kernel';
 import type { PgIntegerBuilderInitial, PgTextBuilderInitial } from 'drizzle-orm/pg-core';
 import { integer, jsonb, text } from 'drizzle-orm/pg-core';
-import type { TPermissionCommonColumns, TPermissionOptions } from './permission.model';
-import type { TPolicyDefinitionOptions } from './policy-definition.model';
+import type { TPermissionCommonColumns, TPermissionOptions } from './permission.model.ts';
+import type { TPolicyDefinitionOptions } from './policy-definition.model.ts';
 
 type TPermissionColumnDef<Opts extends TPermissionOptions | undefined = undefined> = Opts extends {
   idType: infer IdType;
@@ -43,19 +43,21 @@ type TExtraPolicyVariantOf<Opts> = Opts extends {
 const buildCommonPolicyDefinitionColumns = <
   ExtraVariant extends string = never,
   Metadata extends object = TSubsetGrantMetadata,
->() => ({
-  metadata: jsonb('metadata').$type<Metadata>(),
-  variant: text('variant').$type<TAuthorizationPolicyVariant | ExtraVariant>().notNull(),
+>() => {
+  return {
+    metadata: jsonb('metadata').$type<Metadata>(),
+    variant: text('variant').$type<TAuthorizationPolicyVariant | ExtraVariant>().notNull(),
 
-  subjectType: text('subject_type').notNull(),
-  targetType: text('target_type').notNull(),
+    subjectType: text('subject_type').notNull(),
+    targetType: text('target_type').notNull(),
 
-  // `null` IS `ANY_MEMBER`, not "unknown"; the literal is refused by `AuthModelColumns.buildPolicyDefinitionDomainShapeCheck`.
-  domainType: text('domain_type'),
+    // `null` IS `ANY_MEMBER`, not "unknown"; the literal is refused by `AuthModelColumn.buildPolicyDefinitionDomainShapeCheck`.
+    domainType: text('domain_type'),
 
-  action: text('action'),
-  effect: text('effect').$type<TAuthorizationDecision>(),
-});
+    action: text('action'),
+    effect: text('effect').$type<TAuthorizationDecision>(),
+  };
+};
 
 /** Drizzle column set shared by every policy-definition table; `ExtraVariant` widens the allowed `variant` values and `Metadata` types the `metadata` column. */
 export type TPolicyDefinitionCommonColumns<
@@ -85,17 +87,21 @@ type TParentIdColumns = {
 
 /** A builder per call: a column builder belongs to the table that takes it. */
 const PARENT_ID_BUILDERS: { [K in keyof TParentIdColumns]: () => TParentIdColumns[K] } = {
-  string: () => text('parent_id'),
-  number: () => integer('parent_id'),
+  string: () => {
+    return text('parent_id');
+  },
+  number: () => {
+    return integer('parent_id');
+  },
 };
 
-/** The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumns.buildRole()`). */
-export class AuthModelColumns {
+/** The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumn.buildRole()`). */
+export class AuthModelColumn {
   /** `idType` is the type of the user id, which `parentId` holds. */
   static buildUser<T extends TIdSchemaType>(opts: { idType: T }) {
     if (!Object.hasOwn(PARENT_ID_BUILDERS, opts?.idType)) {
       throw getError({
-        message: `[AuthModelColumns.buildUser] Invalid idType | idType: ${opts?.idType}`,
+        message: `[AuthModelColumn.buildUser] Invalid idType | idType: ${opts?.idType}`,
       });
     }
 
@@ -161,7 +167,7 @@ export class AuthModelColumns {
       }
       default: {
         throw getError({
-          message: `[AuthModelColumns.buildPermission] Invalid idType | idType: ${idType}`,
+          message: `[AuthModelColumn.buildPermission] Invalid idType | idType: ${idType}`,
         });
       }
     }
@@ -170,7 +176,7 @@ export class AuthModelColumns {
   /**
    * `Metadata` is a type parameter, not an `opts` field: unlike `extraVariants` there is no runtime
    * value to infer from, so supplying it means spelling `Opts` too (no partial inference):
-   * `AuthModelColumns.buildPolicyDefinition<{ idType: 'string' }, IMyMetadata>({ idType: 'string' })`.
+   * `AuthModelColumn.buildPolicyDefinition<{ idType: 'string' }, IMyMetadata>({ idType: 'string' })`.
    * Keep `ops` in a custom shape if the app also issues subset grants - `customGrant` writes it.
    */
   static buildPolicyDefinition<
@@ -202,7 +208,7 @@ export class AuthModelColumns {
       }
       default: {
         throw getError({
-          message: `[AuthModelColumns.buildPolicyDefinition] Invalid idType | idType: ${idType}`,
+          message: `[AuthModelColumn.buildPolicyDefinition] Invalid idType | idType: ${idType}`,
         });
       }
     }

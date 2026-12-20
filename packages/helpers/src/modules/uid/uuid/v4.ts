@@ -1,21 +1,23 @@
-import { UUID_HEX_OCTETS } from './common/constants';
+import { UUID_HEX_OCTETS } from './common/constants.ts';
 
 const POOL_SIZE = 16 * 256;
 
 /** Random UUID v4 generator. Use `generate()` for the shared instance or `create()` for one of your own. */
-export class UuidV4Generator {
+export class UUIDV4Generator {
   /**
    * Builds a v4 generator. `crypto.randomUUID` is captured once - whether a realm is a secure context
    * never changes - and called with no argument, since Node validates it and `['a'].map(...)` would
    * throw.
    */
   static create(): () => string {
-    const randomUuid = globalThis.crypto?.randomUUID;
+    const randomUUID = globalThis.crypto?.randomUUID;
 
-    if (typeof randomUuid === 'function') {
-      const native = randomUuid.bind(globalThis.crypto);
+    if (typeof randomUUID === 'function') {
+      const native = randomUUID.bind(globalThis.crypto);
 
-      return () => native();
+      return () => {
+        return native();
+      };
     }
 
     const pool = new Uint8Array(POOL_SIZE);
@@ -59,10 +61,10 @@ export class UuidV4Generator {
     };
   }
 
-  private static readonly shared: () => string = UuidV4Generator.create();
+  private static readonly shared: () => string = UUIDV4Generator.create();
 
-  /** Mints a random UUID v4 - a public identifier or a token. Reads no `this`, so `['a'].map(UuidV4Generator.generate)` is safe. */
+  /** Mints a random UUID v4 - a public identifier or a token. Reads no `this`, so `['a'].map(UUIDV4Generator.generate)` is safe. */
   static generate(): string {
-    return UuidV4Generator.shared();
+    return UUIDV4Generator.shared();
   }
 }

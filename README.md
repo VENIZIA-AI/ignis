@@ -9,7 +9,7 @@
 [![Docs](https://img.shields.io/badge/Docs-ignis.venizia.ai-2563EB.svg?style=flat-square)](https://ignis.venizia.ai)
 [![npm](https://img.shields.io/npm/v/@venizia/ignis.svg?style=flat-square&color=cb3837&label=@venizia/ignis)](https://www.npmjs.com/package/@venizia/ignis)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3DA639.svg?style=flat-square)](LICENSE.md)
-[![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.4-f472b6.svg?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
+[![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.5-f472b6.svg?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5%20%7C%206-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
 [Documentation](https://ignis.venizia.ai) &#8226;
@@ -31,7 +31,7 @@ the same schemas. It is 0.x: a patch release can carry a breaking change, labele
 ## Get started
 
 ```bash
-bun x @venizia/vulcan@next project init --preset ignis   # a project with one controller, tests and API docs (drop @next once VULCAN ships it as stable)
+bun x @venizia/vulcan project init --preset ignis   # a project with one controller, tests and API docs
 cd my-product && make dev                   # http://localhost:3000/api/hello
 ```
 
@@ -40,16 +40,16 @@ The generated `HelloController`:
 ```typescript
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   get,
-  OpenApiResponses,
+  OpenAPIResponse,
   type TRouteContext,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/hello' })
-export class HelloController extends BaseRestController {
+export class HelloController extends BaseRESTController {
   constructor() {
     super({ scope: HelloController.name });
   }
@@ -61,7 +61,7 @@ export class HelloController extends BaseRestController {
     configs: {
       path: '/',
       responses: {
-        [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+        [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
           description: 'Says hello',
           schema: z.object({ message: z.string() }),
         }),
@@ -84,7 +84,7 @@ Next: the [5-minute quickstart](https://ignis.venizia.ai/guides/get-started/5-mi
 - **Data access** - PostgreSQL, SQLite, Typesense, Meilisearch and an HTTP connector behind one repository contract and one filter language: [persistence](https://ignis.venizia.ai/guides/core-concepts/persistent/).
 - **Row-level access** - a scope with a write guard on each model, so a caller stays inside its own rows: [model settings](https://ignis.venizia.ai/guides/core-concepts/persistent/model-settings).
 - **Components and helpers** - authentication, Casbin authorization, health check, mail, Socket.IO, WebSocket, Redis, queues, storage: [extensions](https://ignis.venizia.ai/extensions/).
-- **Bun and the browser** - `Bun.serve` (Bun >= 1.4) on the server, and a browser Worker: [browser and Web Worker](https://ignis.venizia.ai/guides/core-concepts/browser-and-web-worker).
+- **Bun and the browser** - `Bun.serve` (Bun >= 1.5) on the server, and a browser Worker: [browser and Web Worker](https://ignis.venizia.ai/guides/core-concepts/browser-and-web-worker).
 
 ## Packages
 
@@ -98,14 +98,14 @@ Next: the [5-minute quickstart](https://ignis.venizia.ai/guides/get-started/5-mi
 | [`@venizia/ignis-helpers`](packages/helpers/) | Logger, Redis, queues, storage, crypto, network, IDs, secrets, time zones |
 | [`@venizia/ignis-boot`](packages/boot/) | Build-time tools: the artifact index and the build stamp |
 | [`@venizia/ignis-worker`](packages/core-worker/) | Runs an IGNIS application inside a browser Worker, with no server |
-| [`@venizia/dev-configs`](packages/dev-configs/) | Shared oxlint, ESLint and TypeScript presets, and the `devz` CLI |
+| [`@venizia/dev-configs`](packages/dev-configs/) | Shared lint presets for `bun lint`, TypeScript presets, and the `devz` CLI |
 
 The documentation site lives in [`docs/wiki`](docs/wiki/) and is not published to npm. Runnable
 projects are in [`examples/`](examples/).
 
 ## Contributing
 
-Bun 1.4 or later; pull requests target `develop`. See [CONTRIBUTING.md](CONTRIBUTING.md). MIT
+Bun 1.5 or later; pull requests target `develop`. See [CONTRIBUTING.md](CONTRIBUTING.md). MIT
 licensed - see [LICENSE.md](LICENSE.md). Questions: [GitHub Issues](https://github.com/VENIZIA-AI/ignis/issues).
 
 ---

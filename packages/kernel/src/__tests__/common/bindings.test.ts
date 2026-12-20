@@ -1,4 +1,4 @@
-import { BindingNamespaces } from '@/common/bindings';
+import { BindingNamespaces } from '#src/common/bindings';
 import { describe, expect, test } from 'bun:test';
 
 describe('BindingNamespaces.createNamespace', () => {
@@ -9,28 +9,30 @@ describe('BindingNamespaces.createNamespace', () => {
   });
 
   test("rejects a name holding '.' - a binding is tagged with the first segment alone, so the rest of the namespace would be lost", () => {
-    expect(() => BindingNamespaces.createNamespace({ name: 'acme.services' })).toThrow(
-      /Invalid namespace/,
-    );
+    expect(() => {
+      return BindingNamespaces.createNamespace({ name: 'acme.services' });
+    }).toThrow(/Invalid namespace/);
   });
 
   test('rejects an empty name - the key would carry no namespace and no tag', () => {
-    expect(() => BindingNamespaces.createNamespace({ name: '' })).toThrow(/Invalid namespace/);
+    expect(() => {
+      return BindingNamespaces.createNamespace({ name: '' });
+    }).toThrow(/Invalid namespace/);
   });
 
   test('rejects whitespace', () => {
-    expect(() => BindingNamespaces.createNamespace({ name: 'my services' })).toThrow(
-      /Invalid namespace/,
-    );
-    expect(() => BindingNamespaces.createNamespace({ name: ' services' })).toThrow(
-      /Invalid namespace/,
-    );
+    expect(() => {
+      return BindingNamespaces.createNamespace({ name: 'my services' });
+    }).toThrow(/Invalid namespace/);
+    expect(() => {
+      return BindingNamespaces.createNamespace({ name: ' services' });
+    }).toThrow(/Invalid namespace/);
   });
 
   test('rejects a missing name instead of minting the namespace "undefined"', () => {
     const configs: Record<string, string> = {};
-    expect(() => BindingNamespaces.createNamespace({ name: configs.namespace })).toThrow(
-      /Invalid namespace/,
-    );
+    expect(() => {
+      return BindingNamespaces.createNamespace({ name: configs.namespace });
+    }).toThrow(/Invalid namespace/);
   });
 });

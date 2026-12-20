@@ -1,15 +1,18 @@
-import type { BunPlugin } from 'bun';
 import { getError } from '@venizia/ignis-helpers';
+import type { BunPlugin } from 'bun';
 import { existsSync, globSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
-import ts from 'typescript';
-import { ArtifactIndexEmitter, ArtifactScanner, ArtifactStereotypes } from '../generator';
-import { ArtifactSources } from './sources';
+import { type CallExpression, type ObjectPropertyKind, Visitor } from 'oxc-parser';
+import { ArtifactIndexEmitter, ArtifactScanner, ArtifactStereotypes } from '../generator/index.ts';
+import { SourceSyntax } from '../generator/syntax.ts';
+import { ArtifactSources } from './sources.ts';
 
 /** Serves `ignis:artifacts` - the application's generated index, rendered in memory from the scanner. At run time it is a virtual module (`build.module`); in `Bun.build` it is resolved and loaded (`onResolve`/`onLoad`), so a binary carries the list and never scans. */
 export class IgnisArtifactsPlugin {
   static readonly NAME = 'ignis-artifacts';
   static readonly VIRTUAL = 'ignis:artifacts';
+
+  private static readonly FILE_START = /^\u{FEFF}?(?:#![^\r\n]*(?:\r\n|[\r\n]))?/u;
   static readonly EXPORT_NAME = 'GeneratedArtifacts';
 
   /** `@venizia/ignis-boot/auto`, from source or from `dist/esm` - replaced at build time by a static re-export of the virtual module. */
@@ -58,7 +61,6 @@ export class IgnisArtifactsPlugin {
         : artifacts,
       outFile,
       exportName: IgnisArtifactsPlugin.EXPORT_NAME,
-      command: { root, out: outFile },
       absoluteImports: true,
     });
   }
@@ -66,21 +68,14 @@ export class IgnisArtifactsPlugin {
   /** Rewrites every `ArtifactGroup.define({ folder: '<literal>' })` and `ArtifactGroup.application()` in a source file to carry its classes as `content`, imported by absolute path - a binary then holds each group's list and never scans. A group with no decorated class, or a call the plugin cannot read (an aliased `ArtifactGroup`, a folder that is not a string literal), fails the build. */
   static rewriteGroups(opts: { filePath: string; source: string }): string {
     const { filePath, source } = opts;
-    const sourceFile = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true);
+    const { program } = SourceSyntax.parse({ filePath, text: source });
     const aliases = new Set<string>();
 
-    for (const statement of sourceFile.statements) {
-      const bindings = ts.isImportDeclaration(statement)
-        ? statement.importClause?.namedBindings
-        : undefined;
+    const importedNames = SourceSyntax.namedImports({ program });
 
-      for (const element of bindings && ts.isNamedImports(bindings) ? bindings.elements : []) {
-        if (
-          (element.propertyName ?? element.name).text === 'ArtifactGroup' &&
-          element.name.text !== 'ArtifactGroup'
-        ) {
-          aliases.add(element.name.text);
-        }
+    for (const { imported, local } of importedNames) {
+      if (imported === 'ArtifactGroup' && local !== 'ArtifactGroup') {
+        aliases.add(local);
       }
     }
 
@@ -89,10 +84,10 @@ export class IgnisArtifactsPlugin {
     let counter = 0;
 
     // Annotated: only a declared `never` narrows the code after a call.
-    const refuse: (node: ts.Node, reason: string) => never = (node, reason) => {
-      const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart());
+    const refuse: (node: CallExpression, reason: string) => never = (node, reason) => {
+      const line = SourceSyntax.lineOf({ text: source, offset: node.start });
       throw getError({
-        message: `[IgnisArtifactsPlugin] An ArtifactGroup call at ${filePath}:${line + 1} cannot be rewritten | ${reason} - write ArtifactGroup.define({ folder: '<name>' }) or ArtifactGroup.application() with the class imported under its own name`,
+        message: `[IgnisArtifactsPlugin] An ArtifactGroup call at ${filePath}:${line} cannot be rewritten | ${reason} - write ArtifactGroup.define({ folder: '<name>' }) or ArtifactGroup.application() with the class imported under its own name`,
       });
     };
 
@@ -128,8 +123,12 @@ export class IgnisArtifactsPlugin {
 
       for (const { type, field } of ArtifactStereotypes.EMIT_ORDER) {
         const locals = artifacts
-          .filter((artifact) => artifact.type === type)
-          .map((artifact) => reference(artifact));
+          .filter((artifact) => {
+            return artifact.type === type;
+          })
+          .map((artifact) => {
+            return reference(artifact);
+          });
 
         if (locals.length > 0) {
           fields.push(`${field}: [${locals.join(', ')}]`);
@@ -138,7 +137,9 @@ export class IgnisArtifactsPlugin {
 
       const custom = ArtifactStereotypes.groupCustom({ artifacts }).map(
         ({ type, artifacts: group }) => {
-          const locals = group.map((artifact) => reference(artifact));
+          const locals = group.map((artifact) => {
+            return reference(artifact);
+          });
 
           return `${JSON.stringify(type)}: [${locals.join(', ')}]`;
         },
@@ -151,54 +152,66 @@ export class IgnisArtifactsPlugin {
       return `{ ${fields.join(', ')} }`;
     };
 
-    const visit = (node: ts.Node): void => {
-      if (
-        !ts.isCallExpression(node) ||
-        !ts.isPropertyAccessExpression(node.expression) ||
-        !(
-          ts.isIdentifier(node.expression.expression) ||
-          ts.isPropertyAccessExpression(node.expression.expression)
-        ) ||
-        !(node.expression.name.text === 'define' || node.expression.name.text === 'application')
-      ) {
-        ts.forEachChild(node, visit);
+    // A call that was handled is not read again inside itself.
+    let handledUntil = 0;
 
+    const handle = (call: CallExpression): void => {
+      const access = call.callee;
+
+      if (
+        access.type !== 'MemberExpression' ||
+        access.computed ||
+        access.property.type !== 'Identifier' ||
+        !(access.property.name === 'define' || access.property.name === 'application')
+      ) {
         return;
       }
 
-      const call = node;
-      const access = node.expression;
-      const target = node.expression.expression;
-      const callee = ts.isIdentifier(target) ? target.text : target.name.text;
-      const isApplication = access.name.text === 'application';
+      const target = access.object;
 
-      if (ts.isIdentifier(target) && aliases.has(callee)) {
+      if (target.type !== 'Identifier' && target.type !== 'MemberExpression') {
+        return;
+      }
+
+      if (
+        target.type === 'MemberExpression' &&
+        (target.computed || target.property.type !== 'Identifier')
+      ) {
+        return;
+      }
+
+      const callee = target.type === 'Identifier' ? target.name : target.property.name;
+      const isApplication = access.property.name === 'application';
+
+      if (target.type === 'Identifier' && aliases.has(callee)) {
         refuse(call, `ArtifactGroup is imported as ${callee}`);
       }
 
       if (callee !== 'ArtifactGroup') {
-        ts.forEachChild(node, visit);
-
         return;
       }
 
+      handledUntil = call.end;
       const [argument] = call.arguments;
 
       if (isApplication && !argument) {
-        edits.push({ at: call.arguments.pos, text: `{ content: ${contentLiteral(undefined)} }` });
+        edits.push({
+          at: SourceSyntax.argumentsStart({ text: source, callEnd: call.end }),
+          text: `{ content: ${contentLiteral(undefined)} }`,
+        });
 
         return;
       }
 
-      if (!argument || !ts.isObjectLiteralExpression(argument)) {
+      if (argument?.type !== 'ObjectExpression') {
         refuse(call, 'the argument is not an object literal');
       }
 
-      const named = (name: string): ts.ObjectLiteralElementLike | undefined =>
-        argument.properties.find(
-          (entry) =>
-            entry.name !== undefined && ts.isIdentifier(entry.name) && entry.name.text === name,
-        );
+      const named = (name: string): ObjectPropertyKind | undefined => {
+        return argument.properties.find((entry) => {
+          return SourceSyntax.keyOf(entry) === name;
+        });
+      };
 
       if (named('content')) {
         return;
@@ -210,49 +223,61 @@ export class IgnisArtifactsPlugin {
         refuse(call, 'ArtifactGroup.application() takes no folder');
       }
 
-      const folderLiteral =
-        folderProperty &&
-        ts.isPropertyAssignment(folderProperty) &&
-        ts.isStringLiteral(folderProperty.initializer)
-          ? folderProperty.initializer.text
-          : undefined;
+      const folderLiteral = SourceSyntax.stringOf({
+        node: SourceSyntax.assignmentOf({ object: argument, name: 'folder' }),
+      });
 
       if (!isApplication && folderLiteral === undefined) {
         refuse(call, 'folder is not a string literal');
       }
 
-      const ignoreProperty = named('ignore');
-      const ignored =
-        ignoreProperty &&
-        ts.isPropertyAssignment(ignoreProperty) &&
-        ts.isArrayLiteralExpression(ignoreProperty.initializer)
-          ? ignoreProperty.initializer.elements
-          : undefined;
-      const names = ignored?.flatMap((element) =>
-        ts.isStringLiteral(element) ? [element.text] : [],
-      );
-      const ignoreList = names?.length === ignored?.length ? names : undefined;
+      const ignored = SourceSyntax.assignmentOf({ object: argument, name: 'ignore' });
+      const elements = ignored?.type === 'ArrayExpression' ? ignored.elements : undefined;
+      const names = elements?.flatMap((element) => {
+        const text = SourceSyntax.stringOf({ node: element });
 
-      if (ignoreProperty && ignoreList === undefined) {
+        return text === undefined ? [] : [text];
+      });
+      const ignoreList = names?.length === elements?.length ? names : undefined;
+
+      if (named('ignore') && ignoreList === undefined) {
         refuse(call, 'ignore is not an array of string literals');
       }
 
       const last = argument.properties[argument.properties.length - 1];
       edits.push({
-        at: last ? last.getEnd() : argument.getStart() + 1,
+        at: last ? last.end : argument.start + 1,
         text: `${last ? ', ' : ''}content: ${contentLiteral(folderLiteral, ignoreList)}`,
       });
     };
 
-    visit(sourceFile);
+    new Visitor({
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the parser names a visitor key after the node type
+      CallExpression(call) {
+        if (call.start >= handledUntil) {
+          handle(call);
+        }
+      },
+    }).visit(program);
 
     let rewritten = source;
 
-    for (const edit of [...edits].sort((left, right) => right.at - left.at)) {
+    const orderedEdits = [...edits].sort((left, right) => {
+      return right.at - left.at;
+    });
+
+    for (const edit of orderedEdits) {
       rewritten = rewritten.slice(0, edit.at) + edit.text + rewritten.slice(edit.at);
     }
 
-    return imports.length > 0 ? `${imports.join('\n')}\n${rewritten}` : rewritten;
+    if (imports.length === 0) {
+      return rewritten;
+    }
+
+    // Imports go after a byte order mark and a shebang line: both must stay first.
+    const head = IgnisArtifactsPlugin.FILE_START.exec(rewritten)?.[0] ?? '';
+
+    return `${head}${imports.join('\n')}\n${rewritten.slice(head.length)}`;
   }
 
   /** A text test for a file worth parsing for decorated classes: an IGNIS stereotype decorator call. */
@@ -265,33 +290,26 @@ export class IgnisArtifactsPlugin {
       ...Object.keys(ArtifactStereotypes.BY_DECORATOR),
       ArtifactStereotypes.ROOT_DECORATOR,
     ]);
-    const sourceFile = ts.createSourceFile(
-      opts.filePath,
-      opts.source,
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    const { program } = SourceSyntax.parse({ filePath: opts.filePath, text: opts.source });
     const found: string[] = [];
 
-    const visit = (node: ts.Node): void => {
-      if (ts.isClassDeclaration(node) && node.name) {
-        const isDecorated = (ts.getDecorators(node) ?? []).some((decorator) => {
-          const expression = ts.isCallExpression(decorator.expression)
-            ? decorator.expression.expression
-            : decorator.expression;
+    new Visitor({
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the parser names a visitor key after the node type
+      ClassDeclaration(node) {
+        const isDecorated = node.decorators.some((decorator) => {
+          const expression =
+            decorator.expression.type === 'CallExpression'
+              ? decorator.expression.callee
+              : decorator.expression;
 
-          return ts.isIdentifier(expression) && names.has(expression.text);
+          return expression.type === 'Identifier' && names.has(expression.name);
         });
 
-        if (isDecorated) {
-          found.push(node.name.text);
+        if (node.id && isDecorated) {
+          found.push(node.id.name);
         }
-      }
-
-      ts.forEachChild(node, visit);
-    };
-
-    visit(sourceFile);
+      },
+    }).visit(program);
 
     return found;
   }
@@ -302,27 +320,25 @@ export class IgnisArtifactsPlugin {
     source: string;
     classNames: ReadonlySet<string>;
   }): string {
-    const sourceFile = ts.createSourceFile(
-      opts.filePath,
-      opts.source,
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    const { program } = SourceSyntax.parse({ filePath: opts.filePath, text: opts.source });
     const positions: Array<{ at: number; name: string }> = [];
 
-    const visit = (node: ts.Node): void => {
-      if (ts.isClassDeclaration(node) && node.name && opts.classNames.has(node.name.text)) {
-        positions.push({ at: node.members.pos, name: node.name.text });
-      }
-
-      ts.forEachChild(node, visit);
-    };
-
-    visit(sourceFile);
+    new Visitor({
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the parser names a visitor key after the node type
+      ClassDeclaration(node) {
+        if (node.id && opts.classNames.has(node.id.name)) {
+          positions.push({ at: node.body.start + 1, name: node.id.name });
+        }
+      },
+    }).visit(program);
 
     let pinned = opts.source;
 
-    for (const { at, name } of positions.sort((left, right) => right.at - left.at)) {
+    const orderedPositions = positions.sort((left, right) => {
+      return right.at - left.at;
+    });
+
+    for (const { at, name } of orderedPositions) {
       const block = ` static { Object.defineProperty(this, 'name', { value: ${JSON.stringify(name)} }); }`;
       pinned = pinned.slice(0, at) + block + pinned.slice(at);
     }
@@ -348,7 +364,9 @@ export class IgnisArtifactsPlugin {
     add(opts.entry ? ArtifactSources.runningArtifacts({ artifacts: own, from: opts.entry }) : own);
 
     // Every class carrying an IGNIS decorator in the workspace sources: a class nothing scans (a library that defines no group) is still an injection target, and still renamed by a bundler when its name collides.
-    for (const file of IgnisArtifactsPlugin.workspaceSourceFiles({ root: opts.root })) {
+    const workspaceFiles = IgnisArtifactsPlugin.workspaceSourceFiles({ root: opts.root });
+
+    for (const file of workspaceFiles) {
       if (!ArtifactStereotypes.SOURCE_EXTENSION.test(file)) {
         continue;
       }
@@ -360,10 +378,12 @@ export class IgnisArtifactsPlugin {
       }
 
       add(
-        IgnisArtifactsPlugin.decoratedClasses({ filePath: file, source }).map((className) => ({
-          filePath: file,
-          className,
-        })),
+        IgnisArtifactsPlugin.decoratedClasses({ filePath: file, source }).map((className) => {
+          return {
+            filePath: file,
+            className,
+          };
+        }),
       );
     }
 
@@ -387,9 +407,39 @@ export class IgnisArtifactsPlugin {
 
   /** The source files that define groups: the application's own `src` and the `src` of each workspace dependency (a dependency whose real path is outside every `node_modules`), found by walking up the `node_modules` chain as Node resolution does. */
   static groupDefinitionFiles(opts: { root: string }): string[] {
-    return IgnisArtifactsPlugin.workspaceSourceFiles(opts).filter((file) =>
-      IgnisArtifactsPlugin.DEFINE_CALL.test(readFileSync(file, 'utf8')),
-    );
+    return IgnisArtifactsPlugin.workspaceSourceFiles(opts).filter((file) => {
+      return IgnisArtifactsPlugin.DEFINE_CALL.test(readFileSync(file, 'utf8'));
+    });
+  }
+
+  /** The `src` folder of the workspace dependency `name`, found by walking up the `node_modules` chain from `start`; undefined when the nearest copy is not a workspace link with a `src`. */
+  private static findLinkedWorkspaceSource(opts: {
+    start: string;
+    name: string;
+  }): string | undefined {
+    let directory = opts.start;
+
+    while (true) {
+      const linked = join(directory, 'node_modules', opts.name);
+
+      if (existsSync(linked)) {
+        const real = realpathSync(linked);
+
+        if (!real.split(sep).includes('node_modules') && existsSync(join(real, 'src'))) {
+          return join(real, 'src');
+        }
+
+        return undefined;
+      }
+
+      const parent = dirname(directory);
+
+      if (parent === directory) {
+        return undefined;
+      }
+
+      directory = parent;
+    }
   }
 
   /** The source files of the application and of each workspace dependency (a dependency whose real path is outside every `node_modules`), found by walking up the `node_modules` chain as Node resolution does - plus the compiled trees beside each `src`, for a package that runs from `dist`. Tests excluded. */
@@ -407,28 +457,13 @@ export class IgnisArtifactsPlugin {
     const sources = new Set<string>([root]);
 
     for (const name of names) {
-      let directory = packageDirectory;
+      const linkedSource = IgnisArtifactsPlugin.findLinkedWorkspaceSource({
+        start: packageDirectory,
+        name,
+      });
 
-      while (true) {
-        const linked = join(directory, 'node_modules', name);
-
-        if (existsSync(linked)) {
-          const real = realpathSync(linked);
-
-          if (!real.split(sep).includes('node_modules') && existsSync(join(real, 'src'))) {
-            sources.add(join(real, 'src'));
-          }
-
-          break;
-        }
-
-        const parent = dirname(directory);
-
-        if (parent === directory) {
-          break;
-        }
-
-        directory = parent;
+      if (linkedSource !== undefined) {
+        sources.add(linkedSource);
       }
     }
 
@@ -442,7 +477,9 @@ export class IgnisArtifactsPlugin {
 
       trees.push({ directory: source, pattern: ArtifactStereotypes.SOURCE_GLOB });
 
-      for (const entry of readdirSync(dirname(source), { withFileTypes: true })) {
+      const siblingEntries = readdirSync(dirname(source), { withFileTypes: true });
+
+      for (const entry of siblingEntries) {
         if (
           entry.isDirectory() &&
           !['src', 'node_modules'].includes(entry.name) &&
@@ -456,7 +493,9 @@ export class IgnisArtifactsPlugin {
     const files: string[] = [];
 
     for (const { directory, pattern } of trees) {
-      for (const relativePath of globSync(pattern, { cwd: directory })) {
+      const globbedPaths = globSync(pattern, { cwd: directory });
+
+      for (const relativePath of globbedPaths) {
         if (!relativePath.includes('__tests__')) {
           files.push(join(directory, relativePath));
         }
@@ -480,30 +519,41 @@ export class IgnisArtifactsPlugin {
         const root =
           opts.root ??
           ArtifactSources.packageSource({ from: entry ? dirname(entry) : process.cwd() });
-        const contents = (): string => IgnisArtifactsPlugin.render({ root, entry });
+
+        const contents = (): string => {
+          return IgnisArtifactsPlugin.render({ root, entry });
+        };
 
         if (isRuntime) {
-          build.module(IgnisArtifactsPlugin.VIRTUAL, () => ({
-            contents: contents(),
-            loader: 'ts',
-          }));
+          build.module(IgnisArtifactsPlugin.VIRTUAL, () => {
+            return {
+              contents: contents(),
+              loader: 'ts',
+            };
+          });
 
           return;
         }
 
         const virtualPath = join(resolve(root), '__ignis_artifacts__.ts');
-        build.onResolve({ filter: /^ignis:artifacts$/ }, () => ({ path: virtualPath }));
-        build.onLoad({ filter: /__ignis_artifacts__\.ts$/ }, () => ({
-          contents: contents(),
-          loader: 'ts',
-        }));
+        build.onResolve({ filter: /^ignis:artifacts$/ }, () => {
+          return { path: virtualPath };
+        });
+        build.onLoad({ filter: /__ignis_artifacts__\.ts$/ }, () => {
+          return {
+            contents: contents(),
+            loader: 'ts',
+          };
+        });
         const groupFiles = IgnisArtifactsPlugin.groupDefinitionFiles({ root });
         const groupFileSet = new Set(groupFiles);
         const pinned = IgnisArtifactsPlugin.pinnedClasses({ root, groupFiles, entry });
         const loaded = [...new Set([...groupFiles, ...pinned.keys()])];
 
         if (loaded.length > 0) {
-          const escaped = loaded.map((file) => file.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'));
+          const escaped = loaded.map((file) => {
+            return file.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+          });
           build.onLoad({ filter: new RegExp(`^(?:${escaped.join('|')})$`) }, (args) => {
             const source = readFileSync(args.path, 'utf8');
             const grouped = groupFileSet.has(args.path)
@@ -529,10 +579,12 @@ export class IgnisArtifactsPlugin {
         const autoModule = isLazy
           ? `import { AutoArtifactGroup } from './auto-group';\nexport default new AutoArtifactGroup({ resolve: async () => (await import('${IgnisArtifactsPlugin.VIRTUAL}')).${IgnisArtifactsPlugin.EXPORT_NAME} });\n`
           : `import { ${IgnisArtifactsPlugin.EXPORT_NAME} } from '${IgnisArtifactsPlugin.VIRTUAL}';\nimport { AutoArtifactGroup } from './auto-group';\nexport default new AutoArtifactGroup({ content: ${IgnisArtifactsPlugin.EXPORT_NAME} });\n`;
-        build.onLoad({ filter: IgnisArtifactsPlugin.AUTO_MODULE }, () => ({
-          contents: autoModule,
-          loader: 'ts',
-        }));
+        build.onLoad({ filter: IgnisArtifactsPlugin.AUTO_MODULE }, () => {
+          return {
+            contents: autoModule,
+            loader: 'ts',
+          };
+        });
       },
     };
   }

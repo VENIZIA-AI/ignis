@@ -1,16 +1,16 @@
-import type { IDatabaseTransaction } from '@/relational/postgres/datasources/common';
-import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
+import type { IDatabaseTransaction } from '#src/relational/postgres/datasources/common/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import type { IConformanceHarness } from './repository-conformance';
-import { runRepositoryConformance } from './repository-conformance';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import type { IConformanceHarness } from './repository-conformance.ts';
+import { runRepositoryConformance } from './repository-conformance.ts';
 
 /**
  * The model registry is a process-wide singleton keyed by table name, so a name shared with the
@@ -82,7 +82,9 @@ class ConformancePostgresDataSource extends BasePostgresDataSource<
  * ONE PGlite boot for the whole suite - it costs seconds, and every test re-seeds the single table.
  */
 let client: PGlite;
+
 let dataSource: ConformancePostgresDataSource;
+
 let harness: IConformanceHarness<IDatabaseTransaction>;
 
 beforeAll(async () => {
@@ -110,7 +112,9 @@ beforeAll(async () => {
     scopedRepository: new PGliteDefaultRepository(dataSource, {
       entityClass: ScopedConformanceEntity,
     }),
-    beginTransaction: () => dataSource.beginTransaction(),
+    beginTransaction: () => {
+      return dataSource.beginTransaction();
+    },
   };
 });
 
@@ -129,5 +133,7 @@ runRepositoryConformance({
     jsonPathAppendsPastArrayEnd: true,
     jsonPathRaisesOnScalarRoot: true,
   },
-  build: () => harness,
+  build: () => {
+    return harness;
+  },
 });

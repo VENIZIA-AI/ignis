@@ -1,8 +1,9 @@
+import { DurationUnits } from '#src/common/constants/duration';
 import {
+  type IRetryBackoffOptions,
   RetryBackoffStrategies,
   RetryJitterModes,
-  type IRetryBackoffOptions,
-} from '@/modules/retry';
+} from '#src/modules/retry/index';
 
 /** Reconnect defaults of a Redis helper. */
 export class RedisDefaults {
@@ -12,12 +13,12 @@ export class RedisDefaults {
   static readonly MAX_RETRY = 5;
   static readonly RETRY_FOREVER = -1;
 
-  /** The wait before reconnect attempt N, computed by `RetryUtility.computeBackoffDelayMs`. */
+  /** The wait before reconnect attempt N, computed by `Retry.delayOf`. */
   static readonly RECONNECT_BACKOFF = {
     strategy: RetryBackoffStrategies.EXPONENTIAL,
-    initialDelayMs: 1000,
+    initialDelay: { value: 1, unit: DurationUnits.SECOND },
     multiplier: 2,
-    maxDelayMs: 30_000,
+    maxDelay: { value: 30, unit: DurationUnits.SECOND },
     jitter: RetryJitterModes.EQUAL,
   } satisfies IRetryBackoffOptions;
 }

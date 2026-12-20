@@ -1,5 +1,5 @@
+import { SQLQueryOperator } from '#src/relational/core/query/operators';
 import type { IQueryHandlerOptions } from '@venizia/ignis-kernel';
-import { SqlQueryOperators } from '@/relational/core/query/operators';
 import type { SQL, SQLWrapper } from 'drizzle-orm';
 import { not, sql } from 'drizzle-orm';
 
@@ -12,7 +12,9 @@ const buildPgArrayComparison = (opts: {
   const { column, value, operator } = opts;
 
   const items = sql.join(
-    value.map((item) => sql`${item}`),
+    value.map((item) => {
+      return sql`${item}`;
+    }),
     sql`, `,
   );
 
@@ -27,9 +29,9 @@ const buildPgArrayComparison = (opts: {
 };
 
 /** Drizzle-backed handlers for the neutral QueryOperators vocabulary (SQL branch only); the operator NAMES live in `QueryOperators` of `@venizia/ignis-filter`, shared with the Search dialects. */
-export class PostgresQueryOperators extends SqlQueryOperators {
+export class PostgresQueryOperators extends SQLQueryOperator {
   static readonly FNS = {
-    ...SqlQueryOperators.common({ scope: 'PostgresQueryOperators' }),
+    ...SQLQueryOperator.common({ scope: 'PostgresQueryOperators' }),
 
     [this.CONTAINS]: (opts: IQueryHandlerOptions) => {
       const value = Array.isArray(opts.value) ? opts.value : [opts.value];
@@ -60,10 +62,18 @@ export class PostgresQueryOperators extends SqlQueryOperators {
     },
 
     // The template `ilike` builds; `ilike` itself types the operand as `string | SQLWrapper`, which a caller's value is not.
-    [this.ILIKE]: (opts: IQueryHandlerOptions) => sql`${opts.column} ilike ${opts.value}`,
-    [this.NOT_ILIKE]: (opts: IQueryHandlerOptions) => not(sql`${opts.column} ilike ${opts.value}`),
+    [this.ILIKE]: (opts: IQueryHandlerOptions) => {
+      return sql`${opts.column} ilike ${opts.value}`;
+    },
+    [this.NOT_ILIKE]: (opts: IQueryHandlerOptions) => {
+      return not(sql`${opts.column} ilike ${opts.value}`);
+    },
 
-    [this.REGEXP]: (opts: IQueryHandlerOptions) => sql`${opts.column} ~ ${opts.value}`,
-    [this.IREGEXP]: (opts: IQueryHandlerOptions) => sql`${opts.column} ~* ${opts.value}`,
+    [this.REGEXP]: (opts: IQueryHandlerOptions) => {
+      return sql`${opts.column} ~ ${opts.value}`;
+    },
+    [this.IREGEXP]: (opts: IQueryHandlerOptions) => {
+      return sql`${opts.column} ~* ${opts.value}`;
+    },
   };
 }

@@ -10,39 +10,40 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Layout: [monorepo layout](/overview/monorepo-layout.md).
 
-**1313 source files across 9 packages.**
+**1297 source files across 9 packages.**
 
-## boot  (29 source files)
+## boot  (25 source files)
 
 | Subsystem | Files |
 |---|---|
 | `bun/` | 8 |
 | `generator/` | 8 |
 | `build-info/` | 6 |
-| `clis/` | 2 |
-| `common/` | 2 |
 | `vite/` | 2 |
 
-## connectors  (248 source files)
+## connectors  (247 source files)
 
 | Subsystem | Files |
 |---|---|
 | `relational/` | 144 |
 | `search/` | 88 |
-| `common/` | 6 |
 | `http/` | 6 |
+| `common/` | 5 |
 | `testing/` | 3 |
 
-## core-server  (246 source files)
+## core-server  (239 source files)
 
 | Subsystem | Files |
 |---|---|
-| `components/` | 195 |
-| `base/` | 38 |
-| `utilities/` | 4 |
+| `components/` | 193 |
+| `controllers/` | 19 |
+| `applications/` | 8 |
+| `middlewares/` | 5 |
+| `execution/` | 3 |
 | `testing/` | 3 |
 | `common/` | 2 |
 | `helpers/` | 2 |
+| `metadata/` | 2 |
 | `connectors/` | 1 |
 
 ## core-worker  (21 source files)
@@ -53,16 +54,16 @@ generated:
 | `envelope/` | 5 |
 | `applications/` | 4 |
 
-## dev-configs  (128 source files)
+## dev-configs  (131 source files)
 
 | Subsystem | Files |
 |---|---|
-| `linters/` | 57 |
-| `cli/` | 51 |
-| `checks/` | 11 |
+| `linters/` | 61 |
+| `cli/` | 52 |
+| `checks/` | 8 |
 | `testing/` | 5 |
+| `common/` | 2 |
 | `compilers/` | 2 |
-| `common/` | 1 |
 
 ## filter  (10 source files)
 
@@ -71,26 +72,39 @@ generated:
 | `schemas/` | 5 |
 | `common/` | 4 |
 
-## helpers  (369 source files)
+## helpers  (366 source files)
 
 | Subsystem | Files |
 |---|---|
-| `modules/` | 329 |
-| `common/` | 23 |
-| `utilities/` | 9 |
+| `modules/` | 333 |
+| `common/` | 25 |
 | `registries/` | 3 |
 
-## inversion  (36 source files)
+## inversion  (37 source files)
 
 | Subsystem | Files |
 |---|---|
 | `modules/` | 30 |
-| `common/` | 5 |
+| `common/` | 6 |
 
-## kernel  (226 source files)
+## kernel  (221 source files)
 
 | Subsystem | Files |
 |---|---|
-| `base/` | 192 |
+| `auth/` | 56 |
+| `controllers/` | 26 |
 | `helpers/` | 22 |
+| `middlewares/` | 17 |
+| `repositories/` | 17 |
+| `applications/` | 16 |
+| `decorators/` | 16 |
 | `common/` | 8 |
+| `models/` | 8 |
+| `datasources/` | 6 |
+| `events/` | 5 |
+| `configurations/` | 4 |
+| `mixins/` | 4 |
+| `request-context/` | 4 |
+| `services/` | 4 |
+| `components/` | 2 |
+| `providers/` | 2 |

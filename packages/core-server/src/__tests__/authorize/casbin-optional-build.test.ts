@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 
 const AUTHORIZE = resolve(__dirname, '..', '..', 'components', 'auth', 'authorize');
+
 const ABSENT = 'casbin-not-installed';
 
 /** Stands in for an application without casbin: every `casbin` specifier in the authorize sources points at a package that does not exist, and every other package stays external. */
@@ -17,9 +18,9 @@ const withoutCasbin: BunPlugin = {
         loader: 'ts',
       };
     });
-    build.onResolve({ filter: /^[^./]/ }, (args) =>
-      args.path === ABSENT ? undefined : { path: args.path, external: true },
-    );
+    build.onResolve({ filter: /^[^./]/ }, (args) => {
+      return args.path === ABSENT ? undefined : { path: args.path, external: true };
+    });
   },
 };
 
@@ -34,7 +35,11 @@ describe('casbin is an optional peer', () => {
       plugins: [withoutCasbin],
       throw: false,
     });
-    expect(result.logs.map((log) => String(log.message))).toEqual([]);
+    expect(
+      result.logs.map((log) => {
+        return String(log.message);
+      }),
+    ).toEqual([]);
     expect(result.success).toBe(true);
   });
 });

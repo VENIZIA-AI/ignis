@@ -1,14 +1,12 @@
-import { HTTP } from '@/common/constants/http';
-import {
-  UrlFetchError,
-  UrlSafetyRefusals,
-} from '@/modules/network/utilities/url-safety/common/errors';
-import { FetchSchemaError } from './errors';
-import type { THttpHeaders } from './types';
-import type { TNullable } from '@/common/types';
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
+import { HTTP } from '#src/common/constants/http';
+import type { TNullable } from '#src/common/types/index';
+import { URLFetchError, URLSafetyRefusal } from '#src/modules/network/url/safety/common/errors';
+import { FetchSchemaError } from './errors.ts';
+import type { THTTPHeaders } from './types.ts';
 
 /** Tests a body against runtime classes by name. */
-export class HttpBodies {
+export class HTTPBody {
   /**
    * Whether `body` is an instance of one of the global classes `names`. A constructor is looked up on `globalThis` so a
    * runtime without one (no `FormData`) never matches it, and the `Object.prototype.toString` tag catches the same kind of
@@ -32,9 +30,9 @@ export class HttpBodies {
 }
 
 /** Header maps: merged per header, the call winning, a `null` or `undefined` value removing a header. */
-export class HttpHeaders {
+export class HTTPHeader {
   /** The headers of `layers` in order, later layers over earlier ones, as one `Headers`. */
-  static merge(opts: { layers: ReadonlyArray<TNullable<THttpHeaders>> }): Headers {
+  static merge(opts: { layers: ReadonlyArray<TNullable<THTTPHeaders>> }): Headers {
     const merged = new Headers();
 
     for (const layer of opts.layers) {
@@ -43,11 +41,15 @@ export class HttpHeaders {
       }
 
       if (layer instanceof Headers) {
-        layer.forEach((value, name) => merged.set(name, value));
+        layer.forEach((value, name) => {
+          return merged.set(name, value);
+        });
         continue;
       }
 
-      for (const [name, value] of Array.isArray(layer) ? layer : Object.entries(layer)) {
+      const pairs = Array.isArray(layer) ? layer : Object.entries(layer);
+
+      for (const [name, value] of pairs) {
         if (value === null || value === undefined) {
           merged.delete(name);
         } else {
@@ -60,8 +62,8 @@ export class HttpHeaders {
   }
 
   /** `merge` under a JSON content type: the layers may replace it (any case) or remove it with `null`. */
-  static withJsonDefault(opts: { layers: ReadonlyArray<TNullable<THttpHeaders>> }): Headers {
-    return HttpHeaders.merge({
+  static withJSONDefault(opts: { layers: ReadonlyArray<TNullable<THTTPHeaders>> }): Headers {
+    return HTTPHeader.merge({
       layers: [
         { [HTTP.Headers.CONTENT_TYPE]: HTTP.HeaderValues.APPLICATION_JSON_UTF8 },
         ...opts.layers,
@@ -75,15 +77,15 @@ export class HttpHeaders {
    */
   static forBody(opts: {
     headers: Headers;
-    call: THttpHeaders | undefined;
+    call: THTTPHeaders | undefined;
     body: unknown;
   }): Headers {
     const { headers, call, body } = opts;
 
     // A `FormData` (its boundary), a `URLSearchParams` or a `Blob` (their own types) is described by the runtime.
     if (
-      HttpBodies.isAnyOf({ body, names: ['FormData', 'URLSearchParams', 'Blob'] }) &&
-      !HttpHeaders.merge({ layers: [call] }).has('content-type') &&
+      HTTPBody.isAnyOf({ body, names: ['FormData', 'URLSearchParams', 'Blob'] }) &&
+      !HTTPHeader.merge({ layers: [call] }).has('content-type') &&
       headers.get('content-type')?.toLowerCase() === HTTP.HeaderValues.APPLICATION_JSON_UTF8
     ) {
       headers.delete('content-type');
@@ -120,7 +122,7 @@ export class HttpHeaders {
 }
 
 /** Which statuses a fetcher takes as an answer. */
-export class HttpStatus {
+export class HTTPStatus {
   /** Whether `status` is 2xx. */
   private static isSuccess(opts: { status: number }): boolean {
     return Math.floor(opts.status / 100) === 2;
@@ -138,7 +140,9 @@ export class HttpStatus {
 
     const extra = new Set(accept);
 
-    return (status) => HttpStatus.isSuccess({ status }) || extra.has(status);
+    return (status) => {
+      return HTTPStatus.isSuccess({ status }) || extra.has(status);
+    };
   }
 }
 
@@ -146,7 +150,7 @@ export class HttpStatus {
 const REDIRECT_STATUSES: ReadonlyArray<number> = [301, 302, 303, 307, 308];
 
 /** The redirect rules of a fetcher that walks redirects by hand. */
-export class HttpRedirects {
+export class HTTPRedirect {
   /** Request headers that name the body; they go when a redirect turns the request into a GET. */
   static readonly BODY_HEADERS: ReadonlyArray<string> = [
     HTTP.Headers.CONTENT_TYPE,
@@ -178,10 +182,7 @@ export class HttpRedirects {
 }
 
 /** What a retried call retries, and for how long a server asks it to wait. */
-export class HttpRetry {
-  /** The longest wait a call takes between two attempts unless `backoff.maxDelayMs` says otherwise; the retry helper's own default. */
-  static readonly DEFAULT_MAX_DELAY_MS = 30_000;
-
+export class HTTPRetry {
   /**
    * The default decision: a network error, a timeout, a 5xx and a 429 are worth another attempt. Any other 4xx, a 3xx, a
    * url the guard refused (refused forever), a schema mismatch and a caller's own abort are not.
@@ -189,11 +190,11 @@ export class HttpRetry {
   static isRetryable(opts: { error: unknown; signal?: AbortSignal }): boolean {
     const { error, signal } = opts;
 
-    if (UrlFetchError.is(error)) {
+    if (URLFetchError.is(error)) {
       return error.status >= 500 || error.status === 429;
     }
 
-    if (FetchSchemaError.is(error) || UrlSafetyRefusals.is({ error })) {
+    if (FetchSchemaError.is(error) || URLSafetyRefusal.is({ error })) {
       return false;
     }
 
@@ -201,11 +202,11 @@ export class HttpRetry {
     return signal?.aborted !== true;
   }
 
-  /** The wait a 429 or 503 asks for in `Retry-After`, in milliseconds: seconds, or an HTTP date. `undefined` when there is none. */
-  static readRetryAfterMs(opts: { error: unknown; now?: number }): number | undefined {
+  /** The wait a 429 or 503 asks for in `Retry-After`: seconds, or an HTTP date. `undefined` when there is none. */
+  static readRetryAfter(opts: { error: unknown; now?: number }): IDuration | undefined {
     const { error } = opts;
 
-    if (!UrlFetchError.is(error) || (error.status !== 429 && error.status !== 503)) {
+    if (!URLFetchError.is(error) || (error.status !== 429 && error.status !== 503)) {
       return undefined;
     }
 
@@ -218,7 +219,9 @@ export class HttpRetry {
     if (/^\d+$/.test(header)) {
       const seconds = Number(header);
 
-      return Number.isSafeInteger(seconds) ? seconds * 1000 : undefined;
+      return Number.isSafeInteger(seconds)
+        ? { value: seconds, unit: DurationUnits.SECOND }
+        : undefined;
     }
 
     // An HTTP date has letters (`Thu, 19 Nov ...`); a bare number that is not whole seconds is garbage, not a date.
@@ -228,6 +231,8 @@ export class HttpRetry {
 
     const date = Date.parse(header);
 
-    return Number.isNaN(date) ? undefined : Math.max(0, date - (opts.now ?? Date.now()));
+    return Number.isNaN(date)
+      ? undefined
+      : { value: Math.max(0, date - (opts.now ?? Date.now())), unit: DurationUnits.MILLISECOND };
   }
 }

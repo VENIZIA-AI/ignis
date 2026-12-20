@@ -1,20 +1,24 @@
 import type ts from 'typescript';
 import { ALIAS_PREFIX } from './class-renames';
-import { NamespaceFunctions } from './namespace-functions/rewriter';
+import { NamespaceFunction } from './namespace-functions/rewriter';
 
 type TTypeScript = typeof ts;
 
 /** The name a file uses for an export a codemod needs. */
-export class ImportNames {
+export class ImportName {
   /** Whether the import brings a value in: not a `type` import, and from one of `modules`. */
-  static isValue(opts: { specifier: ts.ImportSpecifier; modules: ReadonlyArray<string> }): boolean {
-    const { specifier, modules } = opts;
+  static isValue(opts: {
+    typescript: TTypeScript;
+    specifier: ts.ImportSpecifier;
+    modules: ReadonlyArray<string>;
+  }): boolean {
+    const { typescript, specifier, modules } = opts;
     const clause = specifier.parent.parent;
 
     return (
       !specifier.isTypeOnly &&
-      !clause.isTypeOnly &&
-      modules.includes(NamespaceFunctions.moduleOf({ declaration: clause.parent }))
+      clause.phaseModifier !== typescript.SyntaxKind.TypeKeyword &&
+      modules.includes(NamespaceFunction.moduleOf({ declaration: clause.parent }))
     );
   }
 
@@ -32,9 +36,11 @@ export class ImportNames {
     typeModules?: ReadonlyArray<string>;
   }): { local: string; isImported: boolean } {
     const { typescript, sourceFile, name, modules, typeModules = [] } = opts;
-    const identifiers = NamespaceFunctions.collectIdentifiers({ typescript, sourceFile });
+    const identifiers = NamespaceFunction.collectIdentifiers({ typescript, sourceFile });
 
-    for (const { parent } of identifiers.get(name) ?? []) {
+    const nameIdentifiers = identifiers.get(name) ?? [];
+
+    for (const { parent } of nameIdentifiers) {
       if (
         !typescript.isImportSpecifier(parent) ||
         (parent.propertyName ?? parent.name).text !== name
@@ -43,31 +49,31 @@ export class ImportNames {
       }
 
       const isServing =
-        ImportNames.isValue({ specifier: parent, modules }) ||
+        ImportName.isValue({ typescript, specifier: parent, modules }) ||
         typeModules.includes(
-          NamespaceFunctions.moduleOf({ declaration: parent.parent.parent.parent }),
+          NamespaceFunction.moduleOf({ declaration: parent.parent.parent.parent }),
         );
-      const isHidden = identifiers
-        .get(parent.name.text)
-        ?.some(
-          (identifier) =>
-            identifier.parent !== parent &&
-            NamespaceFunctions.isDeclarationName({ typescript, identifier }),
+      const isHidden = identifiers.get(parent.name.text)?.some((identifier) => {
+        return (
+          identifier.parent !== parent &&
+          NamespaceFunction.isDeclarationName({ typescript, identifier })
         );
+      });
 
       if (isServing && !isHidden) {
         return { local: parent.name.text, isImported: true };
       }
     }
 
-    const isTaken = (nameOpts: { local: string }) =>
-      identifiers
-        .get(nameOpts.local)
-        ?.some(
-          (identifier) =>
-            NamespaceFunctions.isDeclarationName({ typescript, identifier }) ||
-            NamespaceFunctions.isReference({ typescript, identifier }),
+    const isTaken = (nameOpts: { local: string }) => {
+      return identifiers.get(nameOpts.local)?.some((identifier) => {
+        return (
+          NamespaceFunction.isDeclarationName({ typescript, identifier }) ||
+          NamespaceFunction.isReference({ typescript, identifier })
         );
+      });
+    };
+
     let local = name;
 
     while (isTaken({ local })) {

@@ -1,9 +1,8 @@
-import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
-import { SearchErrors } from '@/search/core/common';
-import type { ILogger } from '@venizia/ignis-helpers/core';
-import type { ApplicationError } from '@venizia/ignis-helpers/core';
-import { getError, Parser } from '@venizia/ignis-helpers/core';
+import { SearchErrors } from '#src/search/core/common/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import type { ApplicationError, ILogger } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
+import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
 
 /** Engine-agnostic error plumbing shared by every search connector; backend-specific classification (what counts as 404/409) lives in each backend's own internal helper. */
 export class SearchConnectorInternal {
@@ -15,7 +14,7 @@ export class SearchConnectorInternal {
   }
 
   /** The HTTP status an engine error carries, from whichever shape holds it: `httpStatus` (typesense-js) or `response.status` (the Meilisearch SDK). `undefined` for a transport failure (connect, DNS, timeout), which has none. */
-  static readHttpStatus(opts: { error: unknown }): number | undefined {
+  static readHTTPStatus(opts: { error: unknown }): number | undefined {
     const { error } = opts;
 
     if (!Parser.isRecord(error)) {
@@ -66,7 +65,7 @@ export class SearchConnectorInternal {
     details?: Record<string, unknown>;
   }): ApplicationError | undefined {
     const { method, error, details } = opts;
-    const status = SearchConnectorInternal.readHttpStatus({ error });
+    const status = SearchConnectorInternal.readHTTPStatus({ error });
     const engineMessage = SearchConnectorInternal.readEngineMessage({ error });
     const extra = details ? { extra: { details } } : {};
     const text = engineMessage ? ` ${engineMessage}` : '';

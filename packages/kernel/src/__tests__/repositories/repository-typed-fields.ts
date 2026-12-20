@@ -2,7 +2,7 @@
  * Never run. `tsc` checks the body during the build: `fields` types the row a read returns, and
  * every `@ts-expect-error` below fails the build the day it stops being an error.
  */
-import type { IReadableRepository } from '@/repository';
+import type { IReadableRepository } from '#src/repository';
 
 type TProduct = { id: string; name: string; price: number; description: string | null };
 
@@ -14,7 +14,10 @@ declare const orders: IReadableRepository<TOrder>;
 
 type TEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
-const assertType = <Assertion extends true>(): Assertion | undefined => undefined;
+
+const assertType = <Assertion extends true>(): Assertion | undefined => {
+  return undefined;
+};
 
 export async function typedFieldsShape() {
   // Array form: the row is exactly the listed keys.

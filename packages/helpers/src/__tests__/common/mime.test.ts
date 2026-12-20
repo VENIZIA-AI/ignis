@@ -1,7 +1,7 @@
 /** Office files are what a back office uploads most; each resolves to its registered type, not octet-stream. */
 
+import { ContentTypes, ContentTypeTable, FileExtensions } from '#src/common/index';
 import { describe, expect, test } from 'bun:test';
-import { ContentTypes, ContentTypeTable, FileExtensions } from '@/common';
 
 describe('ContentTypeTable - office and archive types', () => {
   test.each([

@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { eq } from 'drizzle-orm';
 import { Configuration } from '../../../models/entities';
 import { UserAuditCases } from './support';
@@ -15,7 +15,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 8] Update null audit fields to non-null values');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const testCode = `AUDIT_NULL_TO_NONNULL_${uniqueId}`;
       // Create real User for FK constraint
       const lateUser = await this.createTestUser(`CASE8_LATE_${uniqueId}`);
@@ -92,7 +92,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 11] Audit tracking works correctly within transactions');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const testCode = `AUDIT_TX_${uniqueId}`;
       // Create real Users for FK constraint (outside transaction)
       const txUser = await this.createTestUser(`CASE11_TX_${uniqueId}`);
@@ -180,7 +180,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 12] Rollback - audit field changes should not persist');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const testCode = `AUDIT_ROLLBACK_${uniqueId}`;
       // Create real Users for FK constraint
       const originalUser = await this.createTestUser(`CASE12_ORIGINAL_${uniqueId}`);
@@ -273,7 +273,7 @@ export class EdgeCases extends UserAuditCases {
     );
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const group = `AUDIT_DATATYPE_${uniqueId}`;
 
       // Create multiple test users to verify audit fields work with valid User IDs
@@ -286,51 +286,63 @@ export class EdgeCases extends UserAuditCases {
       for (let i = 0; i < testCases.length; i++) {
         const { name, description } = testCases[i];
         const code = `${group}_${i}`;
-
-        try {
-          // Create real User for FK constraint
-          const userId = await this.createTestUser(`CASE16_${name}_${uniqueId}`);
-
-          await repo.create({
-            data: {
-              code,
-              group,
-              dataType: DataTypes.TEXT,
-              createdBy: userId,
-              modifiedBy: userId,
-            },
-          });
-
-          const connector = repo.connector;
-          const [dbRecord] = await connector
-            .select()
-            .from(Configuration.schema)
-            .where(eq(Configuration.schema.code, code));
-
-          if (dbRecord?.createdBy === userId && dbRecord?.modifiedBy === userId) {
-            this.context.logger.info('[CASE 16] PASSED | %s | userId: %s', description, userId);
-          } else {
-            this.context.logger.error(
-              '[CASE 16] FAILED | %s | expected: "%s" | createdBy: "%s" | modifiedBy: "%s"',
-              description,
-              userId,
-              dbRecord?.createdBy,
-              dbRecord?.modifiedBy,
-            );
-          }
-        } catch (createError) {
-          this.context.logger.error(
-            '[CASE 16] FAILED | %s threw error | %s',
-            description,
-            Parser.toError({ error: createError }).message.substring(0, 50),
-          );
-        }
+        await this.verifyAuditUserId({ uniqueId, group, code, name, description });
       }
 
       // Cleanup
       await repo.deleteBy({ where: { group } });
     } catch (error) {
       this.context.logger.error('[CASE 16] FAILED | Error: %s', Parser.toError({ error }).message);
+    }
+  }
+
+  private async verifyAuditUserId(opts: {
+    uniqueId: string;
+    group: string;
+    code: string;
+    name: string;
+    description: string;
+  }): Promise<void> {
+    const { uniqueId, group, code, name, description } = opts;
+    const repo = this.context.configurationRepository;
+
+    try {
+      // Create real User for FK constraint
+      const userId = await this.createTestUser(`CASE16_${name}_${uniqueId}`);
+
+      await repo.create({
+        data: {
+          code,
+          group,
+          dataType: DataTypes.TEXT,
+          createdBy: userId,
+          modifiedBy: userId,
+        },
+      });
+
+      const connector = repo.connector;
+      const [dbRecord] = await connector
+        .select()
+        .from(Configuration.schema)
+        .where(eq(Configuration.schema.code, code));
+
+      if (dbRecord?.createdBy === userId && dbRecord?.modifiedBy === userId) {
+        this.context.logger.info('[CASE 16] PASSED | %s | userId: %s', description, userId);
+      } else {
+        this.context.logger.error(
+          '[CASE 16] FAILED | %s | expected: "%s" | createdBy: "%s" | modifiedBy: "%s"',
+          description,
+          userId,
+          dbRecord?.createdBy,
+          dbRecord?.modifiedBy,
+        );
+      }
+    } catch (createError) {
+      this.context.logger.error(
+        '[CASE 16] FAILED | %s threw error | %s',
+        description,
+        Parser.toError({ error: createError }).message.substring(0, 50),
+      );
     }
   }
 
@@ -342,7 +354,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 18] Delete operations return records with audit fields');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const testCode = `AUDIT_DELETE_${uniqueId}`;
       // Create real User for FK constraint
       const testUser = await this.createTestUser(`CASE18_DELETE_${uniqueId}`);
@@ -404,7 +416,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 19] Security - Test audit field injection attempts');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const group = `AUDIT_SECURITY_${uniqueId}`;
 
       // Test potentially malicious audit field values
@@ -422,49 +434,7 @@ export class EdgeCases extends UserAuditCases {
       for (let i = 0; i < maliciousInputs.length; i++) {
         const { value, description } = maliciousInputs[i];
         const code = `${group}_${i}`;
-
-        try {
-          await repo.create({
-            data: {
-              code,
-              group,
-              dataType: DataTypes.TEXT,
-              createdBy: value,
-              modifiedBy: value,
-            },
-          });
-
-          // Verify it was stored safely (as literal string, not executed)
-          const connector = repo.connector;
-          const [dbRecord] = await connector
-            .select()
-            .from(Configuration.schema)
-            .where(eq(Configuration.schema.code, code));
-
-          if (dbRecord) {
-            // Check if value was stored as-is (sanitized storage)
-            if (dbRecord.createdBy === value) {
-              this.context.logger.info(
-                '[CASE 19] INFO | %s stored literally (length: %d)',
-                description,
-                value.length,
-              );
-            } else if (dbRecord.createdBy !== null) {
-              this.context.logger.info(
-                '[CASE 19] INFO | %s was transformed | stored length: %d',
-                description,
-                String(dbRecord.createdBy ?? '').length,
-              );
-            }
-          }
-        } catch (createError) {
-          // Rejection of malicious input is a valid security response
-          this.context.logger.info(
-            '[CASE 19] PASSED | %s rejected | error: %s',
-            description,
-            Parser.toError({ error: createError }).message.substring(0, 50),
-          );
-        }
+        await this.storeAuditInjectionValue({ group, code, value, description });
       }
 
       this.context.logger.info(
@@ -481,6 +451,59 @@ export class EdgeCases extends UserAuditCases {
     }
   }
 
+  private async storeAuditInjectionValue(opts: {
+    group: string;
+    code: string;
+    value: string;
+    description: string;
+  }): Promise<void> {
+    const { group, code, value, description } = opts;
+    const repo = this.context.configurationRepository;
+
+    try {
+      await repo.create({
+        data: {
+          code,
+          group,
+          dataType: DataTypes.TEXT,
+          createdBy: value,
+          modifiedBy: value,
+        },
+      });
+
+      // Verify it was stored safely (as literal string, not executed)
+      const connector = repo.connector;
+      const [dbRecord] = await connector
+        .select()
+        .from(Configuration.schema)
+        .where(eq(Configuration.schema.code, code));
+
+      if (dbRecord) {
+        // Check if value was stored as-is (sanitized storage)
+        if (dbRecord.createdBy === value) {
+          this.context.logger.info(
+            '[CASE 19] INFO | %s stored literally (length: %d)',
+            description,
+            value.length,
+          );
+        } else if (dbRecord.createdBy !== null) {
+          this.context.logger.info(
+            '[CASE 19] INFO | %s was transformed | stored length: %d',
+            description,
+            String(dbRecord.createdBy ?? '').length,
+          );
+        }
+      }
+    } catch (createError) {
+      // Rejection of malicious input is a valid security response
+      this.context.logger.info(
+        '[CASE 19] PASSED | %s rejected | error: %s',
+        description,
+        Parser.toError({ error: createError }).message.substring(0, 50),
+      );
+    }
+  }
+
   // ----------------------------------------------------------------
   // CASE 20: Null audit fields behavior (FK constraint aware)
   // ----------------------------------------------------------------
@@ -489,7 +512,7 @@ export class EdgeCases extends UserAuditCases {
     this.context.logCase('[CASE 20] Test null audit fields and FK constraint validation');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const group = `AUDIT_EMPTY_NULL_${uniqueId}`;
 
       // Test 1: Empty string should be rejected by FK constraint
@@ -540,7 +563,9 @@ export class EdgeCases extends UserAuditCases {
         .from(Configuration.schema)
         .where(eq(Configuration.schema.group, group));
 
-      const nullRecord = records.find((r) => r.code?.includes('NULL'));
+      const nullRecord = records.find((r) => {
+        return r.code?.includes('NULL');
+      });
 
       if (nullRecord) {
         const isNull = nullRecord.createdBy === null;

@@ -1,15 +1,14 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { AbstractDataSource } from '@/base/datasources';
-import { datasource, inject, repository, service } from '@/base/metadata';
-import { ArtifactBindingKeys } from '@/base/metadata/artifact-keys';
-import { AbstractEntity } from '@/base/models';
-import { RepositoryTypes } from '@/base/repositories';
-import { BindingNamespaces } from '@/common/bindings';
-import { MetadataRegistry } from '@/helpers/inversion';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { BindingNamespaces } from '#src/common/bindings';
+import { AbstractDataSource } from '#src/datasources/index';
+import { ArtifactBindingKey } from '#src/decorators/artifact-keys';
+import { datasource, inject, repository, service } from '#src/decorators/index';
+import { BindingKey, MetadataRegistry } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
+import { RepositoryTypes } from '#src/repositories/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/helpers/inversion';
 
 /* eslint-disable @typescript-eslint/naming-convention -- the classes are named the way a minified build names them */
 
@@ -18,7 +17,7 @@ import { BindingKeys } from '@/helpers/inversion';
  * class below is named the way such a build names it.
  */
 
-class IdentityApplication extends RestApplication {
+class IdentityApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'identity-app', version: '0.0.0', description: '' };
   }
@@ -94,11 +93,11 @@ describe('two classes that derive one binding key fail registration, naming the 
     const application = buildApplication();
     await application.registerArtifacts({ services: [first, second] });
 
-    expect(application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.zz' }) })).toBe(
+    expect(application.isBound({ key: BindingKey.build<unknown>({ key: 'services.zz' }) })).toBe(
       true,
     );
     expect(
-      application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.Pinned' }) }),
+      application.isBound({ key: BindingKey.build<unknown>({ key: 'services.Pinned' }) }),
     ).toBe(true);
   });
 
@@ -108,20 +107,23 @@ describe('two classes that derive one binding key fail registration, naming the 
 
     await application.registerArtifacts([{ services: [first] }, { services: [first] }]);
 
-    expect(application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.zz' }) })).toBe(
+    expect(application.isBound({ key: BindingKey.build<unknown>({ key: 'services.zz' }) })).toBe(
       true,
     );
   });
 
   test('the same class twice is not a collision, two classes are', () => {
     const { first, second } = twoClassesNamedZz();
-    const entry = (target: Function) => ({ target, namespace: BindingNamespaces.SERVICE });
+
+    const entry = (target: Function) => {
+      return { target, namespace: BindingNamespaces.SERVICE };
+    };
 
     expect(
-      ArtifactBindingKeys.findDerivedCollisions({ entries: [entry(first), entry(first)] }),
+      ArtifactBindingKey.findDerivedCollisions({ entries: [entry(first), entry(first)] }),
     ).toEqual([]);
     expect(
-      ArtifactBindingKeys.findDerivedCollisions({ entries: [entry(first), entry(second)] }),
+      ArtifactBindingKey.findDerivedCollisions({ entries: [entry(first), entry(second)] }),
     ).toEqual(['services.zz']);
   });
 
@@ -148,18 +150,25 @@ describe('two classes that derive one binding key fail registration, naming the 
 
     expect(
       application.get({
-        key: BindingKeys.build<{ from: string }>({ key: 'services.PolicyService' }),
+        key: BindingKey.build<{ from: string }>({ key: 'services.PolicyService' }),
       }).from,
     ).toBe('child');
   });
 
   test('a parent registered after its subclass would replace it, and fails', () => {
-    const parent = (() => class PolicyService {})();
-    const child = (() => class PolicyService extends parent {})();
-    const entry = (target: Function) => ({ target, namespace: BindingNamespaces.SERVICE });
+    const parent = (() => {
+      return class PolicyService {};
+    })();
+    const child = (() => {
+      return class PolicyService extends parent {};
+    })();
+
+    const entry = (target: Function) => {
+      return { target, namespace: BindingNamespaces.SERVICE };
+    };
 
     expect(
-      ArtifactBindingKeys.findDerivedCollisions({ entries: [entry(child), entry(parent)] }),
+      ArtifactBindingKey.findDerivedCollisions({ entries: [entry(child), entry(parent)] }),
     ).toEqual(['services.PolicyService']);
   });
 
@@ -177,14 +186,14 @@ describe('two classes that derive one binding key fail registration, naming the 
     await application.registerArtifacts({ services: [first, second] });
 
     expect(
-      application.get({ key: BindingKeys.build<{ from: string }>({ key: 'services.zz' }) }).from,
+      application.get({ key: BindingKey.build<{ from: string }>({ key: 'services.zz' }) }).from,
     ).toBe('second');
   });
 
-  test('ArtifactBindingKeys tells a derived key from a pinned one', () => {
+  test('ArtifactBindingKey tells a derived key from a pinned one', () => {
     class Plain {}
 
-    const derived = ArtifactBindingKeys.resolve({
+    const derived = ArtifactBindingKey.resolve({
       target: Plain,
       namespace: BindingNamespaces.SERVICE,
     });
@@ -193,7 +202,7 @@ describe('two classes that derive one binding key fail registration, naming the 
       key: 'services.Plain',
       isDerived: true,
     });
-    const pinned = ArtifactBindingKeys.resolve({
+    const pinned = ArtifactBindingKey.resolve({
       target: Plain,
       namespace: BindingNamespaces.SERVICE,
       binding: { namespace: 'services', key: 'Named' },
@@ -214,7 +223,7 @@ class IdentityModel extends AbstractEntity {
 
 describe('@repository injects its datasource by the class, so a pinned key survives a renamed class', () => {
   test('a pinned datasource named zz is injected with no @inject on the repository', async () => {
-    @datasource({ binding: { namespace: BindingNamespaces.DATASOURCE, key: 'ApiDataSource' } })
+    @datasource({ binding: { namespace: BindingNamespaces.DATASOURCE, key: 'APIDataSource' } })
     class zz extends AbstractDataSource {
       constructor() {
         super({ scope: 'zz' });
@@ -232,11 +241,11 @@ describe('@repository injects its datasource by the class, so a pinned key survi
     application.dataSource(zz);
     application.repository(yy);
 
-    const resolved = application.get({ key: BindingKeys.build<yy>({ key: 'repositories.yy' }) });
+    const resolved = application.get({ key: BindingKey.build<yy>({ key: 'repositories.yy' }) });
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'datasources.ApiDataSource' }),
+        key: BindingKey.build<unknown>({ key: 'datasources.APIDataSource' }),
       }),
     ).toBe(true);
     expect(resolved.dataSource).toBeInstanceOf(zz);
@@ -258,12 +267,12 @@ describe('@repository injects its datasource by the class, so a pinned key survi
 
     const application = buildApplication();
     application.dataSource(zz, {
-      binding: { namespace: BindingNamespaces.DATASOURCE, key: 'ApiDataSource' },
+      binding: { namespace: BindingNamespaces.DATASOURCE, key: 'APIDataSource' },
     });
     application.repository(ww);
 
     expect(
-      application.get({ key: BindingKeys.build<ww>({ key: 'repositories.ww' }) }).dataSource,
+      application.get({ key: BindingKey.build<ww>({ key: 'repositories.ww' }) }).dataSource,
     ).toBeInstanceOf(zz);
   });
 
@@ -283,13 +292,13 @@ describe('@repository injects its datasource by the class, so a pinned key survi
 
     const application = buildApplication();
     application
-      .bind({ key: BindingKeys.build<unknown>({ key: 'datasources.RawDataSource' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'datasources.RawDataSource' }) })
       .toClass(RawDataSource);
     application.repository(RawRepository);
 
     expect(
       application.get({
-        key: BindingKeys.build<RawRepository>({ key: 'repositories.RawRepository' }),
+        key: BindingKey.build<RawRepository>({ key: 'repositories.RawRepository' }),
       }).dataSource,
     ).toBeInstanceOf(RawDataSource);
   });
@@ -364,10 +373,18 @@ describe('the registry keeps repositories and datasources apart by class, not by
 
   test('two same-named repositories each read their own model', () => {
     const { first: dataSource } = twoDataSourcesNamedXx();
-    const modelA = (() => class ModelA extends IdentityModel {})();
-    const modelB = (() => class ModelB extends IdentityModel {})();
-    const repositoryA = (() => class oo {})();
-    const repositoryB = (() => class oo {})();
+    const modelA = (() => {
+      return class ModelA extends IdentityModel {};
+    })();
+    const modelB = (() => {
+      return class ModelB extends IdentityModel {};
+    })();
+    const repositoryA = (() => {
+      return class oo {};
+    })();
+    const repositoryB = (() => {
+      return class oo {};
+    })();
 
     registry.repositories.bind({ repository: repositoryA, model: modelA, dataSource });
     registry.repositories.bind({ repository: repositoryB, model: modelB, dataSource });
@@ -378,9 +395,15 @@ describe('the registry keeps repositories and datasources apart by class, not by
 
   test('a subclass with no binding of its own reads its parent', () => {
     const { first: dataSource } = twoDataSourcesNamedXx();
-    const model = (() => class ModelC extends IdentityModel {})();
-    const parent = (() => class pp {})();
-    const child = (() => class extends parent {})();
+    const model = (() => {
+      return class ModelC extends IdentityModel {};
+    })();
+    const parent = (() => {
+      return class pp {};
+    })();
+    const child = (() => {
+      return class extends parent {};
+    })();
 
     registry.repositories.bind({ repository: parent, model, dataSource });
 
@@ -389,16 +412,24 @@ describe('the registry keeps repositories and datasources apart by class, not by
 
   test('two same-named datasources each own only their models', () => {
     const { first, second } = twoDataSourcesNamedXx();
-    const modelA = (() => class ModelD extends IdentityModel {})();
-    const modelB = (() => class ModelE extends IdentityModel {})();
+    const modelA = (() => {
+      return class ModelD extends IdentityModel {};
+    })();
+    const modelB = (() => {
+      return class ModelE extends IdentityModel {};
+    })();
 
     registry.repositories.bind({
-      repository: (() => class r1 {})(),
+      repository: (() => {
+        return class r1 {};
+      })(),
       model: modelA,
       dataSource: first,
     });
     registry.repositories.bind({
-      repository: (() => class r2 {})(),
+      repository: (() => {
+        return class r2 {};
+      })(),
       model: modelB,
       dataSource: second,
     });

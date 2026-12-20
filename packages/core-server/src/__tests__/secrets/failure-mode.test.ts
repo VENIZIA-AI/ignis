@@ -1,7 +1,7 @@
-import { BaseApplication } from '@/base/applications/base';
-import { SecretProviders, type TSecretsRegistration } from '@venizia/ignis-helpers';
+import { BaseApplication } from '#src/applications/base';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 class FailingSecretsApp extends BaseApplication {
   override getProjectRoot() {
@@ -16,7 +16,7 @@ class FailingSecretsApp extends BaseApplication {
   override preConfigure() {}
   override postConfigure() {}
   override setupMiddlewares() {}
-  override registerSecrets(): TSecretsRegistration {
+  override registerSecrets(): TSecretRegistration {
     // system-envs cannot fail; force a failure by pointing at a provider whose configure throws.
     return {
       provider: SecretProviders.HASHICORP_VAULT,
@@ -26,6 +26,7 @@ class FailingSecretsApp extends BaseApplication {
 }
 
 const originalNodeEnv = process.env.NODE_ENV;
+
 afterEach(() => {
   process.env.NODE_ENV = originalNodeEnv;
 });
@@ -49,7 +50,7 @@ describe('hydrateSecrets failure mode', () => {
       config: { path: { base: '', isStrict: false } },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: app.hydrateSecrets(),
       message: /non-development environment/,
     });

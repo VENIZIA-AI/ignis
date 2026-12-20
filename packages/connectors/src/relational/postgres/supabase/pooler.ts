@@ -1,6 +1,6 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
 import { ConstClass } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 
 /** How the app reaches Supabase. Direct and session pooler are 5432; transaction pooler is 6543. */
 export class PoolerModes extends ConstClass {

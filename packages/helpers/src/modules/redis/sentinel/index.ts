@@ -1,3 +1,3 @@
-export * from './constants';
-export * from './types';
-export * from './sentinel.helper';
+export * from './constants.ts';
+export * from './types.ts';
+export * from './sentinel.helper.ts';

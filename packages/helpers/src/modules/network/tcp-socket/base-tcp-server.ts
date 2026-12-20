@@ -1,31 +1,32 @@
-import type { TConstValue } from '@/common/types';
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { UuidHelper } from '@/modules/uid/uuid';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
+import type { TConstValue } from '#src/common/types/index';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { UUIDHelper } from '#src/modules/uid/uuid/index';
 import {
   type ListenOptions,
+  type Server as SocketServer,
   type ServerOpts,
   type Socket as SocketClient,
-  type Server as SocketServer,
 } from 'node:net';
 
 /** Where a TCP client is in the authentication handshake. */
-export class TcpClientStates {
+export class TCPClientStates {
   static readonly UNAUTHORIZED = 'unauthorized';
   static readonly AUTHENTICATING = 'authenticating';
   static readonly AUTHENTICATED = 'authenticated';
 }
 
 /** Valid TCP client state values. */
-export type TTcpClientState = TConstValue<typeof TcpClientStates>;
+export type TTCPClientState = TConstValue<typeof TCPClientStates>;
 
-/** A client connected to `BaseNetworkTcpServer`: its `id`, `socket`, authentication `state`, `subscriptions` and `storage` (connect and authenticate times, the pending authenticate timer). */
-export interface ITcpSocketClient<SocketClientType> {
+/** A client connected to `BaseNetworkTCPServer`: its `id`, `socket`, authentication `state`, `subscriptions` and `storage` (connect and authenticate times, the pending authenticate timer). */
+export interface ITCPSocketClient<SocketClientType> {
   id: string;
   socket: SocketClientType;
-  state: TTcpClientState;
+  state: TTCPClientState;
   subscriptions: Set<string>;
   storage: {
     connectedAt: Date;
@@ -35,8 +36,8 @@ export interface ITcpSocketClient<SocketClientType> {
   };
 }
 
-/** Options of `BaseNetworkTcpServer`. With `authenticateOptions.required`, `duration` (milliseconds, greater than 0) is how long a client has to authenticate before its socket is ended; the constructor throws without it. `createServerFn` builds the server, so one class serves plain and TLS. */
-export interface ITcpSocketServerOptions<
+/** Options of `BaseNetworkTCPServer`. With `authenticateOptions.required`, `duration` (greater than 0) is how long a client has to authenticate before its socket is ended; the constructor throws without it. `createServerFn` builds the server, so one class serves plain and TLS. */
+export interface ITCPSocketServerOptions<
   SocketServerOptions extends ServerOpts = ServerOpts,
   SocketServerType extends SocketServer = SocketServer,
   SocketClientType extends SocketClient = SocketClient,
@@ -46,7 +47,7 @@ export interface ITcpSocketServerOptions<
 
   serverOptions: Partial<SocketServerOptions>;
   listenOptions: Partial<ListenOptions>;
-  authenticateOptions: { required: boolean; duration?: number };
+  authenticateOptions: { required: boolean; duration?: IDuration };
 
   extraEvents?: Record<
     string,
@@ -67,16 +68,18 @@ export interface ITcpSocketServerOptions<
 }
 
 /** TCP or TLS server that tracks connected clients by id, with an optional authentication window, and reports connection events to the `onClient*` and `onServer*` callbacks. */
-export class BaseNetworkTcpServer<
+export class BaseNetworkTCPServer<
   SocketServerOptions extends ServerOpts = ServerOpts,
   SocketServerType extends SocketServer = SocketServer,
   SocketClientType extends SocketClient = SocketClient,
 > extends BaseHelper {
   protected serverOptions: Partial<SocketServerOptions> = {};
   protected listenOptions: Partial<ListenOptions> = {};
-  protected authenticateOptions: { required: boolean; duration?: number };
+  protected authenticateOptions: { required: boolean; duration?: IDuration };
+  /** `authenticateOptions.duration` in milliseconds, converted once; `undefined` without one. */
+  private authenticateDurationMs?: number;
 
-  protected clients: Record<string, ITcpSocketClient<SocketClientType>>;
+  protected clients: Record<string, ITCPSocketClient<SocketClientType>>;
   protected server: SocketServerType;
 
   protected extraEvents: Record<
@@ -102,10 +105,10 @@ export class BaseNetworkTcpServer<
   protected onServerError?: (opts: { server: SocketServerType; error: Error }) => void;
 
   constructor(
-    opts: ITcpSocketServerOptions<SocketServerOptions, SocketServerType, SocketClientType>,
+    opts: ITCPSocketServerOptions<SocketServerOptions, SocketServerType, SocketClientType>,
   ) {
     super({
-      scope: opts.scope ?? opts.identifier ?? BaseNetworkTcpServer.name,
+      scope: opts.scope ?? opts.identifier ?? BaseNetworkTCPServer.name,
       identifier: opts.identifier,
     });
 
@@ -116,10 +119,16 @@ export class BaseNetworkTcpServer<
     this.listenOptions = opts.listenOptions;
     this.authenticateOptions = opts.authenticateOptions;
 
-    if (
-      this.authenticateOptions.required &&
-      (!this.authenticateOptions.duration || this.authenticateOptions.duration < 0)
-    ) {
+    const { required, duration } = this.authenticateOptions;
+
+    if (duration) {
+      this.authenticateDurationMs = DurationMultipliers.requireMilliseconds({
+        duration,
+        name: 'authenticateOptions.duration',
+      });
+    }
+
+    if (required && !this.authenticateDurationMs) {
       throw getError({
         message:
           'TCP Server | Invalid authenticate duration | Required duration for authenticateOptions',
@@ -153,7 +162,11 @@ export class BaseNetworkTcpServer<
 
   configure() {
     this.server = this.createServerFn(this.serverOptions, (socket) => {
-      ExecutionFrames.root({ task: () => this.onNewConnection({ socket }) });
+      ExecutionFrames.root({
+        task: () => {
+          return this.onNewConnection({ socket });
+        },
+      });
     });
 
     // Without this listener a failed listen - a port already in use is the commonest boot failure there is - emits an unhandled 'error' event, which takes the whole process down with it.
@@ -197,7 +210,7 @@ export class BaseNetworkTcpServer<
   onNewConnection(opts: { socket: SocketClientType }) {
     const { socket } = opts;
 
-    const id = UuidHelper.getInstance().v4();
+    const id = UUIDHelper.getInstance().v4();
 
     socket.on(
       'data',
@@ -268,7 +281,9 @@ export class BaseNetworkTcpServer<
               logger: this.logger,
               scope: 'onClientConnect',
               // The async wrapper turns a SYNCHRONOUS throw from the handler into a rejection; calling it bare would throw out of this listener as an uncaught exception.
-              execution: (async () => this.extraEvents[extraEvent]({ id, socket, args }))(),
+              execution: (async () => {
+                return this.extraEvents[extraEvent]({ id, socket, args });
+              })(),
             });
           },
         }),
@@ -279,8 +294,8 @@ export class BaseNetworkTcpServer<
       id,
       socket,
       state: this.authenticateOptions.required
-        ? TcpClientStates.UNAUTHORIZED
-        : TcpClientStates.AUTHENTICATED,
+        ? TCPClientStates.UNAUTHORIZED
+        : TCPClientStates.AUTHENTICATED,
       subscriptions: new Set([]),
       storage: {
         connectedAt: new Date(),
@@ -294,7 +309,7 @@ export class BaseNetworkTcpServer<
         'New TCP SocketClient | Client: %s | authenticateOptions: %s %s',
         `${id} - ${socket.remoteAddress} - ${socket.remotePort} - ${socket.remoteFamily}`,
         this.authenticateOptions.required,
-        this.authenticateOptions.duration,
+        this.authenticateDurationMs,
       );
 
     this.invokeHook({
@@ -306,8 +321,8 @@ export class BaseNetworkTcpServer<
 
     if (
       this.authenticateOptions.required &&
-      this.authenticateOptions.duration &&
-      this.authenticateOptions.duration > 0
+      this.authenticateDurationMs &&
+      this.authenticateDurationMs > 0
     ) {
       const authenticateTimeout = setTimeout(
         ExecutionFrames.listener({
@@ -320,7 +335,7 @@ export class BaseNetworkTcpServer<
 
             client.storage.authenticateTimeout = null;
 
-            if (client.state === TcpClientStates.AUTHENTICATED) {
+            if (client.state === TCPClientStates.AUTHENTICATED) {
               return;
             }
 
@@ -328,7 +343,7 @@ export class BaseNetworkTcpServer<
             client.socket.end();
           },
         }),
-        this.authenticateOptions.duration,
+        this.authenticateDurationMs,
       );
 
       const client = this.getClient({ id });
@@ -393,7 +408,7 @@ export class BaseNetworkTcpServer<
     this.logger.for(this.shutdown.name).info('Server closed | Identifier: %s', this.identifier);
   }
 
-  doAuthenticate(opts: { id: string; state: TTcpClientState }) {
+  doAuthenticate(opts: { id: string; state: TTCPClientState }) {
     const { id, state } = opts;
 
     const client = this.getClient({ id });
@@ -407,12 +422,12 @@ export class BaseNetworkTcpServer<
     client.state = state;
 
     switch (state) {
-      case TcpClientStates.UNAUTHORIZED:
-      case TcpClientStates.AUTHENTICATING: {
+      case TCPClientStates.UNAUTHORIZED:
+      case TCPClientStates.AUTHENTICATING: {
         client.storage.authenticatedAt = null;
         break;
       }
-      case TcpClientStates.AUTHENTICATED: {
+      case TCPClientStates.AUTHENTICATED: {
         client.storage.authenticatedAt = new Date();
 
         if (client.storage.authenticateTimeout) {

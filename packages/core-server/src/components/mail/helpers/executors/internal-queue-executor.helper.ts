@@ -1,20 +1,26 @@
+import { SequentialQueueHelper } from '@venizia/ignis-helpers';
+import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
 import {
   BaseHelper,
   getError,
+  Retry,
   RetryBackoffStrategies,
   RetryJitterModes,
-  RetryUtility,
 } from '@venizia/ignis-helpers/core';
-import { SequentialQueueHelper } from '@venizia/ignis-helpers';
 import type {
-  IMailQueueOptions,
-  IMailQueueExecutor,
-  IMailProcessorResult,
   IInternalQueueMailExecutorOpts,
+  IMailProcessorResult,
+  IMailQueueExecutor,
+  IMailQueueOptions,
   IMailQueueResult,
   IQueueJobPayload,
-} from '../../common';
-import { MailBackoffTypes, MailDefaults, MailErrorCodes, MailExecutorErrors } from '../../common';
+} from '../../common/index.ts';
+import {
+  MailBackoffTypes,
+  MailDefaults,
+  MailErrorCodes,
+  MailExecutorErrors,
+} from '../../common/index.ts';
 
 /** In-process mail queue executor: jobs are lost on restart. Supports `delay`, `attempts` and `backoff`; call `close` to clear pending timers. */
 export class InternalQueueMailExecutorHelper extends BaseHelper implements IMailQueueExecutor {
@@ -66,19 +72,25 @@ export class InternalQueueMailExecutorHelper extends BaseHelper implements IMail
       throw getError({ message: MailExecutorErrors.CLOSED });
     }
 
+    const requestedDelayMs = options?.delay
+      ? DurationMultipliers.requireMilliseconds({ duration: options.delay, name: 'options.delay' })
+      : 0;
     const jobId = `job_${++this.jobIdCounter}_${Date.now()}`;
     const job: IQueueJobPayload = {
       id: jobId,
       email,
       options,
       attempts: 0,
-      scheduledAt: Date.now() + (options?.delay ?? 0),
+      scheduledAt: Date.now() + requestedDelayMs,
     };
 
     this.logger.for(this.enqueueVerificationEmail.name).debug('Queuing email | jobId: %s', jobId);
 
-    if (options?.delay && options.delay > 0) {
-      const delayMs = Math.min(options.delay, InternalQueueMailExecutorHelper.MAX_TIMER_DELAY_MS);
+    if (requestedDelayMs > 0) {
+      const delayMs = Math.min(
+        requestedDelayMs,
+        InternalQueueMailExecutorHelper.MAX_TIMER_DELAY_MS,
+      );
       const timeout = setTimeout(() => {
         this.queue.enqueue(job).catch((error) => {
           this.logger
@@ -201,18 +213,24 @@ export class InternalQueueMailExecutorHelper extends BaseHelper implements IMail
     const backoff = job.options?.backoff;
 
     if (!backoff) {
-      return MailDefaults.BACKOFF_DELAY_MS;
+      return DurationMultipliers.requireMilliseconds({
+        duration: MailDefaults.BACKOFF_DELAY,
+        name: 'MailDefaults.BACKOFF_DELAY',
+      });
     }
 
-    return RetryUtility.computeBackoffDelayMs({
+    return Retry.delayOf({
       attempt: job.attempts,
       backoff: {
         strategy:
           backoff.type === MailBackoffTypes.EXPONENTIAL
             ? RetryBackoffStrategies.EXPONENTIAL
             : RetryBackoffStrategies.FIXED,
-        initialDelayMs: backoff.delay,
-        maxDelayMs: InternalQueueMailExecutorHelper.MAX_TIMER_DELAY_MS,
+        initialDelay: backoff.delay,
+        maxDelay: {
+          value: InternalQueueMailExecutorHelper.MAX_TIMER_DELAY_MS,
+          unit: DurationUnits.MILLISECOND,
+        },
         jitter: RetryJitterModes.NONE,
       },
     });

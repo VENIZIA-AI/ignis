@@ -1,16 +1,19 @@
-import { type BaseApplication } from '@/base/applications';
-import { inject } from '@/base/metadata';
+import { type BaseApplication } from '#src/applications/index';
+import { inject } from '#src/metadata/index';
 import { getError } from '@venizia/ignis-helpers/core';
-import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
+import { BaseComponent, Binding, CoreBindings, ServiceAssertion } from '@venizia/ignis-kernel';
 import type { Context, Next } from 'hono';
-import { Authentication } from '../auth';
-import { ServiceAssertion } from '@venizia/ignis-kernel';
-import { ApiReferenceBindingKeys, DocumentUITypes, type IApiReferenceOptions } from './common';
-import { UIProviderFactory } from './ui';
+import { Authentication } from '../auth/index.ts';
+import {
+  APIReferenceBindingKeys,
+  DocumentUITypes,
+  type IAPIReferenceOptions,
+} from './common/index.ts';
+import { UIProviderFactory } from './ui/index.ts';
 
 const DEFAULT_OPENAPI_VERSION = '3.0.0';
 
-const DEFAULT_API_REFERENCE_OPTIONS: IApiReferenceOptions = {
+const DEFAULT_API_REFERENCE_OPTIONS: IAPIReferenceOptions = {
   restOptions: {
     base: { path: '/doc' },
     doc: { path: '/openapi.json' },
@@ -27,9 +30,11 @@ const DEFAULT_API_REFERENCE_OPTIONS: IApiReferenceOptions = {
 };
 
 /** Joins rest path segments into a single absolute path (no empty or duplicated separators). */
-const joinRestPath = (segments: Array<string | undefined>): string => {
+const joinRESTPath = (segments: Array<string | undefined>): string => {
   const joined = segments
-    .filter((segment): segment is string => Boolean(segment))
+    .filter((segment): segment is string => {
+      return Boolean(segment);
+    })
     .join('/')
     .replace(/\/+/g, '/')
     .replace(/\/$/, '');
@@ -38,29 +43,29 @@ const joinRestPath = (segments: Array<string | undefined>): string => {
 };
 
 /**
- * Serves the OpenAPI document and an interactive UI for it. Paths and UI type come from `IApiReferenceOptions` bound at `ApiReferenceBindingKeys.API_REFERENCE_OPTIONS`; `info` is always taken from the application info.
+ * Serves the OpenAPI document and an interactive UI for it. Paths and UI type come from `IAPIReferenceOptions` bound at `APIReferenceBindingKeys.API_REFERENCE_OPTIONS`; `info` is always taken from the application info.
  *
  * @example
  * ```typescript
- * import { ApiReferenceComponent, BaseApplication } from '@venizia/ignis';
+ * import { APIReferenceComponent, BaseApplication } from '@venizia/ignis';
  *
  * abstract class App extends BaseApplication {
  *   preConfigure(): void {
- *     this.component(ApiReferenceComponent);
+ *     this.component(APIReferenceComponent);
  *   }
  * }
  * ```
  */
-export class ApiReferenceComponent extends BaseComponent {
+export class APIReferenceComponent extends BaseComponent {
   constructor(
     @inject({ key: CoreBindings.APPLICATION_INSTANCE }) private application: BaseApplication,
   ) {
     super({
-      scope: ApiReferenceComponent.name,
+      scope: APIReferenceComponent.name,
       initDefault: { enable: true, container: application },
       bindings: {
-        [ApiReferenceBindingKeys.API_REFERENCE_OPTIONS]: Binding.bind({
-          key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS,
+        [APIReferenceBindingKeys.API_REFERENCE_OPTIONS]: Binding.bind({
+          key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS,
         }).toValue(DEFAULT_API_REFERENCE_OPTIONS),
       },
     });
@@ -68,19 +73,19 @@ export class ApiReferenceComponent extends BaseComponent {
 
   override async binding() {
     const boundOptions = this.application.get({
-      key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS,
+      key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS,
       isOptional: true,
     });
 
-    const defaultRestOptions = DEFAULT_API_REFERENCE_OPTIONS.restOptions!;
+    const defaultRESTOptions = DEFAULT_API_REFERENCE_OPTIONS.restOptions!;
     const restOptions = {
-      base: { ...defaultRestOptions.base, ...boundOptions?.restOptions?.base },
-      doc: { ...defaultRestOptions.doc, ...boundOptions?.restOptions?.doc },
-      ui: { ...defaultRestOptions.ui, ...boundOptions?.restOptions?.ui },
+      base: { ...defaultRESTOptions.base, ...boundOptions?.restOptions?.base },
+      doc: { ...defaultRESTOptions.doc, ...boundOptions?.restOptions?.doc },
+      ui: { ...defaultRESTOptions.ui, ...boundOptions?.restOptions?.ui },
     };
 
     // A fresh explorer object per application: mutating the bound one (or the module default) leaks this application's info/servers into every later application in the process.
-    const explorer: NonNullable<IApiReferenceOptions['explorer']> = {
+    const explorer: NonNullable<IAPIReferenceOptions['explorer']> = {
       ...DEFAULT_API_REFERENCE_OPTIONS.explorer,
       ...boundOptions?.explorer,
     };
@@ -105,8 +110,8 @@ export class ApiReferenceComponent extends BaseComponent {
       ];
     }
 
-    const docPath = joinRestPath([restOptions.base.path, restOptions.doc.path]);
-    const uiPath = joinRestPath([restOptions.base.path, restOptions.ui.path]);
+    const docPath = joinRESTPath([restOptions.base.path, restOptions.doc.path]);
+    const uiPath = joinRESTPath([restOptions.base.path, restOptions.ui.path]);
 
     rootRouter.doc(docPath, {
       ...explorer,
@@ -128,7 +133,7 @@ export class ApiReferenceComponent extends BaseComponent {
       uiProviderFactory.register({ type: uiType });
     }
 
-    const docUrl = joinRestPath([configs.path.base, docPath]);
+    const docURL = joinRESTPath([configs.path.base, docPath]);
     const uiProvider = uiProviderFactory.getProvider({ type: uiType });
 
     rootRouter.get(uiPath, async (context: Context, next: Next) => {
@@ -136,7 +141,7 @@ export class ApiReferenceComponent extends BaseComponent {
         context,
         {
           title: appInfo.name,
-          url: docUrl,
+          url: docURL,
           ...(boundOptions?.uiConfig ?? {}),
         },
         next,

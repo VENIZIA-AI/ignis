@@ -27,10 +27,10 @@ Reach it at `@venizia/ignis-connectors/sqlite`, and the driver at `@venizia/igni
 ```typescript
 import { datasource } from '@venizia/ignis';
 import { BaseSqliteDataSource } from '@venizia/ignis-connectors/sqlite';
-import { LibSqlDriver } from '@venizia/ignis-connectors/sqlite/libsql';
+import { LibSQLDriver } from '@venizia/ignis-connectors/sqlite/libsql';
 import { createClient } from '@libsql/client';
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 export class SqliteDataSource extends BaseSqliteDataSource<{ url: string }> {
   constructor() {
     super({ name: SqliteDataSource.name, config: { url: 'file:./data.db' } });
@@ -65,7 +65,7 @@ BaseRelationalDataSource            relational/core/datasources/base.ts        (
 |---|---|
 | `datasources/abstract.ts` | The two ports, memoized on static fields the way `AbstractPostgresDataSource` does |
 | `datasources/base.ts` | `buildBeginStatement()`, the `beginMode` patch, and a `getConnectionString()` that returns the libsql url |
-| `drivers/libsql.ts` | `LibSqlDriver` - the only file that imports `@libsql/client` |
+| `drivers/libsql.ts` | `LibSQLDriver` - the only file that imports `@libsql/client` |
 | `query/executor.ts` | `SqliteQueryExecutor`, the seven verbs against `BaseSQLiteDatabase` |
 | `query/` | `SqliteQueryOperators`, `SqliteFilterBuilder`, `SqliteUpdateBuilder`, `SqliteQueryDialect` |
 | `repositories/` | Five thin subclasses binding `ISqliteExtraOptions` + `ISqliteDataSource` |
@@ -91,10 +91,10 @@ that transaction; route work that must stay outside through `acquire()`.
 `acquire()` throws NotSupported when `client.protocol !== 'file'`. A remote client opens a stream per
 statement, so `BEGIN` would neither hold nor error - the transaction would silently not exist.
 
-**The wait for that slot is bounded.** The constructor takes `TLibSqlDriverOptions` -
-`Omit<IPoolControlOptions, 'size'> & { client }`, so `acquireTimeoutMs`, `maxWaitingClients` and
-`scope` are forwarded while `size` stays pinned at 1. `acquireTimeoutMs` defaults to
-`LibSqlDriver.DEFAULT_ACQUIRE_TIMEOUT_MS` = 30s. Without it a transaction leaked between `BEGIN` and
+**The wait for that slot is bounded.** The constructor takes `TLibSQLDriverOptions` -
+`Omit<IPoolControlOptions, 'size'> & { client }`, so `acquireTimeout`, `maxWaitingClients` and
+`scope` are forwarded while `size` stays pinned at 1. `acquireTimeout` (a `{ value, unit }` duration) defaults to
+`LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT` = 30s. Without it a transaction leaked between `BEGIN` and
 commit would make every later `acquire()` in the process await a promise that never settles - no
 error, no log, no recovery short of a restart.
 
@@ -104,7 +104,7 @@ raises the timeout by constructing the driver itself** in `configure()`:
 ```typescript
 override configure(): void {
   const client = createClient(this.settings);
-  this.useDriver({ driver: new LibSqlDriver({ client, acquireTimeoutMs: 120_000 }) });
+  this.useDriver({ driver: new LibSQLDriver({ client, acquireTimeout: { value: 2, unit: DurationUnits.MINUTE } }) });
 }
 ```
 
@@ -141,7 +141,7 @@ different SQL.
 | `regexp`, `iregexp` | `SqliteQueryOperators` | SQLite defines no `regexp()` function and libsql registers none |
 | `contains`, `containedBy`, `overlaps` | `SqliteQueryOperators` | No array storage class, so `@>` / `&&` have no operand |
 | `isolationLevel` | `BaseSqliteDataSource` | No isolation levels; the axis is a locking mode |
-| Transactions on a non-`file:` client | `LibSqlDriver.acquire` | Every statement runs on its own connection |
+| Transactions on a non-`file:` client | `LibSQLDriver.acquire` | Every statement runs on its own connection |
 
 ## What differs without refusing
 
@@ -151,14 +151,14 @@ different SQL.
   `'ÉCOLE' LIKE 'é%'` is false. Never set `PRAGMA case_sensitive_like=ON`.
 - **JSON is `json_extract(col, '$."a"[0]')`**, not `#>>`. `SqliteFilterBuilder` supplies five of the
   ten `FilterBuilder` seam members and inherits the rest: the three mandatory ones (`operators`,
-  `buildJsonWhereCondition`, `buildJsonOrderBy`) plus two optional overrides.
-  `validateJsonColumn()` narrows rather than replaces the neutral check - it calls `super` and then
-  `SqliteJsonPathUtility.assertNotBlobJsonColumn`, because Drizzle reports `dataType: 'json'` for
+  `buildJSONWhereCondition`, `buildJSONOrderBy`) plus two optional overrides.
+  `validateJSONColumn()` narrows rather than replaces the neutral check - it calls `super` and then
+  `SqliteJSONPath.assertNotBlob`, because Drizzle reports `dataType: 'json'` for
   `blob(name, { mode: 'json' })` too, and SQLite reads a BLOB argument to a json function as JSONB
   while Drizzle stores JSON text. `jsonNeedsNumericCast()` returns `false`: `json_extract` hands
   back the value in its own type, so there is no cast to apply.
 - **Updates compose `json_set`**, with the path and the value bound rather than interpolated.
-  `SqliteUpdateBuilder` overrides the single abstract `composeJsonSet()` on the neutral
+  `SqliteUpdateBuilder` overrides the single abstract `composeJSONSet()` on the neutral
   `RelationalUpdateBuilder` and inherits the split and the path validation.
 - **NULL sorts LOW.** `order: ['score ASC']` returns NULLs first and `DESC` returns them last, the
   opposite of Postgres, where NULL compares greater than every value.

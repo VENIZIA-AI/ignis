@@ -1,9 +1,9 @@
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PersistableRepository } from '#src/relational/postgres/repositories/index';
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PersistableRepository } from '@/relational/postgres/repositories';
-import { buildFakeConnector } from './fake-connector';
-import { StubDataSource } from './stub-data-source';
+import { buildFakeConnector } from './fake-connector.ts';
+import { StubDataSource } from './stub-data-source.ts';
 
 /**
  * The `shouldReturn: false` branches never call `.returning()`, so `{ count }` comes entirely from
@@ -24,7 +24,11 @@ class PersistableCountFixtureEntity extends BasePostgresEntity {
 /** `resolveConnector()` falls back to `dataSource.getConnector()` when no transaction is passed. */
 const buildRepository = (opts: { result: unknown }) => {
   const connector = buildFakeConnector({ result: opts.result });
-  const dataSource = new StubDataSource({ connector: () => connector });
+  const dataSource = new StubDataSource({
+    connector: () => {
+      return connector;
+    },
+  });
 
   return new PersistableRepository(dataSource, {
     entityClass: PersistableCountFixtureEntity,

@@ -1,20 +1,24 @@
-import type { TRouteContext } from '@/base/controllers';
+import type { TRouteContext } from '#src/controllers/index';
 import {
   ContentDispositionTypes,
-  RequestUtility,
   type IFileStat,
   type IObjectRef,
   type IStorageHelper,
+  Multipart,
 } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { StaticAssetContentTypes, StaticAssetHeaders, StaticAssetRouteKeys } from '../../common';
+import {
+  StaticAssetContentTypes,
+  StaticAssetHeaders,
+  StaticAssetRouteKeys,
+} from '../../common/index.ts';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
-  StaticAssetRouteUtility,
-} from './context';
-import { StaticAssetDefinition, StaticAssetPaths } from './definition';
+  StaticAssetRoute,
+} from './context.ts';
+import { StaticAssetDefinition, StaticAssetPath } from './definition.ts';
 
 /** The serve side of an entry's controller, public so a route of your own makes the same decisions: the served content type and the `ETag` and `304` answers. */
 export class StaticAssetServe {
@@ -28,7 +32,7 @@ export class StaticAssetServe {
   } {
     const { helper, object } = opts;
     const candidate = helper
-      .getMimeType({ filename: object.key })
+      .getMIMEType({ filename: object.key })
       .toLowerCase()
       .split(';')[0]
       .trim();
@@ -63,12 +67,17 @@ export class StaticAssetServe {
     const ifNoneMatch = ctx.req.header(HTTP.Headers.IF_NONE_MATCH);
 
     if (ifNoneMatch !== undefined) {
-      const wanted = ifNoneMatch.split(',').map((tag) => tag.trim());
-      const stripWeak = (tag: string) => tag.replace(/^W\//, '');
+      const wanted = ifNoneMatch.split(',').map((tag) => {
+        return tag.trim();
+      });
 
-      return wanted.some(
-        (tag) => tag === '*' || (!!quotedEtag && stripWeak(tag) === stripWeak(quotedEtag)),
-      );
+      const stripWeak = (tag: string) => {
+        return tag.replace(/^W\//, '');
+      };
+
+      return wanted.some((tag) => {
+        return tag === '*' || (!!quotedEtag && stripWeak(tag) === stripWeak(quotedEtag));
+      });
     }
 
     const ifModifiedSince = ctx.req.header(HTTP.Headers.IF_MODIFIED_SINCE);
@@ -139,7 +148,7 @@ const serve = async (opts: {
 }): Promise<Response> => {
   const { ctx, env, attach } = opts;
   const { helper } = env;
-  const { bucket, object } = await StaticAssetRouteUtility.resolveTarget({
+  const { bucket, object } = await StaticAssetRoute.resolveTarget({
     ctx,
     env,
     isObject: true,
@@ -165,7 +174,7 @@ const serve = async (opts: {
   if (attach || !served.isRenderable) {
     ctx.header(
       HTTP.Headers.CONTENT_DISPOSITION,
-      RequestUtility.buildContentDispositionHeader({
+      Multipart.contentDisposition({
         filename: object.key.split('/').pop() ?? object.key,
         type: ContentDispositionTypes.ATTACHMENT,
       }),
@@ -198,18 +207,24 @@ const streamRoute = (opts: {
     | typeof StaticAssetRouteKeys.DOWNLOAD_OBJECT_BY_NAME;
   segment: string;
   attach: boolean;
-}): IStaticAssetRoute => ({
-  key: opts.key,
-  feature: StaticAssetFeatures.OBJECT,
-  build: (env) => ({
-    config: StaticAssetDefinition.stream({
-      method: HTTP.Methods.GET,
-      path: `/${opts.segment}/${StaticAssetPaths.object({ env })}`,
-      params: StaticAssetPaths.objectParams(),
-    }),
-    handler: (ctx) => serve({ ctx, env, attach: opts.attach }),
-  }),
-});
+}): IStaticAssetRoute => {
+  return {
+    key: opts.key,
+    feature: StaticAssetFeatures.OBJECT,
+    build: (env) => {
+      return {
+        config: StaticAssetDefinition.stream({
+          method: HTTP.Methods.GET,
+          path: `/${opts.segment}/${StaticAssetPath.object({ env })}`,
+          params: StaticAssetPath.objectParams(),
+        }),
+        handler: (ctx) => {
+          return serve({ ctx, env, attach: opts.attach });
+        },
+      };
+    },
+  };
+};
 
 export const serveRoutes: IStaticAssetRoute[] = [
   streamRoute({ key: StaticAssetRouteKeys.GET_OBJECT_BY_NAME, segment: 'objects', attach: false }),

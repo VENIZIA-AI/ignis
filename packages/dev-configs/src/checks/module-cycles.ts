@@ -148,13 +148,24 @@ export class ModuleCyclesCheck {
     printError: (line: string) => void;
   }): number {
     const { args, print, printError } = opts;
-    const { positionals, values } = parseArgs({
-      args,
-      allowPositionals: true,
-      options: { max: { type: 'string' }, dist: { type: 'string' } },
-    });
-    const dir = values.dist ?? positionals[0];
     const usage = 'usage: devz check module-cycles <built ESM dir> [--max <n>]';
+    let parsed;
+
+    try {
+      parsed = parseArgs({
+        args,
+        allowPositionals: true,
+        options: { max: { type: 'string' }, dist: { type: 'string' } },
+      });
+    } catch (error) {
+      printError(`error: ${error instanceof Error ? error.message : String(error)}`);
+      printError(usage);
+
+      return 2;
+    }
+
+    const { positionals, values } = parsed;
+    const dir = values.dist ?? positionals[0];
 
     if (!dir) {
       printError(usage);

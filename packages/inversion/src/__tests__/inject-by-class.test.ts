@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
+import { BindingKey } from '#src/modules/binding/common/constants';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { Container } from '../modules/container/container';
-import { inject } from '../modules/metadata/injectors';
-import { metadataRegistry } from '../modules/registry/registry';
+import { Container } from '../modules/container/container.ts';
+import { inject } from '../modules/metadata/injectors.ts';
+import { metadataRegistry } from '../modules/registry/registry.ts';
 import {
   AuthorService as CycleAuthorService,
   NoteService as CycleNoteService,
-} from './cycle-barrel/index';
-import { BindingKeys } from '@/modules/binding/common/constants';
+} from './cycle-barrel/index.ts';
 
 /** `@inject({ target })` names the class; the key it resolves to is the one registration recorded on that class. */
 class NoteService {
@@ -34,18 +34,18 @@ describe('@inject({ target })', () => {
 
     metadataRegistry.setBindingKey({
       target: NoteService,
-      key: BindingKeys.build<unknown>({ key: 'services.NoteService' }),
+      key: BindingKey.build<unknown>({ key: 'services.NoteService' }),
     });
     metadataRegistry.setBindingKey({
       target: AuditService,
-      key: BindingKeys.build<unknown>({ key: 'services.AuditService' }),
+      key: BindingKey.build<unknown>({ key: 'services.AuditService' }),
     });
 
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.NoteService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.NoteService' }) })
       .toClass(NoteService);
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.AuditService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.AuditService' }) })
       .toClass(AuditService);
   });
 
@@ -74,7 +74,7 @@ describe('@inject({ target })', () => {
     class MixedController {
       constructor(
         @inject({ target: NoteService }) readonly noteService: NoteService,
-        @inject({ key: BindingKeys.build<unknown>({ key: 'services.AuditService' }) })
+        @inject({ key: BindingKey.build<unknown>({ key: 'services.AuditService' }) })
         readonly auditService: AuditService,
       ) {}
     }
@@ -106,8 +106,12 @@ describe('@inject({ target })', () => {
 
   /** A circular import hands the decorator `undefined`; the metadata must never record that hole. */
   test('refuses a target that is not a class, at decoration time', () => {
-    expect(() => inject({ target: undefined as never })).toThrow();
-    expect(() => inject({ target: 'services.NoteService' as never })).toThrow();
+    expect(() => {
+      return inject({ target: undefined as never });
+    }).toThrow();
+    expect(() => {
+      return inject({ target: 'services.NoteService' as never });
+    }).toThrow();
   });
 
   /** A subclass of a registered class is not itself registered - inheriting the key resolves the wrong binding. */
@@ -124,7 +128,7 @@ describe('@inject({ target })', () => {
     class UnboundService {}
     metadataRegistry.setBindingKey({
       target: UnboundService,
-      key: BindingKeys.build<unknown>({ key: 'services.UnboundService' }),
+      key: BindingKey.build<unknown>({ key: 'services.UnboundService' }),
     });
 
     class OptionalController {
@@ -145,16 +149,23 @@ describe('@inject({ target: () => Class })', () => {
     container = new Container({ scope: 'inject-by-thunk-test' });
     metadataRegistry.setBindingKey({
       target: NoteService,
-      key: BindingKeys.build<unknown>({ key: 'services.NoteService' }),
+      key: BindingKey.build<unknown>({ key: 'services.NoteService' }),
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.NoteService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.NoteService' }) })
       .toClass(NoteService);
   });
 
   test('a thunk resolves to the same binding as the class itself', () => {
     class NoteController {
-      constructor(@inject({ target: () => NoteService }) readonly noteService: NoteService) {}
+      constructor(
+        @inject({
+          target: () => {
+            return NoteService;
+          },
+        })
+        readonly noteService: NoteService,
+      ) {}
     }
 
     expect(container.instantiate(NoteController).noteService.find()).toBe('note');
@@ -184,7 +195,11 @@ describe('@inject({ target: () => Class })', () => {
   test('a thunk that does not return a class is refused, naming the class and the position', () => {
     class BadController {
       constructor(
-        @inject({ target: () => 'services.NoteService' as never })
+        @inject({
+          target: () => {
+            return 'services.NoteService' as never;
+          },
+        })
         readonly noteService: NoteService,
       ) {}
     }
@@ -205,10 +220,10 @@ describe('@inject({ target: () => Class })', () => {
   test('a barrel import cycle resolves, and the injected dependency is the real class', () => {
     metadataRegistry.setBindingKey({
       target: CycleNoteService,
-      key: BindingKeys.build<unknown>({ key: 'services.CycleNoteService' }),
+      key: BindingKey.build<unknown>({ key: 'services.CycleNoteService' }),
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.CycleNoteService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.CycleNoteService' }) })
       .toClass(CycleNoteService);
 
     const author = container.instantiate(CycleAuthorService);
@@ -237,23 +252,23 @@ describe('@inject({ target }) and a same-name class', () => {
     const { Registered, Library } = sameName();
     metadataRegistry.setBindingKey({
       target: Registered,
-      key: BindingKeys.build<unknown>({ key: 'repositories.MetaLinkRepository' }),
+      key: BindingKey.build<unknown>({ key: 'repositories.MetaLinkRepository' }),
     });
     metadataRegistry.setBindingKey({
       target: Library,
-      key: BindingKeys.build<unknown>({ key: 'repositories.MetaLinkRepository' }),
+      key: BindingKey.build<unknown>({ key: 'repositories.MetaLinkRepository' }),
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'repositories.MetaLinkRepository' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'repositories.MetaLinkRepository' }) })
       .toClass(Registered);
 
     class ImageQueue {
       constructor(@inject({ target: Library }) readonly links: { origin: string }) {}
     }
 
-    expect(() => container.instantiate(ImageQueue)).toThrow(
-      /bound to a different class named 'MetaLinkRepository'/,
-    );
+    expect(() => {
+      return container.instantiate(ImageQueue);
+    }).toThrow(/bound to a different class named 'MetaLinkRepository'/);
   });
 
   test('a subclass bound under the base class key still resolves', () => {
@@ -262,10 +277,10 @@ describe('@inject({ target }) and a same-name class', () => {
     class OverrideStore extends BaseStore {}
     metadataRegistry.setBindingKey({
       target: BaseStore,
-      key: BindingKeys.build<unknown>({ key: 'services.BaseStore' }),
+      key: BindingKey.build<unknown>({ key: 'services.BaseStore' }),
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.BaseStore' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.BaseStore' }) })
       .toClass(OverrideStore);
 
     class Reader {

@@ -1,23 +1,23 @@
-import { ObjectUtility } from '@venizia/ignis-inversion';
-import { RedactUtility } from '@/common/redact';
-import { BaseHelper } from '@/modules/base';
-import { type TValueOrPromise } from '@/common';
+import { type TValueOrPromise } from '#src/common/index';
+import { Redact } from '#src/common/redact';
+import { BaseHelper } from '#src/modules/base';
+import { ExecutionFrames } from '#src/modules/execution/index';
+import { Value } from '@venizia/ignis-inversion';
 import {
-  type TcpSocketConnectOpts as PlainConnectionOptions,
   type Socket as PlainSocketClient,
+  type TcpSocketConnectOpts as PlainConnectionOptions,
 } from 'node:net';
 import {
   type ConnectionOptions as TlsConnectionOptions,
-  type TLSSocket as TlsSocketClient,
+  type TLSSocket as TLSSocketClient,
 } from 'node:tls';
-import { ExecutionFrames } from '@/modules/execution';
 
 const DEFAULT_MAX_RETRY = 5;
 
 /** Options of a TCP client. `createClientFn` opens the socket, so one client type serves plain and TLS. */
-export interface INetworkTcpClientProps<
+export interface INetworkTCPClientProps<
   SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions,
-  SocketClientType extends PlainSocketClient | TlsSocketClient,
+  SocketClientType extends PlainSocketClient | TLSSocketClient,
 > {
   identifier: string;
   scope?: string;
@@ -48,9 +48,9 @@ export interface INetworkTcpClientProps<
 }
 
 /** TCP or TLS client that opens its socket through `createClientFn`, reports connect, data, close and error to the `on*` callbacks, and reconnects when enabled. */
-export class BaseNetworkTcpClient<
+export class BaseNetworkTCPClient<
   SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions,
-  SocketClientType extends PlainSocketClient | TlsSocketClient,
+  SocketClientType extends PlainSocketClient | TLSSocketClient,
 > extends BaseHelper {
   protected client?: SocketClientType | null;
 
@@ -74,9 +74,9 @@ export class BaseNetworkTcpClient<
   protected onClosed?: (opts: { client: SocketClientType }) => void;
   protected onError?: (error: unknown) => void;
 
-  constructor(opts: INetworkTcpClientProps<SocketClientOptions, SocketClientType>) {
+  constructor(opts: INetworkTCPClientProps<SocketClientOptions, SocketClientType>) {
     super({
-      scope: opts.scope ?? opts.identifier ?? BaseNetworkTcpClient.name,
+      scope: opts.scope ?? opts.identifier ?? BaseNetworkTCPClient.name,
       identifier: opts.identifier,
     });
     this.options = opts.options;
@@ -102,7 +102,7 @@ export class BaseNetworkTcpClient<
 
   /** Redacts before logging - a TLS client's options ARE its private key (`key`/`cert`/`passphrase`). */
   protected getLoggableOptions(): unknown {
-    return RedactUtility.redactSecrets({ value: this.options });
+    return Redact.secrets({ value: this.options });
   }
 
   handleConnected() {
@@ -182,12 +182,12 @@ export class BaseNetworkTcpClient<
     if (this.isConnected()) {
       this.logger
         .for(this.connect.name)
-        .info('[%s] NetworkTcpClient is already initialized!', this.identifier);
+        .info('[%s] NetworkTCPClient is already initialized!', this.identifier);
 
       return;
     }
 
-    if (ObjectUtility.isEmpty({ value: this.options })) {
+    if (Value.isEmpty({ value: this.options })) {
       this.logger
         .for(this.connect.name)
         .info('[%s] Cannot init TCP Client with null options', this.identifier);
@@ -214,7 +214,11 @@ export class BaseNetworkTcpClient<
 
     // The listeners close over THIS socket: `this.client` is nulled by disconnect() and swapped by a reconnect, so reading it back would drop the close hook - or hand it the wrong socket.
     const client = this.createClientFn(this.options, () => {
-      ExecutionFrames.root({ task: () => this.onConnected?.({ client }) });
+      ExecutionFrames.root({
+        task: () => {
+          return this.onConnected?.({ client });
+        },
+      });
     });
 
     this.client = client;
@@ -255,7 +259,7 @@ export class BaseNetworkTcpClient<
     if (!this.client) {
       this.logger
         .for(this.disconnect.name)
-        .info('[%s] NetworkTcpClient is not initialized yet!', this.identifier);
+        .info('[%s] NetworkTCPClient is not initialized yet!', this.identifier);
 
       return;
     }
@@ -267,7 +271,7 @@ export class BaseNetworkTcpClient<
     this.reconnectTimeout = null;
     this.logger
       .for(this.disconnect.name)
-      .info('[%s] NetworkTcpClient is destroyed!', this.identifier);
+      .info('[%s] NetworkTCPClient is destroyed!', this.identifier);
   }
 
   forceReconnect() {

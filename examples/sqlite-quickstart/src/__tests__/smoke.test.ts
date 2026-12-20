@@ -1,10 +1,10 @@
 // Smoke test: boots the real application on a free port with an in-memory database and calls its
 // endpoints over HTTP.
 import { z } from '@hono/zod-openapi';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { Application } from '../application';
 import { AppEnvs } from '@venizia/ignis-helpers';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { Application } from '../application';
 
 const HOST = '127.0.0.1';
 
@@ -12,6 +12,7 @@ const HOST = '127.0.0.1';
 const NoteResponse = z.object({
   data: z.object({ id: z.uuid({ version: 'v7' }), title: z.string() }),
 });
+
 const NoteListResponse = z.object({
   data: z.array(
     z.object({
@@ -23,15 +24,16 @@ const NoteListResponse = z.object({
 
 describe('sqlite-quickstart', () => {
   let application: Application;
-  let baseUrl = '';
+  let baseURL = '';
   let noteId = '';
 
-  const post = (opts: { path: string; body: object }) =>
-    fetch(`${baseUrl}${opts.path}`, {
+  const post = (opts: { path: string; body: object }) => {
+    return fetch(`${baseURL}${opts.path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(opts.body),
     });
+  };
 
   beforeAll(async () => {
     // libsql treats a bare `:memory:` url as a local, file-protocol client, so transactions and
@@ -50,7 +52,7 @@ describe('sqlite-quickstart', () => {
     application.init();
     await application.start();
 
-    baseUrl = `http://${HOST}:${application.getServerPort()}/api`;
+    baseURL = `http://${HOST}:${application.getServerPort()}/api`;
   });
 
   afterAll(async () => {
@@ -58,7 +60,7 @@ describe('sqlite-quickstart', () => {
   });
 
   test('GET /health answers', async () => {
-    const response = await fetch(`${baseUrl}/health`);
+    const response = await fetch(`${baseURL}/health`);
     expect(response.status).toBe(200);
   });
 
@@ -73,7 +75,7 @@ describe('sqlite-quickstart', () => {
   });
 
   test('GET /notes/:id returns the note', async () => {
-    const response = await fetch(`${baseUrl}/notes/${noteId}`);
+    const response = await fetch(`${baseURL}/notes/${noteId}`);
     expect(response.status).toBe(200);
     const payload = await response.json();
     expect(NoteResponse.parse(payload).data.id).toBe(noteId);
@@ -84,29 +86,31 @@ describe('sqlite-quickstart', () => {
     expect(created.status).toBe(201);
 
     const filter = encodeURIComponent(JSON.stringify({ include: [{ relation: 'comments' }] }));
-    const response = await fetch(`${baseUrl}/notes?filter=${filter}`);
+    const response = await fetch(`${baseURL}/notes?filter=${filter}`);
     expect(response.status).toBe(200);
 
     const payload = await response.json();
     const { data } = NoteListResponse.parse(payload);
-    expect(data.find((note) => note.id === noteId)?.comments).toEqual([
-      expect.objectContaining({ noteId, text: 'A comment' }),
-    ]);
+    expect(
+      data.find((note) => {
+        return note.id === noteId;
+      })?.comments,
+    ).toEqual([expect.objectContaining({ noteId, text: 'A comment' })]);
   });
 
   test('DELETE /notes/:id removes the note', async () => {
-    const deleted = await fetch(`${baseUrl}/notes/${noteId}`, { method: 'DELETE' });
+    const deleted = await fetch(`${baseURL}/notes/${noteId}`, { method: 'DELETE' });
     expect(deleted.status).toBe(200);
 
     // A missing id is not an error: the read answers 200 with an empty envelope.
-    const response = await fetch(`${baseUrl}/notes/${noteId}`);
+    const response = await fetch(`${baseURL}/notes/${noteId}`);
     expect(response.status).toBe(200);
     const payload = await response.json();
     expect(payload).toEqual({ count: 0, data: null });
   });
 
   test('GET /doc/openapi.json serves the API description', async () => {
-    const response = await fetch(`${baseUrl}/doc/openapi.json`);
+    const response = await fetch(`${baseURL}/doc/openapi.json`);
     expect(response.status).toBe(200);
   });
 });

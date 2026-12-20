@@ -1,16 +1,21 @@
+import { SocketIOClientHelper } from '#src/modules/socket/socket-io/browser';
+import { SocketIOClientHelper as NodeSocketIOClientHelper } from '#src/modules/socket/socket-io/index';
 import { describe, expect, test } from 'bun:test';
-import { SocketIOClientHelper as NodeSocketIOClientHelper } from '@/modules/socket/socket-io';
-import { SocketIOClientHelper } from '@/modules/socket/socket-io/browser';
 
 type TSocketIOModule = typeof import('socket.io-client');
 
-const isSocketIOModule = (value: unknown): value is TSocketIOModule =>
-  typeof value === 'object' && value !== null && 'io' in value && typeof value.io === 'function';
+const isSocketIOModule = (value: unknown): value is TSocketIOModule => {
+  return (
+    typeof value === 'object' && value !== null && 'io' in value && typeof value.io === 'function'
+  );
+};
 
 const buildModule = () => {
   const handlers = new Map<string, (...args: unknown[]) => void>();
   const socket = {
-    on: (event: string, handler: (...args: unknown[]) => void) => handlers.set(event, handler),
+    on: (event: string, handler: (...args: unknown[]) => void) => {
+      return handlers.set(event, handler);
+    },
   };
   const calls: Array<{ host: string }> = [];
   const candidate: unknown = {
@@ -47,7 +52,9 @@ describe('SocketIOClientHelper - browser entry', () => {
   });
 
   test('with no module it fails loudly instead of reaching for node', () => {
-    expect(() => new SocketIOClientHelper(baseOptions)).toThrow(/option 'module' is required/);
+    expect(() => {
+      return new SocketIOClientHelper(baseOptions);
+    }).toThrow(/option 'module' is required/);
   });
 
   test('the node entry is the same helper with the module lookup added', () => {

@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type ts from 'typescript';
-
 import type { TConstValue } from '../linters/rules/common';
 
 /** What a registry entry's `file` is: a test file, or a negative fixture a test needs absent from the result. */
@@ -17,8 +16,8 @@ const ENTRY_TYPES: ReadonlySet<string> = new Set([ControlEntryTypes.TEST, Contro
 
 /**
  * A positive control is a test that proves a gate can fail: a fixture that must be refused, a broken
- * subject the check must catch. Deleting one makes the gate pass for the wrong reason, so the trim-tests
- * method keeps a committed registry of them and fails when one disappears.
+ * subject the check must catch. Deleting one makes the gate pass for the wrong reason, so a committed
+ * registry lists them and this check fails when one disappears.
  */
 export interface IControlEntry {
   /** The gate the control belongs to; reported with a failure. */
@@ -148,7 +147,9 @@ export class TestControlsCheck {
         fileName: entry.file,
       });
       const pattern = new RegExp(entry.titlePattern ?? '');
-      const matched = titles.filter((title) => pattern.test(title)).length;
+      const matched = titles.filter((title) => {
+        return pattern.test(title);
+      }).length;
       const min = entry.min ?? 1;
 
       if (matched < min) {

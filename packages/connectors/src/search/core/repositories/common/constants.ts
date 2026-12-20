@@ -1,12 +1,14 @@
 import { QuerySchemaFactory } from '@venizia/ignis-filter/schemas';
-import { z } from 'zod';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { ConstClass } from '@venizia/ignis-helpers/common';
+import { z } from 'zod';
 
 const { FieldsSchema, LimitSchema, OffsetSchema, OrderBySchema, SkipSchema, WhereSchema } =
   QuerySchemaFactory.build({
     // zod's own `.meta()`, which the OpenAPI generator reads: this layer must load without hono.
-    decorate: (schema, metadata) => (schema instanceof z.ZodType ? schema.meta(metadata) : schema),
+    decorate: (schema, metadata) => {
+      return schema instanceof z.ZodType ? schema.meta(metadata) : schema;
+    },
   });
 
 /** Discriminant values for `TSearchInput.mode` - which search strategy `ReadableSearchRepository.search()` runs. */
@@ -16,6 +18,7 @@ export class SearchModes extends ConstClass {
   static readonly HYBRID = 'hybrid';
   static readonly RAW = 'raw';
 }
+
 /** Union of the `SearchModes` values. */
 export type TSearchMode = TConstValue<typeof SearchModes>;
 
@@ -112,8 +115,10 @@ export const SearchInputSchema = z.discriminatedUnion('mode', [
   HybridSearchSchema,
   RawSearchSchema,
 ]);
+
 /** Parsed `search()` input; narrow on `mode` to reach the fields of one strategy. */
 export type TSearchInput = z.infer<typeof SearchInputSchema>;
+
 /** The inputs a dialect translates: every `TSearchInput` mode but `raw`, which goes to the engine as given. */
 export type TTranslatableSearchInput = Exclude<TSearchInput, { mode: typeof SearchModes.RAW }>;
 
@@ -134,6 +139,7 @@ export const MultiSearchEntrySchema = z
     ...commonSearchParamsShape,
   })
   .describe('A single collection query within a multi-search');
+
 /** Parsed form of one `MultiSearchEntrySchema` entry. */
 export type TMultiSearchEntry = z.infer<typeof MultiSearchEntrySchema>;
 
@@ -144,5 +150,6 @@ export const MultiSearchInputSchema = z
     union: z.boolean().optional(),
   })
   .describe('Cross-collection multi-search (federated by default; union merges results)');
+
 /** Parsed form of `MultiSearchInputSchema`. */
 export type TMultiSearchInput = z.infer<typeof MultiSearchInputSchema>;

@@ -1,11 +1,11 @@
+import { IsolationLevels } from '#src/relational/postgres/datasources/index';
+import { PostgresTransactionDouble, TransactionStates } from '#src/testing/index';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import type { ITransaction } from '@venizia/ignis-kernel';
-import { IsolationLevels } from '@/relational/postgres/datasources';
-import { PostgresTransactionDouble, TransactionStates } from '@/testing';
-import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { describe, expect, mock, spyOn, test } from 'bun:test';
-import { PostgresTransactionRepository } from './engine-fixtures';
-import { captureRejection } from './parity-suite';
-import { RecordingLogger } from './recording-logger';
+import { PostgresTransactionRepository } from './engine-fixtures.ts';
+import { captureRejection } from './parity-suite.ts';
+import { RecordingLogger } from './recording-logger.ts';
 
 /**
  * `runInTransaction` against the double, so every branch is reached without a database: the owned
@@ -48,7 +48,9 @@ describe('runInTransaction - owned (no transaction passed)', () => {
 
     await repository.runInTransaction({
       transactionOptions: { isolationLevel: IsolationLevels.SERIALIZABLE },
-      execute: async () => undefined,
+      execute: async () => {
+        return undefined;
+      },
     });
 
     expect(beginSpy).toHaveBeenCalledTimes(1);
@@ -80,7 +82,11 @@ describe('runInTransaction - owned (no transaction passed)', () => {
     });
 
     const caught = await captureRejection({
-      task: repository.runInTransaction({ execute: async () => 'never-returned' }),
+      task: repository.runInTransaction({
+        execute: async () => {
+          return 'never-returned';
+        },
+      }),
     });
 
     expect(caught).toBe(commitError);
@@ -114,7 +120,9 @@ describe('runInTransaction - owned (no transaction passed)', () => {
     const { repository, beginSpy } = buildRepository({});
     const beginError = getError({ message: '[RunInTransactionTest] begin failed' });
     beginSpy.mockRejectedValue(beginError);
-    const execute = mock(async () => 'never-called');
+    const execute = mock(async () => {
+      return 'never-called';
+    });
 
     const caught = await captureRejection({ task: repository.runInTransaction({ execute }) });
 
@@ -167,7 +175,9 @@ describe('runInTransaction - joined (a transaction passed)', () => {
     const { repository, beginSpy } = buildRepository({});
     const joined = new PostgresTransactionDouble();
     await joined.commit();
-    const execute = mock(async () => 'never-called');
+    const execute = mock(async () => {
+      return 'never-called';
+    });
 
     const caught = await captureRejection({
       task: repository.runInTransaction({ transaction: joined, execute }),
@@ -186,7 +196,9 @@ describe('runInTransaction - joined (a transaction passed)', () => {
   test('transactionOptions are ignored with a debug line - no begin, no error', async () => {
     const { repository, logger, beginSpy } = buildRepository({});
     const joined = new PostgresTransactionDouble();
-    const execute = mock(async () => 'joined-result');
+    const execute = mock(async () => {
+      return 'joined-result';
+    });
 
     const result = await repository.runInTransaction({
       transaction: joined,
@@ -210,10 +222,12 @@ describe('runInTransaction - owned, when execute ends the transaction itself', (
   /** The house message shape, `[<Repository>][runInTransaction] ...`, naming `execute` as the cause. */
   const EXECUTE_ENDED_MESSAGE = /^\[PostgresTransactionRepository\]\[runInTransaction\] .*execute/;
 
-  const spyOnEnds = (opts: { double: PostgresTransactionDouble }) => ({
-    commitSpy: spyOn(opts.double, 'commit'),
-    rollbackSpy: spyOn(opts.double, 'rollback'),
-  });
+  const spyOnEnds = (opts: { double: PostgresTransactionDouble }) => {
+    return {
+      commitSpy: spyOn(opts.double, 'commit'),
+      rollbackSpy: spyOn(opts.double, 'rollback'),
+    };
+  };
 
   test('execute committed: returns its result, commits no second time, logs no rollback failure', async () => {
     const { repository, logger, double } = buildRepository({});

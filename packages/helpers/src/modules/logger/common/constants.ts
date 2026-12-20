@@ -1,9 +1,9 @@
-import { type TConstValue } from '@/common/types';
-import { Environment } from '@/modules/env';
-import { TrueWords } from '@/common/true-words';
-import { LoggerDebugGate } from '@/modules/logger/common/debug-gate';
-import { LogLevels, type TLogLevel } from './types';
-import { ConstClass } from '@/common/const-class';
+import { ConstClass } from '#src/common/const-class';
+import { TrueWords } from '#src/common/true-words';
+import { type TConstValue } from '#src/common/types/index';
+import { Environment } from '#src/modules/env/index';
+import { LoggerDebugGate } from '#src/modules/logger/common/debug-gate';
+import { LogLevels, type TLogLevel } from './types.ts';
 
 // -------------------------------------------------------------
 /** Output shapes of a log line. `isValid` narrows a string to `TLoggerFormat`. */
@@ -17,7 +17,7 @@ export type TLoggerFormat = TConstValue<typeof LoggerFormats>;
 
 // -------------------------------------------------------------
 /** Resolves logger settings (level, color) from configured values and the environment. */
-export class LoggerConfigUtility {
+export class LoggerConfig {
   /** The logger's own level, below which a line never reaches ANY transport. Defaults to `debug` - level gating belongs to the wrapper and each transport, and a stricter default here would silently drop lines the wrapper already let through. */
   static resolveLevel(opts: { configured?: string }): TLogLevel {
     const { configured } = opts;

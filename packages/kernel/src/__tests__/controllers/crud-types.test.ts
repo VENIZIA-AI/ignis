@@ -1,17 +1,22 @@
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import type { TRepositoryDataObject, TRepositoryPersistObject } from '@/base/controllers/common';
-import { controller, repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import type {
+  TRepositoryDataObject,
+  TRepositoryPersistObject,
+} from '#src/controllers/common/index';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import { controller, repository } from '#src/decorators/index';
+import { AbstractEntity } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { StubRepository } from './stub-repository.ts';
 
 type TEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 /** Fails to compile unless `Condition` is `true`. */
-const assertType = <Condition extends true>(): Condition | undefined => undefined;
+const assertType = <Condition extends true>(): Condition | undefined => {
+  return undefined;
+};
 
 interface IWidget {
   id: string;
@@ -21,6 +26,7 @@ interface IWidget {
 type TWidgetInsert = { name: string };
 
 const widgetSchema = z.object({ id: z.string(), name: z.string() });
+
 class TypedProbeWidget extends AbstractEntity<typeof widgetSchema> {
   constructor() {
     super({ name: TypedProbeWidget.name });
@@ -34,7 +40,7 @@ class TypedProbeWidget extends AbstractEntity<typeof widgetSchema> {
 @repository({ model: TypedProbeWidget, dataSource: 'ProbeDataSource' })
 class WidgetRepository extends StubRepository<IWidget> {}
 
-describe('CrudControllerFactory.build - the row types come from the repository class', () => {
+describe('CRUDControllerFactory.build - the row types come from the repository class', () => {
   test('TRepositoryDataObject and TRepositoryPersistObject read the row and persist types exactly', () => {
     assertType<TEqual<TRepositoryDataObject<WidgetRepository>, IWidget>>();
     // @ts-expect-error control: the equality helper really tells the row type from `object`
@@ -52,13 +58,13 @@ describe('CrudControllerFactory.build - the row types come from the repository c
   });
 
   test('this.repository is typed with the row of the repository class', () => {
-    const CrudController = CrudControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: WidgetRepository,
       routes: { find: true },
     });
 
     @controller({ path: '/widgets' })
-    class WidgetController extends CrudController {
+    class WidgetController extends CRUDController {
       names(): Promise<unknown> {
         // Typed: the filter is checked against IWidget, and `row` is IWidget.
         return this.repository.findOne({ filter: { where: { name: 'a' } } });
@@ -88,13 +94,13 @@ describe('CrudControllerFactory.build - the row types come from the repository c
       }
     }
 
-    const CrudController = CrudControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: WidgetRepository,
       routes: { find: true },
     });
 
     @controller({ path: '/widgets' })
-    class WidgetController extends CrudController {}
+    class WidgetController extends CRUDController {}
 
     // @ts-expect-error a structural fake is not an AbstractRepository
     const instance = new WidgetController(new LooksLikeARepository());

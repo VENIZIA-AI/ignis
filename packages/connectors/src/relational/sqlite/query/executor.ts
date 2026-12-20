@@ -7,13 +7,13 @@ import type {
   ISelectOptions,
   IUpdateOptions,
   IWriteResult,
-} from '@/relational/core/query/common';
-import type { TSqliteConnector } from '@/relational/sqlite/drivers';
+} from '#src/relational/core/query/common/index';
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
+import type { TSqliteConnector } from '#src/relational/sqlite/drivers/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
-import { IncludeStatement } from '@/relational/core/query/include-statement';
-import { VirtualColumns } from '@/relational/core/query/virtual-columns';
 import type { AnyColumn } from 'drizzle-orm';
 import { is, SQL, sql } from 'drizzle-orm';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
@@ -239,7 +239,11 @@ export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConn
   private toConflictTarget(opts: { columns: AnyColumn[] }): SQLiteColumn[] {
     const { columns } = opts;
 
-    if (!columns.every((column): column is SQLiteColumn => is(column, SQLiteColumn))) {
+    if (
+      !columns.every((column): column is SQLiteColumn => {
+        return is(column, SQLiteColumn);
+      })
+    ) {
       throw getError({
         message: '[insert] Invalid conflict target | every target column must be a SQLite column',
       });
@@ -280,7 +284,9 @@ export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConn
   }): Record<string, SQLiteColumn | SQL | SQL.Aliased> {
     const fields: Record<string, SQLiteColumn | SQL | SQL.Aliased> = {};
 
-    for (const [key, value] of Object.entries(opts.columns)) {
+    const columnEntries = Object.entries(opts.columns);
+
+    for (const [key, value] of columnEntries) {
       const mark = VirtualColumns.find({ node: value });
 
       // A virtual column is read as its declared type says.

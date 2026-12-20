@@ -1,5 +1,5 @@
-import { Field } from '@base-ui-components/react/field';
 import { cn } from '~/lib/utils';
+import { Field } from '@base-ui-components/react/field';
 
 export const Label = ({ className, ...props }: React.ComponentProps<typeof Field.Label>) => {
   return (

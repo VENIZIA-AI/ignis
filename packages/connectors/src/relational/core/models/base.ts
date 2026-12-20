@@ -1,24 +1,26 @@
+import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import type { IModelTable, TIdSchemaType, TSchemaType } from '@venizia/ignis-kernel';
 import { AbstractEntity, MetadataRegistry, SchemaTypes } from '@venizia/ignis-kernel';
+import type { Table } from 'drizzle-orm';
+import { createSchemaFactory } from 'drizzle-zod';
 import type {
-  TRelationConfig,
   IEntity,
+  TRelationConfig,
   TTableInsert,
   TTableObject,
   TTableSchemaWithId,
-} from './common';
-import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
-import { createSchemaFactory } from 'drizzle-zod';
-import type { Table } from 'drizzle-orm';
-import { RelationalEntityUtility } from './entity-utility';
-import type { TPgTableConfig, TSqliteTableConfig, TTableConfigOf } from './table-config';
-import { TableConfig } from './table-config';
+} from './common/index.ts';
+import { RelationalEntity } from './relational-entity.ts';
+import type { TPgTableConfig, TSqliteTableConfig, TTableConfigOf } from './table-config.ts';
+import { TableConfig } from './table-config.ts';
 
 /** Lazy singleton, shared by every entity. */
 let schemaFactory: ReturnType<typeof createSchemaFactory> | undefined;
-const getSchemaFactory = (): ReturnType<typeof createSchemaFactory> =>
-  (schemaFactory ??= createSchemaFactory());
+
+const getSchemaFactory = (): ReturnType<typeof createSchemaFactory> => {
+  return (schemaFactory ??= createSchemaFactory());
+};
 
 /** Base entity with Drizzle ORM support. Supports static schema or constructor-based schema. */
 export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSchemaWithId>
@@ -94,9 +96,7 @@ export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSche
 
   /** Maps the schema's id column's Drizzle `dataType` to 'number' (serial/integer) or 'string' (everything else, including bigint/unknown). */
   override getIdType(): TIdSchemaType {
-    return RelationalEntityUtility.getIdType({ entity: this.schema }) === 'number'
-      ? 'number'
-      : 'string';
+    return RelationalEntity.getIdType({ entity: this.schema }) === 'number' ? 'number' : 'string';
   }
 
   getSchema<T = unknown>(opts: { type: TSchemaType }): T {

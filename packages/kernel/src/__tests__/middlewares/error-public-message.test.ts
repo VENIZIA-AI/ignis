@@ -1,11 +1,13 @@
-import { BaseAppErrorMiddleware } from '@/base/middlewares';
+import { BaseAppErrorMiddleware } from '#src/middlewares/index';
 import { getError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
-import { describe, expect, test } from 'bun:test';
 
 const GENERIC = 'Internal Server Error';
+
 const THROWN = 'Ledger %{ledger} is closed';
+
 const CODE = 'server.sale.ledger.closed';
 
 /** Answers one thrown value through the middleware in the named environment, with what was logged. */
@@ -23,7 +25,9 @@ const answer = async (opts: { thrown: Error; environment: string }) => {
     error: record,
     emerg: record,
     log: record,
-    for: () => logger,
+    for: () => {
+      return logger;
+    },
   };
   const application = new Hono();
   application.use('*', requestId());
@@ -31,7 +35,12 @@ const answer = async (opts: { thrown: Error; environment: string }) => {
     throw opts.thrown;
   });
   application.onError(
-    new BaseAppErrorMiddleware({ logger, environment: () => opts.environment }).value(),
+    new BaseAppErrorMiddleware({
+      logger,
+      environment: () => {
+        return opts.environment;
+      },
+    }).value(),
   );
 
   const response = await application.request('/x');
@@ -41,13 +50,14 @@ const answer = async (opts: { thrown: Error; environment: string }) => {
   return { status: response.status, body: result, logged: logged.join('\n') };
 };
 
-const serverError = () =>
-  getError({
+const serverError = () => {
+  return getError({
     statusCode: 503,
     message: THROWN,
     messageCode: CODE,
     messageArgs: { ledger: 'L-9' },
   });
+};
 
 describe('a 5xx error response follows the public message policy', () => {
   test('production answers the generic message and keeps the status and the code', async () => {

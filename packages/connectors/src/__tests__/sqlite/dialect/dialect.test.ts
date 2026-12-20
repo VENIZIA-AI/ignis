@@ -1,6 +1,6 @@
-import { SqliteIdEnricher } from '@/relational/sqlite/models';
-import { SqliteFilterBuilder } from '@/relational/sqlite/query/filter';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
+import { SqliteIdEnricher } from '#src/relational/sqlite/models/index';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
+import { SqliteFilterBuilder } from '#src/relational/sqlite/query/filter';
 import type { TWhere } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
@@ -23,21 +23,26 @@ const table = sqliteTable('sqlite_dialect_fixture', {
 const TABLE_NAME = 'sqlite_dialect_fixture';
 
 const sqliteDialect = new SQLiteSyncDialect();
+
 const dialect = new SqliteQueryDialect();
 
-const compile = (expression: SQL | undefined) =>
-  expression ? sqliteDialect.sqlToQuery(expression) : { sql: '', params: [] };
+const compile = (expression: SQL | undefined) => {
+  return expression ? sqliteDialect.sqlToQuery(expression) : { sql: '', params: [] };
+};
 
-const toWhere = (where: TWhere) =>
-  compile(dialect.toWhere({ tableName: TABLE_NAME, schema: table, where })).sql;
+const toWhere = (where: TWhere) => {
+  return compile(dialect.toWhere({ tableName: TABLE_NAME, schema: table, where })).sql;
+};
 
-const toOrderBy = (order: string[]) =>
-  dialect
-    .toOrderBy({ tableName: TABLE_NAME, schema: table, order })
-    .map((entry) => compile(entry).sql);
+const toOrderBy = (order: string[]) => {
+  return dialect.toOrderBy({ tableName: TABLE_NAME, schema: table, order }).map((entry) => {
+    return compile(entry).sql;
+  });
+};
 
-const transform = (data: Record<string, unknown>) =>
-  dialect.transformUpdate({ tableName: TABLE_NAME, schema: table, data });
+const transform = (data: Record<string, unknown>) => {
+  return dialect.transformUpdate({ tableName: TABLE_NAME, schema: table, data });
+};
 
 describe('SqliteFilterBuilder - plain where', () => {
   test('a bare value compiles to a bound equality against the DB column', () => {
@@ -58,9 +63,9 @@ describe('SqliteFilterBuilder - plain where', () => {
   });
 
   test('an unknown column is rejected rather than interpolated', () => {
-    expect(() => toWhere({ nope: 1 })).toThrow(
-      `[FilterBuilder][toWhere] Table: ${TABLE_NAME} | Column NOT FOUND | key: 'nope'`,
-    );
+    expect(() => {
+      return toWhere({ nope: 1 });
+    }).toThrow(`[FilterBuilder][toWhere] Table: ${TABLE_NAME} | Column NOT FOUND | key: 'nope'`);
   });
 });
 
@@ -104,13 +109,15 @@ describe('SqliteFilterBuilder - JSON-path where', () => {
   });
 
   test('a JSON path on a column that is not json-mode is rejected', () => {
-    expect(() => toWhere({ 'title.tier': 'gold' })).toThrow(
-      `Table: ${TABLE_NAME} | Column 'title' is not a JSON column`,
-    );
+    expect(() => {
+      return toWhere({ 'title.tier': 'gold' });
+    }).toThrow(`Table: ${TABLE_NAME} | Column 'title' is not a JSON column`);
   });
 
   test('an invalid path component is rejected before it can reach sql.raw', () => {
-    expect(() => toWhere({ 'metadata.bad!': 1 })).toThrow(`Invalid JSON path component: 'bad!'`);
+    expect(() => {
+      return toWhere({ 'metadata.bad!': 1 });
+    }).toThrow(`Invalid JSON path component: 'bad!'`);
   });
 });
 
@@ -175,7 +182,9 @@ describe('SqliteQueryDialect.transformUpdate - json_set composition', () => {
   });
 
   test('a JSON path on a column that is not json-mode is rejected', () => {
-    expect(() => transform({ 'title.tier': 'gold' })).toThrow(
+    expect(() => {
+      return transform({ 'title.tier': 'gold' });
+    }).toThrow(
       `[SqliteUpdateBuilder.transform] Table: ${TABLE_NAME} | Column 'title' is not a JSON column | dataType: 'string'`,
     );
   });
@@ -192,7 +201,9 @@ describe('SqliteQueryOperators - capability gaps refuse instead of approximating
 
   for (const gap of gaps) {
     test(`'${gap.operator}' throws NotSupported naming itself`, () => {
-      expect(() => toWhere(gap.where)).toThrow(`[SqliteQueryOperators] Operator '${gap.operator}'`);
+      expect(() => {
+        return toWhere(gap.where);
+      }).toThrow(`[SqliteQueryOperators] Operator '${gap.operator}'`);
     });
   }
 
@@ -245,10 +256,14 @@ describe('SqliteFilterBuilder - the neutral walk is inherited, not reimplemented
 
 describe('SqliteQueryOperators - the between message', () => {
   test('names the SQLite operator class and the operator, with the value', () => {
-    expect(() => toWhere({ score: { between: [1] } })).toThrow(
+    expect(() => {
+      return toWhere({ score: { between: [1] } });
+    }).toThrow(
       '[SqliteQueryOperators][BETWEEN] Invalid value: expected array of 2 elements, got [1]',
     );
-    expect(() => toWhere({ score: { notBetween: 5 } })).toThrow(
+    expect(() => {
+      return toWhere({ score: { notBetween: 5 } });
+    }).toThrow(
       '[SqliteQueryOperators][NOT_BETWEEN] Invalid value: expected array of 2 elements, got 5',
     );
   });

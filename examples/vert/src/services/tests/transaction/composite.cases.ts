@@ -1,4 +1,4 @@
-import { DataTypes, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -13,8 +13,8 @@ export class CompositeCases extends BaseTestCases {
     const productRepo = this.context.productRepository;
     this.context.logCase('[CASE 11] Multiple Repositories in One Transaction');
 
-    const configCode = `TX_MULTI_CFG_${UuidHelper.getInstance().v4()}`;
-    const productCode = `TX_MULTI_PRD_${UuidHelper.getInstance().v4()}`;
+    const configCode = `TX_MULTI_CFG_${UUIDHelper.getInstance().v4()}`;
+    const productCode = `TX_MULTI_PRD_${UUIDHelper.getInstance().v4()}`;
     const transaction = await configRepo.beginTransaction();
 
     try {
@@ -70,8 +70,8 @@ export class CompositeCases extends BaseTestCases {
     const junctionRepo = this.context.saleChannelProductRepository;
     this.context.logCase('[CASE 17] Transaction With Related Entities');
 
-    const productCode = `TX_REL_PROD_${UuidHelper.getInstance().v4()}`;
-    const channelCode = `TX_REL_CHAN_${UuidHelper.getInstance().v4()}`;
+    const productCode = `TX_REL_PROD_${UUIDHelper.getInstance().v4()}`;
+    const channelCode = `TX_REL_CHAN_${UUIDHelper.getInstance().v4()}`;
     const transaction = await productRepo.beginTransaction();
 
     try {

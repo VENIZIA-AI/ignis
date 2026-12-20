@@ -1,11 +1,16 @@
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => {
+  return new Promise<void>((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 /**
  * SQLite's write-transaction verb: it takes the write lock
@@ -13,34 +18,54 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  */
 const BEGIN = 'BEGIN IMMEDIATE';
 
-describe('LibSqlDriver - constructor guard', () => {
+describe('LibSQLDriver - constructor guard', () => {
   test('rejects a `bun:sqlite`-shaped Database', () => {
     const databaseShaped = {
-      prepare: () => undefined,
-      exec: () => undefined,
-      query: () => undefined,
-      close: () => undefined,
+      prepare: () => {
+        return undefined;
+      },
+      exec: () => {
+        return undefined;
+      },
+      query: () => {
+        return undefined;
+      },
+      close: () => {
+        return undefined;
+      },
     };
 
-    expect(() => Reflect.construct(LibSqlDriver, [{ client: databaseShaped }])).toThrow(
-      /Expected an `@libsql\/client` Client/,
-    );
+    expect(() => {
+      return Reflect.construct(LibSQLDriver, [{ client: databaseShaped }]);
+    }).toThrow(/Expected an `@libsql\/client` Client/);
   });
 
   test('rejects a `pg.Pool`-shaped object', () => {
-    const poolShaped = { connect: () => undefined, query: () => undefined, end: () => undefined };
+    const poolShaped = {
+      connect: () => {
+        return undefined;
+      },
+      query: () => {
+        return undefined;
+      },
+      end: () => {
+        return undefined;
+      },
+    };
 
-    expect(() => Reflect.construct(LibSqlDriver, [{ client: poolShaped }])).toThrow(/LibSqlDriver/);
+    expect(() => {
+      return Reflect.construct(LibSQLDriver, [{ client: poolShaped }]);
+    }).toThrow(/LibSQLDriver/);
   });
 });
 
-describe('LibSqlDriver - against a real in-memory libsql database', () => {
+describe('LibSQLDriver - against a real in-memory libsql database', () => {
   let client: Client;
-  let driver: LibSqlDriver;
+  let driver: LibSQLDriver;
 
   beforeAll(async () => {
     client = createClient({ url: ':memory:' });
-    driver = new LibSqlDriver({ client });
+    driver = new LibSQLDriver({ client });
 
     await client.executeMultiple(`
       CREATE TABLE rollback_probe (id integer primary key);
@@ -70,7 +95,11 @@ describe('LibSqlDriver - against a real in-memory libsql database', () => {
       insert: 3,
       commit: 0,
     });
-    expect(rows.map((row) => row['id'])).toEqual([1, 2, 3]);
+    expect(
+      rows.map((row) => {
+        return row['id'];
+      }),
+    ).toEqual([1, 2, 3]);
   });
 
   test('a rolled-back transaction really rolls back', async () => {
@@ -151,15 +180,18 @@ describe('LibSqlDriver - against a real in-memory libsql database', () => {
  * Its own client: these tests deliberately strand the single
  * slot, which would poison every later test sharing the instance.
  */
-describe('LibSqlDriver - acquire timeout', () => {
+describe('LibSQLDriver - acquire timeout', () => {
   let client: Client;
-  let driver: LibSqlDriver;
+  let driver: LibSQLDriver;
 
   beforeAll(async () => {
     client = createClient({ url: ':memory:' });
 
     // Short enough to assert without the suite waiting; the shipped default is 30s.
-    driver = new LibSqlDriver({ client, acquireTimeoutMs: 150 });
+    driver = new LibSQLDriver({
+      client,
+      acquireTimeout: { value: 150, unit: DurationUnits.MILLISECOND },
+    });
 
     await client.execute('CREATE TABLE timeout_probe (id integer primary key)');
   });
@@ -169,7 +201,7 @@ describe('LibSqlDriver - acquire timeout', () => {
   });
 
   test('defaults to a bounded wait rather than waiting forever', () => {
-    expect(LibSqlDriver.DEFAULT_ACQUIRE_TIMEOUT_MS).toBe(30_000);
+    expect(DurationMultipliers.toMilliseconds(LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT)).toBe(30_000);
   });
 
   test('a transaction held past the timeout makes the next acquire() REJECT, not hang', async () => {
@@ -188,7 +220,7 @@ describe('LibSqlDriver - acquire timeout', () => {
     }
 
     expect((failure as Error)?.message).toMatch(
-      /\[LibSqlDriver\]\[acquire\].+timed out after 150ms/,
+      /\[LibSQLDriver\]\[acquire\].+timed out after 150ms/,
     );
 
     await held.execute({ statement: 'ROLLBACK' });
@@ -214,12 +246,12 @@ describe('LibSqlDriver - acquire timeout', () => {
   });
 });
 
-describe('LibSqlDriver - remote client', () => {
+describe('LibSQLDriver - remote client', () => {
   test('acquire() throws NotSupported: a remote statement runs on its own connection', async () => {
     const remoteClient = createClient({ url: 'http://127.0.0.1:1' });
-    const driver = new LibSqlDriver({ client: remoteClient });
+    const driver = new LibSQLDriver({ client: remoteClient });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: driver.acquire({ schema: {} }),
       message: /Explicit transactions over a 'http' libsql client/,
     });

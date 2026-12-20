@@ -1,18 +1,18 @@
-import type { TWhere } from '@venizia/ignis-kernel';
-import { datasource, model } from '@venizia/ignis-kernel';
-import type { TTableInsert, TTableObject } from '@/relational/core/models';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
+import type { TTableInsert, TTableObject } from '#src/relational/core/models/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TWhere } from '@venizia/ignis-kernel';
+import { datasource, model } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { integer, PgDialect, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * `inSql`/`ninSql` restrict a column by a caller-built subquery, in every repository read and inside
@@ -20,6 +20,7 @@ import { EmptyPGlite } from '../fixtures/empty-pglite';
  * is refused with a 400.
  */
 const ORDER_TABLE = 'where_sql_order';
+
 const TAG_TABLE = 'where_sql_tag';
 
 const orderTable = pgTable(ORDER_TABLE, {
@@ -34,17 +35,17 @@ const tagTable = pgTable(TAG_TABLE, {
 });
 
 @model({ type: 'entity' })
-class WhereSqlOrder extends BasePostgresEntity<typeof orderTable> {
+class WhereSQLOrder extends BasePostgresEntity<typeof orderTable> {
   static override schema = orderTable;
 }
 
 @datasource({ driver: PGliteDriver })
-class WhereSqlDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
+class WhereSQLDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
   constructor(opts: { client: PGlite }) {
     super({
-      name: WhereSqlDataSource.name,
+      name: WhereSQLDataSource.name,
       config: {},
-      schema: { WhereSqlOrder: orderTable, WhereSqlTag: tagTable },
+      schema: { WhereSQLOrder: orderTable, WhereSQLTag: tagTable },
     });
 
     this.client = opts.client;
@@ -66,17 +67,28 @@ type TOrderRepository = DefaultCRUDRepository<
   TTableObject<typeof orderTable>,
   TTableInsert<typeof orderTable>,
   IDatabaseExtraOptions,
-  WhereSqlDataSource
+  WhereSQLDataSource
 >;
 
 let client: PGlite;
-let dataSource: WhereSqlDataSource;
+
+let dataSource: WhereSQLDataSource;
+
 let orderRepository: TOrderRepository;
 
-const taggedWith = (label: string) =>
-  sql`SELECT ${tagTable.orderId} FROM ${tagTable} WHERE ${tagTable.label} = ${label}`;
+const taggedWith = (label: string) => {
+  return sql`SELECT ${tagTable.orderId} FROM ${tagTable} WHERE ${tagTable.label} = ${label}`;
+};
 
-const ids = (rows: Array<{ id: number }>) => rows.map((row) => row.id).sort((a, b) => a - b);
+const ids = (rows: Array<{ id: number }>) => {
+  return rows
+    .map((row) => {
+      return row.id;
+    })
+    .sort((a, b) => {
+      return a - b;
+    });
+};
 
 beforeAll(async () => {
   client = EmptyPGlite.create();
@@ -88,14 +100,14 @@ beforeAll(async () => {
     INSERT INTO ${TAG_TABLE} (order_id, label) VALUES (1, 'red'), (2, 'red'), (3, 'blue');
   `);
 
-  dataSource = new WhereSqlDataSource({ client });
+  dataSource = new WhereSQLDataSource({ client });
   orderRepository = new DefaultCRUDRepository<
     typeof orderTable,
     TTableObject<typeof orderTable>,
     TTableInsert<typeof orderTable>,
     IDatabaseExtraOptions,
-    WhereSqlDataSource
-  >(dataSource, { entityClass: WhereSqlOrder });
+    WhereSQLDataSource
+  >(dataSource, { entityClass: WhereSQLOrder });
 });
 
 afterAll(async () => {
@@ -153,7 +165,7 @@ describe('Postgres - inSql and ninSql', () => {
   test('the subquery binds its values as parameters', () => {
     const builder = new PostgresFilterBuilder();
     const where = builder.toWhere({
-      tableName: 'WhereSqlOrder',
+      tableName: 'WhereSQLOrder',
       schema: orderTable,
       where: { id: { inSql: taggedWith("x' OR '1'='1") } },
     });
@@ -165,12 +177,12 @@ describe('Postgres - inSql and ninSql', () => {
   test('a string is refused with a 400, not run as SQL', () => {
     const builder = new PostgresFilterBuilder();
     const where: TWhere = { id: { inSql: 'SELECT 1' } };
-    expect(() =>
-      builder.toWhere({ tableName: 'WhereSqlOrder', schema: orderTable, where }),
-    ).toThrow(/inSql/);
+    expect(() => {
+      return builder.toWhere({ tableName: 'WhereSQLOrder', schema: orderTable, where });
+    }).toThrow(/inSql/);
 
     try {
-      builder.toWhere({ tableName: 'WhereSqlOrder', schema: orderTable, where });
+      builder.toWhere({ tableName: 'WhereSQLOrder', schema: orderTable, where });
     } catch (error) {
       expect(error).toMatchObject({ statusCode: 400 });
     }

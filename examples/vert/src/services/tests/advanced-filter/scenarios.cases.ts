@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -36,7 +36,9 @@ export class ScenariosCases extends BaseTestCases {
         this.context.logger.error('[SCENARIO] FAILED | Expected Pro Monitor then Gaming Chair');
         this.context.logger.error(
           'Results: %j',
-          results.map((r) => ({ name: r.name, price: r.price })),
+          results.map((r) => {
+            return { name: r.name, price: r.price };
+          }),
         );
       }
     } catch (e) {
@@ -65,9 +67,18 @@ export class ScenariosCases extends BaseTestCases {
       // Config 3 is 2024.
 
       if (results.length === 2) {
-        const codes = results.map((r) => r.code);
+        const codes = results.map((r) => {
+          return r.code;
+        });
 
-        if (codes.some((c) => c.includes('C_ADV_1')) && codes.some((c) => c.includes('C_ADV_2'))) {
+        if (
+          codes.some((c) => {
+            return c.includes('C_ADV_1');
+          }) &&
+          codes.some((c) => {
+            return c.includes('C_ADV_2');
+          })
+        ) {
           this.context.logger.info('[SCENARIO] PASSED | Correctly filtered date strings in JSON');
 
           return;
@@ -77,8 +88,10 @@ export class ScenariosCases extends BaseTestCases {
       this.context.logger.error('[SCENARIO] FAILED | Expected 2 records (2025)');
       this.context.logger.error(
         'Results: %j',
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-        results.map((r) => ({ code: r.code, created: (r.jValue as any)?.metadata?.created })),
+        results.map((r) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+          return { code: r.code, created: (r.jValue as any)?.metadata?.created };
+        }),
       );
     } catch (e) {
       this.context.logger.error('[SCENARIO] FAILED | %s', Parser.toError({ error: e }).message);
@@ -95,7 +108,7 @@ export class ScenariosCases extends BaseTestCases {
 
     try {
       const channel = await this.context.saleChannelRepository.create({
-        data: { name: 'AdvChannel', code: `CH_${UuidHelper.getInstance().v4()}` },
+        data: { name: 'AdvChannel', code: `CH_${UUIDHelper.getInstance().v4()}` },
       });
       const products = await this.context.productRepository.find({
         filter: { where: { code: { like: 'P_ADV_1%' } } },
@@ -147,7 +160,9 @@ export class ScenariosCases extends BaseTestCases {
         // Check if the nested relation applied the filter
         // In some ORMs, if the child filter doesn't match, the parent relation array is empty or the specific child is null.
         // Here we look for presence.
-        const hasChannel = scp.some((rel: any) => rel.saleChannel?.name === 'AdvChannel');
+        const hasChannel = scp.some((rel: any) => {
+          return rel.saleChannel?.name === 'AdvChannel';
+        });
 
         if (hasChannel) {
           this.context.logger.info('[RELATION] PASSED | Scoped include filter applied');

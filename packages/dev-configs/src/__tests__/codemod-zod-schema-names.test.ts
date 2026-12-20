@@ -1,12 +1,14 @@
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 import { ZodSchemaNamesCommand } from '../cli/codemod/zod-schema-names';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const Z = "import { z } from 'zod';";
+
 const ZOD = dirname(Bun.resolveSync('zod/package.json', resolve(__dirname, '../../../helpers')));
 
 const TSCONFIG = {
@@ -24,19 +26,26 @@ const TSCONFIG = {
   exclude: ['**/__tests__/**'],
 };
 
-const lines = (...text: string[]) => `${text.join('\n')}\n`;
+const lines = (...text: string[]) => {
+  return `${text.join('\n')}\n`;
+};
 
 let root = '';
+
 let output: string[] = [];
 
 const put = (files: Record<string, string>) => {
-  for (const [path, text] of Object.entries(files)) {
+  const fileEntries = Object.entries(files);
+
+  for (const [path, text] of fileEntries) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
 };
 
-const read = (path: string) => readFileSync(join(root, path), 'utf8');
+const read = (path: string) => {
+  return readFileSync(join(root, path), 'utf8');
+};
 
 const project = (files: Record<string, string>) => {
   put({
@@ -47,35 +56,82 @@ const project = (files: Record<string, string>) => {
   execFileSync('git', ['add', '-A'], { cwd: root });
 };
 
-const run = (...args: string[]) => ZodSchemaNamesCommand.run({ root, args });
+const run = (...args: string[]) => {
+  return ZodSchemaNamesCommand.run({ root, args });
+};
+
+/**
+ * The parsed `lib` and `zod` files, kept for the whole file. Every test checks a fresh scratch project, and parsing the same
+ * declaration files again took 0.4 s a test; the first test paid 1 s more and timed out on a busy CI machine.
+ */
+const parsedOutsideScratch = new Map<string, ts.SourceFile | undefined>();
+
+const scratchHost = (options: ts.CompilerOptions) => {
+  const host = ts.createCompilerHost(options);
+  const getSourceFile = host.getSourceFile.bind(host);
+
+  host.getSourceFile = (fileName, languageVersionOrOptions, ...rest) => {
+    if (fileName.startsWith(join(process.cwd(), 'app_data'))) {
+      return getSourceFile(fileName, languageVersionOrOptions, ...rest);
+    }
+
+    if (!parsedOutsideScratch.has(fileName)) {
+      parsedOutsideScratch.set(
+        fileName,
+        getSourceFile(fileName, languageVersionOrOptions, ...rest),
+      );
+    }
+
+    return parsedOutsideScratch.get(fileName);
+  };
+
+  return host;
+};
 
 /** The type errors of the scratch project, test files included. */
 const typeErrors = () => {
   const files = execFileSync('git', ['ls-files', '*.ts'], { cwd: root, encoding: 'utf8' })
     .split('\n')
-    .filter((path) => path !== '')
-    .map((path) => join(root, path));
+    .filter((path) => {
+      return path !== '';
+    })
+    .map((path) => {
+      return join(root, path);
+    });
   const parsed = ts.parseJsonConfigFileContent(TSCONFIG, ts.sys, root);
-  const program = ts.createProgram(files, parsed.options);
+  const program = ts.createProgram(files, parsed.options, scratchHost(parsed.options));
 
-  return ts
-    .getPreEmitDiagnostics(program)
-    .map((error) => ts.flattenDiagnosticMessageText(error.messageText, ' '));
+  return ts.getPreEmitDiagnostics(program).map((error) => {
+    return ts.flattenDiagnosticMessageText(error.messageText, ' ');
+  });
 };
 
-const printed = () => output.join('\n');
+const printed = () => {
+  return output.join('\n');
+};
+
+beforeAll(() => {
+  // Pays the one-time parse of `lib` and `zod` here, outside any test's own time limit.
+  const scratch = join(process.cwd(), 'app_data');
+  mkdirSync(scratch, { recursive: true });
+  root = mkdtempSync(join(scratch, 'zod-names-warm-'));
+  GitFixture.init({ root });
+  project({ 'src/warm.ts': lines(Z, 'export const warm = z.string();') });
+  typeErrors();
+  rmSync(root, { recursive: true, force: true });
+});
 
 beforeEach(() => {
   const scratch = join(process.cwd(), 'app_data');
   mkdirSync(scratch, { recursive: true });
   root = mkdtempSync(join(scratch, 'zod-names-'));
-  execFileSync('git', ['init', '-q'], { cwd: root });
+  GitFixture.init({ root });
   output = [];
 
   const methods: Array<'log' | 'warn' | 'error'> = ['log', 'warn', 'error'];
 
   for (const method of methods) {
-    spyOn(CliOutput, method).mockImplementation((...args) => {
+    spyOn(CLIOutput, method).mockImplementation((...args) => {
       output.push(args.join(' '));
     });
   }
@@ -473,9 +529,11 @@ describe('devz codemod zod-schema-names: type names', () => {
     const result = await run('--write', '--all');
     expect(result).toBe(0);
     expect(read('src/a.ts')).toContain('export type TUser = ');
-    expect(output.filter((line) => line.startsWith('listed'))).toEqual([
-      'listed  src/b.ts:3  UserOut: "TUser" is wanted by User (src/a.ts:3) too',
-    ]);
+    expect(
+      output.filter((line) => {
+        return line.startsWith('listed');
+      }),
+    ).toEqual(['listed  src/b.ts:3  UserOut: "TUser" is wanted by User (src/a.ts:3) too']);
     expect(typeErrors()).toEqual([]);
   });
 
@@ -566,7 +624,9 @@ describe('devz codemod zod-schema-names: listed, never changed', () => {
       expect(printed()).toContain(note);
     }
 
-    for (const [path, text] of Object.entries(files)) {
+    const fileEntries = Object.entries(files);
+
+    for (const [path, text] of fileEntries) {
       expect(read(path)).toBe(text);
     }
   };

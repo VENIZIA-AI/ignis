@@ -3,7 +3,9 @@ import { Linter } from 'eslint';
 import { AsyncStyle } from '../cli/codemod/async-style';
 
 const linter = new Linter();
+
 let config: Linter.Config[] = [];
+
 let checks: Linter.Config[] = [];
 
 beforeAll(async () => {
@@ -14,8 +16,9 @@ beforeAll(async () => {
   checks = createdChecks;
 });
 
-const fix = (source: string) =>
-  AsyncStyle.fix({ linter, config, checks, source, filename: 'a.ts' });
+const fix = (source: string) => {
+  return AsyncStyle.fix({ linter, config, checks, source, filename: 'a.ts' });
+};
 
 /** Runs the exported `main` of a TypeScript module text with the stubs it needs and returns what it logged. */
 const run = async (opts: { source: string; stubs: Record<string, unknown> }): Promise<string[]> => {
@@ -23,9 +26,9 @@ const run = async (opts: { source: string; stubs: Record<string, unknown> }): Pr
   const log: string[] = [];
   const names = Object.keys(opts.stubs);
   const body = `${js.replaceAll('export ', '')}\nreturn main;`;
-  const main = new Function(...names, 'log', body)(...Object.values(opts.stubs), (line: string) =>
-    log.push(line),
-  );
+  const main = new Function(...names, 'log', body)(...Object.values(opts.stubs), (line: string) => {
+    return log.push(line);
+  });
   await main();
 
   return log;
@@ -48,8 +51,11 @@ const DOWNSTREAM_SOURCE = `class Svc {
 const main = () => new Svc().main().then(log);
 `;
 
-const declared = (text: string): string[] =>
-  [...text.matchAll(/\bconst (\w+) = await/g)].map((match) => match[1] ?? '');
+const declared = (text: string): string[] => {
+  return [...text.matchAll(/\bconst (\w+) = await/g)].map((match) => {
+    return match[1] ?? '';
+  });
+};
 
 describe('async-style: the names the fixers hoist', () => {
   test('two rules in one pass hand out two different names, never the same one', () => {
@@ -76,8 +82,12 @@ describe('async-style: the names the fixers hoist', () => {
 
     for (const locked of [true, false]) {
       const stubs = {
-        lock: async () => locked,
-        compact: async () => 'COMPACTED',
+        lock: async () => {
+          return locked;
+        },
+        compact: async () => {
+          return 'COMPACTED';
+        },
       };
       const was = await run({ source: DOWNSTREAM_SOURCE, stubs });
       const now = await run({ source: result.output, stubs });
@@ -137,8 +147,9 @@ describe('async-style: the names the fixers hoist', () => {
 });
 
 describe('async-style: the self-check', () => {
-  const check = (source: string, output: string) =>
-    AsyncStyle.selfCheck({ linter, checks, source, output, filename: 'a.ts' });
+  const check = (source: string, output: string) => {
+    return AsyncStyle.selfCheck({ linter, checks, source, output, filename: 'a.ts' });
+  };
 
   test('says nothing about a correct rewrite', () => {
     expect(

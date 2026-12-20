@@ -14,8 +14,8 @@ import {
 import { type Env } from 'hono';
 import type { CryptoKey, JWK } from 'jose';
 import { readFile } from 'node:fs/promises';
-import { JoseLoader } from '../../jose-loader';
-import { AbstractJWKSTokenService } from './abstract.service';
+import { JoseLoader } from '../../jose-loader/index.ts';
+import { AbstractJWKSTokenService } from './abstract.service.ts';
 
 /** Signs tokens with a private key loaded from `IJWKSIssuerOptions` and exposes the matching public keys as a JWKS via `getJWKSAsync()`. */
 export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTokenService<E> {
@@ -115,7 +115,9 @@ export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTok
   protected assertPublicJWK(opts: { jwk: JWK }): void {
     const PRIVATE_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k'] as const;
 
-    const present = PRIVATE_MEMBERS.filter((member) => opts.jwk[member] !== undefined);
+    const present = PRIVATE_MEMBERS.filter((member) => {
+      return opts.jwk[member] !== undefined;
+    });
 
     if (present.length === 0) {
       return;
@@ -152,8 +154,10 @@ export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTok
 
     switch (keys.format) {
       case JWKSKeyFormats.PEM: {
-        const priv = await importPKCS8(raw.priv, algorithm);
-        const pub = await importSPKI(raw.pub, algorithm);
+        const [priv, pub] = await Promise.all([
+          importPKCS8(raw.priv, algorithm),
+          importSPKI(raw.pub, algorithm),
+        ]);
 
         return { priv, pub };
       }
@@ -166,8 +170,10 @@ export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTok
 
           this.assertPublicJWK({ jwk: parsed.pub });
 
-          const priv = await importJWK(parsed.priv, algorithm);
-          const pub = await importJWK(parsed.pub, algorithm);
+          const [priv, pub] = await Promise.all([
+            importJWK(parsed.priv, algorithm),
+            importJWK(parsed.pub, algorithm),
+          ]);
 
           return { priv, pub };
         } catch (error) {
@@ -216,9 +222,10 @@ export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTok
     const { SignJWT } = await JoseLoader.load();
 
     const now = Math.floor(Date.now() / 1000);
-    const expiresIn = await opts.getTokenExpiresFn();
-
-    const encryptedPayload = await this.encryptPayload(opts.payload);
+    const [expiresIn, encryptedPayload] = await Promise.all([
+      opts.getTokenExpiresFn(),
+      this.encryptPayload(opts.payload),
+    ]);
 
     const signer = new SignJWT({ ...encryptedPayload })
       .setProtectedHeader({ alg: this.options.algorithm, kid: this.options.kid })

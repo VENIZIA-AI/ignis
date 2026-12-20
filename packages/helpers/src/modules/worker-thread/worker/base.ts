@@ -1,11 +1,10 @@
-import { Parser } from '@/modules/parser';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { getError } from '#src/modules/error/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { Parser } from '#src/modules/parser/index';
 import { Worker, type WorkerOptions } from 'node:worker_threads';
-
-import { type TValueOrPromise } from '@/common/types';
-import { getError } from '@/modules/error';
-import { type IWorker } from '../common';
-import { AbstractWorkerHelper } from './abstract';
+import { type IWorker } from '../common/index.ts';
+import { AbstractWorkerHelper } from './abstract.ts';
 
 /** Starts a `Worker` from `path` and routes its events to `eventHandlers`, or logs them when no handler is given. A throwing handler is logged, not rethrown. */
 export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageType> {
@@ -44,7 +43,9 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
     if (this.eventHandlers?.onOnline) {
       this.invokeHook({
         scope: this.onOnline.name,
-        execution: () => this.eventHandlers?.onOnline?.(),
+        execution: () => {
+          return this.eventHandlers?.onOnline?.();
+        },
       });
 
       return;
@@ -57,7 +58,9 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
     if (this.eventHandlers?.onExit) {
       this.invokeHook({
         scope: this.onExit.name,
-        execution: () => this.eventHandlers?.onExit?.({ code: opts.code }),
+        execution: () => {
+          return this.eventHandlers?.onExit?.({ code: opts.code });
+        },
       });
 
       return;
@@ -70,7 +73,9 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
     if (this.eventHandlers?.onError) {
       this.invokeHook({
         scope: this.onError.name,
-        execution: () => this.eventHandlers?.onError?.({ error: opts.error }),
+        execution: () => {
+          return this.eventHandlers?.onError?.({ error: opts.error });
+        },
       });
 
       return;
@@ -83,7 +88,9 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
     if (this.eventHandlers?.onMessage) {
       this.invokeHook({
         scope: this.onMessage.name,
-        execution: () => this.eventHandlers?.onMessage?.({ message: opts.message }),
+        execution: () => {
+          return this.eventHandlers?.onMessage?.({ message: opts.message });
+        },
       });
 
       return;
@@ -96,7 +103,9 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
     if (this.eventHandlers?.onMessageError) {
       this.invokeHook({
         scope: this.onMessageError.name,
-        execution: () => this.eventHandlers?.onMessageError?.({ error: opts.error }),
+        execution: () => {
+          return this.eventHandlers?.onMessageError?.({ error: opts.error });
+        },
       });
 
       return;
@@ -114,7 +123,12 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
       'online',
       ExecutionFrames.listener({
         handler: () => {
-          this.invokeHook({ scope: this.binding.name, execution: () => this.onOnline() });
+          this.invokeHook({
+            scope: this.binding.name,
+            execution: () => {
+              return this.onOnline();
+            },
+          });
         },
       }),
     );
@@ -123,7 +137,12 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
       'exit',
       ExecutionFrames.listener({
         handler: (code) => {
-          this.invokeHook({ scope: this.binding.name, execution: () => this.onExit({ code }) });
+          this.invokeHook({
+            scope: this.binding.name,
+            execution: () => {
+              return this.onExit({ code });
+            },
+          });
         },
       }),
     );
@@ -134,7 +153,9 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
         handler: (error) => {
           this.invokeHook({
             scope: this.binding.name,
-            execution: () => this.onError({ error: Parser.toError({ error }) }),
+            execution: () => {
+              return this.onError({ error: Parser.toError({ error }) });
+            },
           });
         },
       }),
@@ -146,7 +167,9 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
         handler: (message) => {
           this.invokeHook({
             scope: this.binding.name,
-            execution: () => this.onMessage({ message }),
+            execution: () => {
+              return this.onMessage({ message });
+            },
           });
         },
       }),
@@ -158,7 +181,9 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
         handler: (error) => {
           this.invokeHook({
             scope: this.binding.name,
-            execution: () => this.onMessageError({ error }),
+            execution: () => {
+              return this.onMessageError({ error });
+            },
           });
         },
       }),

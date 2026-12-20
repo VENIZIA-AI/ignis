@@ -1,14 +1,21 @@
-import { type TNullable, type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { HfQueueHelper } from '@/modules/queue/internal/hf';
-import { type IPool, type IPoolControlOptions, type IPoolStats, type IPoolWaiter } from './common';
-import { ExecutionFrames } from '@/modules/execution';
+import { DurationMultipliers } from '#src/common/constants/duration';
+import { type TNullable, type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { ExecutionFrames } from '#src/modules/execution/index';
+import { HfQueueHelper } from '#src/modules/queue/internal/hf/index';
+import {
+  type IPool,
+  type IPoolControlOptions,
+  type IPoolStats,
+  type IPoolWaiter,
+} from './common/index.ts';
 
 /** Single-borrower pool skeleton: subclasses override {@link create} (required) and optionally validateResource/resetResource/onDestroyResource. All resource-waiter pairing flows through ONE re-entrancy-guarded `dispatch()` loop; the waiter queue is {@link HfQueueHelper} - O(1), no shift/splice. */
 export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<T> {
   protected readonly size: number;
-  protected readonly acquireTimeoutMs?: number;
+  /** `acquireTimeout` in milliseconds, converted once. */
+  private readonly acquireTimeoutMs?: number;
   protected readonly maxWaitingClients?: number;
 
   private readonly idle: T[] = [];
@@ -22,7 +29,13 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
   constructor(opts: IPoolControlOptions) {
     super({ scope: opts.scope ?? 'BasePoolHelper' });
     this.size = opts.size;
-    this.acquireTimeoutMs = opts.acquireTimeoutMs;
+    this.acquireTimeoutMs =
+      opts.acquireTimeout === undefined
+        ? undefined
+        : DurationMultipliers.requireMilliseconds({
+            duration: opts.acquireTimeout,
+            name: 'acquireTimeout',
+          });
     this.maxWaitingClients = opts.maxWaitingClients;
   }
 
@@ -175,7 +188,11 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
     }
 
     const toDestroy = this.idle.splice(0);
-    await Promise.all(toDestroy.map((resource) => this.destroyResource({ resource })));
+    await Promise.all(
+      toDestroy.map((resource) => {
+        return this.destroyResource({ resource });
+      }),
+    );
   }
 
   // ----------------------------------------------------------------------------------------------------------
@@ -211,7 +228,11 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
   /** Fire-and-forget dispatch with logged rejection; shared by all dispatch call sites. */
   private safeDispatch(opts: { action: string }): void {
     // The loop serves whoever waits, so it starts from nothing, not from the caller that happens to run it.
-    ExecutionFrames.root({ task: () => this.dispatch() }).catch((error) => {
+    ExecutionFrames.root({
+      task: () => {
+        return this.dispatch();
+      },
+    }).catch((error) => {
       this.logger
         .for(this.dispatch.name)
         .warn('dispatch error | action: %s | Error: %s', opts.action, error);
@@ -231,17 +252,20 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
         // Prefer a warm idle resource (LIFO) over creating a new one.
         const idle = this.idle.pop();
 
+        let hasIdle = false;
+        let isStalled = false;
+
         if (idle !== undefined) {
-          const resource = await this.takeIdleResource({ resource: idle });
+          const isServed = await this.handIdleResource({ resource: idle });
+          hasIdle = true;
+          isStalled = !isServed;
+        }
 
-          if (resource === null) {
-            continue; // bad idle resource was discarded → try the next one
-          }
+        if (isStalled) {
+          return;
+        }
 
-          if (!this.handToWaiter({ resource })) {
-            return;
-          }
-
+        if (hasIdle) {
           continue;
         }
 
@@ -259,6 +283,13 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
     } finally {
       this.isDispatching = false;
     }
+  }
+
+  /** Hand a popped idle resource to a waiter; false when no waiter took it. A bad idle resource is discarded and counts as true, so the loop tries the next one. */
+  private async handIdleResource(opts: { resource: T }): Promise<boolean> {
+    const resource = await this.takeIdleResource(opts);
+
+    return resource === null || this.handToWaiter({ resource });
   }
 
   /** Validate and reset a resource just popped from the idle list; on ANY failure destroy it and return null (caller retries). */

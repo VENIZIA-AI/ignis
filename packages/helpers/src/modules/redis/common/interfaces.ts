@@ -1,4 +1,5 @@
-import type { TRedisClient } from './types';
+import type { IDuration } from '#src/common/constants/duration';
+import type { TRedisClient } from './types.ts';
 
 /** Client access and connection lifecycle of a Redis helper. `connect` and `disconnect` resolve `false` when the client status makes the call a no-op. */
 export interface IRedisConnection {
@@ -12,7 +13,12 @@ export interface IRedisConnection {
 /** Key-level commands: existence, expiry, TTL and counters. */
 export interface IRedisKey {
   exists(opts: { keys: Array<string> }): Promise<number>;
-  expire(opts: { key: string; seconds: number }): Promise<boolean>;
+  expire(opts: {
+    key: string;
+    expiresIn: IDuration;
+    /** Renamed `expiresIn`: the old key is refused at compile time only. */
+    seconds?: never;
+  }): Promise<boolean>;
   expireAt(opts: { key: string; atEpochSeconds: number }): Promise<boolean>;
   ttl(opts: { key: string }): Promise<number>;
   persist(opts: { key: string }): Promise<boolean>;
@@ -22,12 +28,12 @@ export interface IRedisKey {
   decrBy(opts: { key: string; value: number }): Promise<number>;
 }
 
-/** String value commands, including JSON-serialised object reads and batch get and set. `set` `expiresIn` is in milliseconds. */
+/** String value commands, including JSON-serialised object reads and batch get and set. `set` `expiresIn` is how long the key lives; unset or zero never expires it. */
 export interface IRedisKeyValue {
   set<T>(opts: {
     key: string;
     value: T;
-    options?: { log?: boolean; expiresIn?: number };
+    options?: { log?: boolean; expiresIn?: IDuration };
   }): Promise<void>;
   get<T>(opts: { key: string; transform: (input: string) => T }): Promise<T | null>;
   get(opts: { key: string; transform?: undefined }): Promise<string | null>;
@@ -96,7 +102,7 @@ export interface IRedisPubSub {
 }
 
 /** RedisJSON commands (`JSON.SET`, `JSON.GET`, ...); the Redis server needs the JSON module. */
-export interface IRedisJson {
+export interface IRedisJSON {
   jSet<T>(opts: { key: string; path: string; value: T }): Promise<string | null>;
   /** The JSON text Redis answers, or `null`. */
   jGet(opts: {
@@ -140,7 +146,7 @@ export interface IRedisHelper
     IRedisSet,
     IRedisList,
     IRedisPubSub,
-    IRedisJson,
+    IRedisJSON,
     IRedisCommand {
   readonly name: string;
 }

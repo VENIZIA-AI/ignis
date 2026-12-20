@@ -1,14 +1,19 @@
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  many,
+  ModelFactory,
+  one,
+  RelationDeclaration,
+} from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 /** `findOne` and `findById` read the default `fields` and `include` as `find` does. A locked read does not. */
 const ownerTable = pgTable('one_defaults_owner', {
@@ -16,30 +21,40 @@ const ownerTable = pgTable('one_defaults_owner', {
   name: text('name'),
   deletedAt: text('deleted_at'),
 });
+
 const toyTable = pgTable('one_defaults_toy', {
   id: integer('id').primaryKey(),
-  ownerId: integer('owner_id').references(() => ownerTable.id),
+  ownerId: integer('owner_id').references(() => {
+    return ownerTable.id;
+  }),
 });
 
 const OwnerBase = ModelFactory.defineEntity({
   table: ownerTable,
-  relations: () => ({ toys: many(toyTable, { relationName: 'owner' }) }),
+  relations: () => {
+    return { toys: many(toyTable, { relationName: 'owner' }) };
+  },
 });
+
 const ToyBase = ModelFactory.defineEntity({
   table: toyTable,
-  relations: () => ({ owner: one(ownerTable) }),
+  relations: () => {
+    return { owner: one(ownerTable) };
+  },
 });
 
 const where = { deletedAt: null };
 
 @model({ name: 'one_defaults_toy', type: 'entity' })
 class Toy extends ToyBase {}
+
 @model({
   name: 'one_defaults_owner',
   type: 'entity',
   settings: { query: { filter: { where, fields: ['id'] } } },
 })
 class WithFields extends OwnerBase {}
+
 @model({
   name: 'one_defaults_owner_WithInclude',
   type: 'entity',
@@ -65,13 +80,13 @@ class DefaultsDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema
         ['one_defaults_toy']: toyTable,
         ownerRelations: RelationsFactory.create({
           source: ownerTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: OwnerBase.relationDefinitions ?? {},
           }),
         }).relations,
         toyRelations: RelationsFactory.create({
           source: toyTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: ToyBase.relationDefinitions ?? {},
           }),
         }).relations,
@@ -89,7 +104,9 @@ class DefaultsDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema
 }
 
 let client: PGlite;
+
 let withFields: PGliteDefaultRepository<typeof ownerTable>;
+
 let withInclude: PGliteDefaultRepository<typeof ownerTable>;
 
 beforeAll(async () => {
@@ -151,7 +168,9 @@ describe('findOne reads default fields and include like find', () => {
         expect(result8).toBeNull();
 
         for (const filter of [{ include: [{ relation: 'toys' }] }, { fields: ['id' as const] }]) {
-          const error = await captureRejection(() => repository.findOne({ filter, options }));
+          const error = await captureRejection(() => {
+            return repository.findOne({ filter, options });
+          });
 
           expect(String(error)).toContain('incompatible with Query API');
         }
@@ -164,9 +183,11 @@ describe('findOne reads default fields and include like find', () => {
 
 describe('findOne checks include limits', () => {
   test('a negative include limit is refused', async () => {
-    const error = await captureRejection(() =>
-      withInclude.findOne({ filter: { include: [{ relation: 'toys', scope: { limit: -1 } }] } }),
-    );
+    const error = await captureRejection(() => {
+      return withInclude.findOne({
+        filter: { include: [{ relation: 'toys', scope: { limit: -1 } }] },
+      });
+    });
 
     expect(String(error)).toContain("Invalid 'limit' on relation scope");
   });

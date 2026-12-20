@@ -1,53 +1,56 @@
 ---
 title: Registering artifacts
-description: Decorate the class, generate the index once per build, pass it in the config - application.ts lists nothing
+description: Decorate classes, pass AutoArtifacts in config, compose shared groups, and run boot checks
 difficulty: beginner
 ---
 
 # Registering artifacts
 
-An IGNIS application registers its configurations, datasources, components, repositories, services and controllers from one generated file. You decorate the class, `ignis-artifacts generate` writes the index, and `configs.artifacts` hands it to the boot sequence. `application.ts` no longer names a single class.
+An IGNIS application registers its configurations, datasources, components, repositories, services, and controllers from class decorators. Pass `AutoArtifacts` in `configs.artifacts` so `application.ts` lists none of them.
 
 ```typescript
 // src/services/product.service.ts
+import { BaseService, service } from '@venizia/ignis';
+
 @service()
 export class ProductService extends BaseService {}
 
 // src/application.ts
-import { GeneratedArtifacts } from './generated/artifacts';
+import type { IApplicationConfigs } from '@venizia/ignis';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 
 export const configs: IApplicationConfigs = {
   path: { base: '/api', isStrict: true },
-  artifacts: GeneratedArtifacts,
+  artifacts: AutoArtifacts,
 };
 ```
 
-On Bun you can skip the generated file entirely: [auto artifacts](#auto-artifacts-on-bun) build the same index in memory, at start and at build time.
+`AutoArtifacts` requires Bun. A published package without `src`, or an application on another runtime or bundler, lists classes by hand in `configs.artifacts` (step 3 below).
 
-This page is the how-to. The [reference](/references/base/bootstrapping) has every option, and the [changelog](/changelogs/2026-09-02-decorator-artifact-registration) has the migration from `boot()`. For the other binary `@venizia/ignis-boot` ships, see [Stamping a build](/guides/core-concepts/application/build-info).
+For every option and detection rule, see the [Artifact Registration Reference](/references/base/bootstrapping). To migrate from `boot()`, see [Boot API removal migration](/guides/migrations/boot-api-removal-migration). To stamp a build with its commit and version, see [Stamping a build](./build-info).
 
 ## Before you start
 
-- `@venizia/ignis` 0.1.x or later, `@venizia/ignis-boot` as a devDependency (it ships the `ignis-artifacts` binary).
-- `experimentalDecorators: true` and `useDefineForClassFields: false` in the application's own `tsconfig.json`. Bun ignores an `extends` that names a package, so a flag inherited only through `extends` is not enough - see the [gotcha](#if-bun-runs-your-source-directly).
+- `@venizia/ignis` 0.5.1 or newer, plus `@venizia/ignis-boot` (as a dependency when running from source, or a dev dependency when used only by a build plugin).
+- `experimentalDecorators: true` and `useDefineForClassFields: false` in the application's own `tsconfig.json`. Bun ignores `extends` pointing to a package, so declare these flags directly.
 
 ## 1. Decorate every class the application owns
 
-| Decorator | Marks | Binding key | Scope |
-|---|---|---|---|
-| `@configuration()` | a configuration | `configurations.<Class>` | `SINGLETON` |
-| `@datasource({ ... })` | a datasource | `datasources.<Class>` | `SINGLETON` |
-| `@component()` | a component | `components.<Class>` | `SINGLETON` |
-| `@repository({ model, dataSource })` | a repository | `repositories.<Class>` | `TRANSIENT` |
-| `@service()` | a service | `services.<Class>` | `TRANSIENT` |
-| `@controller({ path })` | a controller | `controllers.<Class>` | `SINGLETON` |
+| Decorator | Binding key | Default scope |
+|---|---|---|
+| `@configuration()` | `configurations.<Class>` | `SINGLETON` |
+| `@datasource({ ... })` | `datasources.<Class>` | `SINGLETON` |
+| `@component()` | `components.<Class>` | `SINGLETON` |
+| `@repository({ model, dataSource })` | `repositories.<Class>` | `TRANSIENT` |
+| `@service()` | `services.<Class>` | `TRANSIENT` |
+| `@controller({ path })` | `controllers.<Class>` | `SINGLETON` |
 
-`@datasource`, `@repository`, `@controller` and `@model` already exist in your code. The new work is `@service()` on services and `@component()` on components. A `@model` class is referenced by its repository and is never registered on its own.
+`@model` classes are referenced by their repository and are never registered in an index.
 
-A `@configuration()` class extends `BaseConfiguration` and registers before everything else, so it is where setup that every other artifact depends on belongs. Order configurations against each other with `after`, never with `order`.
+A `@configuration()` class usually extends `BaseConfiguration`, but a plain class decorated with `@configuration()` works too. Configurations register first; order them with `after`, never with `order`.
 
 ```typescript
-import { component, configuration, service } from '@venizia/ignis';
+import { BaseComponent, BaseConfiguration, BaseService, component, configuration, service } from '@venizia/ignis';
 
 @service()
 export class PricingService extends BaseService {}
@@ -59,80 +62,53 @@ export class MetricsComponent extends BaseComponent {}
 export class BillingConfiguration extends BaseConfiguration {}
 ```
 
-The class must be a **named export** (`export class`, not `export default`) and must not be `abstract`. Anything else is skipped with a warning at generate time.
+Every registered class must be a **named export** (`export class`) and must not be `abstract`. Otherwise the scanner skips it and logs a warning on every start.
 
-## 2. Generate the index
-
-Add two scripts to `package.json`:
-
-```json
-{
-  "scripts": {
-    "generate:artifacts": "ignis-artifacts generate --root src --out src/generated/artifacts.ts",
-    "check:artifacts": "ignis-artifacts check --root src --out src/generated/artifacts.ts"
-  }
-}
-```
-
-Run the generator:
-
-```bash
-bun run generate:artifacts
-```
-
-It scans `src/` with the TypeScript compiler API and writes one file of plain static imports:
+## 2. Pass `AutoArtifacts` in the config
 
 ```typescript
-// AUTO-GENERATED by @venizia/ignis-boot - do not edit. Regenerate: ignis-artifacts generate --root src --out src/generated/artifacts.ts
-import { MetricsComponent } from '../components/metrics.component';
-import { PostgresDataSource } from '../datasources/postgres.datasource';
-import { ProductRepository } from '../repositories/product.repository';
-import { PricingService } from '../services/pricing.service';
-import { ProductController } from '../controllers/product.controller';
+import type { IApplicationConfigs } from '@venizia/ignis';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 
-export const GeneratedArtifacts = {
-  dataSources: [PostgresDataSource],
-  components: [MetricsComponent],
-  repositories: [ProductRepository],
-  services: [PricingService],
-  controllers: [ProductController],
+export const configs: IApplicationConfigs = {
+  path: { base: '/api', isStrict: true },
+  artifacts: AutoArtifacts,
 };
 ```
 
-Commit the file. Never edit it by hand - the next `generate` overwrites it.
+The scan covers every decorated class under the `src` beside the `package.json` of the entry module.
 
-> [!NOTE]
-> `@configuration` classes are picked up like any other stereotype and land in a `configurations` field, emitted first. Regenerate after upgrading `@venizia/ignis-boot`: an index written by an older generator has no such field, and `check:artifacts` reports it stale.
+## 3. List what the scan does not find
 
-## 3. Pass the index in the config
+List framework components and classes outside `src` beside `AutoArtifacts`:
 
 ```typescript
-import { ApiReferenceComponent, HealthCheckComponent } from '@venizia/ignis';
-import { GeneratedArtifacts } from './generated/artifacts';
+import { APIReferenceComponent, HealthCheckComponent } from '@venizia/ignis';
+import type { IApplicationConfigs } from '@venizia/ignis';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 
 export const configs: IApplicationConfigs = {
   path: { base: '/api', isStrict: true },
   artifacts: [
-    GeneratedArtifacts,
-    { configurations: [BillingConfiguration] },
-    { components: [HealthCheckComponent, ApiReferenceComponent] },
+    AutoArtifacts,
+    { components: [HealthCheckComponent, APIReferenceComponent] },
   ],
 };
 ```
 
-The framework components you turn on are listed once, by hand, next to the generated index. So is every `@configuration` class, until the generator learns to emit them. Order inside the array does not matter for dependencies: the kernel registers configurations first, then datasources, components, repositories, services, controllers, across every index it was given.
+Without `AutoArtifacts`, list every class by hand under its category (`configurations`, `dataSources`, `components`, `repositories`, `services`, `controllers`). Array order does not matter for cross-kind dependencies: configurations register first, then datasources, components, repositories, services, custom types, and controllers.
 
-Registering means binding a class to its key; nothing is constructed at this step. Configurations are constructed at `registerConfigurations`, datasources at `registerDataSources` and components at `registerComponents`, all after `preConfigure()`, so an option you bind in `preConfigure()` (or provide through `@provide`) is in place when the component starts. What the index cannot do is share a connection a hook already opened: a helper that `preConfigure()` connects and a component that connects again on construction collide, whichever way the component was registered.
+Registering binds a class to its key and constructs nothing. Configurations, datasources and components are constructed after `preConfigure()`, so an option you bind in `preConfigure()` is in place when a component starts. One collision remains: a helper that `preConfigure()` connects and a component that connects again on construction clash, however the component was registered.
 
-Delete the registration calls from `preConfigure()`. Keep what is not a binding - a registry call such as `AuthenticationStrategyRegistry.getInstance().register(...)` stays where it was.
+Delete manual registration calls from `preConfigure()`. Keep non-binding calls such as registry registrations.
 
-## 4. Provide the options a framework component reads
+## 4. Provide options for framework components
 
-A framework component reads its options from a binding key at configure time. Put those values in a component of your own, one `@provide` method per key:
+Use `@provide` on a `@component()` or `@configuration()` class to expose option keys lazily:
 
 ```typescript
-import { component, provide, HealthCheckBindingKeys } from '@venizia/ignis';
-import type { IHealthCheckOptions } from '@venizia/ignis';
+import { BaseComponent, CoreBindings, HealthCheckBindingKeys, component, inject, provide } from '@venizia/ignis';
+import type { BaseApplication, IHealthCheckOptions } from '@venizia/ignis';
 
 @component()
 export class PlatformComponent extends BaseComponent {
@@ -143,7 +119,7 @@ export class PlatformComponent extends BaseComponent {
   }
 
   override binding(): void {
-    // Every option below is a provider; nothing to bind eagerly.
+    // Options are provided lazily via @provide below.
   }
 
   @provide({ key: HealthCheckBindingKeys.HEALTH_CHECK_OPTIONS })
@@ -153,99 +129,71 @@ export class PlatformComponent extends BaseComponent {
 }
 ```
 
-Each `@provide` key is bound to a lazy provider when the component is registered. The component is resolved and the method called on the first `get`, so a provided value may read a datasource or a secret that does not exist yet at registration time. The value is a `SINGLETON` unless `@provide({ scope })` says otherwise.
+The method runs on the first `get()`, so it may read datasources or secrets that do not exist at registration time.
 
 ## Auto artifacts on Bun
 
-`@venizia/ignis-boot/auto` is the same index with no file, no script and no `check`: a Bun plugin scans `src` when the application starts, and inlines the list when you build a binary.
+`bun src/index.ts` and `bun test` need no extra plugin. A compiled binary adds `IgnisArtifactsPlugin.create()` to its build script (see [Compiling to a single binary](./compiled-binary)). Forgetting the plugin fails the build with `Could not resolve: "ignis:artifacts"`.
 
-```typescript
-// src/application.ts
-import AutoArtifacts from '@venizia/ignis-boot/auto';
+### Browser bundles built with Vite
 
-export const configs: IApplicationConfigs = {
-  path: { base: '/api', isStrict: true },
-  artifacts: AutoArtifacts,
-};
-```
-
-`bun src/index.ts` and `bun test` need nothing else. A binary adds the plugin to its build script:
-
-```typescript
-// scripts/build.ts
-import { IgnisArtifactsPlugin } from '@venizia/ignis-boot/bun';
-
-await Bun.build({
-  entrypoints: ['src/index.ts'],
-  compile: { outfile: 'dist/app' },
-  plugins: [IgnisArtifactsPlugin.create()],
-});
-```
-
-A build that forgets the plugin fails with `Could not resolve: "ignis:artifacts"` - it never ships a binary with missing classes. The entry must also register its logger - see [rule 3 below](#compiling-with-bun-build-compile).
-
-The scan follows re-exports, so a decorator imported from a framework that re-exports the kernel's (a frontend built on the kernel, a kit of your own) counts with no flag.
-
-### A browser bundle built with Vite
-
-A frontend (an ARDOR application, a Web Worker running IGNIS) built with Vite uses the same `AutoArtifacts` import with the Vite plugin:
+Use `IgnisArtifactsVitePlugin` in `vite.config.ts`:
 
 ```typescript
 // vite.config.ts
 import { IgnisArtifactsVitePlugin } from '@venizia/ignis-boot/vite';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [IgnisArtifactsVitePlugin.create()],
-  // a Worker bundle has its own list: worker: { plugins: () => [IgnisArtifactsVitePlugin.create()] },
+  // For a Worker bundle: worker: { plugins: () => [IgnisArtifactsVitePlugin.create()] },
 });
 ```
 
-The plugin scans the `src` beside the `package.json` of Vite's root (pass `root` to choose another), builds the class list into the bundle and inlines every `ArtifactGroup` call, as `IgnisArtifactsPlugin` does for `Bun.build`. It pins the name of each scanned class (a static block setting `name`), because binding keys are built from `Class.name` and a minifier renames classes - the rest of the bundle minifies as usual - and it keeps `@venizia/ignis-boot` out of dependency pre-bundling. The plugin scans once, when the dev server starts (a later start reuses the scan cache). Editing a class keeps hot reload as usual; **adding or removing a decorated class or a group needs a dev server restart** - the same as a backend under `bun --watch`. Classes an application borrows through a group are pinned too, so a shared kit needs nothing extra; a kit built for the browser imports `ArtifactGroup` from `@venizia/ignis-kernel/metadata`, which carries no server code.
+It pins the names of decorated classes so minification does not break binding keys, excludes `@venizia/ignis-boot` from `optimizeDeps`, and inlines every `ArtifactGroup` call. Restart the dev server after adding or removing a decorated class or group.
 
-Keep the module that imports `@venizia/ignis-boot/auto` free of decorated classes - one class per file under `src`, and `application.ts` holding only the application. The built list imports every class back, so a class defined in that module, or a module it is imported by, is read before it exists; registration then stops with `lists an entry that is not a class ... import cycle`.
+Keep the module that imports `@venizia/ignis-boot/auto` free of decorated classes. Otherwise an import cycle leaves entries `undefined` when the index loads.
 
-### Start-up cost from source
+### Hot reload in development
 
-The first start scans `src` (TypeScript parses every file). The answer is cached under the package's `node_modules/.cache/ignis-artifacts/`, keyed on the size and modification time of every `.ts` file under `src`, the package manifest and the lockfile, so the next start skips the scan and never loads TypeScript; any edit makes the next start scan again. A binary never scans.
+Set `bootChecks.allowHotReload: true` (default `false`) in development setups that re-evaluate modules while `bootChecks.binding.allowOverride` is `false`. See [allowHotReload](/references/base/bootstrapping/boot-checks#allowhotreload).
 
-### An application built with tsc
+### Browser subpaths
 
-An application that builds with tsc and runs `dist` (`bun .` with `main` in `dist`, tests on `dist/__tests__`, a binary bundled from `dist/index.js`) keeps doing so. The list of classes is read from `src`, and each class is loaded from `dist`, so the application registers the very classes its code runs. Rebuild before starting: a class that has no compiled copy stops the start with an error naming the rebuild. A binary needs only `IgnisArtifactsPlugin.create()` in its `Bun.build` plugins.
+Browser apps import role-specific subpaths from `@venizia/ignis-kernel` (`/component`, `/provider`, `/service`, `/application`). None pulls in `hono`, `@hono`, or `drizzle-orm` in its bundle or type declarations. `/metadata` has no `hono` in its bundle, though its type declarations still expect server peers.
+
+### Start-up cost and tsc builds
+
+From source, the scanner caches results under `node_modules/.cache/ignis-artifacts/` (version 3), valid while the path, size and modification time of every `.ts` and `.tsx` file under `src`, the `package.json` beside `src` and the nearest lockfile are unchanged. Skip warnings still print on warm starts.
+
+For apps compiled with `tsc`, the scan reads `src` and loads classes from `dist`. Rebuild after adding or moving classes so the compiled `.js` file exists.
 
 ### Several applications in one process
 
-`AutoArtifacts` is one module per process, rooted at the entry module's package. A process that loads several applications - a test harness that boots every service, a gateway hosting modules - gives each application its own group, picked by where it is called:
+`AutoArtifacts` serves one application per process. When a process hosts multiple applications, use `ArtifactGroup.application()` in each application and import `@venizia/ignis-boot/auto` once in the app (not in a shared library). The kernel never imports `@venizia/ignis-boot`, so a group with no inlined content needs that import in the process before artifacts are registered. Put it in the application module: every `Bun.build` that pulls the auto module in needs `IgnisArtifactsPlugin`, so an import in a shared library forces the plugin on applications that do not use it:
 
 ```typescript
 // services/inventory/src/application.ts
-import '@venizia/ignis-boot/auto'; // installs the resolver groups use from source - once per process is enough
+import '@venizia/ignis-boot/auto';
 import { ArtifactGroup } from '@venizia/ignis';
 
-artifacts: [ArtifactGroup.application(), InventoryArtifacts],
+const artifacts = [
+  ArtifactGroup.application({ ignore: ['repositories/legacy/**'] }),
+  InventoryArtifacts,
+];
 ```
 
-The kernel never imports `@venizia/ignis-boot`, so a group with no inlined content needs that import somewhere in the process before artifacts are registered; without it registration stops with an error naming it. Put it in the application module that uses the group, not in a shared library: every `Bun.build` that pulls the auto module in needs `IgnisArtifactsPlugin` (without it the build fails instead of shipping a binary with no classes), so an import in a shared library forces the plugin on applications that never use it. Importing the module loads no class; the classes load when artifacts are registered. A build with `IgnisArtifactsPlugin` inlines the group, exactly like a borrowed one, and needs no resolver.
-
-An application whose classes are partly registered elsewhere - repositories a component binds itself, controllers mounted by hand - leaves them out with `ignore`, the globs `ignis-artifacts --ignore` takes, relative to the package `src`:
-
-```typescript
-artifacts: [
-  ArtifactGroup.application({ ignore: ['repositories/clickhouse/**', 'repositories/postgres/**'] }),
-],
-```
-
-A build reads the patterns from the call, so they must be string literals.
+`ignore` globs are read by the build plugin and must be string literals.
 
 ### Borrowing from a shared package
 
-In a monorepo, a shared package declares one group per domain, once, and each application borrows the domains it may use:
+Declare one group per domain in a shared package and borrow it in each app. A group is every decorated class under a directory named `folder` in the package that defined it (`repositories/inventory/`, `services/inventory/`, and so on), so a class added to that directory joins the group:
 
 ```typescript
 // packages/core/src/groups.ts
 import { ArtifactGroup } from '@venizia/ignis';
 
 export const InventoryArtifacts = ArtifactGroup.define({ folder: 'inventory' });
-export const CommerceArtifacts = ArtifactGroup.define({ folder: 'commerce' });
 ```
 
 ```typescript
@@ -253,102 +201,61 @@ export const CommerceArtifacts = ArtifactGroup.define({ folder: 'commerce' });
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { CategoryRepository, InventoryArtifacts } from '@acme/core';
 
-artifacts: [AutoArtifacts, InventoryArtifacts, { repositories: [CategoryRepository] }],
+const artifacts = [AutoArtifacts, InventoryArtifacts, { repositories: [CategoryRepository] }];
 ```
 
-A group is every decorated class under a directory named `folder` in the package that defined it (`repositories/inventory/`, `services/inventory/`, ...). Adding a class to that directory adds it to the group. Auto artifacts never scan a dependency wholesale: an application gets only the groups and classes it names, which is the allow-list a shared package needs. The start-up log names each group's classes, and a group that resolves to no class stops the start.
+`AutoArtifacts` never scans a dependency wholesale: an application gets only the groups and classes it names.
 
 > [!WARNING]
-> A function that walks `configs.artifacts` and reads `entry.services` throws on a group or on `AutoArtifacts` - their classes exist only when artifacts are registered. To split artifacts by run mode, slice a group with `ArtifactGroup.pick` instead of reading its kinds:
+> Do not read category fields (such as `entry.services`) directly from an `ArtifactGroup` or `AutoArtifacts`: they resolve only during registration and reading them throws. Use `ArtifactGroup.pick()` to slice categories by run mode.
 
 ```typescript
-const slice = (entry: TArtifactIndexInput, categories: Array<keyof IArtifactIndex>): TArtifactIndexInput =>
-  ArtifactGroup.isGroup(entry) ? ArtifactGroup.pick({ group: entry, categories }) : /* an index: pick its categories */ entry;
+import { ArtifactGroup } from '@venizia/ignis';
+import type { IArtifactIndex, TArtifactIndexInput } from '@venizia/ignis';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 
-artifacts: [
+const slice = (
+  entry: TArtifactIndexInput,
+  categories: Array<keyof IArtifactIndex>,
+): TArtifactIndexInput => {
+  return ArtifactGroup.isGroup(entry) ? ArtifactGroup.pick({ group: entry, categories }) : entry;
+};
+
+const runMode = process.env.RUN_MODE ?? 'server';
+const artifacts = [
   slice(AutoArtifacts, ['configurations', 'dataSources', 'repositories']),
   { when: () => runMode !== 'migrate', index: slice(AutoArtifacts, ['components', 'services']) },
   { when: () => runMode === 'server', index: slice(AutoArtifacts, ['controllers']) },
-],
+];
 ```
 
 ## Conditional and ordered registration
 
-Every stereotype accepts the same six options. Use them on the class, never at a call site.
-
-| Option | Use it when | Example |
-|---|---|---|
-| `when` | the class registers only in some deployments | `@component({ when: () => process.env.KAFKA_BROKERS !== undefined })` |
-| `order` | two classes of one kind must register in a fixed order | `@component({ order: -10 })` registers before the default `0` |
-| `after` | one configuration must run after another | `@configuration({ after: [TenantConfiguration] })` |
-| `scope` | the default scope is wrong for this class | `@service({ scope: BindingScopes.SINGLETON })` |
-| `binding` | the key must differ from `<namespace>.<Class>` | `@controller({ path: '/v2/users', binding: { namespace: 'controllers', key: 'UsersV2' } })` |
-| `allowOverride` | a same-key re-registration must throw, or this one class must win | `@repository({ model, dataSource, allowOverride: false })` |
-
-`allowOverride: false` makes a same-key re-registration throw instead of silently winning. Under `bootChecks.binding.allowOverride: false`, `allowOverride: true` lets this one class win.
-
-`after` applies to configurations only, and it replaces the `order` sort for that kind. Name an unregistered class and the boot throws; make a cycle and it throws too, naming every class in it.
-
-`when` runs at the `registerArtifacts` boot step, before `preConfigure`, so it may read config and environment and nothing from the container. It may be `async`. A skipped class is logged at debug: `Skipped by condition | field: components | class: KafkaComponent`.
+All six stereotype options (`when`, `order`, `after`, `scope`, `binding`, `allowOverride`) live on the decorator. See [IArtifactRegistrationOptions](/references/base/bootstrapping#iartifactregistrationoptions).
 
 ```typescript
-@component({ when: () => process.env.KAFKA_BROKERS !== undefined })
+import { BaseComponent, BaseRESTController, Environment, component, controller } from '@venizia/ignis';
+
+@component({ when: () => process.env.KAFKA_BROKERS !== undefined, order: -10 })
 export class KafkaComponent extends BaseComponent {}
 
 @controller({ path: '/test', when: () => process.env.NODE_ENV !== Environment.PRODUCTION })
-export class TestController extends BaseRestController {}
+export class TestController extends BaseRESTController {}
 ```
 
-## Composing indexes across packages
-
-A library ships its own index - generated the same way, or written by hand in the same shape - and the application lists it beside its own:
-
-```typescript
-import { InventoryArtifacts } from '@acme/inventory';
-import { GeneratedArtifacts } from './generated/artifacts';
-
-artifacts: [InventoryArtifacts, GeneratedArtifacts, { components: [HealthCheckComponent] }],
-```
-
-Arrays nest to any depth. A class listed twice registers once at its first position; a class registered by hand before the step keeps its earlier position. Both are same-key re-registrations, which `bootChecks.binding.allowOverride: false` refuses.
-
-## Keep the index fresh
-
-A stale index registers yesterday's classes and passes every other gate. Put the check where lint runs:
-
-```makefile
-lint: artifacts-check
-	bun run lint
-
-artifacts-check:
-	bun run check:artifacts
-```
-
-`check` renders the index in memory and compares it with the committed file. It exits `1` and prints the `generate` command when they differ.
+`when` runs during `registerArtifacts` before `preConfigure()`, so it may read config and environment variables, not container bindings.
 
 ## Verify
 
-Start with debug logging and read the boot log:
-
-```
-Boot step 5/16 registerArtifacts
-Skipped by condition | field: controllers | class: TestController
-```
-
-Or ask the container from a script, before `start()`:
+Turn on `bootChecks.binding` to verify resolution, block manual registrations inside `preConfigure()`/`postConfigure()`, and reject duplicate keys:
 
 ```typescript
-application.init();
-await application.registerArtifacts(configs.artifacts!);
-application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.PricingService' }) }); // true
-```
+import type { IApplicationConfigs } from '@venizia/ignis';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 
-A bound key is not yet a resolvable one: a dependency a `when` excluded, or an `@inject` key nobody binds, only fails at the first `get`. Turn on the boot checks while you migrate, and the boot itself proves all three:
-
-```typescript
 export const configs: IApplicationConfigs = {
   path: { base: '/api', isStrict: true },
-  artifacts: GeneratedArtifacts,
+  artifacts: AutoArtifacts,
   bootChecks: {
     binding: {
       doVerify: process.env.NODE_ENV !== 'production',
@@ -359,61 +266,24 @@ export const configs: IApplicationConfigs = {
 };
 ```
 
-`doVerify` resolves every service and repository once at the end of the sequence and fails with the whole list of broken keys. `allowManual: false` fails on any registration call left in `preConfigure()` or `postConfigure()` - the hand call would otherwise run after the index step and override it silently. `allowOverride: false` fails on any two registrations behind one key, such as two run-mode datasources that share a `binding` and whose `when` conditions overlap; the class that must win says `allowOverride: true` on its decorator. The three are one group of required booleans: without the group nothing is checked. See [`bootChecks`](/references/base/bootstrapping#bootchecks).
+See [Boot Checks and Resolution Counting](/references/base/bootstrapping/boot-checks) for every check and error message.
 
-## If bun runs your source directly
+## If Bun runs your source directly
 
-`bun src/index.ts` transpiles each file without type information. A decorated member whose type comes from a value import - `@provide` returning `IHealthCheckOptions`, a constructor taking `IControllerOptions` - keeps that import alive for `design:*` metadata, and the import then fails to link because the name is a type. Import such names with `import type`. An application that runs `tsc` first and then `bun dist/index.js` is not affected, because `tsc` elides type imports.
+`bun src/index.ts` transpiles without type information. A decorated member whose type comes from a value import (such as `@provide` returning `IHealthCheckOptions`) keeps that import alive for `design:*` metadata and fails to link. Import interfaces and type aliases with `import type`.
 
 ## Compiling with `bun build --compile`
 
-Five rules, each backed by a measurement:
-
-1. Keep `process.env.NODE_ENV` a runtime read. The CLI needs `--env=disable`; `Bun.build` needs `define: { 'process.env.NODE_ENV': 'process.env.NODE_ENV' }` - its `env: 'disable'` alone still bakes the build-time value in (measured on Bun 1.4.3). Read the environment through `Environment.ambient` or `Environment.current`, never the dot form: a destructured read stays a runtime read either way.
-2. Do not pass `--minify`. It minifies identifiers and every class name becomes two letters. Use `--minify-whitespace --minify-syntax`.
-3. Leave the logger alone. The console is the default provider, and `@venizia/ignis` selects Winston at `initialize()` through an import the bundler sees, so a binary needs no `LoggerFactory.use`. Name a class at the top of the entrypoint only to choose Pino:
-
-   ```typescript
-   // src/index.ts
-   import { LoggerFactory } from '@venizia/ignis-helpers';
-   import { PinoLogger } from '@venizia/ignis-helpers/pino';
-
-   LoggerFactory.use({ provider: PinoLogger });
-   ```
-4. Build every binding key from `Class.name`. bun renames a bundled decorated class (`UserService` -> `UserService2`), so a literal `'services.UserService'` matches nothing.
-5. Use a Postgres datasource. [SQLite](/guides/core-concepts/persistent/sqlite#not-in-a-compiled-binary) and [PGlite](/guides/core-concepts/persistent/pglite#not-in-a-compiled-binary) load native or WebAssembly files a binary does not embed; run them from source.
-
-`BunCompiler` compiles with the minify choice of rule 2. The preset app runs it from `.configs/builders/compile.ts` through the `compile` script, which also registers the artifacts plugin and bakes in the [build stamp](/guides/core-concepts/application/build-info):
-
-```json
-"compile": "bun .configs/builders/compile.ts"
-```
-
-To prove a binary, run it against refused ports: `APP_ENV_POSTGRES_HOST=127.0.0.1 APP_ENV_POSTGRES_PORT=1 ./dist/bin`. It must reach `postConfigure` and fail with `ECONNREFUSED`, never at import.
+`BunCompiler.compile()` with `IgnisArtifactsPlugin.create()` builds a single executable. See [Compiling to a single binary](./compiled-binary).
 
 ## Migrating from `boot()`
 
-The runtime boot system - `Bootstrapper`, the four booters, `BootMixin`, `bootOptions`, `boot()` - is fully removed. A compiled binary (`bun build --compile`) cannot glob files at runtime; a generated index is plain imports it can see.
-
-1. Decorate services and components, generate the index, pass `artifacts` (steps 1-3 above).
-2. In `index.ts`, replace the boot chain with one awaited `start()`:
-
-```typescript
-// Before
-application.boot().then(() => application.start());
-
-// After
-await application.start();
-```
-
-3. Delete `bootOptions` from the config and any `override boot()` - both are removed, so the code will not compile until they're gone.
-
-One production application went from 286 lines and 99 `this.controller(...)`-style calls in `application.ts` to a config entry and two lifecycle methods.
+The runtime boot API (`Bootstrapper`, `*Booter`, `BootMixin`, `bootOptions`, `boot()`) is removed. Follow [Boot API removal migration](/guides/migrations/boot-api-removal-migration) for the full upgrade steps.
 
 ## See also
 
-- [Artifact registration reference](/references/base/bootstrapping) - every option, the CLI, detection rules
-- [Application reference](/references/base/application) - the 16-step boot sequence
+- [Artifact Registration Reference](/references/base/bootstrapping) - decorators, index, scanner, and boot checks
+- [Compiling to a single binary](./compiled-binary) - `BunCompiler`, `NODE_ENV`, peers, and Docker
 - [Components](/references/base/components) - writing a component
-- [Changelog 2026-09-02](/changelogs/2026-09-02-decorator-artifact-registration) - what changed and who is affected
-- [Changelog 2026-09-03](/changelogs/2026-09-03-deprecated-boot-api-removed) - the deprecated boot API removed
+- [Application Reference](/references/base/application) - the 16-step boot sequence
+- [Boot API removal migration](/guides/migrations/boot-api-removal-migration) - moving off `boot()`

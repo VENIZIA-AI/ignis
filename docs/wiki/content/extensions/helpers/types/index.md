@@ -10,13 +10,13 @@ difficulty: beginner
 
 ## In one example
 
-`TValueOrResolver` plus `ResolverUtility.resolveValue` is the core pattern for an option that can be given eagerly or lazily. The old free functions `resolveValue` and `resolveValueAsync` are gone; `bun run devz codemod namespace-functions` moves their callers.
+`TValueOrResolver` plus `Resolver.resolveValue` is the core pattern for an option that can be given eagerly or lazily. The old free functions `resolveValue` and `resolveValueAsync` are gone; `bun run devz codemod namespace-functions` moves their callers.
 
 ```typescript
-import { TValueOrResolver, ResolverUtility } from '@venizia/ignis-helpers';
+import { TValueOrResolver, Resolver } from '@venizia/ignis-helpers';
 
 function configure(opts: { timeout: TValueOrResolver<number> }) {
-  const timeout = ResolverUtility.resolveValue({ value: opts.timeout });
+  const timeout = Resolver.resolveValue({ value: opts.timeout });
   // works whether opts.timeout is 5000 or () => 5000
 }
 
@@ -35,12 +35,12 @@ configure({ timeout: () => 5000 });
 | `TNullable<T>` | `T \| undefined \| null` |
 | `TValueOrPromise<T>` | `T \| Promise<T>` |
 
-- **Resolvers defer construction.** `TResolver`/`TAsyncResolver` and their `TValueOrResolver`/`TValueOrAsyncResolver` unions let a config option be given eagerly or lazily. `ResolverUtility.resolveValue`/`ResolverUtility.resolveValueAsync` collapse either shape to a value.
-- **Class constructors pass through untouched.** `ResolverUtility.isClass()` detects them, so the resolver never invokes a class as if it were a function. It's re-exported from `@venizia/ignis-inversion` into `helpers`.
+- **Resolvers defer construction.** `TResolver`/`TAsyncResolver` and their `TValueOrResolver`/`TValueOrAsyncResolver` unions let a config option be given eagerly or lazily. `Resolver.resolveValue`/`Resolver.resolveValueAsync` collapse either shape to a value.
+- **Class constructors pass through untouched.** `Resolver.isClass()` detects them, so the resolver never invokes a class as if it were a function. It's re-exported from `@venizia/ignis-inversion` into `helpers`.
 - **Const classes replace string unions.** A class of `static readonly` fields, for example `RuntimeModules` or `DataTypes`, is a value namespace. `TConstValue<typeof X>` derives its own union type from those fields - one declaration, no duplicated string literals.
 
 > [!WARNING]
-> `TConstValue` only reads fields that are already a `string` or a `number`. `HTTP` groups its members under nested objects (`HTTP.Headers`, `HTTP.Methods`, `HTTP.ResultCodes`), so `TConstValue<typeof HTTP>` resolves to `never`. Reach one level in instead: `HTTP` ships `THttpMethod`, `THttpProtocol`, and `THttpResultCode`, each built with `TValueOf<typeof HTTP.Methods>` and friends.
+> `TConstValue` only reads fields that are already a `string` or a `number`. `HTTP` groups its members under nested objects (`HTTP.Headers`, `HTTP.Methods`, `HTTP.ResultCodes`), so `TConstValue<typeof HTTP>` resolves to `never`. Reach one level in instead: `HTTP` ships `THTTPMethod`, `THTTPProtocol`, and `THTTPResultCode`, each built with `TValueOf<typeof HTTP.Methods>` and friends.
 
 ## Common tasks
 
@@ -78,15 +78,15 @@ type TRuntimeModule = TConstValue<typeof RuntimeModules>; // 'bun'
 
 ### Resolve a value that may be eager or lazy, sync or async
 
-`ResolverUtility.resolveValueAsync` accepts a direct value, a sync resolver, or an async resolver, and always returns a `Promise`.
+`Resolver.resolveValueAsync` accepts a direct value, a sync resolver, or an async resolver, and always returns a `Promise`.
 
 ```typescript
-import { TValueOrAsyncResolver, ResolverUtility } from '@venizia/ignis-helpers';
+import { TValueOrAsyncResolver, Resolver } from '@venizia/ignis-helpers';
 
 type ConfigOption = TValueOrAsyncResolver<{ host: string }>;
 
 const fromEnv: ConfigOption = async () => ({ host: process.env.DB_HOST! });
-const resolved = await ResolverUtility.resolveValueAsync({ value: fromEnv });
+const resolved = await Resolver.resolveValueAsync({ value: fromEnv });
 ```
 
 ### Look up an HTTP header, content type, or status constant

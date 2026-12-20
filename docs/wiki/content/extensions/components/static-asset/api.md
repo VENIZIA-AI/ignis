@@ -19,19 +19,19 @@ Every option, route, binding key and mechanism of `StaticAssetComponent`. For wa
 - [`packages/core-server/src/components/static-asset/controller/routes/table.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/controller/routes/table.ts) - the route table
 - [`packages/core-server/src/components/static-asset/services/policy.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/services/policy.service.ts)
 - [`packages/core-server/src/components/static-asset/services/commitment.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/services/commitment.service.ts)
-- [`packages/core-server/src/components/static-asset/utilities/entry.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/entry.utility.ts) - the defaults and cross-checks
-- [`packages/helpers/src/utilities/toggle.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/toggle.ts) - reading a toggle
-- [`packages/core-server/src/components/static-asset/utilities/key-scope.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/key-scope.utility.ts) - `keyPrefix`
-- [`packages/core-server/src/components/static-asset/utilities/meta-link.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/meta-link.utility.ts) - `StaticAssetMetaLinkUtility.createRow`, `StaticAssetMetaLinkUtility.refreshRows`
-- [`packages/core-server/src/components/static-asset/utilities/route-options.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/route-options.utility.ts) - `readRoute`, the `maxBytes` body limit (`appendBodyLimit`)
-- [`packages/core-server/src/components/static-asset/utilities/ingest.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/ingest.utility.ts)
+- [`packages/core-server/src/components/static-asset/component/entry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/component/entry.ts) - the defaults and cross-checks
+- [`packages/helpers/src/modules/parser/toggle.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/parser/toggle.ts) - reading a toggle
+- [`packages/core-server/src/components/static-asset/objects/key-scope.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/key-scope.ts) - `keyPrefix`
+- [`packages/core-server/src/components/static-asset/objects/meta-link.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/meta-link.ts) - `StaticAssetMetaLink.createRow`, `StaticAssetMetaLink.refreshRows`
+- [`packages/core-server/src/components/static-asset/controller/routes/options.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/controller/routes/options.ts) - `readRoute`, the `maxSize` body limit (`appendBodyLimit`)
+- [`packages/core-server/src/components/static-asset/objects/ingest.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/ingest.ts)
 - [`packages/core-server/src/components/static-asset/common/errors.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/common/errors.ts)
 - [`packages/core-server/src/components/static-asset/models/base.model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/models/base.model.ts)
 - [`packages/core-server/src/components/static-asset/repositories/base.repository.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/repositories/base.repository.ts)
-- [`packages/helpers/src/modules/storage/base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base/base.ts)
+- [`packages/helpers/src/modules/storage/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base.ts)
 - [`packages/helpers/src/modules/storage/disk/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/disk/helper.ts)
 - [`packages/helpers/src/modules/storage/bun-s3/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/helper.ts)
-- [`packages/helpers/src/utilities/request.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/request.utility.ts)
+- [`packages/helpers/src/modules/request/multipart.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/request/multipart.ts)
 
 ## Quick reference
 
@@ -54,7 +54,7 @@ import {
   StaticAssetComponent,
   StaticAssetControllerFactory,
   StaticAssetErrors,
-  StaticAssetIngestUtility,
+  StaticAssetIngest,
   StaticAssetValidation,
 } from '@venizia/ignis/static-asset';
 import type {
@@ -154,8 +154,8 @@ A key left out is on as built, when its feature is on. A toggle cannot switch on
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `maxBytes` | `number` | no ceiling | Largest file. Over it answers `413`. |
-| `maxFiles` | `number` | `20` | Most file parts per request. |
+| `maxSize` | `TStaticAssetLimit<ISize>` | the app's body limit (5 MiB) | Largest file. Over it answers `413`. See [a limit that follows the request](#a-limit-that-follows-the-request). |
+| `maxFiles` | `TStaticAssetLimit<number>` | `20` | Most file parts per request. |
 | `objectKey` | `({ bucket, file, defaultKey }) => string` | the default naming | The one hook that decides the stored key. |
 
 See [Server upload](./server-upload).
@@ -165,11 +165,11 @@ See [Server upload](./server-upload).
 | Option | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `secretKey` | `string` | - | yes | Signs the commit token. |
-| `maxBytes` | `number` | - | yes | The `content-length-range` ceiling of a policy. |
+| `maxSize` | `TStaticAssetLimit<ISize>` | - | yes | The `content-length-range` ceiling of a policy. |
 | `validation` | `TToggle` | - | yes | `{ use: false }`, or `StaticAssetValidation.define({ issueSchema, handler })`. |
 | `authorize` | `({ context }) => TValueOrPromise<boolean>` | the entry's `auth` | only without `auth` | Who may use direct upload. |
 | `resolvers` | `{ owner, metadata?, commit?: { destination? } }` | - | yes | Who owns an upload, its metadata, the final key. See [Resolvers](./direct-upload#resolvers). |
-| `maxFiles` | `number` | `20` | no | Most files one policy request may name. |
+| `maxFiles` | `TStaticAssetLimit<number>` | `20` | no | Most files one policy request may name. More answers `422` `core.static_asset.upload_too_many_files`. |
 | `pendingPrefix` | `string` | `'pending/'` | no | Where a policy may write. Disjoint from `keyPrefix`. See [The pending prefix](./security#the-pending-prefix). |
 | `expires.upload` | `IDuration` | 15 minutes | no | The policy's lifetime. |
 | `expires.commit` | `IDuration` | `expires.upload` | no | The commit token's lifetime. |
@@ -204,7 +204,7 @@ Both share one shape. Registration order is the only difference, and Hono matche
 
 ```ts
 import { z } from '@hono/zod-openapi';
-import { OpenApiResponses } from '@venizia/ignis';
+import { OpenAPIResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TStaticAssetEntry } from '@venizia/ignis/static-asset';
 
@@ -214,7 +214,7 @@ export const extend: TStaticAssetEntry['extend'] = {
       configs: {
         method: 'get',
         path: '/health',
-        responses: OpenApiResponses.jsonResponse({ schema: z.object({ isReady: z.boolean() }) }),
+        responses: OpenAPIResponse.json({ schema: z.object({ isReady: z.boolean() }) }),
       },
       handler: async (context) => {
         const isReady = await helper.hasBucket({ bucket: { name: 'assets' } });
@@ -228,7 +228,7 @@ export const extend: TStaticAssetEntry['extend'] = {
 
 ### `keyPrefix`
 
-Splits one shared bucket between entries. `directUpload` requires it. `StaticAssetKeyScopeUtility.normalizePrefix` normalizes the value to exactly one trailing slash (`'tenant-a'`, `'/tenant-a'` and `'tenant-a/'` all become `'tenant-a/'`, so `tenant-a` never also owns `tenant-ab/`), and every segment must pass `isValidSegment()` or the entry refuses to start.
+Splits one shared bucket between entries. `directUpload` requires it. `StaticAssetKeyScope.normalizePrefix` normalizes the value to exactly one trailing slash (`'tenant-a'`, `'/tenant-a'` and `'tenant-a/'` all become `'tenant-a/'`, so `tenant-a` never also owns `tenant-ab/`), and every segment must pass `isValidSegment()` or the entry refuses to start.
 
 | Route | A key outside the prefix |
 |---|---|
@@ -287,9 +287,9 @@ Binding key: `StaticAssetBindingKeys.policyService({ name })`
 
 | Method | Does |
 |---|---|
-| `issuePolicies({ files, owner })` | Issues one signed policy per file |
+| `issuePolicies({ files, owner, context? })` | Issues one signed policy per file |
 
-`files[].metadata` is signed. It refuses a `fileName` that is not one valid key segment. It does not call `authorize`.
+`files[].metadata` is signed. It refuses a `fileName` that is not one valid key segment. It does not call `authorize`. `context` is the request context, which a resolver of `maxSize` or `maxFiles` reads; a resolver with no context is refused.
 
 ### StaticAssetUploadCommitService
 
@@ -365,7 +365,7 @@ The entry reads `helper.storageType`, and MetaLink rows record it. `IStorageHelp
 
 ### `IStorageHelper` interface
 
-Every backend implements this contract; `BaseStorageHelper` (abstract) implements the shared parts (`isValidSegment`, `isValidBucketName`, `isValidObjectKey`, `upload`, `writeStream`, `getMimeType`, `getMediaType`) and leaves the rest abstract.
+Every backend implements this contract; `BaseStorageHelper` (abstract) implements the shared parts (`isValidSegment`, `isValidBucketName`, `isValidObjectKey`, `upload`, `writeStream`, `getMIMEType`, `getMediaType`) and leaves the rest abstract.
 
 Every method takes one options object with nested refs: `IBucketRef` is `{ name }`, `IObjectRef` is `{ key }`, and `IObjectLocation` is `{ bucket, object }`.
 
@@ -420,7 +420,7 @@ interface IStorageHelper {
 
   presignPost(
     opts: IObjectLocation & {
-      maxBytes: number;
+      maxSize: ISize;
       contentType?: string;
       expiresIn?: IDuration;
     },
@@ -445,7 +445,7 @@ interface IStorageHelper {
   replaceObjectTags(opts: IObjectLocation & { tags: Record<string, string> }): Promise<void>;
 
   getMediaType(opts: { mimeType: string }): string;
-  getMimeType(opts: { filename: string }): string;
+  getMIMEType(opts: { filename: string }): string;
 }
 ```
 
@@ -466,7 +466,7 @@ BaseStorageHelper (abstract - implements the validators, upload, `writeStream` a
 | `versionId` | `getObjectStream` | Read this exact version. |
 | `sourceVersionId` | `copyObject` | Copy this exact version of the source. |
 
-`BunS3Helper.getStat` is a signed `HEAD`. It reports `etag` (quoted, as S3 sends it) and `versionId`, which is absent for an object with no real version: `StorageUtility.realVersionId` reads a missing value, an empty one and the literal `null` as no version. `DiskHelper` has neither ETag nor versions, so it refuses a conditional `getObjectStream` with an error instead of reading unpinned.
+`BunS3Helper.getStat` is a signed `HEAD`. It reports `etag` (quoted, as S3 sends it) and `versionId`, which is absent for an object with no real version: `StorageResult.realVersionId` reads a missing value, an empty one and the literal `null` as no version. `DiskHelper` has neither ETag nor versions, so it refuses a conditional `getObjectStream` with an error instead of reading unpinned.
 
 `expiresIn` is an `IDuration` (`{ unit, value }`), not seconds. `presignPost`, `presignPut`, `presignGet`, `getObjectTags` and `replaceObjectTags` throw on `DiskHelper`; only `BunS3Helper` implements them. See the [Storage full reference](/extensions/helpers/storage/api#presign-and-object-tagging).
 
@@ -594,7 +594,7 @@ interface IBunS3HelperOptions {
   region?: string;               // Default: 'us-east-1'
   sessionToken?: string;
   virtualHostedStyle?: boolean;  // Default: false
-  partSize?: number;             // Multipart part size in bytes; Bun's default when omitted
+  partSize?: ISize;              // Multipart part size; Bun's default when omitted
   queueSize?: number;            // Parts in flight; Bun's default when omitted
   retry?: number;                // Retries per failed part; Bun's default when omitted
   scope?: string;
@@ -624,8 +624,8 @@ To use a MinIO server, point `endpoint.default` at it (`'http://localhost:9000'`
 
 `StaticAssetControllerFactory.build({ key, entry, policyService?, commitService? })` builds one controller class per call. It resolves the entry itself, so `entry` is the object you wrote. `key` names the controller when the entry has no `name`; `policyService` and `commitService` are required for an entry with `directUpload` on, and `StaticAssetComponent` passes the ones it bound.
 
-1. Resolves the entry once (`StaticAssetEntryUtility.resolve`): reads every toggle, applies the defaults, derives the name and the link, and makes every cross-check.
-2. Creates a class extending `BaseRestController`, decorated `@controller({ path: basePath })`, and renames it to the resolved name so logs and DI bindings show it.
+1. Resolves the entry once (`StaticAssetEntry.resolve`): reads every toggle, applies the defaults, derives the name and the link, and makes every cross-check.
+2. Creates a class extending `BaseRESTController`, decorated `@controller({ path: basePath })`, and renames it to the resolved name so logs and DI bindings show it.
 3. Calls `extend.before` first, so a literal path of yours can win over the catch-all `rawObjectPath` registers.
 4. Binds every route in `binding()` with `this.bindRoute({ configs }).to({ handler })`, spread-merging each base definition with the route's overrides and its resolved auth.
 5. Registers each route only where [Routes](#routes) says it is registered: the route's feature is on, and its toggle is not `{ use: false }`.
@@ -635,12 +635,12 @@ To use a MinIO server, point `endpoint.default` at it (`'http://localhost:9000'`
 ```
 StaticAssetComponent.binding()
     | for each entry
-StaticAssetEntryUtility.resolve({ key, entry })      defaults, name, link, cross-checks
-StaticAssetEntryUtility.buildDirectUploadServices    the pair bound under the service keys
+StaticAssetEntry.resolve({ key, entry })      defaults, name, link, cross-checks
+StaticAssetEntry.buildDirectUploadServices    the pair bound under the service keys
 StaticAssetControllerFactory.build({ key, entry, policyService, commitService })
     | creates
 @controller({ path: basePath })
-class GeneratedStaticAssetController extends BaseRestController { ... }
+class GeneratedStaticAssetController extends BaseRESTController { ... }
     | registered via
 this.application.controller(GeneratedStaticAssetController)
 ```
@@ -663,10 +663,10 @@ const MultipartBodySchema = z.object({
 });
 ```
 
-### Where `maxBytes` runs
+### Where `maxSize` runs
 
-`serverUpload.maxBytes` sets the upload route's body limit, as route middleware built by
-`StaticAssetRouteOptionsUtility.appendBodyLimit`. It is appended AFTER your own `routes.upload`
+`serverUpload.maxSize` sets the upload route's body limit, as route middleware built by
+`StaticAssetRouteOptions.appendBodyLimit`. It is appended AFTER your own `routes.upload`
 `middleware`, so an application check of its own still answers first, and it runs before the route's
 body validator and the handler: `@hono/zod-openapi`'s form validator reads the whole multipart body
 before any handler runs.
@@ -675,19 +675,23 @@ The limit is the whole body, not one file. The per-file `buffer.length` check (s
 the handler and is the one that decides each file.
 
 > [!WARNING]
-> `serverUpload.maxBytes` bounds each file. The upload route carries its own
-> body limit (`BodyLimits.route`): `maxFiles` files of `maxBytes` each plus their multipart framing
+> `serverUpload.maxSize` bounds each file. The upload route carries its own
+> body limit (`BodyLimits.route`): `maxFiles` files of `maxSize` each plus their multipart framing
 > (4 KiB per file and 64 KiB for the other parts). A declared `content-length` over it is refused before
 > the body is read, and a chunked request that omits the header is counted as it streams, and the 5 MiB default limit stands aside for it (see
 > [Body limit](/references/base/middlewares#body-limit-configs-middlewares-bodylimit)). Without
-> `serverUpload.maxBytes` the upload route is held to that default. Raise `configs.server.maxRequestBodySize`
+> `serverUpload.maxSize` the upload route is held to that default. Raise `configs.server.maxRequestBodySize`
 > above the route's limit, or Bun's own limit answers first.
+
+### A limit that follows the request
+
+`serverUpload.maxSize`, `serverUpload.maxFiles`, `directUpload.maxSize` and `directUpload.maxFiles` are a `TStaticAssetLimit`: a value, a `Promise` of one, or a resolver `({ context }) => ISize | Promise<ISize>` (a number for `maxFiles`). A resolver is called once per request: before the body is read when `serverUpload.maxSize` is set, else in the handler. The context has `req` and `get(key)`. A resolver that throws sends its own error to the client, and nothing is read or stored. `StaticAssetRouteOptions.appendBodyLimit({ middleware, resolve })` builds the body limit from it, with the kernel `BodyLimits.route({ maxSize })` with a function. `TStaticAssetLimit` and `TStaticAssetLimitContext` are exported. See [Server upload](./server-upload#a-limit-that-follows-the-request) for an example.
 
 ### Upload validation order
 
-1. The body limit runs as route middleware, before the body is read. A body over `maxFiles` x `maxBytes` plus framing answers `413`.
-2. `multipart/form-data` is parsed via `RequestUtility.parseMultipartBody()`, wholly into memory. More than `maxFiles` files answers `413` before anything is written.
-3. The labels are parsed by one schema. A label of the wrong shape is the standard validation error (`422`), answered before the handler runs. Each file is checked non-empty (`400 "Empty file content | name: {originalName}"`) and its `buffer.length` against `maxBytes`, the authoritative size check - see [Where `maxBytes` runs](#where-maxbytes-runs).
+1. The body limit runs as route middleware, before the body is read. A body over `maxFiles` x `maxSize` plus framing answers `413`.
+2. `multipart/form-data` is parsed via `Multipart.read()`, wholly into memory. More than `maxFiles` files answers `413` before anything is written.
+3. The labels are parsed by one schema. A label of the wrong shape is the standard validation error (`422`), answered before the handler runs. Each file is checked non-empty (`400 "Empty file content | name: {originalName}"`) and its `buffer.length` against `maxSize`, the authoritative size check - see [Where `maxSize` runs](#where-maxsize-runs).
 4. `helper.upload()` runs the storage-helper-level checks below, the folder path and its depth included. Under a `keyPrefix`, a key outside the scope is refused there too, with `400 core.static_asset.object_key_out_of_scope` - see [`keyPrefix`](#keyprefix).
 5. Each stored object gets its MetaLink row, when `metaLink` is on.
 
@@ -733,7 +737,7 @@ StaticAssetServe.resolveServedContentType(opts: {
 }): { contentType: string; isRenderable: boolean };
 ```
 
-`StaticAssetServe.resolveServedContentType` runs `helper.getMimeType({ filename: object.key })` and checks the answer against `StaticAssetContentTypes.RENDERABLE`:
+`StaticAssetServe.resolveServedContentType` runs `helper.getMIMEType({ filename: object.key })` and checks the answer against `StaticAssetContentTypes.RENDERABLE`:
 
 | Outcome | `contentType` | `isRenderable` | Response |
 |---|---|---|---|
@@ -767,16 +771,16 @@ Hono percent-decodes a path param before the handler reads it. The controller th
 
 `isValidBucketName()`/`isValidObjectKey()` still run on the singly-decoded value, so a traversal payload is rejected exactly as before.
 
-## `StaticAssetIngestUtility`
+## `StaticAssetIngest`
 
-`StaticAssetIngestUtility.fromUrl()` fetches a remote URL and stores what comes back, without the body passing through this process. It is on the `@venizia/ignis/static-asset` barrel and works against any `IStorageHelper` - no controller involved.
+`StaticAssetIngest.fromURL()` fetches a remote URL and stores what comes back, without the body passing through this process. It is on the `@venizia/ignis/static-asset` barrel and works against any `IStorageHelper` - no controller involved.
 
 ```typescript
-class StaticAssetIngestUtility {
-  static fromUrl(opts: IStaticAssetIngestFromUrlOptions): Promise<IStaticAssetIngestFromUrlResult>;
+class StaticAssetIngest {
+  static fromURL(opts: IStaticAssetIngestFromURLOptions): Promise<IStaticAssetIngestFromURLResult>;
 }
 
-interface IStaticAssetIngestFromUrlResult {
+interface IStaticAssetIngestFromURLResult {
   upload: IUploadResult;
   stat: IFileStat;
 }
@@ -790,11 +794,11 @@ interface IStaticAssetIngestFromUrlResult {
 | `normalizeLinkFn` | `(opts: { bucket: IBucketRef; object: IObjectRef }) => string` | - | **Required.** Where the object is served from. An empty return throws. |
 | `resolveKey` | `(opts: { url: URL; contentType: string }) => string` | The URL's last path segment | Decides the stored key. |
 | `folderPath` | `string` | `undefined` | Prefixed onto the derived key. Ignored when `resolveKey` is set. |
-| `policy` | `IUrlSafetyPolicy` | https only, no private address, 3 hops, 10s, 10 MB | Passed as the `guard` of a `NativeFetcher` call; `maxBytes` also caps the body. |
+| `policy` | `IURLSafetyPolicy` | https only, no private address, 3 hops, 10s, 10 MB | Passed as the `guard` of a `NativeFetcher` call; `maxSize` also caps the body. |
 | `maxFolderDepth` | `number` | `BaseStorageHelper.DEFAULT_MAX_FOLDER_DEPTH` (`2`) | The same depth rule the upload route applies. |
 
 ```typescript
-const { upload, stat } = await StaticAssetIngestUtility.fromUrl({
+const { upload, stat } = await StaticAssetIngest.fromURL({
   helper,
   url: 'https://cdn.example.com/logo.png',
   bucket: { name: 'uploads' },
@@ -802,8 +806,8 @@ const { upload, stat } = await StaticAssetIngestUtility.fromUrl({
 });
 ```
 
-- **The URL is guarded.** A `NativeFetcher` with a `guard` and `UrlGuard` as its engine enforces the scheme allow-list, checks every resolved address, walks redirects by hand with a per-hop re-check, and applies a timeout.
-- **The body is capped twice.** A declared `content-length` over `policy.maxBytes` is refused before the write starts, with `UrlSafetyErrors.BODY_TOO_LARGE` (`core.url_safety.body_too_large`, status 413). A body that lies or omits the header is cut off mid-flight by the fetcher's `maxBytes`.
+- **The URL is guarded.** A `NativeFetcher` with a `guard` and `URLGuard` as its engine enforces the scheme allow-list, checks every resolved address, walks redirects by hand with a per-hop re-check, and applies a timeout.
+- **The body is capped twice.** A declared `content-length` over `policy.maxSize` is refused before the write starts, with `URLSafetyErrors.BODY_TOO_LARGE` (`core.url_safety.body_too_large`, status 413). A body that lies or omits the header is cut off mid-flight by the fetcher's `maxSize`.
 - **The content type comes from the stored key**, never from what the remote host claimed - the same rule the asset routes apply, and for the same reason.
 - **It writes no meta link.** The columns an application attaches to an object come from its own domain, so the row stays yours. `stat` is returned because `getStat` already ran, so writing that row costs nothing extra.
 
@@ -886,7 +890,7 @@ Both classes come from the separate `@venizia/ignis-connectors` package, importe
   |------|-----------|--------------|
   | Refresh, with `createMetaLink` | One `updateBy` of `mimetype`, `size`, `etag`, `isSynced: true` | Every row of the pair |
   | Refresh, no hook | The same `updateBy` plus `link`, then one `updateById` per row | Every row of the pair |
-  | Create | `StaticAssetMetaLinkUtility.createRow`, only when the refresh updated `0` rows | One row, no principal, no labels |
+  | Create | `StaticAssetMetaLink.createRow`, only when the refresh updated `0` rows | One row, no principal, no labels |
 
   Details of each step:
 
@@ -906,7 +910,7 @@ Both classes come from the separate `@venizia/ignis-connectors` package, importe
 ## Component lifecycle
 
 1. `binding()` reads `STATIC_ASSET_OPTIONS` from the DI container, unless options were passed directly.
-2. For each entry, resolves it (`StaticAssetEntryUtility.resolve`) and, for an entry with `directUpload` on, builds and binds the two services (`StaticAssetEntryUtility.buildDirectUploadServices`).
+2. For each entry, resolves it (`StaticAssetEntry.resolve`) and, for an entry with `directUpload` on, builds and binds the two services (`StaticAssetEntry.buildDirectUploadServices`).
 3. Calls `StaticAssetControllerFactory.build()` and registers the result with `this.application.controller()`.
 4. Logs the entry key, its mount path, and whether direct upload and MetaLink are on.
 

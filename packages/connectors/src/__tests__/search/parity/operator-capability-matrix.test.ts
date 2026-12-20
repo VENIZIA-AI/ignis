@@ -1,9 +1,9 @@
+import type { ISearchQueryDialect } from '#src/search/core/repositories/common/index';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
+import { QueryOperators, type TWhere } from '@venizia/ignis-filter';
 import { describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
-import { QueryOperators, type TWhere } from '@venizia/ignis-filter';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
-import type { ISearchQueryDialect } from '@/search/core/repositories/common';
 
 /**
  * The operator x engine classification table, and the checks that keep it honest.
@@ -22,6 +22,7 @@ import type { ISearchQueryDialect } from '@/search/core/repositories/common';
 const CATALOGUED_UNSUPPORTED_OPERATOR = 'core.search_engine.unsupported_operator';
 
 const typesense = new TypesenseQueryDialect();
+
 const meilisearch = new MeilisearchQueryDialect();
 
 type TEngineName = 'Typesense' | 'Meilisearch';
@@ -135,37 +136,38 @@ const probe = (dialect: ISearchQueryDialect, where: TWhere): TProbe => {
   }
 };
 
-const probeOperator = (dialect: ISearchQueryDialect, operator: string): TProbe =>
-  probe(
+const probeOperator = (dialect: ISearchQueryDialect, operator: string): TProbe => {
+  return probe(
     dialect,
     STRUCTURAL.has(operator)
       ? ({ [operator]: [{ name: 'x' }] } as TWhere)
       : ({ name: { [operator]: SAMPLE_OPERAND[operator] } } as TWhere),
   );
+};
 
 describe('operator capability matrix - completeness', () => {
   test('every operator in the vocabulary has a cell, and no cell is stale', () => {
-    const unclassified = [...QueryOperators.SCHEME_SET].filter(
-      (operator) => EXPECTED[operator] === undefined,
-    );
+    const unclassified = [...QueryOperators.SCHEME_SET].filter((operator) => {
+      return EXPECTED[operator] === undefined;
+    });
 
     expect(
       unclassified,
       'these operators have no classification - an unclassified operator falls through to a default branch, which is how case (c) returns',
     ).toEqual([]);
 
-    const stale = Object.keys(EXPECTED).filter(
-      (operator) => !QueryOperators.SCHEME_SET.has(operator),
-    );
+    const stale = Object.keys(EXPECTED).filter((operator) => {
+      return !QueryOperators.SCHEME_SET.has(operator);
+    });
 
     expect(stale, 'these cells classify operators QueryOperators no longer defines').toEqual([]);
   });
 
   for (const { name, dialect } of DIALECTS) {
     test(`${name}: answers canExpress for every operator in the vocabulary`, () => {
-      const unanswered = [...QueryOperators.SCHEME_SET].filter(
-        (operator) => typeof dialect.canExpress({ operator }) !== 'boolean',
-      );
+      const unanswered = [...QueryOperators.SCHEME_SET].filter((operator) => {
+        return typeof dialect.canExpress({ operator }) !== 'boolean';
+      });
 
       expect(unanswered).toEqual([]);
     });

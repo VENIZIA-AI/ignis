@@ -13,13 +13,11 @@ Part 7 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
 *class*
 
-Every method here is an unbound static, called from the exported aliases below without a
-receiver - a method must call another via `RouteConfigResolver.other(...)`, never
-`this.other(...)`, or `this` is `undefined` at the call site.
+Builds the route configs of a CRUD controller. Every method is an unbound static, so one calls another as `RouteConfigResolver.other(...)`, never `this.other(...)`.
 
 ```ts
 export declare class RouteConfigResolver {
-    /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenApiSchemas.idParams` alone rejects `/accounts/7`. */
+    /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenAPISchema.idParams` alone rejects `/accounts/7`. */
     private static idPathParamsSchema;
     /**
      * The default body of a write route: the entity schema without the keys the entity stamps, and on
@@ -55,7 +53,7 @@ export declare class RouteConfigResolver {
             schema: TResolvedResponseSchema<C, z.ZodObject<{
                 count: z.ZodDefault<z.ZodNumber>;
             }, z.core.$strip>>;
-            headers: import("../index.js").TResponseHeaders;
+            headers: import("../index.ts").TResponseHeaders;
         };
     };
     static resolveFindConfig<C extends ICustomizableRoutes['find'], FindSchema extends TAnyObjectSchema>(opts: {
@@ -101,7 +99,7 @@ export declare class RouteConfigResolver {
                 count: z.ZodDefault<z.ZodNumber>;
                 data: z.ZodArray<FindSchema>;
             }, z.core.$strip>, z.ZodArray<FindSchema>]>>;
-            headers: import("../index.js").TResponseHeaders;
+            headers: import("../index.ts").TResponseHeaders;
         };
     };
     static resolveFindByIdConfig<C extends ICustomizableRoutes['findById'], FindByIdSchema extends TAnyObjectSchema>(opts: {
@@ -153,7 +151,7 @@ export declare class RouteConfigResolver {
                 count: z.ZodDefault<z.ZodNumber>;
                 data: FindByIdSchema;
             }, z.core.$strip>, FindByIdSchema]>>;
-            headers: import("../index.js").TResponseHeaders;
+            headers: import("../index.ts").TResponseHeaders;
         };
     };
     static resolveFindOneConfig<C extends ICustomizableRoutes['findOne'], FindOneSchema extends TAnyObjectSchema>(opts: {
@@ -199,7 +197,7 @@ export declare class RouteConfigResolver {
                 count: z.ZodDefault<z.ZodNumber>;
                 data: FindOneSchema;
             }, z.core.$strip>, FindOneSchema]>>;
-            headers: import("../index.js").TResponseHeaders;
+            headers: import("../index.ts").TResponseHeaders;
         };
     };
     /** `serverStampedKeys` - the keys the default body leaves out. */
@@ -224,7 +222,7 @@ export declare class RouteConfigResolver {
                 count: z.ZodDefault<z.ZodNumber>;
                 data: SelectSchema;
             }, z.core.$strip>, SelectSchema]>>;
-            headers: import("../index.js").TResponseHeaders;
+            headers: import("../index.ts").TResponseHeaders;
         };
     };
     private static resolveUpdateByIdConfig;
@@ -271,7 +269,7 @@ export declare class RouteConfigResolver {
             update: UpdateSchema;
         };
         serverStampedKeys?: string[];
-        routes?: TCrudRoutes;
+        routes?: TCRUDRoutes;
     }): {
         readonly RESTORE_BY?: {
             method: "post";
@@ -346,7 +344,7 @@ export declare class RouteConfigResolver {
                     };
                     required: boolean | undefined;
                 } | {
-                    headers: import("../index.js").TResponseHeaders;
+                    headers: import("../index.ts").TResponseHeaders;
                     description: string;
                     content: {
                         "application/json": {
@@ -435,7 +433,7 @@ export declare class RouteConfigResolver {
                     };
                     required: boolean | undefined;
                 } | {
-                    headers: import("../index.js").TResponseHeaders;
+                    headers: import("../index.ts").TResponseHeaders;
                     description: string;
                     content: {
                         "application/json": {
@@ -531,7 +529,7 @@ export declare class RouteConfigResolver {
                     };
                     required: boolean | undefined;
                 } | {
-                    headers: import("../index.js").TResponseHeaders;
+                    headers: import("../index.ts").TResponseHeaders;
                     description: string;
                     content: {
                         "application/json": {
@@ -620,7 +618,7 @@ export declare class RouteConfigResolver {
                     };
                     required: boolean | undefined;
                 } | {
-                    headers: import("../index.js").TResponseHeaders;
+                    headers: import("../index.ts").TResponseHeaders;
                     description: string;
                     content: {
                         "application/json": {
@@ -698,10 +696,11 @@ export declare class RouteConfigResolver {
                                 }, z.core.$strip>>;
                                 extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
                                 requestId: z.ZodOptional<z.ZodString>;
+                                details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
 // ... cut
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/definition.ts`
+Source: `packages/kernel/src/controllers/factory/definition.ts`
 
 ## `RoutePathScopes`
 
@@ -717,7 +716,7 @@ export declare class RoutePathScopes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `rpc`
 
@@ -726,12 +725,12 @@ Source: `packages/kernel/src/base/controllers/common/constants.ts`
 Generic RPC decorator. Registers RPC config in metadata registry.
 
 ```ts
-export declare const rpc: <RpcRouteConfigType extends IRpcMetadata>(opts: {
-    configs: RpcRouteConfigType;
+export declare const rpc: <RPCRouteConfigType extends IRPCMetadata>(opts: {
+    configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rpc.ts`
+Source: `packages/kernel/src/decorators/routes/rpc.ts`
 
 ## `ScopeFilterMissingBehaviors`
 
@@ -748,7 +747,7 @@ export declare class ScopeFilterMissingBehaviors extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `ScopeFilters`
 
@@ -771,7 +770,7 @@ export declare class ScopeFilters {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `ScopeOperations`
 
@@ -810,4 +809,4 @@ export declare class ScopeOperations {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`

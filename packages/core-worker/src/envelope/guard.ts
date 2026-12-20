@@ -1,13 +1,13 @@
 import { Parser } from '@venizia/ignis-helpers/core';
 import type {
-  IBffErrorEnvelope,
-  IBffRequestEnvelope,
-  IBffResponseEnvelope,
+  IBFFErrorEnvelope,
+  IBFFRequestEnvelope,
+  IBFFResponseEnvelope,
   TEnvelopeHeaders,
-} from './common';
+} from './common/index.ts';
 
 /** Reads what arrived by `postMessage` or a `BroadcastChannel`: another tab or an older build can send anything. Type guards, so they keep their positional `data`. */
-export class BffEnvelopeGuard {
+export class BFFEnvelopeGuard {
   /** The `id` of a message that carries one. Without it, no caller can be answered. */
   static readId(data: unknown): string | undefined {
     return Parser.isRecord(data) && typeof data.id === 'string' && data.id.length > 0
@@ -15,33 +15,33 @@ export class BffEnvelopeGuard {
       : undefined;
   }
 
-  static isRequest(data: unknown): data is IBffRequestEnvelope {
+  static isRequest(data: unknown): data is IBFFRequestEnvelope {
     return (
       Parser.isRecord(data) &&
-      BffEnvelopeGuard.readId(data) !== undefined &&
+      BFFEnvelopeGuard.readId(data) !== undefined &&
       typeof data.method === 'string' &&
       typeof data.url === 'string' &&
-      BffEnvelopeGuard.isHeaders(data.headers) &&
-      BffEnvelopeGuard.isBody(data.body)
+      BFFEnvelopeGuard.isHeaders(data.headers) &&
+      BFFEnvelopeGuard.isBody(data.body)
     );
   }
 
-  static isResponse(data: unknown): data is IBffResponseEnvelope {
+  static isResponse(data: unknown): data is IBFFResponseEnvelope {
     return (
       Parser.isRecord(data) &&
-      BffEnvelopeGuard.readId(data) !== undefined &&
+      BFFEnvelopeGuard.readId(data) !== undefined &&
       typeof data.status === 'number' &&
       (data.statusText === undefined || typeof data.statusText === 'string') &&
-      BffEnvelopeGuard.isHeaders(data.headers) &&
-      BffEnvelopeGuard.isBody(data.body)
+      BFFEnvelopeGuard.isHeaders(data.headers) &&
+      BFFEnvelopeGuard.isBody(data.body)
     );
   }
 
   /** `args` is not checked: the type leaves it `unknown`. */
-  static isError(data: unknown): data is IBffErrorEnvelope {
+  static isError(data: unknown): data is IBFFErrorEnvelope {
     return (
       Parser.isRecord(data) &&
-      BffEnvelopeGuard.readId(data) !== undefined &&
+      BFFEnvelopeGuard.readId(data) !== undefined &&
       typeof data.statusCode === 'number' &&
       Parser.isRecord(data.error) &&
       typeof data.error.text === 'string' &&
@@ -52,13 +52,14 @@ export class BffEnvelopeGuard {
   private static isHeaders(value: unknown): value is TEnvelopeHeaders {
     return (
       Array.isArray(value) &&
-      value.every(
-        (entry) =>
+      value.every((entry) => {
+        return (
           Array.isArray(entry) &&
           entry.length === 2 &&
           typeof entry[0] === 'string' &&
-          typeof entry[1] === 'string',
-      )
+          typeof entry[1] === 'string'
+        );
+      })
     );
   }
 

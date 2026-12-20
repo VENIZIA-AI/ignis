@@ -1,25 +1,23 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import {
   controller as controllerDecorator,
-  CrudControllerFactory,
-  repository,
+  CRUDControllerFactory,
   model,
+  repository,
 } from '@venizia/ignis-kernel';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchModes } from '@/search/core/repositories/common';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-
+import { describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 /**
  * A search request's own filter cannot name a field the model hides: its `where` and `order` answer 400 and the engine is not
@@ -53,11 +51,24 @@ class HiddenFilterNestedDocument extends BaseSearchEntity {
 @repository({ model: HiddenFilterNestedDocument, dataSource: HiddenFilterDataSource })
 class HiddenFilterNestedRepository extends DefaultSearchRepository {}
 
-const fakeContext = <TInput>(input: TInput) => ({
-  req: { valid: () => input, header: () => undefined },
-  header: () => undefined,
-  json: (body: unknown) => body,
-});
+const fakeContext = <TInput>(input: TInput) => {
+  return {
+    req: {
+      valid: () => {
+        return input;
+      },
+      header: () => {
+        return undefined;
+      },
+    },
+    header: () => {
+      return undefined;
+    },
+    json: (body: unknown) => {
+      return body;
+    },
+  };
+};
 
 let sequence = 0;
 
@@ -98,16 +109,32 @@ const refusal = async (task: Promise<unknown>) => {
   throw new Error('expected the request to be refused');
 };
 
-const keyword = (filter?: Record<string, unknown>) => ({
-  mode: SearchModes.KEYWORD,
-  query: 'foo',
-  queryBy: ['title'],
-  ...(filter === undefined ? {} : { filter }),
-});
+const keyword = (filter?: Record<string, unknown>) => {
+  return {
+    mode: SearchModes.KEYWORD,
+    query: 'foo',
+    queryBy: ['title'],
+    ...(filter === undefined ? {} : { filter }),
+  };
+};
 
 describe.each([
-  ['an unscoped controller', () => build()],
-  ['a scoped controller', () => build({ scope: () => ({ status: 'm-a' }) })],
+  [
+    'an unscoped controller',
+    () => {
+      return build();
+    },
+  ],
+  [
+    'a scoped controller',
+    () => {
+      return build({
+        scope: () => {
+          return { status: 'm-a' };
+        },
+      });
+    },
+  ],
 ])('%s', (_name, make) => {
   test.each([
     ['a where', { where: { secret: 'x' } }],
@@ -254,21 +281,21 @@ describe('a CRUD controller over a search repository', () => {
       name: `hidden-filter-crud-${sequence}`,
       config: {},
     });
-    const Controller = CrudControllerFactory.build({
+    const Controller = CRUDControllerFactory.build({
       repository: HiddenFilterNestedRepository,
       routes: { count: true },
     });
 
     @controllerDecorator({ path: '/x' })
-    class HiddenFilterCrudController extends Controller {}
+    class HiddenFilterCRUDController extends Controller {}
 
-    const crudController = new HiddenFilterCrudController(
+    const crudController = new HiddenFilterCRUDController(
       new HiddenFilterNestedRepository(dataSource),
     );
 
-    expect(() =>
-      crudController.assertRequestFilter({ filter: { where: { 'meta.pin': '1111' } } }),
-    ).toThrow('NOT FOUND');
+    expect(() => {
+      return crudController.assertRequestFilter({ filter: { where: { 'meta.pin': '1111' } } });
+    }).toThrow('NOT FOUND');
     expect(dataSource.fakeConnector.searchCalls).toHaveLength(0);
   });
 });

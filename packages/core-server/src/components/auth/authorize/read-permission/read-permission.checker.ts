@@ -1,17 +1,17 @@
+import { Execution, ExecutionModes, getError } from '@venizia/ignis-helpers/core';
 import {
   Authentication,
   Authorization,
   AuthorizationDecisions,
   AuthorizationEnforcerRegistry,
   AuthorizationErrors,
-  ContextUtility,
   extractUserRoles,
   ReadPermissionRegistry,
   RequestContextRegistry,
   RequestDomainResolver,
+  TypedContext,
 } from '@venizia/ignis-kernel';
 import type { IAuthUser, IReadPermissionChecker } from '@venizia/ignis-kernel';
-import { Execution, ExecutionModes, getError } from '@venizia/ignis-helpers/core';
 import type { Context } from 'hono';
 
 interface IRequestState {
@@ -71,7 +71,9 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
 
     if (
       options?.alwaysAllowRoles?.length &&
-      extractUserRoles({ user }).some((role) => options.alwaysAllowRoles?.includes(role))
+      extractUserRoles({ user }).some((role) => {
+        return options.alwaysAllowRoles?.includes(role);
+      })
     ) {
       return;
     }
@@ -108,8 +110,9 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
 
     const name = registry.getDefaultEnforcerName();
     const enforcer = await registry.resolveEnforcer({ name });
-    const typed = ContextUtility.asTypedContext({ context });
+    const typed = TypedContext.as({ context });
     const rules = await this.rulesOf({ context, user, name, enforcer, state });
+    // eslint-disable-next-line @venizia/prefer-promise-all -- a failing rules step must not run the domain resolver (it may hit the database); the route middleware resolves them in this order too
     const domain = await this.domainOf({ context, subject, state });
 
     const decision = await enforcer.evaluate({
@@ -155,7 +158,7 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
       (async () => {
         const rules = await enforcer.buildRules({
           user: { ...user, principalType },
-          context: ContextUtility.asTypedContext({ context }),
+          context: TypedContext.as({ context }),
         });
         byEnforcer.set(name, rules);
         context.set(Authorization.RULES, byEnforcer);
@@ -182,7 +185,7 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
 
     state.domain ??= RequestDomainResolver.resolveRequestDomain({
       spec: { action: AuthorizeReadChecker.ACTION, resource: subject },
-      context: ContextUtility.asTypedContext({ context }),
+      context: TypedContext.as({ context }),
       options,
     });
 

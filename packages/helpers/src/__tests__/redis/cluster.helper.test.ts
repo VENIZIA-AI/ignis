@@ -1,5 +1,5 @@
+import { RedisClusterHelper } from '#src/modules/redis/index';
 import { afterEach, describe, expect, it } from 'bun:test';
-import { RedisClusterHelper } from '@/modules/redis';
 
 describe('RedisClusterHelper', () => {
   let helper: RedisClusterHelper | undefined;
@@ -56,13 +56,14 @@ describe('RedisClusterHelper reconnect policy', () => {
       password?: string;
       clusterOptions?: ConstructorParameters<typeof RedisClusterHelper>[0]['clusterOptions'];
     } = {},
-  ) =>
-    new RedisClusterHelper({
+  ) => {
+    return new RedisClusterHelper({
       name: 'cluster-retry',
       nodes: [{ host: '127.0.0.1', port: 7000 }],
       autoConnect: false,
       ...opts,
     });
+  };
 
   it('reconnects with the same default and backoff as the other modes, and BullMQ-safe requests', () => {
     const client = build({}).getClient();
@@ -78,7 +79,9 @@ describe('RedisClusterHelper reconnect policy', () => {
     const client = build({ maxRetry: 0 }).getClient();
 
     expect(client.options.clusterRetryStrategy!(1, new Error('down'))).toBeUndefined();
-    expect(() => build({ maxRetry: -3 })).toThrow(/maxRetry must be 0/);
+    expect(() => {
+      return build({ maxRetry: -3 });
+    }).toThrow(/maxRetry must be 0/);
     client.disconnect();
   });
 
@@ -154,7 +157,12 @@ describe('RedisClusterHelper reconnect policy', () => {
 
   it('clusterOptions still overrides the defaults', () => {
     const client = build({
-      clusterOptions: { clusterRetryStrategy: () => 7, redisOptions: { maxRetriesPerRequest: 2 } },
+      clusterOptions: {
+        clusterRetryStrategy: () => {
+          return 7;
+        },
+        redisOptions: { maxRetriesPerRequest: 2 },
+      },
     }).getClient();
 
     expect(client.options.clusterRetryStrategy!(1, new Error('down'))).toBe(7);

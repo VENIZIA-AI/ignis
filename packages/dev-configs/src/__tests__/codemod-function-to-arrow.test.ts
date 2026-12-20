@@ -1,7 +1,7 @@
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import {
@@ -9,11 +9,18 @@ import {
   FunctionToArrow,
   type TArrowSkipReason,
 } from '../cli/codemod/function-to-arrow';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
-const rewrite = (source: string, fileName = 'src/a.ts') =>
-  FunctionToArrow.rewrite({ typescript: ts, fileName, source });
-const reasons = (source: string) => rewrite(source).skipped.map((entry) => entry.reason);
+const rewrite = (source: string, fileName = 'src/a.ts') => {
+  return FunctionToArrow.rewrite({ typescript: ts, fileName, source });
+};
+
+const reasons = (source: string) => {
+  return rewrite(source).skipped.map((entry) => {
+    return entry.reason;
+  });
+};
 
 describe('devz codemod function-to-arrow: what it rewrites', () => {
   test.each([
@@ -176,15 +183,15 @@ describe('devz codemod function-to-arrow: the command', () => {
 
   beforeEach(() => {
     root = mkdtempSync(join(process.env.TMPDIR ?? '.', 'function-to-arrow-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     writeFileSync(join(root, 'src/a.ts'), 'function a() {}\nfunction* b() {}\n');
     execFileSync('git', ['add', '-A'], { cwd: root });
     logs = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'error').mockImplementation(() => {});
+    spyOn(CLIOutput, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -192,9 +199,13 @@ describe('devz codemod function-to-arrow: the command', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  const run = (...args: string[]) =>
-    CodemodCommand.run({ root, args: ['function-to-arrow', ...args] });
-  const read = () => readFileSync(join(root, 'src/a.ts'), 'utf8');
+  const run = (...args: string[]) => {
+    return CodemodCommand.run({ root, args: ['function-to-arrow', ...args] });
+  };
+
+  const read = () => {
+    return readFileSync(join(root, 'src/a.ts'), 'utf8');
+  };
 
   test('a dry run is the default: it lists the change and the skip, and writes nothing', async () => {
     const result = await run('src');

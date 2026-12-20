@@ -8,11 +8,11 @@
  */
 import { useData } from 'vitepress';
 import { computed, ref } from 'vue';
+import { formatDate } from './changelog-entries';
 import { data as guideCounts } from './changelog-guide-counts.data';
 import { data as itemSets } from './changelog-items.data';
-import { data as versions } from './changelog-versions.data';
-import { formatDate } from './changelog-entries';
 import { latestPrerelease, prereleaseRows } from './changelog-prerelease-lookup';
+import { data as versions } from './changelog-versions.data';
 
 export const useChangelogVersion = () => {
   const { page, site, theme } = useData();

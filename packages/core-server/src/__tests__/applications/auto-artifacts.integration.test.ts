@@ -4,8 +4,7 @@ import { AutoArtifactGroup, GroupArtifactsResolver } from '@venizia/ignis-boot/b
 import type { TGeneratedArtifactIndex } from '@venizia/ignis-boot/generator';
 import { ArtifactGroup, BaseConfiguration, type IArtifactGroup } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-
-import { BillingArtifacts } from './fixtures/group-package/src/groups';
+import { BillingArtifacts } from './fixtures/group-package/src/groups.ts';
 
 describe('auto artifacts across the kernel and boot', () => {
   test('a real kernel group records its site, and boot\x27s installed resolver fills it with the folder\x27s classes', async () => {
@@ -19,13 +18,23 @@ describe('auto artifacts across the kernel and boot', () => {
     }
 
     const index = await resolve({ group: BillingArtifacts });
-    expect((index.services ?? []).map((target) => target.name)).toEqual(['InvoiceService']);
+    expect(
+      (index.services ?? []).map((target) => {
+        return target.name;
+      }),
+    ).toEqual(['InvoiceService']);
   });
 
   test('boot\x27s AutoArtifactGroup is the kernel\x27s group protocol', () => {
-    const typed: IArtifactGroup = new AutoArtifactGroup({ resolve: async () => ({}) });
+    const typed: IArtifactGroup = new AutoArtifactGroup({
+      resolve: async () => {
+        return {};
+      },
+    });
     expect(ArtifactGroup.isGroup(typed)).toBe(true);
-    expect(() => typed.services).toThrow();
+    expect(() => {
+      return typed.services;
+    }).toThrow();
   });
 
   test('the generated index type and the auto default export are the kernel\x27s group: the default path', () => {
@@ -47,12 +56,12 @@ describe('auto artifacts across the kernel and boot', () => {
     expect(ArtifactGroup.isGroup(group)).toBe(true);
   });
 
-  test('an index whose configurations are not configurations is rejected by the kernel type', () => {
-    class NotAConfiguration {}
+  test('an index whose datasources are not datasources is rejected by the kernel type', () => {
+    class NotADataSource {}
 
-    // @ts-expect-error - NotAConfiguration is not a BaseConfiguration, so the group is not an IArtifactGroup
+    // @ts-expect-error - NotADataSource is not an IDataSource, so the group is not an IArtifactGroup
     const group: IArtifactGroup = new AutoArtifactGroup({
-      content: { configurations: [NotAConfiguration] },
+      content: { dataSources: [NotADataSource] },
     });
 
     expect(ArtifactGroup.isGroup(group)).toBe(true);

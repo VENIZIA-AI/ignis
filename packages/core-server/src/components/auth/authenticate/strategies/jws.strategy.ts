@@ -1,16 +1,16 @@
-import { type TContext } from '@venizia/ignis-kernel';
-import { inject } from '@venizia/ignis-kernel';
-import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
-import { BindingKeys } from '@venizia/ignis-inversion';
-import { type Env } from 'hono';
+import { BindingKey } from '@venizia/ignis-inversion';
 import {
   Authentication,
-  type IAuthUser,
+  BindingNamespaces,
   type IAuthenticationStrategy,
+  type IAuthUser,
+  inject,
   JOSEStandards,
+  type TContext,
 } from '@venizia/ignis-kernel';
-import { JWSTokenService } from '../services';
+import { type Env } from 'hono';
+import { JWSTokenService } from '../services/index.ts';
 
 /** JWT authentication strategy that verifies the bearer token with `JWSTokenService` (JWS, HS256 by default). */
 export class JWSAuthenticationStrategy<E extends Env = Env>
@@ -22,7 +22,7 @@ export class JWSAuthenticationStrategy<E extends Env = Env>
 
   constructor(
     @inject({
-      key: BindingKeys.build<JWSTokenService>({
+      key: BindingKey.build<JWSTokenService>({
         namespace: BindingNamespaces.SERVICE,
         key: JWSTokenService.name,
       }),

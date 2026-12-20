@@ -21,9 +21,9 @@ This guide helps you make informed architectural decisions when building applica
 ```typescript
 // Simple CRUD with no business logic
 @controller({ path: '/items' })
-export class ItemController extends CrudControllerFactory.build({
+export class ItemController extends CRUDControllerFactory.build({
   repository: ItemRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
 }) {}
 ```
 
@@ -38,9 +38,9 @@ export class ItemController extends CrudControllerFactory.build({
 ```typescript
 // Complex business logic needs a service
 @controller({ path: '/orders' })
-export class OrderController extends BaseRestController {
+export class OrderController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<OrderService>({ key: 'services.OrderService' }) })
+    @inject({ key: BindingKey.build<OrderService>({ key: 'services.OrderService' }) })
     private orderService: OrderService,
   ) {
     super({ scope: OrderController.name });
@@ -95,7 +95,7 @@ export class NotificationComponent extends BaseComponent {
       initDefault: { enable: true, container: application },
       bindings: {
         // Default configuration - applications can rebind to override
-        'notification.options': Binding.bind({ key: BindingKeys.build<unknown>({ key: 'notification.options' }) }).toValue({
+        'notification.options': Binding.bind({ key: BindingKey.build<unknown>({ key: 'notification.options' }) }).toValue({
           email: { enabled: true },
           sms: { enabled: false },
         }),
@@ -105,7 +105,7 @@ export class NotificationComponent extends BaseComponent {
 
   // Called when the application configures components (registerComponents)
   override binding(): void {
-    const options = this.application.get({ key: BindingKeys.build<unknown>({ key: 'notification.options' }) });
+    const options = this.application.get({ key: BindingKey.build<unknown>({ key: 'notification.options' }) });
     // Register notification services based on the resolved options
     this.application.service(EmailNotificationService);
   }
@@ -121,7 +121,7 @@ export class NotificationComponent extends BaseComponent {
 ```typescript
 // Inline: Simple, one-off, no need for abstraction
 @controller({ path: '/health' })
-export class HealthController extends BaseRestController {
+export class HealthController extends BaseRESTController {
   constructor() {
     super({ scope: HealthController.name });
   }
@@ -221,7 +221,7 @@ export class OrderRepository extends DefaultRelationalRepository<typeof Order.sc
 
 ```typescript
 @controller({ path: '/users' })
-export class UserController extends BaseRestController {
+export class UserController extends BaseRESTController {
   @post({ configs: RouteConfigs.CREATE_USER })
   async createUser(context: TRouteContext) {
     try {
@@ -244,7 +244,7 @@ export class UserController extends BaseRestController {
 ```typescript
 export class UserService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<UserRepository>({ key: 'repositories.UserRepository' }) })
+    @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) })
     private userRepository: UserRepository,
   ) {
     super({ scope: UserService.name });
@@ -444,7 +444,7 @@ const appConfig = {
 ```typescript
 // Use for: component-specific settings
 // Components read their options from bindings - rebind before registering
-this.bind<IApiReferenceOptions>({ key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS }).toValue({
+this.bind<IAPIReferenceOptions>({ key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS }).toValue({
   restOptions: {
     base: { path: '/doc' },
     doc: { path: '/openapi.json' },
@@ -455,7 +455,7 @@ this.bind<IApiReferenceOptions>({ key: ApiReferenceBindingKeys.API_REFERENCE_OPT
     info: { title: 'My API', version: '1.0.0', description: 'My API documentation' },
   },
 });
-this.component(ApiReferenceComponent);
+this.component(APIReferenceComponent);
 ```
 
 

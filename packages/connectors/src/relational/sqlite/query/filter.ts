@@ -1,13 +1,13 @@
+import type { TTableColumns } from '#src/relational/core/models/common/index';
+import { FilterBuilder } from '#src/relational/core/query/filter';
+import type { IOrderRecord } from '#src/relational/core/query/order-records';
+import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { TQueryOperatorHandlers } from '@venizia/ignis-kernel';
 import { Sorts } from '@venizia/ignis-kernel';
-import type { TTableColumns } from '@/relational/core/models/common';
-import { FilterBuilder } from '@/relational/core/query/filter';
-import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
-import type { IOrderRecord } from '@/relational/core/query/order-records';
 import { sql, StringChunk } from 'drizzle-orm';
-import { SqliteJsonPathUtility } from './json-path';
-import { SqliteQueryOperators } from './operators';
+import { SqliteJSONPath } from './json-path.ts';
+import { SqliteQueryOperators } from './operators.ts';
 
 const SORT_DIRECTIONS: Record<TConstValue<typeof Sorts>, StringChunk> = {
   [Sorts.ASC]: new StringChunk(' ASC'),
@@ -26,7 +26,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
     return SqliteQueryOperators.FNS;
   }
 
-  protected override validateJsonColumn(opts: {
+  protected override validateJSONColumn(opts: {
     key: string;
     columns: TTableColumns;
     tableName: string;
@@ -34,9 +34,9 @@ export class SqliteFilterBuilder extends FilterBuilder {
   }): { column: TTableColumns[string]; path: string[] } {
     const { tableName, methodName } = opts;
 
-    const validated = super.validateJsonColumn(opts);
+    const validated = super.validateJSONColumn(opts);
 
-    SqliteJsonPathUtility.assertNotBlobJsonColumn({
+    SqliteJSONPath.assertNotBlob({
       column: validated.column,
       tableName,
       scope: `[${SqliteFilterBuilder.name}][${methodName}]`,
@@ -54,7 +54,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
     return false;
   }
 
-  protected override buildJsonWhereCondition(opts: {
+  protected override buildJSONWhereCondition(opts: {
     key: string;
     value: unknown;
     columns: TTableColumns;
@@ -62,16 +62,14 @@ export class SqliteFilterBuilder extends FilterBuilder {
   }): SQL[] {
     const { key, value, columns, tableName } = opts;
 
-    const { column, path } = this.validateJsonColumn({
+    const { column, path } = this.validateJSONColumn({
       key,
       columns,
       tableName,
-      methodName: 'buildJsonWhereCondition',
+      methodName: 'buildJSONWhereCondition',
     });
 
-    const extraction = sql.fromList(
-      SqliteJsonPathUtility.toSqliteJsonExtractionChunks({ column, path }),
-    );
+    const extraction = sql.join(SqliteJSONPath.toExtractionChunks({ column, path }));
 
     const operators = this.toOperatorObject({ value });
 
@@ -81,14 +79,14 @@ export class SqliteFilterBuilder extends FilterBuilder {
 
     // Both arguments are the same expression: `json_extract` is already
     // typed, so the inherited walk has no cast variant to switch to.
-    return this.buildJsonOperatorConditions({
+    return this.buildJSONOperatorConditions({
       jsonPath: extraction,
       safeNumericCast: extraction,
       operators,
     });
   }
 
-  protected override buildJsonOrderBy(opts: {
+  protected override buildJSONOrderBy(opts: {
     key: string;
     direction: TConstValue<typeof Sorts>;
     columns: TTableColumns;
@@ -96,31 +94,29 @@ export class SqliteFilterBuilder extends FilterBuilder {
   }): SQL {
     const { key, direction, columns, tableName } = opts;
 
-    const { column, path } = this.validateJsonColumn({
+    const { column, path } = this.validateJSONColumn({
       key,
       columns,
       tableName,
-      methodName: 'buildJsonOrderBy',
+      methodName: 'buildJSONOrderBy',
     });
 
-    const chunks = SqliteJsonPathUtility.toSqliteJsonExtractionChunks({ column, path });
+    const chunks = SqliteJSONPath.toExtractionChunks({ column, path });
     chunks.push(SORT_DIRECTIONS[direction]);
 
-    return sql.fromList(chunks);
+    return sql.join(chunks);
   }
 
-  protected override buildJsonOrderValue(opts: {
+  protected override buildJSONOrderValue(opts: {
     key: string;
     columns: TTableColumns;
     tableName: string;
   }): Pick<IOrderRecord, 'column' | 'expression'> {
-    const { column, path } = this.validateJsonColumn({ ...opts, methodName: 'buildJsonOrderBy' });
+    const { column, path } = this.validateJSONColumn({ ...opts, methodName: 'buildJSONOrderBy' });
 
     return {
       column,
-      expression: sql.fromList(
-        SqliteJsonPathUtility.toSqliteJsonExtractionChunks({ column, path }),
-      ),
+      expression: sql.join(SqliteJSONPath.toExtractionChunks({ column, path })),
     };
   }
 }

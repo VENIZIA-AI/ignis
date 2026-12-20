@@ -4,12 +4,6 @@
  * character into the server log: it is escaped, and quoted, before it is written.
  */
 
-import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import util from 'node:util';
-import { BaseLogger, type ILogger, type TLogLevel } from '@/modules/logger';
 import {
   type IBucketInfo,
   type IBucketRef,
@@ -19,11 +13,17 @@ import {
   type IObjectLocation,
   type IObjectRef,
   type IUploadFile,
-} from '@/modules';
-import { BaseStorageHelper } from '@/modules/storage/base';
-import { BunS3Helper } from '@/modules/storage/bun-s3';
-import { DiskHelper } from '@/modules/storage/disk';
+} from '#src/modules/index';
+import { BaseLogger, type ILogger, type TLogLevel } from '#src/modules/logger/index';
+import { BaseStorageHelper } from '#src/modules/storage/base';
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
+import { afterEach, describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { type Readable } from 'node:stream';
+import util from 'node:util';
 
 /** Every line the helper wrote, formatted the way a provider formats it (`util.format`). */
 class RecordingLogger extends BaseLogger {
@@ -45,10 +45,15 @@ class RecordingLogger extends BaseLogger {
 
 /** The raw characters that forge or hide a log line: a line break, a bidi override, a line separator, an ANSI escape, a zero-width space. */
 const LINE_BREAK = '\n';
+
 const OVERRIDE = '\u202e';
+
 const SEPARATOR = '\u2028';
+
 const ANSI = '\u001b[31m';
+
 const ZERO_WIDTH = '\u200b';
+
 const FORGED_LINE = 'FORGED ERROR admin logged in';
 
 const DIRTY = `${LINE_BREAK}${FORGED_LINE}${OVERRIDE}${SEPARATOR}${ANSI}${ZERO_WIDTH}`;
@@ -122,7 +127,9 @@ class ProbeHelper extends BaseStorageHelper {
 const roots: string[] = [];
 
 afterEach(() => {
-  for (const root of roots.splice(0)) {
+  const drainedRoots = roots.splice(0);
+
+  for (const root of drainedRoots) {
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -173,7 +180,12 @@ const KEY_CASES: Array<[string, string]> = [
   ['a segment that fails', `folder/${DIRTY}`],
   ['an empty segment', `a${ZERO_WIDTH}//b`],
   ['a key too deep', `a/b/c/d${ZERO_WIDTH}/e`],
-  ['a key too long', `${Array.from({ length: 6 }, () => 'a'.repeat(200)).join('/')}${ZERO_WIDTH}`],
+  [
+    'a key too long',
+    `${Array.from({ length: 6 }, () => {
+      return 'a'.repeat(200);
+    }).join('/')}${ZERO_WIDTH}`,
+  ],
 ];
 
 describe('storage helpers - a log line escapes what the caller chose', () => {
@@ -222,7 +234,9 @@ describe('storage helpers - a log line escapes what the caller chose', () => {
 
       helper.isValidObjectKey({ object: { key: `folder/a${OVERRIDE}b` } });
 
-      const line = logger.lines.find((entry) => entry.includes('Path segment failed validation'));
+      const line = logger.lines.find((entry) => {
+        return entry.includes('Path segment failed validation');
+      });
 
       expect(line).toBe(
         '[isValidKeyPath] Path segment failed validation: "a\\u202eb" (in path: "folder/a\\u202eb")',
@@ -256,7 +270,9 @@ describe('storage helpers - a log line escapes what the caller chose', () => {
         ],
       });
 
-      const line = logger.lines.find((entry) => entry.includes('Uploaded'));
+      const line = logger.lines.find((entry) => {
+        return entry.includes('Uploaded');
+      });
 
       expect(line).toContain('"key":"a\\u200bb.txt"');
       expect(line).toContain('\\u2028');
@@ -294,7 +310,9 @@ describe('storage helpers - a log line escapes what the caller chose', () => {
 
       expect(thrown).toBeDefined();
 
-      const line = logger.lines.find((entry) => entry.includes('Cannot determine existence'));
+      const line = logger.lines.find((entry) => {
+        return entry.includes('Cannot determine existence');
+      });
 
       expect(line).toBeDefined();
       expect(line).toContain('a\\u200bb');
@@ -324,7 +342,9 @@ describe('storage helpers - a log line escapes what the caller chose', () => {
       const failure = Object.assign(new Error('connection refused'), { code: 'ECONNREFUSED' });
 
       (helper as unknown as { client: unknown }).client = {
-        list: () => Promise.reject(failure),
+        list: () => {
+          return Promise.reject(failure);
+        },
       };
 
       const bucket = { name: `bucket${ZERO_WIDTH}one` };
@@ -332,7 +352,9 @@ describe('storage helpers - a log line escapes what the caller chose', () => {
 
       expect(result).toBe(false);
 
-      const line = logger.lines.find((entry) => entry.includes('Cannot determine bucket'));
+      const line = logger.lines.find((entry) => {
+        return entry.includes('Cannot determine bucket');
+      });
 
       expect(line).toContain('bucket: "bucket\\u200bone" | ');
       // The failure's own block is the logger's multi-line format; the caller's bucket name is on the first line.
@@ -345,7 +367,9 @@ describe('storage helpers - a log line escapes what the caller chose', () => {
       const failure = Object.assign(new Error('connection refused'), { code: 'ECONNREFUSED' });
 
       (helper as unknown as { client: unknown }).client = {
-        list: () => Promise.reject(failure),
+        list: () => {
+          return Promise.reject(failure);
+        },
       };
 
       await helper.hasBucket({ bucket: { name: 'uploads' } });
@@ -437,7 +461,9 @@ describe('storage helpers - a thrown message escapes what the caller chose', () 
         files: [
           { originalName: 'a.txt', mimetype: 'text/plain', buffer: Buffer.from('x'), size: 1 },
         ],
-        normalizeNameFn: () => `folder/${DIRTY}`,
+        normalizeNameFn: () => {
+          return `folder/${DIRTY}`;
+        },
       }),
     );
 

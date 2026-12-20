@@ -1,7 +1,7 @@
-import { getError } from '@/modules/error';
+import { getError } from '#src/modules/error/index';
 import { isMainThread } from 'node:worker_threads';
-import { type IWorkerBus } from '../common';
-import { AbstractWorkerThreadHelper } from './abstract';
+import { type IWorkerBus } from '../common/index.ts';
+import { AbstractWorkerThreadHelper } from './abstract.ts';
 
 /** Holds the message buses of a worker thread by key. Throws when constructed on the main thread. */
 export class BaseWorkerThreadHelper extends AbstractWorkerThreadHelper {

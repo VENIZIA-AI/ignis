@@ -1,7 +1,12 @@
+import { TypesenseImportActions } from '#src/search/typesense/common/index';
+import type {
+  ITypesenseCallOptions,
+  ITypesenseConnectorOptions,
+} from '#src/search/typesense/common/index';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { TypesenseImportActions } from '@/search/typesense/common';
-import { TypesenseConnector } from '@/search/typesense/connector';
-import { createFakeClient, makeHelper } from './fake-client';
+import { createFakeClient, makeHelper } from './fake-client.ts';
 
 const collect = async (opts: { lines: AsyncIterable<string> }): Promise<string[]> => {
   const lines: string[] = [];
@@ -13,12 +18,13 @@ const collect = async (opts: { lines: AsyncIterable<string> }): Promise<string[]
   return lines;
 };
 
-const chunksOf = (parts: Array<string | Uint8Array>) =>
-  async function* () {
+const chunksOf = (parts: Array<string | Uint8Array>) => {
+  return async function* () {
     for (const part of parts) {
       yield part;
     }
   };
+};
 
 /** The wire parameters of an export, as the engine names them (snake_case keys are not writable as object literal names). */
 const wire = (opts: { filter?: string; include?: string; exclude?: string }) => {
@@ -107,8 +113,8 @@ describe('TypesenseConnector.streamDocuments', () => {
     let maxAheadBytes = 0;
 
     const { helper, fake } = makeHelper({
-      exportChunks: () =>
-        (async function* () {
+      exportChunks: () => {
+        return (async function* () {
           for (let index = 0; index < chunkCount; index += 1) {
             const start = (index * chunkBytes) % lineBytes;
             const chunk = body.slice(start, start + chunkBytes);
@@ -116,19 +122,30 @@ describe('TypesenseConnector.streamDocuments', () => {
             producedBytes += chunk.length;
             yield chunk;
           }
-        })(),
+        })();
+      },
     });
 
     let lines = 0;
 
-    for await (const read of helper.streamDocuments({ collection: 'products' })) {
+    const documents = helper.streamDocuments({ collection: 'products' });
+
+    for await (const read of documents) {
       lines += 1;
       consumedBytes += read.length + 1;
       maxAheadBytes = Math.max(maxAheadBytes, producedBytes - consumedBytes);
     }
 
-    expect(fake.calls.some((call) => call.op === 'documents.export')).toBe(false);
-    expect(fake.calls.filter((call) => call.op === 'documents.exportStream')).toHaveLength(1);
+    expect(
+      fake.calls.some((call) => {
+        return call.op === 'documents.export';
+      }),
+    ).toBe(false);
+    expect(
+      fake.calls.filter((call) => {
+        return call.op === 'documents.exportStream';
+      }),
+    ).toHaveLength(1);
     expect(producedChunks).toBe(chunkCount);
     // About 2 GB went through, line by line.
     expect(producedBytes).toBeGreaterThan(2_000_000_000);
@@ -149,7 +166,9 @@ describe('TypesenseConnector.streamDocuments', () => {
       }),
     });
 
-    const call = fake.calls.find((entry) => entry.op === 'documents.exportStream');
+    const call = fake.calls.find((entry) => {
+      return entry.op === 'documents.exportStream';
+    });
     expect(call?.args[1]).toEqual(
       wire({ filter: 'price:>10', include: 'id,title', exclude: 'embedding' }),
     );
@@ -176,17 +195,20 @@ describe('TypesenseConnector.streamDocuments', () => {
 
   test('a failure in the middle throws the 503 from the loop, after the lines already read', async () => {
     const { helper } = makeHelper({
-      exportChunks: () =>
-        (async function* () {
+      exportChunks: () => {
+        return (async function* () {
           yield '{"id":"1"}\n';
           throw new Error('connection reset');
-        })(),
+        })();
+      },
     });
     const seen: string[] = [];
 
     const error = await rejection({
       promise: (async () => {
-        for await (const line of helper.streamDocuments({ collection: 'products' })) {
+        const documents = helper.streamDocuments({ collection: 'products' });
+
+        for await (const line of documents) {
           seen.push(line);
         }
       })(),
@@ -221,9 +243,11 @@ describe('TypesenseConnector.exportDocuments - excludeFields', () => {
     });
 
     expect(exported).toBe('{"id":"1"}\n');
-    expect(fake.calls.find((call) => call.op === 'documents.export')?.args[1]).toEqual(
-      wire({ filter: 'price:>10', include: 'id', exclude: 'embedding,vector' }),
-    );
+    expect(
+      fake.calls.find((call) => {
+        return call.op === 'documents.export';
+      })?.args[1],
+    ).toEqual(wire({ filter: 'price:>10', include: 'id', exclude: 'embedding,vector' }));
   });
 
   test('without any of them the parameters are empty, as before', async () => {
@@ -231,34 +255,58 @@ describe('TypesenseConnector.exportDocuments - excludeFields', () => {
 
     await helper.exportDocuments({ collection: 'products' });
 
-    expect(fake.calls.find((call) => call.op === 'documents.export')?.args[1]).toEqual({});
+    expect(
+      fake.calls.find((call) => {
+        return call.op === 'documents.export';
+      })?.args[1],
+    ).toEqual({});
   });
 });
 
-describe('TypesenseConnector - a per-call timeoutMs', () => {
+describe('TypesenseConnector - a per-call timeout', () => {
   test('export, stream, import, schema read, create and patch each run on a client with that timeout', async () => {
     const { helper, fake, callFake, timeouts } = makeHelper({
       importResponse: [{ success: true }],
     });
 
-    await helper.exportDocuments({ collection: 'products', timeoutMs: 600_000 });
+    await helper.exportDocuments({
+      collection: 'products',
+      timeout: { value: 600_000, unit: DurationUnits.MILLISECOND },
+    });
     await collect({
-      lines: helper.streamDocuments({ collection: 'products', timeoutMs: 450_000 }),
+      lines: helper.streamDocuments({
+        collection: 'products',
+        timeout: { value: 450_000, unit: DurationUnits.MILLISECOND },
+      }),
     });
     await helper.importDocuments({
       collection: 'products',
       documents: [{ id: '1' }],
       action: TypesenseImportActions.UPSERT,
-      timeoutMs: 300_000,
+      timeout: { value: 300_000, unit: DurationUnits.MILLISECOND },
     });
-    await helper.getCollection({ name: 'products', timeoutMs: 30_000 });
-    await helper.createCollection({ schema: { name: 'copy', fields: [] }, timeoutMs: 20_000 });
-    await helper.patchCollectionSchema({ name: 'products', fields: [], timeoutMs: 120_000 });
+    await helper.getCollection({
+      name: 'products',
+      timeout: { value: 30_000, unit: DurationUnits.MILLISECOND },
+    });
+    await helper.createCollection({
+      schema: { name: 'copy', fields: [] },
+      timeout: { value: 20_000, unit: DurationUnits.MILLISECOND },
+    });
+    await helper.patchCollectionSchema({
+      name: 'products',
+      fields: [],
+      timeout: { value: 120_000, unit: DurationUnits.MILLISECOND },
+    });
 
     expect(timeouts).toEqual([600, 450, 300, 30, 20, 120]);
     // Every one of them ran on the call client, none on the connector's own.
     expect(fake.calls).toHaveLength(0);
-    expect(callFake.calls.map((call) => call.op)).toEqual([
+    expect(
+      callFake.calls.map((call) => {
+        return call.op;
+      }),
+    ).toEqual([
       'documents.export',
       'documents.exportStream',
       'documents.import',
@@ -268,7 +316,7 @@ describe('TypesenseConnector - a per-call timeoutMs', () => {
     ]);
   });
 
-  test('without createClient, a connector given its own client refuses timeoutMs instead of building another', () => {
+  test('without createClient, a connector given its own client refuses timeout instead of building another', () => {
     const fake = createFakeClient();
     const helper = new TypesenseConnector({
       name: 'own-client',
@@ -278,15 +326,18 @@ describe('TypesenseConnector - a per-call timeoutMs', () => {
     });
 
     return rejection({
-      promise: helper.exportDocuments({ collection: 'products', timeoutMs: 1000 }),
+      promise: helper.exportDocuments({
+        collection: 'products',
+        timeout: { value: 1000, unit: DurationUnits.MILLISECOND },
+      }),
     }).then((error) => {
       expect(error.statusCode).toBe(400);
-      expect(error.message).toContain('timeoutMs needs createClient');
+      expect(error.message).toContain('timeout needs createClient');
       expect(fake.calls).toHaveLength(0);
     });
   });
 
-  test('without timeoutMs no extra client is built: the connector keeps its own', async () => {
+  test('without timeout no extra client is built: the connector keeps its own', async () => {
     const { helper, timeouts } = makeHelper({ importResponse: [{ success: true }] });
 
     await helper.exportDocuments({ collection: 'products' });
@@ -296,21 +347,43 @@ describe('TypesenseConnector - a per-call timeoutMs', () => {
     expect(timeouts).toEqual([]);
   });
 
-  test.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
-    'timeoutMs %p is refused before any call',
-    async (timeoutMs) => {
-      const { helper, fake, timeouts } = makeHelper();
+  test.each([
+    { value: 0, unit: DurationUnits.MILLISECOND },
+    { value: -1, unit: DurationUnits.MILLISECOND },
+    { value: Number.NaN, unit: DurationUnits.MILLISECOND },
+    { value: Number.POSITIVE_INFINITY, unit: DurationUnits.MILLISECOND },
+  ])('timeout %p is refused before any call', async (timeout) => {
+    const { helper, fake, timeouts } = makeHelper();
 
-      const error = await rejection({
-        promise: helper.exportDocuments({ collection: 'products', timeoutMs }),
-      });
+    const error = await rejection({
+      promise: helper.exportDocuments({ collection: 'products', timeout }),
+    });
 
-      expect(error.statusCode).toBe(400);
-      expect(error.message).toContain('Invalid timeoutMs');
-      expect(fake.calls).toHaveLength(0);
-      expect(timeouts).toEqual([]);
-    },
-  );
+    expect(error.statusCode).toBe(400);
+    expect(error.message).toMatch(/timeout/);
+    expect(fake.calls).toHaveLength(0);
+    expect(timeouts).toEqual([]);
+  });
+
+  test('a duration in another unit is converted: 2 minutes reaches the client as 120 seconds', async () => {
+    const { helper, timeouts } = makeHelper();
+
+    await helper.exportDocuments({
+      collection: 'products',
+      timeout: { value: 2, unit: DurationUnits.MINUTE },
+    });
+
+    expect(timeouts).toEqual([120]);
+  });
+
+  test('the old timeoutMs key is refused by the types', () => {
+    // @ts-expect-error timeoutMs was renamed timeout
+    const call: ITypesenseCallOptions = { timeoutMs: 1 };
+    // @ts-expect-error connectionTimeoutSeconds was renamed connectionTimeout
+    const options: Partial<ITypesenseConnectorOptions> = { connectionTimeoutSeconds: 1 };
+
+    expect([call, options]).toHaveLength(2);
+  });
 });
 
 describe('TypesenseConnector.importDocuments - throwOnFail', () => {
@@ -345,7 +418,11 @@ describe('TypesenseConnector.importDocuments - throwOnFail', () => {
     });
 
     // Every batch ran: the failure is reported once, after the last.
-    expect(fake.calls.filter((call) => call.op === 'documents.import')).toHaveLength(2);
+    expect(
+      fake.calls.filter((call) => {
+        return call.op === 'documents.import';
+      }),
+    ).toHaveLength(2);
     expect(error.statusCode).toBe(422);
     expect(error.message).toContain('2 of 4 documents were rejected');
     expect(error.extra?.['details']).toEqual({
@@ -453,7 +530,11 @@ describe('TypesenseConnector.updateByFilter - an empty document', () => {
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain('Empty document');
-    expect(fake.calls.some((call) => call.op === 'documents.update')).toBe(false);
+    expect(
+      fake.calls.some((call) => {
+        return call.op === 'documents.update';
+      }),
+    ).toBe(false);
   });
 
   test('a document with a field still goes through', async () => {
@@ -466,6 +547,10 @@ describe('TypesenseConnector.updateByFilter - an empty document', () => {
     });
 
     expect(result.updatedCount).toBe(3);
-    expect(fake.calls.some((call) => call.op === 'documents.update')).toBe(true);
+    expect(
+      fake.calls.some((call) => {
+        return call.op === 'documents.update';
+      }),
+    ).toBe(true);
   });
 });

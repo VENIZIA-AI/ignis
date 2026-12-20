@@ -287,8 +287,8 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
 
 ```typescript
 // src/repositories/user.repository.ts
-import { User, type userTable } from '@/models/user.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
+import { User, type userTable } from '#src/models/user.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
@@ -300,9 +300,9 @@ export class UserRepository extends DefaultCRUDRepository<typeof userTable> {}
 
 ```typescript
 // src/repositories/room.repository.ts
-import { Room, RoomMember, type roomTable, type roomMemberTable } from '@/models/room.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { inject, repository, BindingKeys } from '@venizia/ignis';
+import { Room, RoomMember, type roomTable, type roomMemberTable } from '#src/models/room.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
+import { inject, repository, BindingKey } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
 @repository({ model: RoomMember, dataSource: PostgresDataSource })
@@ -312,11 +312,11 @@ export class RoomMemberRepository extends DefaultCRUDRepository<typeof roomMembe
 export class RoomRepository extends DefaultCRUDRepository<typeof roomTable> {
   constructor(
     // First parameter MUST be DataSource injection
-    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
+    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     dataSource: PostgresDataSource,
 
     // From 2nd parameter, inject additional dependencies
-    @inject({ key: BindingKeys.build<RoomMemberRepository>({ key: 'repositories.RoomMemberRepository' }) })
+    @inject({ key: BindingKey.build<RoomMemberRepository>({ key: 'repositories.RoomMemberRepository' }) })
     private _memberRepository: RoomMemberRepository,
   ) {
     super(dataSource);
@@ -371,9 +371,9 @@ export class RoomRepository extends DefaultCRUDRepository<typeof roomTable> {
 
 ```typescript
 // src/repositories/message.repository.ts
-import { Message, DirectMessage, type messageTable, type directMessageTable } from '@/models/message.model';
-import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { inject, repository, BindingKeys } from '@venizia/ignis';
+import { Message, DirectMessage, type messageTable, type directMessageTable } from '#src/models/message.model';
+import { PostgresDataSource } from '#src/datasources/postgres.datasource';
+import { inject, repository, BindingKey } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
 @repository({ model: DirectMessage, dataSource: PostgresDataSource })
@@ -383,11 +383,11 @@ export class DirectMessageRepository extends DefaultCRUDRepository<typeof direct
 export class MessageRepository extends DefaultCRUDRepository<typeof messageTable> {
   constructor(
     // First parameter MUST be DataSource injection
-    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
+    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     dataSource: PostgresDataSource,
 
     // From 2nd parameter, inject additional dependencies
-    @inject({ key: BindingKeys.build<DirectMessageRepository>({ key: 'repositories.DirectMessageRepository' }) })
+    @inject({ key: BindingKey.build<DirectMessageRepository>({ key: 'repositories.DirectMessageRepository' }) })
     private _directMessageRepository: DirectMessageRepository,
   ) {
     super(dataSource);
@@ -449,14 +449,14 @@ import {
   CoreBindings,
   inject,
   service,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
 } from '@venizia/ignis';
 import { SocketIOBindingKeys } from '@venizia/ignis/socket-io';
 import { getError, Parser } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TWhere } from '@venizia/ignis-filter';
-import type { TMessage } from '@/models/message.model';
+import type { TMessage } from '#src/models/message.model';
 import { ISocketIOClient, SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
 import { Socket } from 'socket.io';
 import { MessageRepository } from '../repositories/message.repository';
@@ -473,7 +473,7 @@ export class ChatService extends BaseService {
     private application: BaseApplication,
 
     @inject({
-      key: BindingKeys.build<MessageRepository>({
+      key: BindingKey.build<MessageRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: 'MessageRepository',
       }),
@@ -481,7 +481,7 @@ export class ChatService extends BaseService {
     private _messageRepository: MessageRepository,
 
     @inject({
-      key: BindingKeys.build<RoomRepository>({
+      key: BindingKey.build<RoomRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: 'RoomRepository',
       }),
@@ -489,7 +489,7 @@ export class ChatService extends BaseService {
     private _roomRepository: RoomRepository,
 
     @inject({
-      key: BindingKeys.build<UserRepository>({
+      key: BindingKey.build<UserRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: 'UserRepository',
       }),
@@ -961,7 +961,7 @@ The application binds Redis, authentication, and the client connected handler vi
 // src/application.ts
 import {
   BaseApplication,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   IApplicationConfigs,
   IApplicationInfo,
@@ -989,7 +989,7 @@ export class ChatApp extends BaseApplication {
   private redisHelper: RedisSingleHelper;
 
   getAppInfo(): IApplicationInfo {
-    // description is required - ApiReferenceComponent reads it for the OpenAPI document.
+    // description is required - APIReferenceComponent reads it for the OpenAPI document.
     return {
       name: 'chat-api',
       version: '1.0.0',
@@ -1053,7 +1053,7 @@ export class ChatApp extends BaseApplication {
     //    This is where you register custom event handlers on each socket
     const clientConnectedFn: TSocketIOClientConnectedFn = ({ socket }) => {
       const chatService = this.get({
-        key: BindingKeys.build<ChatService>({
+        key: BindingKey.build<ChatService>({
           namespace: BindingNamespaces.SERVICE,
           key: ChatService.name,
         }),
@@ -1135,12 +1135,12 @@ Client connects → 'authenticate' event → authenticateFn() → 'authenticated
 // src/controllers/chat/chat.controller.ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   inject,
-  OpenApiResponses,
+  OpenAPIResponse,
   TRouteContext,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
@@ -1163,7 +1163,7 @@ const ChatRoutes = {
   GET_ROOMS: {
     method: HTTP.Methods.GET,
     path: '/rooms',
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       description: 'User rooms',
       schema: z.array(z.any()),
     }),
@@ -1172,12 +1172,12 @@ const ChatRoutes = {
     method: HTTP.Methods.POST,
     path: '/rooms',
     request: {
-      body: OpenApiResponses.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         description: 'Room data',
         schema: CreateRoomSchema,
       }),
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       description: 'Created room',
       schema: z.any(),
     }),
@@ -1189,7 +1189,7 @@ const ChatRoutes = {
       params: z.object({ roomId: z.string() }),
       query: PaginationQuerySchema,
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       description: 'Room messages',
       schema: z.array(z.any()),
     }),
@@ -1197,7 +1197,7 @@ const ChatRoutes = {
   GET_CONVERSATIONS: {
     method: HTTP.Methods.GET,
     path: '/conversations',
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       description: 'User conversations',
       schema: z.array(z.any()),
     }),
@@ -1209,7 +1209,7 @@ const ChatRoutes = {
       params: z.object({ userId: z.string() }),
       query: PaginationQuerySchema,
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       description: 'Direct messages',
       schema: z.array(z.any()),
     }),
@@ -1217,10 +1217,10 @@ const ChatRoutes = {
 } as const;
 
 @controller({ path: '/chat' })
-export class ChatController extends BaseRestController {
+export class ChatController extends BaseRESTController {
   constructor(
     @inject({
-      key: BindingKeys.build<ChatService>({
+      key: BindingKey.build<ChatService>({
         namespace: BindingNamespaces.SERVICE,
         key: 'ChatService',
       }),

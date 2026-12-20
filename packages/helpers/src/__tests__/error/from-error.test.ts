@@ -1,7 +1,7 @@
+import { HTTP } from '#src/common/constants/index';
+import type { TResponsedError } from '#src/modules/error/index';
+import { ApplicationError, fromError, getError, MessageCode } from '#src/modules/error/index';
 import { describe, expect, test } from 'bun:test';
-import { HTTP } from '@/common/constants';
-import type { TResponsedError } from '@/modules/error';
-import { fromError, getError, ApplicationError, MessageCode } from '@/modules/error';
 
 /** The payload `AppErrorMiddleware` emits for an intentional error, verbatim. */
 const WIRE: TResponsedError = {

@@ -700,14 +700,14 @@ export interface IStaticAssetControllerOptions<Schema extends TMetaLinkCompatibl
 
 Source: `packages/core-server/src/components/static-asset/controller/factory.ts`
 
-## `IStaticAssetIngestFromUrlOptions`
+## `IStaticAssetIngestFromURLOptions`
 
 *interface*
 
 Where a fetched object lands, and what it is attached to.
 
 ```ts
-export interface IStaticAssetIngestFromUrlOptions {
+export interface IStaticAssetIngestFromURLOptions {
     helper: IStorageHelper;
     url: string;
     bucket: IBucketRef;
@@ -724,7 +724,7 @@ export interface IStaticAssetIngestFromUrlOptions {
     }) => string;
     folderPath?: string;
     /** Absent leaves IGNIS's own default: https only, no private address, 3 hops, 10s, 10 MB. */
-    policy?: IUrlSafetyPolicy;
+    policy?: IURLSafetyPolicy;
     /**
      * Folder nesting the key may carry.
      *
@@ -742,9 +742,9 @@ export interface IStaticAssetIngestFromUrlOptions {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/ingest.utility.ts`
+Source: `packages/core-server/src/components/static-asset/objects/ingest.ts`
 
-## `IStaticAssetIngestFromUrlResult`
+## `IStaticAssetIngestFromURLResult`
 
 *interface*
 
@@ -755,13 +755,13 @@ This does NOT write a meta link. The columns an application attaches to an objec
 a variant - come from its own domain, not from the object, so the row stays the caller's.
 
 ```ts
-export interface IStaticAssetIngestFromUrlResult {
+export interface IStaticAssetIngestFromURLResult {
     upload: IUploadResult;
     stat: IFileStat;
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/ingest.utility.ts`
+Source: `packages/core-server/src/components/static-asset/objects/ingest.ts`
 
 ## `IStaticAssetPin`
 
@@ -823,7 +823,7 @@ export interface IStaticAssetUploadPolicyServiceOptions {
     bucket: TValueOrAsyncResolver<string>;
     /** The entry's `keyPrefix` as configured; normalized here the way the controller does. Required: it keeps the pending prefix out of everything the routes serve. */
     keyPrefix: string;
-    directUpload: Pick<TStaticAssetDirectUploadOptions, 'maxBytes' | 'expires' | 'secretKey' | 'pendingPrefix'>;
+    directUpload: Pick<TStaticAssetDirectUploadOptions, 'maxSize' | 'expires' | 'secretKey' | 'pendingPrefix'>;
 }
 ```
 
@@ -919,14 +919,14 @@ export declare class StaticAssetBindingKeys {
 
 Source: `packages/core-server/src/components/static-asset/common/keys.ts`
 
-## `StaticAssetCommitTokenUtility`
+## `StaticAssetCommitToken`
 
 *class*
 
 Signs and reads the token the commit route trusts instead of a key a caller names.
 
 ```ts
-export declare class StaticAssetCommitTokenUtility {
+export declare class StaticAssetCommitToken {
     private static encode;
     private static sign;
     private static isStringRecord;
@@ -952,7 +952,7 @@ export declare class StaticAssetCommitTokenUtility {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/commit-token.utility.ts`
+Source: `packages/core-server/src/components/static-asset/commit/commit-token.ts`
 
 ## `StaticAssetComponent`
 

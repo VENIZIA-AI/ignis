@@ -1,13 +1,13 @@
-import { describe, expect, test } from 'bun:test';
-import { HTTP, type THttpMethod } from '@/common';
-import { NativeFetchNetworkRequest } from '@/modules/network';
+import { HTTP, type THTTPMethod } from '#src/common/index';
 // Module path, never the barrel: axios is an optional peer.
-import { AxiosNetworkRequest } from '@/modules/network/http-request/fetcher/axios-fetcher';
+import { AxiosNetworkRequest } from '#src/modules/network/http-request/fetcher/axios-fetcher';
+import { NativeFetchNetworkRequest } from '#src/modules/network/index';
+import { describe, expect, test } from 'bun:test';
 
 /** Method casing must always reach the wire uppercase: undici normalizes only DELETE/GET/HEAD/OPTIONS/POST/PUT, so lowercase `patch`/`query` travels verbatim and the server rejects it - Bun's fetch hides this by uppercasing everything. Echoed via a HEADER, not the body, so HEAD is covered too. */
 const METHODS = Object.values(HTTP.Methods);
 
-const withEchoServer = async (assertion: (opts: { baseUrl: string }) => Promise<void>) => {
+const withEchoServer = async (assertion: (opts: { baseURL: string }) => Promise<void>) => {
   const server = Bun.serve({
     port: 0,
     fetch(request) {
@@ -19,7 +19,7 @@ const withEchoServer = async (assertion: (opts: { baseUrl: string }) => Promise<
   });
 
   try {
-    await assertion({ baseUrl: `http://localhost:${server.port}` });
+    await assertion({ baseURL: `http://localhost:${server.port}` });
   } finally {
     await server.stop(true);
   }
@@ -28,21 +28,21 @@ const withEchoServer = async (assertion: (opts: { baseUrl: string }) => Promise<
 describe('HTTP method case - every method, both spellings, both clients', () => {
   for (const method of METHODS) {
     const lower = method;
-    const upper = method.toUpperCase() as THttpMethod;
+    const upper = method.toUpperCase() as THTTPMethod;
 
     test(`NativeFetch: '${lower}' and '${upper}' both reach the wire as ${upper}`, async () => {
-      await withEchoServer(async ({ baseUrl }) => {
+      await withEchoServer(async ({ baseURL }) => {
         const client = new NativeFetchNetworkRequest({
           name: 'node-case',
-          networkOptions: { baseUrl },
+          networkOptions: { baseURL },
         });
 
-        const spellings = [lower, upper] as THttpMethod[];
+        const spellings = [lower, upper] as THTTPMethod[];
 
         for (const spelling of spellings) {
           const response = await client
             .getNetworkService()
-            .send({ url: `${baseUrl}/probe`, method: spelling });
+            .send({ url: `${baseURL}/probe`, method: spelling });
 
           expect(response.headers.get('x-echo-method')).toBe(upper);
         }
@@ -50,18 +50,18 @@ describe('HTTP method case - every method, both spellings, both clients', () => 
     });
 
     test(`Axios: '${lower}' and '${upper}' both reach the wire as ${upper}`, async () => {
-      await withEchoServer(async ({ baseUrl }) => {
+      await withEchoServer(async ({ baseURL }) => {
         const client = new AxiosNetworkRequest({
           name: 'axios-case',
-          networkOptions: { baseUrl },
+          networkOptions: { baseURL },
         });
 
-        const spellings = [lower, upper] as THttpMethod[];
+        const spellings = [lower, upper] as THTTPMethod[];
 
         for (const spelling of spellings) {
           const response = await client
             .getNetworkService()
-            .send({ url: `${baseUrl}/probe`, method: spelling });
+            .send({ url: `${baseURL}/probe`, method: spelling });
 
           expect(response.headers['x-echo-method']).toBe(upper);
         }
@@ -70,18 +70,18 @@ describe('HTTP method case - every method, both spellings, both clients', () => 
   }
 
   test('an omitted method defaults to GET on the wire', async () => {
-    await withEchoServer(async ({ baseUrl }) => {
+    await withEchoServer(async ({ baseURL }) => {
       const nodeClient = new NativeFetchNetworkRequest({
         name: 'node-default',
-        networkOptions: { baseUrl },
+        networkOptions: { baseURL },
       });
       const axiosClient = new AxiosNetworkRequest({
         name: 'axios-default',
-        networkOptions: { baseUrl },
+        networkOptions: { baseURL },
       });
 
-      const nodeResponse = await nodeClient.getNetworkService().send({ url: `${baseUrl}/probe` });
-      const axiosResponse = await axiosClient.getNetworkService().send({ url: `${baseUrl}/probe` });
+      const nodeResponse = await nodeClient.getNetworkService().send({ url: `${baseURL}/probe` });
+      const axiosResponse = await axiosClient.getNetworkService().send({ url: `${baseURL}/probe` });
 
       expect(nodeResponse.headers.get('x-echo-method')).toBe('GET');
       expect(axiosResponse.headers['x-echo-method']).toBe('GET');
@@ -89,20 +89,50 @@ describe('HTTP method case - every method, both spellings, both clients', () => 
   });
 
   test('the convenience verbs put the uppercase token on the wire', async () => {
-    await withEchoServer(async ({ baseUrl }) => {
+    await withEchoServer(async ({ baseURL }) => {
       const client = new NativeFetchNetworkRequest({
         name: 'node-verbs',
-        networkOptions: { baseUrl },
+        networkOptions: { baseURL },
       });
       const service = client.getNetworkService();
 
       const verbs = [
-        { run: () => service.get({ url: `${baseUrl}/probe` }), expected: 'GET' },
-        { run: () => service.post({ url: `${baseUrl}/probe` }), expected: 'POST' },
-        { run: () => service.put({ url: `${baseUrl}/probe` }), expected: 'PUT' },
-        { run: () => service.patch({ url: `${baseUrl}/probe` }), expected: 'PATCH' },
-        { run: () => service.delete({ url: `${baseUrl}/probe` }), expected: 'DELETE' },
-        { run: () => service.query({ url: `${baseUrl}/probe` }), expected: 'QUERY' },
+        {
+          run: () => {
+            return service.get({ url: `${baseURL}/probe` });
+          },
+          expected: 'GET',
+        },
+        {
+          run: () => {
+            return service.post({ url: `${baseURL}/probe` });
+          },
+          expected: 'POST',
+        },
+        {
+          run: () => {
+            return service.put({ url: `${baseURL}/probe` });
+          },
+          expected: 'PUT',
+        },
+        {
+          run: () => {
+            return service.patch({ url: `${baseURL}/probe` });
+          },
+          expected: 'PATCH',
+        },
+        {
+          run: () => {
+            return service.delete({ url: `${baseURL}/probe` });
+          },
+          expected: 'DELETE',
+        },
+        {
+          run: () => {
+            return service.query({ url: `${baseURL}/probe` });
+          },
+          expected: 'QUERY',
+        },
       ];
 
       for (const verb of verbs) {

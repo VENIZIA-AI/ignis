@@ -1,13 +1,14 @@
-import { ObjectUtility } from '@venizia/ignis-inversion';
-import { BaseHelper } from '@/modules/base';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { BaseHelper } from '#src/modules/base';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { Value } from '@venizia/ignis-inversion';
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import { CronJob, type CronOnCompleteCommand, CronTime } from 'cron';
-import { ApplicationError } from '../error';
+import { ApplicationError } from '../error/index.ts';
 
 /** Options for `CronHelper`. */
 export interface ICronHelperOptions {
   cronTime: string;
-  onTick: () => void | Promise<void>;
+  onTick: () => TValueOrPromise<void>;
   onCompleted?: CronOnCompleteCommand | null;
   /**
    * Starts the job on construction.
@@ -22,7 +23,7 @@ export interface ICronHelperOptions {
 /** Wraps one cron job. The constructor throws an `ApplicationError` when `cronTime` is empty or not a valid cron expression. */
 export class CronHelper extends BaseHelper {
   private cronTime: string;
-  private onTick: () => void | Promise<void>;
+  private onTick: () => TValueOrPromise<void>;
   private onCompleted?: CronOnCompleteCommand | null;
   private autoStart: boolean;
   private tz?: string;
@@ -50,7 +51,7 @@ export class CronHelper extends BaseHelper {
 
   /** Builds the job. Synchronous, so the constructor still THROWS on a bad cronTime. */
   protected buildInstance(): void {
-    if (!this.cronTime || ObjectUtility.isEmpty({ value: this.cronTime })) {
+    if (!this.cronTime || Value.isEmpty({ value: this.cronTime })) {
       throw ApplicationError.getError({
         message: '[CronHelper][configure] Invalid cronTime to configure application cron!',
       });
@@ -62,7 +63,11 @@ export class CronHelper extends BaseHelper {
       const onComplete: typeof onCompleted =
         typeof onCompleted === 'function'
           ? function (this: ThisParameterType<typeof onCompleted>) {
-              return ExecutionFrames.root({ task: () => onCompleted.call(this) });
+              return ExecutionFrames.root({
+                task: () => {
+                  return onCompleted.call(this);
+                },
+              });
             }
           : onCompleted;
       this.instance = CronJob.from({
@@ -70,7 +75,11 @@ export class CronHelper extends BaseHelper {
         // Each call starts from nothing: never the rights of whoever built or started the job. The receiver (the job)
         // and the arguments the library passes are the handler's, as before.
         onTick: function (...args) {
-          return ExecutionFrames.root({ task: () => Reflect.apply(onTick, this, args) });
+          return ExecutionFrames.root({
+            task: () => {
+              return Reflect.apply(onTick, this, args);
+            },
+          });
         },
         onComplete,
         start: this.autoStart,

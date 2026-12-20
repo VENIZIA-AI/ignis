@@ -1,4 +1,4 @@
-import type { TMailTemplateFormat, TMailTemplateMissing } from '../constants';
+import type { TMailTemplateFormat, TMailTemplateMissing } from '../constants.ts';
 
 /** A registered mail template: `content` is the body, `subject` and `description` are optional. */
 export interface ITemplate {

@@ -1,15 +1,19 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { ModelFactory } from '#src/relational/core/models/factory';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
 import { MetadataRegistry, model } from '@venizia/ignis-kernel';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { integer, pgSchema, pgTable } from 'drizzle-orm/pg-core';
 import { integer as lite, sqliteTable } from 'drizzle-orm/sqlite-core';
-import { ModelFactory } from '@/relational/core/models/factory';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
 
 const registry = MetadataRegistry.getInstance();
+
 const appSchema = pgSchema('billing');
+
 const invoices = appSchema.table('Invoice', { id: integer('id').primaryKey() });
+
 const users = pgTable('users_table', { id: integer('id').primaryKey() });
+
 const notes = sqliteTable('notes_table', { id: lite('id').primaryKey() });
 
 describe('getTableConfig', () => {
@@ -27,7 +31,11 @@ describe('getTableConfig', () => {
     expect(config.name).toBe('Invoice');
     expect(config.schema).toBe('billing');
     expect(config.policies).toEqual([]);
-    expect(config.columns.map((column) => column.name)).toEqual(['id']);
+    expect(
+      config.columns.map((column) => {
+        return column.name;
+      }),
+    ).toEqual(['id']);
   });
 
   test('has no schema for the default one', () => {

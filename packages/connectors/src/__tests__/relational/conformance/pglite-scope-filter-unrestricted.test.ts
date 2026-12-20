@@ -1,13 +1,13 @@
-import { datasource, model, ScopeFilters, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { datasource, model, ScopeFilters, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories.ts';
 
 /**
  * `ScopeFilters.UNRESTRICTED` is the third `resolve()` state, proven here against a real engine:
@@ -17,6 +17,7 @@ import { EmptyPGlite } from '../fixtures/empty-pglite';
  * two-state behavior this file does not repeat.
  */
 const TABLE_NAME = 'scope_filter_unrestricted_e2e';
+
 const CONTROL_TABLE_NAME = 'scope_filter_unrestricted_control';
 
 const scopeTable = pgTable(TABLE_NAME, {
@@ -34,6 +35,7 @@ const controlTable = pgTable(CONTROL_TABLE_NAME, {
 });
 
 type TTenantState = TNullable<string> | typeof ScopeFilters.UNRESTRICTED;
+
 let currentTenant: TTenantState = 'tenant-a';
 
 @model({
@@ -90,8 +92,11 @@ class UnrestrictedScopeDataSource extends BasePostgresDataSource<
 }
 
 let client: PGlite;
+
 let dataSource: UnrestrictedScopeDataSource;
+
 let repository: PGliteSoftDeletableRepository<typeof scopeTable>;
+
 let controlRepository: PGliteDefaultRepository<typeof controlTable>;
 
 beforeAll(async () => {
@@ -168,7 +173,11 @@ describe('scopeFilter - UNRESTRICTED applies no scope for this call', () => {
     currentTenant = ScopeFilters.UNRESTRICTED;
 
     const rows = await repository.find({ filter: { order: ['id asc'] } });
-    expect(rows.map((row) => row.name)).toEqual(['a-active', 'b-active']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active', 'b-active']);
   });
 
   test('findById reaches a row belonging to a tenant other than the caller', async () => {
@@ -262,15 +271,27 @@ describe('scopeFilter - UNRESTRICTED is per-call, not cached', () => {
   test('the resolver flips between UNRESTRICTED and a where clause across consecutive calls', async () => {
     currentTenant = ScopeFilters.UNRESTRICTED;
     const unrestricted = await repository.find({ filter: { order: ['id asc'] } });
-    expect(unrestricted.map((row) => row.name)).toEqual(['a-active', 'b-active']);
+    expect(
+      unrestricted.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active', 'b-active']);
 
     currentTenant = 'tenant-a';
     const scoped = await repository.find({ filter: { order: ['id asc'] } });
-    expect(scoped.map((row) => row.name)).toEqual(['a-active']);
+    expect(
+      scoped.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active']);
 
     currentTenant = ScopeFilters.UNRESTRICTED;
     const unrestrictedAgain = await repository.find({ filter: { order: ['id asc'] } });
-    expect(unrestrictedAgain.map((row) => row.name)).toEqual(['a-active', 'b-active']);
+    expect(
+      unrestrictedAgain.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active', 'b-active']);
   });
 });
 
@@ -279,6 +300,10 @@ describe('scopeFilter - a model without scopeFilter is byte-identical to today',
     currentTenant = null;
 
     const rows = await controlRepository.find({ filter: { order: ['id asc'] } });
-    expect(rows.map((row) => row.name)).toEqual(['control-a', 'control-b']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['control-a', 'control-b']);
   });
 });

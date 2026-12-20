@@ -1,6 +1,8 @@
+import type { ISearchResult } from '#src/search/core/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { makeHelper } from './fake-client';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { makeHelper } from './fake-client.ts';
 
 /**
  * `/multi_search` is the single transport: `search()` is its arity-1 case and `multiSearch()` its
@@ -22,7 +24,9 @@ const responseWith = (opts: {
   const { count, found, cutoff, timeMs } = opts;
   const response: Record<string, unknown> = {
     found: found ?? count,
-    hits: Array.from({ length: count }, (_unused, index) => ({ document: { id: String(index) } })),
+    hits: Array.from({ length: count }, (_unused, index) => {
+      return { document: { id: String(index) } };
+    }),
   };
 
   response['out_of'] = found ?? count;
@@ -39,7 +43,9 @@ const responseWith = (opts: {
 };
 
 const entriesOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) => {
-  const call = fake.calls.find((entry) => entry.op === 'multiSearch.perform');
+  const call = fake.calls.find((entry) => {
+    return entry.op === 'multiSearch.perform';
+  });
 
   return ((call?.args[0] as { searches?: Record<string, unknown>[] })?.searches ?? []) as Record<
     string,
@@ -47,8 +53,11 @@ const entriesOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) => {
   >[];
 };
 
-const callCount = (fake: { calls: Array<{ op: string }> }) =>
-  fake.calls.filter((call) => call.op === 'multiSearch.perform').length;
+const callCount = (fake: { calls: Array<{ op: string }> }) => {
+  return fake.calls.filter((call) => {
+    return call.op === 'multiSearch.perform';
+  }).length;
+};
 
 describe('search() - one collection is the arity-1 case of the transport', () => {
   test('a page within the ceiling sends ONE entry and passes params through untouched', async () => {
@@ -66,10 +75,9 @@ describe('search() - one collection is the arity-1 case of the transport', () =>
 
     // uuid-shaped on purpose: this is the authorization-scope filter that broke the GET path, and
     // a uuid costs ~39 characters once quoted and comma-joined, so 120 of them clear 4000.
-    const ids = Array.from(
-      { length: 120 },
-      (_unused, index) => `\`3f2504e0-4f89-11d3-9a0c-${String(index).padStart(12, '0')}\``,
-    ).join(',');
+    const ids = Array.from({ length: 120 }, (_unused, index) => {
+      return `\`3f2504e0-4f89-11d3-9a0c-${String(index).padStart(12, '0')}\``;
+    }).join(',');
 
     await helper.search({
       collection: 'products',
@@ -88,7 +96,11 @@ describe('search() - window splitting', () => {
     await helper.search({ collection: 'products', params: { q: '*', ['per_page']: 600 } });
 
     expect(callCount(fake)).toBe(1);
-    expect(entriesOf(fake).map((entry) => [entry['offset'], entry['limit']])).toEqual([
+    expect(
+      entriesOf(fake).map((entry) => {
+        return [entry['offset'], entry['limit']];
+      }),
+    ).toEqual([
       [0, 250],
       [250, 250],
       [500, 100],
@@ -115,7 +127,11 @@ describe('search() - window splitting', () => {
 
     await helper.search({ collection: 'products', params: { q: '*', offset: 1000, limit: 400 } });
 
-    expect(entriesOf(fake).map((entry) => entry['offset'])).toEqual([1000, 1250]);
+    expect(
+      entriesOf(fake).map((entry) => {
+        return entry['offset'];
+      }),
+    ).toEqual([1000, 1250]);
   });
 
   test('hits from every window are concatenated in order', async () => {
@@ -168,7 +184,7 @@ describe('search() - merge semantics', () => {
     expect(result.isFoundExact).toBe(true);
   });
 
-  test('searchTimeMs is the SLOWEST window, not the sum - the field is read as latency', async () => {
+  test('searchTime is the SLOWEST window, not the sum - the field is read as latency', async () => {
     const { helper } = makeHelper({
       multiSearchResult: {
         results: [
@@ -183,7 +199,14 @@ describe('search() - merge semantics', () => {
       params: { q: '*', ['per_page']: 500 },
     });
 
-    expect(result.searchTimeMs).toBe(30);
+    expect(result.searchTime).toEqual({ value: 30, unit: DurationUnits.MILLISECOND });
+    const old: ISearchResult = {
+      found: 0,
+      isFoundExact: true,
+      // @ts-expect-error searchTimeMs was renamed to searchTime
+      searchTimeMs: 3,
+    };
+    expect(old.searchTime).toBeUndefined();
   });
 
   test('facetCounts come from the first window only - facets cover the whole result set', async () => {
@@ -218,7 +241,7 @@ describe('search() - a page that cannot be served honestly is refused', () => {
       params: { q: '*', ['per_page']: 12_750 },
     });
 
-    await RejectionUtility.expectRejection({ task: failure, message: /at most 50/ });
+    await Rejection.expect({ task: failure, message: /at most 50/ });
     expect(callCount(fake)).toBe(0);
   });
 
@@ -245,7 +268,7 @@ describe('search() - a page that cannot be served honestly is refused', () => {
       params: { q: '*', ['per_page']: 500, ['group_by']: 'brand' },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: failure,
       message: /grouped search cannot be split/i,
     });
@@ -271,7 +294,7 @@ describe('search() - per-entry errors arrive inside HTTP 200', () => {
 
     // Answering empty here would make a rejected filter indistinguishable from a genuine no-match,
     // and ISearchResult has nowhere to put the error.
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: helper.search({ collection: 'products', params: { q: '*' } }),
       message: /Could not parse the filter query/,
     });
@@ -282,7 +305,7 @@ describe('search() - per-entry errors arrive inside HTTP 200', () => {
       multiSearchResult: { results: [{ code: 500, error: 'Index segment not found on disk' }] },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: helper.search({ collection: 'products', params: { q: '*' } }),
       message: /Index segment not found/,
     });

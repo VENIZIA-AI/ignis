@@ -1,1 +1,1 @@
-export * from './rbac-domain.model';
+export * from './rbac-domain.model.ts';

@@ -1,13 +1,13 @@
-import { Parser } from '@/modules/parser';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { EnvironmentNames } from './names';
+import type { TNullable } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { Parser } from '#src/modules/parser/index';
 import {
   type IApplicationEnvironment,
   type IApplicationEnvironmentDefaultedTransformOptions,
   type IApplicationEnvironmentTransformOptions,
-} from './common';
-import type { TNullable } from '@/common/types';
+} from './common/index.ts';
+import { EnvironmentNames } from './names.ts';
 
 /** Adds the `NODE_ENV` reads to {@link EnvironmentNames}. Every name and set is inherited, so `Environment.PRODUCTION`, `Environment.COMMON_ENVS` and `Environment.DEVELOPMENT_ENVS` keep resolving here; only these two members need a `process`. */
 export class Environment extends EnvironmentNames {

@@ -1,17 +1,18 @@
-import type { IDatabaseTransaction } from '@/relational/postgres/datasources/common';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteCRUDRepository } from '@/relational/postgres/repositories';
+import type { IDatabaseTransaction } from '#src/relational/postgres/datasources/common/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PGliteCRUDRepository } from '#src/relational/postgres/repositories/index';
 import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, pgTable, primaryKey, serial, text, timestamp } from 'drizzle-orm/pg-core';
-import type { IFindEveryHarness } from './find-every-conformance';
-import { runFindEveryConformance } from './find-every-conformance';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import type { IFindEveryHarness } from './find-every-conformance.ts';
+import { runFindEveryConformance } from './find-every-conformance.ts';
 
 const ITEMS = 'pglite_find_every_items';
+
 const COMPOSITE = 'pglite_find_every_composite';
 
 const itemsTable = pgTable(ITEMS, {
@@ -25,7 +26,9 @@ const itemsTable = pgTable(ITEMS, {
 const compositeTable = pgTable(
   COMPOSITE,
   { id: integer('id').notNull(), tenant: text('tenant').notNull() },
-  (table) => [primaryKey({ columns: [table.id, table.tenant] })],
+  (table) => {
+    return [primaryKey({ columns: [table.id, table.tenant] })];
+  },
 );
 
 let currentTenant = 'a';
@@ -35,7 +38,11 @@ let currentTenant = 'a';
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
-    access: { resolve: () => ({ tenant: currentTenant }) },
+    access: {
+      resolve: () => {
+        return { tenant: currentTenant };
+      },
+    },
     query: { filter: { where: { deletedAt: null } } },
   },
 })
@@ -91,6 +98,7 @@ class FindEveryDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
 }
 
 const client = EmptyPGlite.create();
+
 const dataSource = new FindEveryDataSource({ client });
 
 beforeAll(async () => {
@@ -116,7 +124,14 @@ const harness: IFindEveryHarness<IDatabaseTransaction> = {
   reset: async () => {
     await client.exec(`TRUNCATE TABLE ${ITEMS}, ${COMPOSITE};`);
   },
-  beginTransaction: () => dataSource.beginTransaction(),
+  beginTransaction: () => {
+    return dataSource.beginTransaction();
+  },
 };
 
-runFindEveryConformance({ engine: 'postgres (PGlite)', build: () => harness });
+runFindEveryConformance({
+  engine: 'postgres (PGlite)',
+  build: () => {
+    return harness;
+  },
+});

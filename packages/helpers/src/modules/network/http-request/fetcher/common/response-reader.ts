@@ -1,17 +1,17 @@
-import { HTTP } from '@/common/constants/http';
-import type { TJsonValue } from '@/common/types';
-import { getError } from '@/modules/error';
-import type { ApplicationError, TResponsedError } from '@/modules/error';
-import type { UrlFetchError } from '@/modules/network/utilities/url-safety/common/errors';
-import { Parser } from '@/modules/parser';
-import { BodyLimit } from './body-limit';
-import type { TNullable } from '@/common/types';
+import { HTTP } from '#src/common/constants/http';
+import type { ISize } from '#src/common/constants/size';
+import type { TJSONValue, TNullable } from '#src/common/types/index';
+import { getError } from '#src/modules/error/index';
+import type { ApplicationError, TResponsedError } from '#src/modules/error/index';
+import type { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import { Parser } from '#src/modules/parser/index';
+import { BodyLimit } from './body-limit.ts';
 
 /**
  * What an IGNIS server answers - `Content-Range`, the error envelope - read once, here, for every
  * client of that server: the http connector, and a client that reads it without the connector.
  */
-export class HttpResponseReader {
+export class HTTPResponseReader {
   /** A content type that names JSON: `application/json`, `application/problem+json`, `application/ld+json`. */
   static readonly JSON_CONTENT_TYPE_PATTERN = /json/i;
 
@@ -73,14 +73,14 @@ export class HttpResponseReader {
     const { text, code, args } = normalizedRecord;
 
     return {
-      message: HttpResponseReader.toText(message),
+      message: HTTPResponseReader.toText(message),
       statusCode: typeof statusCode === 'number' ? statusCode : undefined,
       normalized: {
-        text: HttpResponseReader.toText(text),
-        code: HttpResponseReader.toText(code),
+        text: HTTPResponseReader.toText(text),
+        code: HTTPResponseReader.toText(code),
         args: Parser.isPlainObject(args) ? { ...args } : undefined,
       },
-      requestId: HttpResponseReader.toText(requestId),
+      requestId: HTTPResponseReader.toText(requestId),
       extra: Parser.isPlainObject(extra) ? { ...extra } : undefined,
       details: Parser.isPlainObject(details) ? { ...details } : undefined,
     };
@@ -107,7 +107,7 @@ export class HttpResponseReader {
       return {};
     }
 
-    return HttpResponseReader.readErrorEnvelope({ body, rootKey: opts.rootKey });
+    return HTTPResponseReader.readErrorEnvelope({ body, rootKey: opts.rootKey });
   }
 
   /**
@@ -122,12 +122,12 @@ export class HttpResponseReader {
    */
   static async toApplicationError(opts: {
     response: Response;
-    /** Where it failed, for logs - e.g. `[HttpDataSource][read] 404 | /tickets`. Left out, `message` is the server's text. */
+    /** Where it failed, for logs - e.g. `[HTTPDataSource][read] 404 | /tickets`. Left out, `message` is the server's text. */
     context?: string;
     rootKey?: string;
   }): Promise<ApplicationError> {
     const { response, context, rootKey } = opts;
-    const server = await HttpResponseReader.readError({ response, rootKey });
+    const server = await HTTPResponseReader.readError({ response, rootKey });
     const serverText = server.normalized?.text ?? server.message;
     const displayText = serverText ?? `HTTP ${response.status}`;
 
@@ -151,16 +151,18 @@ export class HttpResponseReader {
       messageArgs: server.normalized?.args,
       extra: Object.keys(extra).length > 0 ? extra : undefined,
       cause: server.details?.cause,
-      transform: ({ message }) => ({ ...message, text: displayText }),
+      transform: ({ message }) => {
+        return { ...message, text: displayText };
+      },
     });
   }
 
   /**
-   * `toApplicationError` for a fetcher's refused answer: it reads the body the `UrlFetchError` kept (the first 64 KiB),
+   * `toApplicationError` for a fetcher's refused answer: it reads the body the `URLFetchError` kept (the first 64 KiB),
    * and an error that carries none is described by its status alone.
    */
   static async fromFetchError(opts: {
-    error: UrlFetchError<Response>;
+    error: URLFetchError<Response>;
     context?: string;
     rootKey?: string;
   }): Promise<ApplicationError> {
@@ -174,18 +176,22 @@ export class HttpResponseReader {
         headers: error.headers,
       });
 
-    return HttpResponseReader.toApplicationError({ response, context, rootKey });
+    return HTTPResponseReader.toApplicationError({ response, context, rootKey });
   }
 
-  /** The body as text: `''` for a 204, an empty body or no body; with `maxBytes` the read stops and fails at the cap. */
-  static async readText(opts: { response: Response; maxBytes?: number }): Promise<string> {
-    const { response, maxBytes } = opts;
+  /** The body as text: `''` for a 204, an empty body or no body; with `maxSize` the read stops and fails at the cap. */
+  static async readText(opts: {
+    response: Response;
+    maxSize?: ISize;
+    maxBytes?: never;
+  }): Promise<string> {
+    const { response, maxSize } = opts;
 
     if (response.status === HTTP.ResultCodes.RS_2.NoContent || response.body === null) {
       return '';
     }
 
-    return maxBytes === undefined ? response.text() : BodyLimit.readText({ response, maxBytes });
+    return maxSize === undefined ? response.text() : BodyLimit.readText({ response, maxSize });
   }
 
   /**
@@ -195,23 +201,23 @@ export class HttpResponseReader {
    * `context` (where it happened, e.g. `[Client][read] 200 | /tickets`), its size and its content type; its
    * content stays out of the message, which a relaying server may pass to its own clients.
    */
-  static async readBody(opts: { response: Response; context: string }): Promise<TJsonValue> {
+  static async readBody(opts: { response: Response; context: string }): Promise<TJSONValue> {
     const { response, context } = opts;
-    const text = await HttpResponseReader.readText({ response });
+    const text = await HTTPResponseReader.readText({ response });
 
     if (!text) {
       return null;
     }
 
     if (
-      !HttpResponseReader.JSON_CONTENT_TYPE_PATTERN.test(
+      !HTTPResponseReader.JSON_CONTENT_TYPE_PATTERN.test(
         response.headers.get(HTTP.Headers.CONTENT_TYPE) ?? '',
       )
     ) {
       return text;
     }
 
-    return HttpResponseReader.parseJson({ text, response, context });
+    return HTTPResponseReader.parseJSON({ text, response, context });
   }
 
   /**
@@ -224,11 +230,11 @@ export class HttpResponseReader {
     const { response } = opts;
 
     if (!response.ok) {
-      const result = await HttpResponseReader.toApplicationError({ response });
+      const result = await HTTPResponseReader.toApplicationError({ response });
       throw result;
     }
 
-    const { filename } = HttpResponseReader.parseContentDisposition({
+    const { filename } = HTTPResponseReader.parseContentDisposition({
       header: response.headers.get(HTTP.Headers.CONTENT_DISPOSITION),
     });
 
@@ -245,22 +251,22 @@ export class HttpResponseReader {
    * The body as JSON whatever its content type says, `null` for a 204 or an empty body: for a route that
    * answers JSON under a type a proxy rewrote. Errors as `readBody` does.
    */
-  static async readJson(opts: { response: Response; context: string }): Promise<TJsonValue> {
+  static async readJSON(opts: { response: Response; context: string }): Promise<TJSONValue> {
     const { response, context } = opts;
-    const text = await HttpResponseReader.readText({ response });
+    const text = await HTTPResponseReader.readText({ response });
 
     if (!text) {
       return null;
     }
 
-    return HttpResponseReader.parseJson({ text, response, context });
+    return HTTPResponseReader.parseJSON({ text, response, context });
   }
 
-  private static parseJson(opts: {
+  private static parseJSON(opts: {
     text: string;
     response: Response;
     context: string;
-  }): TJsonValue {
+  }): TJSONValue {
     const { text, response, context } = opts;
 
     try {
@@ -305,7 +311,7 @@ export class HttpResponseReader {
    * Splitting on `filename=` alone returns the percent-encoded bytes for any non-ASCII name, which in
    * a product with non-English filenames is most of them.
    *
-   * The pair of `RequestUtility.buildContentDispositionHeader`: one writes the header, this one reads it.
+   * The pair of `Multipart.contentDisposition`: one writes the header, this one reads it.
    */
   static parseContentDisposition(opts: { header: TNullable<string> }): {
     type?: string;
@@ -334,9 +340,9 @@ export class HttpResponseReader {
           charset === '' || charset === 'utf-8'
             ? decodeURIComponent(encoded)
             : charset === 'iso-8859-1'
-              ? encoded.replace(/%([0-9a-f]{2})/gi, (_, hex: string) =>
-                  String.fromCharCode(Number.parseInt(hex, 16)),
-                )
+              ? encoded.replace(/%([0-9a-f]{2})/gi, (_, hex: string) => {
+                  return String.fromCharCode(Number.parseInt(hex, 16));
+                })
               : '';
 
         // An empty `filename*` reads as absent: the plain `filename` below is the answer then.

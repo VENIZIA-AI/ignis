@@ -1,9 +1,9 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
-class StrictPathApplication extends RestApplication {
+class StrictPathApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'strict-path-app', version: '0.0.0', description: '' };
   }
@@ -22,8 +22,12 @@ const requestStatus = async (opts: { config: IApplicationConfigs; path: string }
   });
 
   const rootRouter = application.getRootRouter();
-  rootRouter.get('/', (context) => context.text('root'));
-  rootRouter.get('/users', (context) => context.text('users'));
+  rootRouter.get('/', (context) => {
+    return context.text('root');
+  });
+  rootRouter.get('/users', (context) => {
+    return context.text('users');
+  });
   application.getServer().route(opts.config.path.base, rootRouter);
 
   const response = await application.getServer().request(opts.path);
@@ -31,7 +35,7 @@ const requestStatus = async (opts: { config: IApplicationConfigs; path: string }
   return response.status;
 };
 
-describe('RestApplication - trailing-slash strictness', () => {
+describe('RESTApplication - trailing-slash strictness', () => {
   test('path.isStrict: false answers the trailing-slash variant of the base and of a route', async () => {
     const config = { path: { base: '/api', isStrict: false } };
 
@@ -55,7 +59,9 @@ describe('RestApplication - trailing-slash strictness', () => {
   test('a config that still carries the removed strictPath is refused, naming path.isStrict', () => {
     const config = { path: { base: '/api', isStrict: true }, strictPath: false };
 
-    expect(() => new StrictPathApplication({ scope: StrictPathApplication.name, config })).toThrow(
+    expect(() => {
+      return new StrictPathApplication({ scope: StrictPathApplication.name, config });
+    }).toThrow(
       '[StrictPathApplication] configs.strictPath was removed | value: false | Use configs.path.isStrict',
     );
   });

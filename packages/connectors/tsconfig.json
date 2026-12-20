@@ -6,9 +6,6 @@
     "emitDecoratorMetadata": true,
     "outDir": "dist/esm",
     "rootDir": "src",
-    "paths": {
-      "@/*": ["./src/*"]
-    },
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx",
     "useDefineForClassFields": false,

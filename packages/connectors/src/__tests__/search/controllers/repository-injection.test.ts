@@ -1,24 +1,22 @@
-// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
+// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import {
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   Container,
   controller,
   inject,
   repository as repositoryDecorator,
 } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-
+import { describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 class InjectionProbeDataSource extends FakeSearchDataSource {}
 
@@ -34,10 +32,11 @@ class TaggedSearchRepository {
 }
 
 const repositoryKey = (opts: { name: string }) => {
-  return BindingKeys.build<unknown>({ namespace: BindingNamespaces.REPOSITORY, key: opts.name });
+  return BindingKey.build<unknown>({ namespace: BindingNamespaces.REPOSITORY, key: opts.name });
 };
 
 const namedRepository = new TaggedSearchRepository('named');
+
 const explicitRepository = new TaggedSearchRepository('explicit');
 
 const buildContainer = () => {
@@ -95,12 +94,12 @@ describe('SearchControllerFactory.build injects the repository class', () => {
   });
 
   test('a repository class without @repository({ model }) is refused when the controller is built', () => {
-    expect(() =>
-      SearchControllerFactory.build({
+    expect(() => {
+      return SearchControllerFactory.build({
         repository: ModelessSearchRepository,
         routes: { search: { use: true } },
         authenticate: { skip: true },
-      }),
-    ).toThrow('[SearchControllerFactory.build] Cannot resolve the entity');
+      });
+    }).toThrow('[SearchControllerFactory.build] Cannot resolve the entity');
   });
 });

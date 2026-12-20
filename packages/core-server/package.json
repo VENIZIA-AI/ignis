@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis",
-  "version": "0.5.0",
+  "version": "0.5.1-11",
   "description": "TypeScript server framework with decorator-based DI, the repository pattern and a component system, on Hono. Features auto-generated OpenAPI docs, Drizzle ORM type-safe SQL, JWT/Basic authentication, Casbin authorization, convention-based bootstrapping, and pluggable components for health checks, Swagger UI, mail, Socket.IO, and static assets. Built for Bun.",
   "keywords": [
     "access-control",
@@ -95,6 +95,9 @@
     "!**/*.tsbuildinfo"
   ],
   "sideEffects": false,
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/esm/index.d.ts",
@@ -130,7 +133,7 @@
     "access": "public"
   },
   "scripts": {
-    "test": "bun test --max-concurrency=6 ./src",
+    "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload --max-concurrency=6 --path-ignore-patterns='**/dist/**'",
     "force-update": "sh ../../scripts/build/force-update.sh"
   },
   "dependencies": {
@@ -157,12 +160,8 @@
     "@venizia/dev-configs": "workspace:*",
     "@venizia/ignis-boot": "workspace:*",
     "casbin": "^5.51.1",
-    "eslint": "catalog:",
     "meilisearch": "^0.64.0",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "postgres": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "typesense": "catalog:"
   },
@@ -233,7 +232,7 @@
     }
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   },
   "vulcan": {
     "presets": {

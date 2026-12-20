@@ -1,10 +1,10 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
-import { ControllerTransports } from '@venizia/ignis-kernel';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
 import { AppEnvs } from '@venizia/ignis-helpers';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ControllerTransports } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 const TEST_CONFIGS: IApplicationConfigs = {
@@ -31,7 +31,9 @@ const EMPTY_KEY = 'APP_ENV_VALIDATE_PROBE_EMPTY';
 const validate = () => {
   const application = new EnvApplication({ scope: 'EnvApp', config: TEST_CONFIGS });
 
-  return () => application['validateEnvs']();
+  return () => {
+    return application['validateEnvs']();
+  };
 };
 
 describe('validateEnvs and the ALLOW_EMPTY_ENV_VALUE default', () => {

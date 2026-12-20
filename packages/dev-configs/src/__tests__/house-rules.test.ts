@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import { ConstClassValuesRule, houseConfigs, houseEslintPlugin } from '../linters/house';
+import { ConstClassValuesRule, houseEslintPlugin } from '../linters/house';
+import { houseConfigs } from './support/flat-configs';
 
 const CONST_CLASS_RULE = '@venizia/const-class-values';
+
 const CAST_RULE = '@typescript-eslint/consistent-type-assertions';
 
 /** Runs the house configs on `code` as if it lived in `filename`, and returns the findings of `ruleId`. */
@@ -11,11 +13,15 @@ const findings = (opts: { code: string; ruleId: string; filename?: string }) => 
   const { code, ruleId, filename = 'src/subject.ts' } = opts;
   const messages = new Linter().verify(code, houseConfigs, { filename });
 
-  return messages.filter((message) => message.ruleId === ruleId);
+  return messages.filter((message) => {
+    return message.ruleId === ruleId;
+  });
 };
 
 describe('@venizia/const-class-values', () => {
-  const flagged = (code: string) => findings({ code, ruleId: CONST_CLASS_RULE });
+  const flagged = (code: string) => {
+    return findings({ code, ruleId: CONST_CLASS_RULE });
+  };
 
   test('warns on an exported type alias that is a union of string literals', () => {
     const [finding] = flagged(`export type TMode = 'read' | 'write';`);
@@ -59,7 +65,11 @@ describe('@venizia/const-class-values', () => {
       `export class C implements Pick<IBase, 'a' | 'b'> {}`,
     ];
 
-    expect(keys.map((code) => flagged(code).length)).toEqual([0, 0, 0]);
+    expect(
+      keys.map((code) => {
+        return flagged(code).length;
+      }),
+    ).toEqual([0, 0, 0]);
     expect(flagged(`export interface ID extends IBase<'a' | 'b'> {}`)).toHaveLength(1);
   });
 
@@ -100,14 +110,19 @@ describe('@venizia/const-class-values', () => {
     const code = `export type TJobStatus = 'a' | 'b'; export type TShape = 'c' | 'd';`;
     const messages = new Linter().verify(code, config, { filename: 'src/subject.ts' });
 
-    expect(messages.map((message) => message.line)).toEqual([1]);
+    expect(
+      messages.map((message) => {
+        return message.line;
+      }),
+    ).toEqual([1]);
     expect(messages).toHaveLength(1);
   });
 });
 
 describe('@typescript-eslint/consistent-type-assertions', () => {
-  const flagged = (opts: { code: string; filename?: string }) =>
-    findings({ ...opts, ruleId: CAST_RULE });
+  const flagged = (opts: { code: string; filename?: string }) => {
+    return findings({ ...opts, ruleId: CAST_RULE });
+  };
 
   test('warns on `as X`, `as any` and `as unknown as X`', () => {
     expect(flagged({ code: `const a = value as string;` })).toHaveLength(1);

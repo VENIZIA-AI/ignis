@@ -1,7 +1,7 @@
-import { HTTP } from '@/common/constants';
+import { HTTP } from '#src/common/constants/index';
 import type { TErrorDefinition, TRegisterErrors } from '@venizia/ignis-inversion';
-import type { z } from 'zod';
 import { ApplicationError, ErrorScopes } from '@venizia/ignis-inversion';
+import type { z } from 'zod';
 
 /** Errors a fetcher raises that are not a refusal of the url guard. */
 const FetchErrors = {
@@ -34,7 +34,9 @@ export class FetchSchemaError extends ApplicationError {
   constructor(opts: { status: number; url: string; issues: IFetchSchemaIssue[] }) {
     const where = opts.issues
       .slice(0, 5)
-      .map((issue) => `${issue.path.join('.') || '(body)'}: ${issue.code}`)
+      .map((issue) => {
+        return `${issue.path.join('.') || '(body)'}: ${issue.code}`;
+      })
       .join(', ');
 
     super({
@@ -53,10 +55,14 @@ export class FetchSchemaError extends ApplicationError {
     return new FetchSchemaError({
       status: opts.status,
       url: opts.url,
-      issues: opts.error.issues.map((issue) => ({
-        path: issue.path.map((part) => (typeof part === 'symbol' ? String(part) : part)),
-        code: issue.code,
-      })),
+      issues: opts.error.issues.map((issue) => {
+        return {
+          path: issue.path.map((part) => {
+            return typeof part === 'symbol' ? String(part) : part;
+          }),
+          code: issue.code,
+        };
+      }),
     });
   }
 

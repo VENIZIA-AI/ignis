@@ -16,7 +16,7 @@ description: "Every export of @venizia/ignis-helpers/dotenv-vault, from the buil
 Secrets provider that decrypts a dotenv vault file with `@dotenvx/dotenvx` and serves its entries. Dynamic leases are not supported: `lease()` throws.
 
 ```ts
-export declare class DotenvVaultHelper extends AbstractSecretsHelper {
+export declare class DotenvVaultHelper extends AbstractSecretHelper {
     private readonly path;
     private readonly dotenvKey?;
     private readonly decode?;
@@ -33,7 +33,7 @@ export declare class DotenvVaultHelper extends AbstractSecretsHelper {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/dotenv/dotenv.helper.ts`
+Source: `packages/helpers/src/modules/secret/dotenv/dotenv.helper.ts`
 
 ## `IDotenvVaultHelperOptions`
 
@@ -48,11 +48,15 @@ export interface IDotenvVaultHelperOptions {
     dotenvKey?: string;
     identifier?: string;
     /**
-     * TTL in seconds of the get/getBundle cache.
+     * TTL of the get/getBundle cache.
      *
-     * @default 300
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    cacheTtlSeconds?: number;
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
+    cacheTtlSeconds?: never;
     clock?: IClock;
     timers?: ITimerAdapter;
     /** Injection seam for tests; production decrypts via @dotenvx/dotenvx. */
@@ -63,4 +67,4 @@ export interface IDotenvVaultHelperOptions {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/dotenv/dotenv.helper.ts`
+Source: `packages/helpers/src/modules/secret/dotenv/dotenv.helper.ts`

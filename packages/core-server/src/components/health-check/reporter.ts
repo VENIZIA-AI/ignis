@@ -1,7 +1,7 @@
 import { Environment, Hash } from '@venizia/ignis-helpers';
 import { BuildInfoRegistry, type TBuildInfoRecord } from '@venizia/ignis-helpers/core';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import type { IHealthCheckOptions } from './common';
+import type { IHealthCheckOptions } from './common/index.ts';
 
 /**
  * Assembles what `GET /health` and `GET /health/stats` answer.

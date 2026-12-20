@@ -49,7 +49,7 @@ export declare class PinoBackingLogger {
     /** Pure: pino constructor options derived from env at CALL time. Public so tests can build a REAL instance against an in-memory destination, without the impure singleton. */
     static buildOptions(): {
         name: string;
-        level: import("../index.js").TLogLevel;
+        level: import("../index.ts").TLogLevel;
         customLevels: Record<"emerg", number>;
     };
     /** Lazy, env-driven singleton, built once and reused by every scope entirely synchronously - the very first log line already targets the real env-configured destination, no stdout bootstrap. `set()` is the only way to replace it; this getter never resets it. */
@@ -90,7 +90,7 @@ export declare class PinoDestination {
     }): number;
     /** Pure: which destination pino should write to, derived from `APP_ENV_LOGGER_*` at CALL time. `DATE_PATTERN` is deliberately not read - pino-roll has no equivalent. */
     static resolvePlan(): TDestinationPlan;
-    /** `pino.transport()` is SYNCHRONOUS - it returns a `ThreadStream` that BUFFERS writes until its worker thread loads, so no async gating is needed; `ModuleUtility.assertInstalled` runs first so a missing optional peer fails loudly here, not as an opaque worker-thread crash. */
+    /** `pino.transport()` is SYNCHRONOUS - it returns a `ThreadStream` that BUFFERS writes until its worker thread loads, so no async gating is needed; `Modular.assertInstalled` runs first so a missing optional peer fails loudly here, not as an opaque worker-thread crash. */
     static build(opts: {
         plan: TDestinationPlan;
     }): ReturnType<typeof pino.transport> | undefined;

@@ -11,10 +11,10 @@ tags: [packages, core-worker, browser, bff, worker, isomorphic]
 
 - [The package is small on purpose](#the-package-is-small-on-purpose)
 - [The HTTP contract is the seam](#the-http-contract-is-the-seam)
-- [`SharedBffTransport` - one Worker per origin, not per tab](#sharedbfftransport---one-worker-per-origin-not-per-tab)
-- [`BffFetchBridge.install` - the seam that makes the swap invisible](#bfffetchbridgeinstall---the-seam-that-makes-the-swap-invisible)
+- [`SharedBFFTransport` - one Worker per origin, not per tab](#sharedbfftransport---one-worker-per-origin-not-per-tab)
+- [`BFFFetchBridge.install` - the seam that makes the swap invisible](#bfffetchbridgeinstall---the-seam-that-makes-the-swap-invisible)
 - [`listen()` and what it registers](#listen-and-what-it-registers)
-- [Browser purity is enforced by ESLint, not by tsc](#browser-purity-is-enforced-by-eslint-not-by-tsc)
+- [Browser purity is enforced by the linter, not by tsc](#browser-purity-is-enforced-by-the-linter-not-by-tsc)
 - [Testing without a browser](#testing-without-a-browser)
 - [Gotchas](#gotchas)
 - [Related](#related)
@@ -37,7 +37,7 @@ const application = new BrowserBffApplication();
 await application.listen();
 
 // bff.ts - on the page
-export const bff = new SharedBffTransport({
+export const bff = new SharedBFFTransport({
   createWorker: () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }),
 });
 
@@ -50,13 +50,13 @@ Eighteen source files, three subsystems, one export entry.
 
 | Subsystem | What it holds |
 |---|---|
-| `applications/` | `WorkerApplication` - extends the kernel's `RestApplication`, adds `listen()` and `stop()` |
-| `envelope/` | `BffEnvelope` - `encodeRequest`/`decodeRequest`, `encodeResponse`/`decodeResponse`, `encodeError`/`decodeError`, `toSyntheticUrl` - plus `BFF_SYNTHETIC_ORIGIN` and the envelope types |
-| `transport/` | `IBffTransport` and its three implementations - `WorkerBffTransport` (one Worker), `SharedBffTransport` (one Worker per origin), `InProcessBffTransport` (no Worker at all) - plus `BffFetchBridge` |
+| `applications/` | `WorkerApplication` - extends the kernel's `RESTApplication`, adds `listen()` and `stop()` |
+| `envelope/` | `BFFEnvelope` - `encodeRequest`/`decodeRequest`, `encodeResponse`/`decodeResponse`, `encodeError`/`decodeError`, `toSyntheticURL` - plus `BFF_SYNTHETIC_ORIGIN` and the envelope types |
+| `transport/` | `IBFFTransport` and its three implementations - `WorkerBFFTransport` (one Worker), `SharedBFFTransport` (one Worker per origin), `InProcessBFFTransport` (no Worker at all) - plus `BFFFetchBridge` |
 
 Everything else comes from the kernel. `hono` and `@hono/zod-openapi` are the only peers.
 
-**A worker with no controller bundles no zod.** `RestApplication` builds plain `Hono` routers; the OpenAPI layer (zod, zod-to-openapi, `OpenAPIHono`) arrives only with `AbstractRestController`, which registers `OpenAPIHono` in the kernel's internal `RouterFactories` as it loads. Measured 2026-11-07 (Bun 1.4.4, `--target=browser --minify`) for a worker with no controller: 568,535 B raw / 145,890 B gzip before, 136,953 B raw / 44,828 B gzip after. `src/__tests__/worker-bundle-budget.test.ts` bundles a minimal worker and a one-controller worker (the control): no zod, zod-to-openapi or `@hono/zod-openapi` input in the first, 56 KB gzip / 170 KB raw ceilings, and all three in the second. On a worker with controllers `getServer()` and `getRootRouter()` stay `OpenAPIHono` at run time, but their type is `Hono`; a worker that calls `.openapi()` or `.doc()` on the root without a controller module in the program overrides `createRouter()`.
+**A worker with no controller bundles no zod.** `RESTApplication` builds plain `Hono` routers; the OpenAPI layer (zod, zod-to-openapi, `OpenAPIHono`) arrives only with `AbstractRESTController`, which registers `OpenAPIHono` in the kernel's internal `RouterFactories` as it loads. Measured 2026-11-07 (Bun 1.4.4, `--target=browser --minify`) for a worker with no controller: 568,535 B raw / 145,890 B gzip before, 136,953 B raw / 44,828 B gzip after. `src/__tests__/worker-bundle-budget.test.ts` bundles a minimal worker and a one-controller worker (the control): no zod, zod-to-openapi or `@hono/zod-openapi` input in the first, 56 KB gzip / 170 KB raw ceilings, and all three in the second. On a worker with controllers `getServer()` and `getRootRouter()` stay `OpenAPIHono` at run time, but their type is `Hono`; a worker that calls `.openapi()` or `.doc()` on the root without a controller module in the program overrides `createRouter()`.
 
 ## The HTTP contract is the seam
 
@@ -65,9 +65,9 @@ crosses `postMessage` as itself. The envelope is what crosses.
 
 | Type | Carries |
 |---|---|
-| `IBffRequestEnvelope` | `id`, `method`, `url`, headers as tuples, body as `ArrayBuffer` |
-| `IBffResponseEnvelope` | `id`, `status`, `statusText`, headers as tuples, body as `ArrayBuffer` |
-| `IBffErrorEnvelope` | `id`, `statusCode`, and the error's normalised `{ text, code, args }` |
+| `IBFFRequestEnvelope` | `id`, `method`, `url`, headers as tuples, body as `ArrayBuffer` |
+| `IBFFResponseEnvelope` | `id`, `status`, `statusText`, headers as tuples, body as `ArrayBuffer` |
+| `IBFFErrorEnvelope` | `id`, `statusCode`, and the error's normalised `{ text, code, args }` |
 
 Headers are tuples because a `Headers` instance is not cloneable. Bodies are buffered because
 `ReadableStream` does not transfer in any shipped Safari.
@@ -82,9 +82,9 @@ errors. A foreign error gets 500.
 `BFF_SYNTHETIC_ORIGIN` is `http://ignis.internal`. A Worker has no origin of its own, and Hono needs
 an absolute URL to route.
 
-## `SharedBffTransport` - one Worker per origin, not per tab
+## `SharedBFFTransport` - one Worker per origin, not per tab
 
-Use it by default. `WorkerBffTransport` is the right choice only when the BFF touches no
+Use it by default. `WorkerBFFTransport` is the right choice only when the BFF touches no
 origin-exclusive resource.
 
 The constraint is storage, not framework. PGlite in `opfs-ahp://` mode holds an exclusive OPFS
@@ -93,7 +93,7 @@ the first works, the second never boots its database - `Access Handles cannot be
 another open Access Handle or Writable stream associated with the same file`. The first tab is
 unaffected, and closing it lets the second recover on reload.
 
-So exactly one tab may own the database. `SharedBffTransport` elects that tab with the Web Locks
+So exactly one tab may own the database. `SharedBFFTransport` elects that tab with the Web Locks
 API, calls `createWorker()` **only** in the winner, and forwards every other tab's request over a
 `BroadcastChannel` in the same envelope the Worker speaks.
 
@@ -105,7 +105,7 @@ API, calls `createWorker()` **only** in the winner, and forwards every other tab
 | Promotion rejects everything in flight | those requests were addressed to a leader that is gone, and a write may already have been applied - replaying is not safe, and waiting out the timeout says nothing |
 | `close()` aborts the queued lock request | otherwise a closed transport stays in the queue and is handed leadership over a tab that could have served |
 | BOTH lock callbacks check `isClosed` | a real `LockManager` grants from a queued task, so `close()` can land between the constructor and the grant. Unguarded, a closed transport booted a worker and held the lock for the life of the page - `close()` clears `releaseLeadership` before `heldUntilClosed()` assigns it, so nothing could resolve it |
-| `close()` terminates the worker BEFORE releasing the lock | `WorkerBffTransport.close()` leaves a worker running by design (it did not create it); this class did. Releasing first promotes a tab that opens the same database while the old worker still holds the access handle |
+| `close()` terminates the worker BEFORE releasing the lock | `WorkerBFFTransport.close()` leaves a worker running by design (it did not create it); this class did. Releasing first promotes a tab that opens the same database while the old worker still holds the access handle |
 | No "new leader is ready" broadcast | `BroadcastChannel` does not order messages across senders, so a request posted around a promotion may still be answered - a follower acting on the announcement would turn those successes into errors. The request timeout is the honest answer for that window |
 
 A host with no `navigator.locks` runs single-tab, and that is not a compromise: measured on a
@@ -117,13 +117,13 @@ Bun has `BroadcastChannel` but no `navigator.locks`, so
 `src/__tests__/shared-transport.test.ts` drives a `LockManagerStub` - without it every test would
 take the single-tab branch, which is the one branch the suite is not about.
 
-## `BffFetchBridge.install` - the seam that makes the swap invisible
+## `BFFFetchBridge.install` - the seam that makes the swap invisible
 
 ```ts
-BffFetchBridge.install({ transport: bff, basePath: '/api' });
+BFFFetchBridge.install({ transport: bff, basePath: '/api' });
 ```
 
-The old free function `installBffFetch` is gone; `devz codemod namespace-functions` moves its callers.
+The old free function `installBFFFetch` is gone; `devz codemod namespace-functions` moves its callers.
 
 Routes the page's own `fetch` into a transport for anything under `basePath`, and leaves every other
 call on the network. It returns an uninstall function, and refuses a second install rather than
@@ -144,7 +144,7 @@ generated client reaches the network through the global `fetch`, so answering th
 only place an in-browser backend is a drop-in swap rather than a fork of the client. Install it
 **before** the application that uses it boots.
 
-The one non-obvious line is `resolveRequestUrl`, which reads the URL without constructing a
+The one non-obvious line is `resolveRequestURL`, which reads the URL without constructing a
 `Request`. `new Request(existingRequest)` marks the original body disturbed in Chromium - `bodyUsed`
 flips to `true` and `text()` then throws - so building one just to read `.url` breaks the very
 pass-through it is deciding about. Bun does **not** disturb it, so no test under the Bun runner can
@@ -169,7 +169,7 @@ datasource the boot configured. Both matter under Vite HMR, which re-evaluates t
 without tearing down the Worker: without the guard one envelope would run the route handler twice,
 and without `stop()` the PGlite OPFS lock would never be released.
 
-`registerDefaultMiddlewares()` is **inherited from the kernel's `RestApplication`**, not written
+`registerDefaultMiddlewares()` is **inherited from the kernel's `RESTApplication`**, not written
 here - the server calls the same method, so the two hosts cannot drift. It installs three things, in
 this order:
 
@@ -181,7 +181,7 @@ this order:
 3. `notFoundHandler`, so an unrouted path returns JSON rather than Hono's `text/plain` default. A UI
    calling `response.json()` on that 404 would otherwise get a `SyntaxError`.
 
-`RequestIdGenerator` (`@venizia/ignis-helpers/core`, beside `SnowflakeUidHelper`) is the single id
+`RequestIdGenerator` (`@venizia/ignis-helpers/core`, beside `SnowflakeUIDHelper`) is the single id
 rule - used by the transports here, by the Worker application, and by the server, which is the point:
 it began as a BFF-only class while the server half kept hono's default, and the two ends of one
 request stamped different formats.
@@ -198,7 +198,7 @@ otherwise an RFC 9562 v4 assembled from `crypto.getRandomValues()`, which carrie
 paths return the identical 36-character shape, so nothing downstream can tell them apart. Measured:
 51 ns/op native, 128 ns/op on the fallback, against 609 ns/op for the Snowflake this replaced.
 
-## Browser purity is enforced by ESLint, not by tsc
+## Browser purity is enforced by the linter, not by tsc
 
 The spec once promised that `process.env` here would be a compile error. It is not, and no tsconfig
 knob can make it one. `types: []` disables only **automatic** `@types/*` inclusion; it cannot cancel a
@@ -212,19 +212,19 @@ Both are type-only, so `make purity` stays green - which is why nobody noticed. 
 [gotchas](/conventions/gotchas.md).
 
 So the author-time defence is a `no-restricted-globals` and `no-restricted-imports` block in
-`.configs/lints/eslint.config.mjs` (on top of `namingConventionConfigs`), scoped to `src/**/*.{ts,tsx,mts,cts}` and pinned by
-`src/__tests__/browser-purity.test.ts`, which drives the real tsc and the real ESLint (`-c .configs/lints/eslint.config.mjs`) against
+`.configs/linters/oxlint.config.ts` (`BrowserLintConfig.create({ overrides })`, pointed at by `lint.toml`), scoped to `src/**/*.{ts,tsx,mts,cts}` and pinned by
+`src/__tests__/browser-purity.test.ts`, which drives the real tsc and the real `bun lint` (`--config=.configs/linters/lint.toml`) against
 committed fixtures. `.configs/builders/tsconfig.build.json` still sets `types: []`, which does remove the `Bun`
 namespace. `make rebuild` type-checks the production graph **before** cleaning `dist/`.
 
 What no static rule reaches: computed member access (`globalThis['process']`), a variable import
-specifier, and an inline `eslint-disable`. `make purity` backstops the first two at bundle level;
+specifier, and an inline `oxlint-disable` or `eslint-disable`. `make purity` backstops the first two at bundle level;
 nothing catches the computed form.
 
 ## Testing without a browser
 
-`InProcessBffTransport` takes a handler and drives it through the **same envelope** the Worker
-transport uses - synthetic origin, buffered body, normalised error - behind the same `IBffTransport`
+`InProcessBFFTransport` takes a handler and drives it through the **same envelope** the Worker
+transport uses - synthetic origin, buffered body, normalised error - behind the same `IBFFTransport`
 interface. No worker and no browser, but not a bare pass-through: a seam that skips the envelope
 would let a route pass in-process and hang over a real Worker, which spends the only thing the seam
 is for.
@@ -239,8 +239,8 @@ is for.
   `browser-purity.test.ts` asserts it. Naming the DOM type in a public signature would force
   `lib.webworker` on every **consumer**.
 - **`WorkerApplication` inherits `initialize()` from the kernel, and a browser gets the phase order
-  for free.** `AbstractApplication` declares it abstract, but `RestApplication` implements it
-  (`packages/kernel/src/base/applications/rest.ts`) as one line handing `getBootSequence()` to
+  for free.** `AbstractApplication` declares it abstract, but `RESTApplication` implements it
+  (`packages/kernel/src/applications/rest.ts`) as one line handing `getBootSequence()` to
   `runBootSequence()`; `startServing()` calls it. The ten kernel steps run: `staticConfigure`,
   `registerArtifacts`, `preConfigure`, `registerConfigurations`, `registerDataSources`,
   `registerComponents`, `registerContributedDataSources`, `registerControllers`, `postConfigure`,
@@ -253,7 +253,7 @@ is for.
   `RequestIdGenerator`. They once differed - the Worker minted a base62 Snowflake while the server
   kept hono's default - and correlating one request across the two halves meant knowing which end
   produced which shape.
-- **`WorkerApplication.getProjectRoot()` mirrors `ServerApplication`'s `configs.projectRoot` seam, minus the `node_modules` check** - a browser Worker has no filesystem to check, so it reads the cwd defensively through `globalThis.process?.cwd?.()` and shares the result with `ModuleUtility` via the Node-import-free `ProjectRootRegistry` (`@venizia/ignis-helpers/core`), never the root barrel.
+- **`WorkerApplication.getProjectRoot()` mirrors `ServerApplication`'s `configs.projectRoot` seam, minus the `node_modules` check** - a browser Worker has no filesystem to check, so it reads the cwd defensively through `globalThis.process?.cwd?.()` and shares the result with `Modular` via the Node-import-free `ProjectRootRegistry` (`@venizia/ignis-helpers/core`), never the root barrel.
 
 ## Related
 

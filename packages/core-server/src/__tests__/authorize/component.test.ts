@@ -1,8 +1,7 @@
-import { describe, test, expect } from 'bun:test';
-import { AuthorizeBindingKeys } from '@venizia/ignis-kernel';
+import { AuthorizeBindingKeys, Container } from '@venizia/ignis-kernel';
 import type { IAuthorizeOptions } from '@venizia/ignis-kernel';
-import { Container } from '@venizia/ignis-kernel';
-import { createFreshRegistry } from './helpers';
+import { describe, expect, test } from 'bun:test';
+import { createFreshRegistry } from './helpers.ts';
 
 describe('AuthorizeComponent Lifecycle', () => {
   describe('component with no options', () => {
@@ -40,11 +39,13 @@ describe('AuthorizeComponent Lifecycle', () => {
     test('should store casbin normalizePayloadFn in per-enforcer options binding', () => {
       const container = new Container({ scope: 'component-test-fn' });
 
-      const normalizePayloadFn = ({ user, action, resource }: any) => ({
-        subject: `user_${user.userId}`,
-        resource,
-        action,
-      });
+      const normalizePayloadFn = ({ user, action, resource }: any) => {
+        return {
+          subject: `user_${user.userId}`,
+          resource,
+          action,
+        };
+      };
 
       const enforcerOptions = {
         model: '',

@@ -1,12 +1,12 @@
 // Must precede the repository import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { model } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { FakeSearchDataSource } from './fake-search-connector';
+import { describe, expect, test } from 'bun:test';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
+import { FakeSearchDataSource } from './fake-search-connector.ts';
 
 /** A `properties.hidden` name may be a nested path: field lists and results follow it. */
 @model({
@@ -31,18 +31,25 @@ const build = () => {
   return { connector: dataSource.fakeConnector, repository };
 };
 
-const stored = () => ({
-  id: '1',
-  meta: { internal: 'x1', label: 'a' },
-  'meta.internal': 'x1',
-  'meta.internal.code': 'x1',
-});
+const stored = () => {
+  return {
+    id: '1',
+    meta: { internal: 'x1', label: 'a' },
+    'meta.internal': 'x1',
+    'meta.internal.code': 'x1',
+  };
+};
+
 const returned = { id: '1', meta: { label: 'a' } };
-const hit = () => ({
-  document: stored(),
-  highlight: { meta: { internal: 'x1', label: 'a' } },
-  highlights: [{ field: 'meta.internal' }, { field: 'meta' }, { field: 'title' }],
-});
+
+const hit = () => {
+  return {
+    document: stored(),
+    highlight: { meta: { internal: 'x1', label: 'a' } },
+    highlights: [{ field: 'meta.internal' }, { field: 'meta' }, { field: 'title' }],
+  };
+};
+
 const shapedHit = {
   document: returned,
   highlight: { meta: { label: 'a' } },
@@ -62,9 +69,14 @@ describe('search field lists follow the request field rule', () => {
     for (const name of ['meta.internal', 'meta.internal.code', 'meta']) {
       const { repository, connector } = build();
 
-      const error = await captureRejection(() =>
-        repository.search({ mode: 'keyword', query: 'x', queryBy: ['title'], [param]: [name] }),
-      );
+      const error = await captureRejection(() => {
+        return repository.search({
+          mode: 'keyword',
+          query: 'x',
+          queryBy: ['title'],
+          [param]: [name],
+        });
+      });
 
       expect(String(error)).toContain('hidden field');
       expect(connector.searchCalls).toHaveLength(0);
@@ -115,7 +127,13 @@ describe('nested field settings apply to returned documents', () => {
 
   test('a value with toJSON is converted once, with its key, and a Date is kept', async () => {
     const { repository } = build();
-    const converted = { internal: 'x1', label: 'once', toJSON: () => ({ label: 'twice' }) };
+    const converted = {
+      internal: 'x1',
+      label: 'once',
+      toJSON: () => {
+        return { label: 'twice' };
+      },
+    };
     const keys: string[] = [];
     const at = new Date(0);
     const meta = [

@@ -1,18 +1,20 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers';
 import { globSync, readFileSync } from 'node:fs';
 import { join, matchesGlob, resolve } from 'node:path';
-import ts from 'typescript';
+import type { CallExpression, Class } from 'oxc-parser';
 import {
   ArtifactStereotypes,
   ArtifactTypes,
-  ScanSkipReasons,
+  type IScannedArtifact,
   type IScanOptions,
   type IScanReport,
   type IScanSkipped,
-  type IScannedArtifact,
+  ScanSkipReasons,
+  ScanSkipText,
   type TArtifactType,
-} from './common';
-import { StereotypeReexportResolver, type TDefinedType } from './reexport';
+} from './common/index.ts';
+import { StereotypeReexportResolver, type TDefinedType } from './reexport.ts';
+import { type IParsedSource, SourceSyntax } from './syntax.ts';
 
 /** Finds exported classes carrying a stereotype decorator by reading the source, never by running it. */
 export class ArtifactScanner extends BaseHelper {
@@ -45,14 +47,14 @@ export class ArtifactScanner extends BaseHelper {
     const skipped: IScanSkipped[] = [];
 
     const artifacts = this.sortArtifacts(
-      kept.flatMap((filePath) =>
-        this.scanFile({ filePath, sourceModules, resolver, reader, skipped }),
-      ),
+      kept.flatMap((filePath) => {
+        return this.scanFile({ filePath, sourceModules, resolver, reader, skipped });
+      }),
     );
     const ignored = this.sortArtifacts(
-      hidden.flatMap((filePath) =>
-        this.scanHiddenFile({ filePath, sourceModules, resolver, reader }),
-      ),
+      hidden.flatMap((filePath) => {
+        return this.scanHiddenFile({ filePath, sourceModules, resolver, reader });
+      }),
     );
 
     for (const artifact of ignored) {
@@ -84,9 +86,9 @@ export class ArtifactScanner extends BaseHelper {
   }
 
   private sortArtifacts(artifacts: IScannedArtifact[]): IScannedArtifact[] {
-    return artifacts.sort(
-      (a, b) => a.type.localeCompare(b.type) || a.className.localeCompare(b.className),
-    );
+    return artifacts.sort((a, b) => {
+      return a.type.localeCompare(b.type) || a.className.localeCompare(b.className);
+    });
   }
 
   /** `kept` feeds the index; `hidden` is what only a user pattern excluded (a default pattern wins, so tests and generated files are never reported). */
@@ -103,12 +105,16 @@ export class ArtifactScanner extends BaseHelper {
     for (const relative of sources) {
       if (
         relative.endsWith('.d.ts') ||
-        opts.defaultGlobs.some((pattern) => matchesGlob(relative, pattern))
+        opts.defaultGlobs.some((pattern) => {
+          return matchesGlob(relative, pattern);
+        })
       ) {
         continue;
       }
 
-      const target = opts.userGlobs.some((pattern) => matchesGlob(relative, pattern))
+      const target = opts.userGlobs.some((pattern) => {
+        return matchesGlob(relative, pattern);
+      })
         ? hidden
         : kept;
       target.push(join(opts.root, relative));
@@ -126,12 +132,7 @@ export class ArtifactScanner extends BaseHelper {
     isHidden?: boolean;
   }): IScannedArtifact[] {
     const { filePath, sourceModules, resolver, reader, skipped, isHidden = false } = opts;
-    const source = ts.createSourceFile(
-      filePath,
-      readFileSync(filePath, 'utf8'),
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    const source = SourceSyntax.parse({ filePath, text: readFileSync(filePath, 'utf8') });
 
     const stereotypeByLocalName = this.collectStereotypeImports({
       source,
@@ -152,38 +153,41 @@ export class ArtifactScanner extends BaseHelper {
     const exportedNames = this.collectExportClauseNames({ source });
     const found: IScannedArtifact[] = [];
 
-    ts.forEachChild(source, (node) => {
-      if (!ts.isClassDeclaration(node) || !node.name) {
-        return;
+    const classes = SourceSyntax.classes({ program: source.program });
+
+    for (const { node, isExported, isDefault } of classes) {
+      if (!node.id) {
+        continue;
       }
 
-      const className = node.name.text;
-      const { types, unreadable } = this.artifactTypesOf({
+      const className = node.id.name;
+      const { types, unreadable, isNonLiteral } = this.artifactTypesOf({
         node,
         stereotypeByLocalName,
         customByLocalName,
-        filePath,
-        className,
       });
 
-      if (types.length === 0 && unreadable.length > 0) {
+      if (types.length === 0 && (unreadable.length > 0 || isNonLiteral)) {
         if (!isHidden) {
-          skipped?.push({ className, filePath, reason: ScanSkipReasons.UNREADABLE_TYPE });
+          const reason =
+            unreadable.length > 0 ? ScanSkipReasons.UNREADABLE_TYPE : ScanSkipReasons.NOT_LITERAL;
+          const detail = unreadable[0];
+          skipped?.push({ className, filePath, reason, detail });
           this.logger
             .for('scanFile')
             .warn(
-              'Skipped %s in %s | its decorator comes from an ArtifactTypes.define the scanner cannot read: %s',
+              'Skipped %s in %s | %s',
               className,
               filePath,
-              unreadable[0],
+              ScanSkipText.of({ reason, detail }),
             );
         }
 
-        return;
+        continue;
       }
 
       if (types.length === 0) {
-        return;
+        continue;
       }
 
       if (types.length > 1) {
@@ -192,42 +196,30 @@ export class ArtifactScanner extends BaseHelper {
         });
       }
 
-      const modifiers = ts.getModifiers(node) ?? [];
-      const has = (kind: ts.SyntaxKind): boolean => modifiers.some((m) => m.kind === kind);
-      const isNamedExport =
-        (has(ts.SyntaxKind.ExportKeyword) && !has(ts.SyntaxKind.DefaultKeyword)) ||
-        exportedNames.has(className);
-      const isAbstract = has(ts.SyntaxKind.AbstractKeyword);
+      const isNamedExport = (isExported && !isDefault) || exportedNames.has(className);
+      const isAbstract = node.abstract;
 
       if (!isNamedExport || isAbstract) {
         if (!isHidden) {
-          skipped?.push({
-            className,
-            filePath,
-            reason: isAbstract ? ScanSkipReasons.ABSTRACT : ScanSkipReasons.NOT_EXPORTED,
-          });
+          const reason = isAbstract ? ScanSkipReasons.ABSTRACT : ScanSkipReasons.NOT_EXPORTED;
+          skipped?.push({ className, filePath, reason });
           this.logger
             .for('scanFile')
-            .warn(
-              'Skipped %s in %s | %s',
-              className,
-              filePath,
-              isAbstract ? 'abstract' : 'not a named export',
-            );
+            .warn('Skipped %s in %s | %s', className, filePath, ScanSkipText.of({ reason }));
         }
 
-        return;
+        continue;
       }
 
       found.push({ className, filePath, type: types[0] });
-    });
+    }
 
     return found;
   }
 
   /** local identifier -> stereotype name, for named imports from an IGNIS module or a caller-named source module (aliases resolved). */
   private collectStereotypeImports(opts: {
-    source: ts.SourceFile;
+    source: IParsedSource;
     sourceModules: Set<string>;
     resolver?: StereotypeReexportResolver;
   }): Map<string, string> {
@@ -237,12 +229,9 @@ export class ArtifactScanner extends BaseHelper {
       ? this.collectClassDecoratorNames({ source: opts.source })
       : new Set<string>();
 
-    for (const statement of opts.source.statements) {
-      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
-        continue;
-      }
+    const imports = SourceSyntax.namedImports({ program: opts.source.program });
 
-      const specifier = statement.moduleSpecifier.text;
+    for (const { specifier, imported: name, local } of imports) {
       const isSourceModule =
         ArtifactStereotypes.SOURCE_MODULES.test(specifier) || opts.sourceModules.has(specifier);
 
@@ -250,34 +239,24 @@ export class ArtifactScanner extends BaseHelper {
         continue;
       }
 
-      const bindings = statement.importClause?.namedBindings;
-
-      if (!bindings || !ts.isNamedImports(bindings)) {
+      if (!isSourceModule && !decoratorNames.has(local)) {
         continue;
       }
 
-      for (const element of bindings.elements) {
-        const name = (element.propertyName ?? element.name).text;
+      const imported = isSourceModule
+        ? name
+        : opts.resolver?.originOf({ fromFile: opts.source.filePath, specifier, name });
 
-        if (!isSourceModule && !decoratorNames.has(element.name.text)) {
-          continue;
-        }
+      if (!imported) {
+        continue;
+      }
 
-        const imported = isSourceModule
-          ? name
-          : opts.resolver?.originOf({ fromFile: opts.source.fileName, specifier, name });
+      const isStereotype =
+        imported in ArtifactStereotypes.BY_DECORATOR ||
+        imported === ArtifactStereotypes.ROOT_DECORATOR;
 
-        if (!imported) {
-          continue;
-        }
-
-        const isStereotype =
-          imported in ArtifactStereotypes.BY_DECORATOR ||
-          imported === ArtifactStereotypes.ROOT_DECORATOR;
-
-        if (isStereotype) {
-          result.set(element.name.text, imported);
-        }
+      if (isStereotype) {
+        result.set(local, imported);
       }
     }
 
@@ -285,19 +264,17 @@ export class ArtifactScanner extends BaseHelper {
   }
 
   /** The identifiers called as decorators on the file's top-level classes (`@service()`, `@kit.service()` is not followed). */
-  private collectClassDecoratorNames(opts: { source: ts.SourceFile }): Set<string> {
+  private collectClassDecoratorNames(opts: { source: IParsedSource }): Set<string> {
     const names = new Set<string>();
 
-    for (const statement of opts.source.statements) {
-      if (!ts.isClassDeclaration(statement)) {
-        continue;
-      }
+    const classes = SourceSyntax.classes({ program: opts.source.program });
 
-      for (const decorator of ts.getDecorators(statement) ?? []) {
+    for (const { node } of classes) {
+      for (const decorator of node.decorators) {
         const expression = decorator.expression;
 
-        if (ts.isCallExpression(expression) && ts.isIdentifier(expression.expression)) {
-          names.add(expression.expression.text);
+        if (expression.type === 'CallExpression' && expression.callee.type === 'Identifier') {
+          names.add(expression.callee.name);
         }
       }
     }
@@ -310,7 +287,7 @@ export class ArtifactScanner extends BaseHelper {
    * `ArtifactTypes.define`: declared in this file, or imported from a module whose chain of exports reaches the declaration.
    */
   private collectCustomDecorators(opts: {
-    source: ts.SourceFile;
+    source: IParsedSource;
     reader: StereotypeReexportResolver;
     excluded: Map<string, string>;
   }): Map<string, TDefinedType> {
@@ -318,33 +295,22 @@ export class ArtifactScanner extends BaseHelper {
     const result = new Map<string, TDefinedType>();
     const imported = new Map<string, { specifier: string; name: string }>();
 
-    for (const statement of source.statements) {
-      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
-        continue;
-      }
+    const imports = SourceSyntax.namedImports({ program: source.program });
 
-      const bindings = statement.importClause?.namedBindings;
-
-      if (!bindings || !ts.isNamedImports(bindings)) {
-        continue;
-      }
-
-      for (const element of bindings.elements) {
-        imported.set(element.name.text, {
-          specifier: statement.moduleSpecifier.text,
-          name: (element.propertyName ?? element.name).text,
-        });
-      }
+    for (const entry of imports) {
+      imported.set(entry.local, { specifier: entry.specifier, name: entry.imported });
     }
 
-    for (const local of this.collectClassDecoratorNames({ source })) {
+    const decoratorNames = this.collectClassDecoratorNames({ source });
+
+    for (const local of decoratorNames) {
       if (excluded.has(local)) {
         continue;
       }
 
       const origin = imported.get(local);
       const type = origin
-        ? reader.customTypeOf({ fromFile: source.fileName, ...origin })
+        ? reader.customTypeOf({ fromFile: source.filePath, ...origin })
         : reader.definedTypeIn({ source, name: local });
 
       if (type) {
@@ -355,18 +321,23 @@ export class ArtifactScanner extends BaseHelper {
     return result;
   }
 
-  private collectExportClauseNames(opts: { source: ts.SourceFile }): Set<string> {
+  private collectExportClauseNames(opts: { source: IParsedSource }): Set<string> {
     const names = new Set<string>();
 
-    for (const statement of opts.source.statements) {
-      if (
-        ts.isExportDeclaration(statement) &&
-        statement.exportClause &&
-        ts.isNamedExports(statement.exportClause)
-      ) {
-        for (const element of statement.exportClause.elements) {
-          names.add((element.propertyName ?? element.name).text);
+    const clauses = SourceSyntax.exportClauses({ program: opts.source.program });
+
+    for (const clause of clauses) {
+      // A clause with a source re-exports another module's name; a type-only one exports no value.
+      if (clause.isTypeOnly || clause.source !== undefined) {
+        continue;
+      }
+
+      for (const element of clause.names) {
+        if (element.isTypeOnly) {
+          continue;
         }
+
+        names.add(element.local);
       }
     }
 
@@ -374,26 +345,23 @@ export class ArtifactScanner extends BaseHelper {
   }
 
   private artifactTypesOf(opts: {
-    node: ts.ClassDeclaration;
+    node: Class;
     stereotypeByLocalName: Map<string, string>;
     customByLocalName: Map<string, TDefinedType>;
-    filePath: string;
-    className: string;
-  }): { types: string[]; unreadable: string[] } {
-    const { node, stereotypeByLocalName, customByLocalName, filePath, className } = opts;
+  }): { types: string[]; unreadable: string[]; isNonLiteral: boolean } {
+    const { node, stereotypeByLocalName, customByLocalName } = opts;
     const types: string[] = [];
     const unreadable: string[] = [];
+    let isNonLiteral = false;
 
-    const decorators = ts.getDecorators(node) ?? [];
-
-    for (const decorator of decorators) {
+    for (const decorator of node.decorators) {
       const expression = decorator.expression;
 
-      if (!ts.isCallExpression(expression) || !ts.isIdentifier(expression.expression)) {
+      if (expression.type !== 'CallExpression' || expression.callee.type !== 'Identifier') {
         continue;
       }
 
-      const custom = customByLocalName.get(expression.expression.text);
+      const custom = customByLocalName.get(expression.callee.name);
 
       if (custom) {
         if ('type' in custom) {
@@ -405,7 +373,7 @@ export class ArtifactScanner extends BaseHelper {
         continue;
       }
 
-      const stereotype = stereotypeByLocalName.get(expression.expression.text);
+      const stereotype = stereotypeByLocalName.get(expression.callee.name);
 
       if (!stereotype) {
         continue;
@@ -419,50 +387,38 @@ export class ArtifactScanner extends BaseHelper {
       const type = this.typeOfInjectableCall({ call: expression });
 
       if (!type) {
-        this.logger
-          .for('artifactTypesOf')
-          .warn(
-            'Skipped %s in %s | @injectable type is not a literal or ArtifactTypes.<NAME>',
-            className,
-            filePath,
-          );
+        isNonLiteral = true;
         continue;
       }
 
       types.push(type);
     }
 
-    return { types, unreadable };
+    return { types, unreadable, isNonLiteral };
   }
 
-  private typeOfInjectableCall(opts: { call: ts.CallExpression }): TArtifactType | undefined {
+  private typeOfInjectableCall(opts: { call: CallExpression }): TArtifactType | undefined {
     const [argument] = opts.call.arguments;
 
-    if (!argument || !ts.isObjectLiteralExpression(argument)) {
+    if (argument?.type !== 'ObjectExpression') {
       return undefined;
     }
 
-    const property = argument.properties.find(
-      (entry): entry is ts.PropertyAssignment =>
-        ts.isPropertyAssignment(entry) && ts.isIdentifier(entry.name) && entry.name.text === 'type',
-    );
+    const value = SourceSyntax.assignmentOf({ object: argument, name: 'type' });
+    const literal = SourceSyntax.stringOf({ node: value });
 
-    if (!property) {
-      return undefined;
-    }
-
-    const value = property.initializer;
-
-    if (ts.isStringLiteral(value)) {
-      return this.asArtifactType({ raw: value.text });
+    if (literal !== undefined) {
+      return this.asArtifactType({ raw: literal });
     }
 
     if (
-      ts.isPropertyAccessExpression(value) &&
-      ts.isIdentifier(value.expression) &&
-      value.expression.text === 'ArtifactTypes'
+      value?.type === 'MemberExpression' &&
+      !value.computed &&
+      value.property.type === 'Identifier' &&
+      value.object.type === 'Identifier' &&
+      value.object.name === 'ArtifactTypes'
     ) {
-      return this.asArtifactType({ raw: value.name.text.toLowerCase() });
+      return this.asArtifactType({ raw: value.property.name.toLowerCase() });
     }
 
     return undefined;
@@ -471,8 +427,12 @@ export class ArtifactScanner extends BaseHelper {
   private asArtifactType(opts: { raw: string }): TArtifactType | undefined {
     const { raw } = opts;
 
-    return ArtifactStereotypes.EMIT_ORDER.map((entry) => entry.type)
+    return ArtifactStereotypes.EMIT_ORDER.map((entry) => {
+      return entry.type;
+    })
       .concat(ArtifactTypes.MODEL)
-      .find((type) => type === raw);
+      .find((type) => {
+        return type === raw;
+      });
   }
 }

@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -18,7 +18,7 @@ export class FilteredCases extends BaseTestCases {
       // Create test data
       const product = await productRepo.create({
         data: {
-          code: `SCOPE_FILTER_PROD_${UuidHelper.getInstance().v4()}`,
+          code: `SCOPE_FILTER_PROD_${UUIDHelper.getInstance().v4()}`,
           name: 'Scoped Product',
           price: 100,
         },
@@ -26,11 +26,11 @@ export class FilteredCases extends BaseTestCases {
       });
 
       const channel1 = await saleChannelRepo.create({
-        data: { code: `SCOPE_FILTER_CH1_${UuidHelper.getInstance().v4()}`, name: 'Active Channel' },
+        data: { code: `SCOPE_FILTER_CH1_${UUIDHelper.getInstance().v4()}`, name: 'Active Channel' },
       });
       const channel2 = await saleChannelRepo.create({
         data: {
-          code: `SCOPE_FILTER_CH2_${UuidHelper.getInstance().v4()}`,
+          code: `SCOPE_FILTER_CH2_${UUIDHelper.getInstance().v4()}`,
           name: 'Inactive Channel',
         },
       });
@@ -67,15 +67,15 @@ export class FilteredCases extends BaseTestCases {
 
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
       const saleChannelProducts = (productWithFiltered as any)?.saleChannelProducts ?? [];
-      const activeChannels = saleChannelProducts.filter(
-        (scp: any) => scp.saleChannel?.name === 'Active Channel',
-      );
-      const inactiveChannels = saleChannelProducts.filter(
-        (scp: any) => scp.saleChannel?.name === 'Inactive Channel',
-      );
-      const nullChannels = saleChannelProducts.filter(
-        (scp: any) => scp.saleChannel === null || scp.saleChannel === undefined,
-      );
+      const activeChannels = saleChannelProducts.filter((scp: any) => {
+        return scp.saleChannel?.name === 'Active Channel';
+      });
+      const inactiveChannels = saleChannelProducts.filter((scp: any) => {
+        return scp.saleChannel?.name === 'Inactive Channel';
+      });
+      const nullChannels = saleChannelProducts.filter((scp: any) => {
+        return scp.saleChannel === null || scp.saleChannel === undefined;
+      });
 
       // Verify the filter behavior:
       // - Total junction records returned (could be 2 with filtering on nested, or 1 if filtered at junction)
@@ -129,7 +129,7 @@ export class FilteredCases extends BaseTestCases {
     try {
       const product = await productRepo.create({
         data: {
-          code: `SCOPE_ORDER_PROD_${UuidHelper.getInstance().v4()}`,
+          code: `SCOPE_ORDER_PROD_${UUIDHelper.getInstance().v4()}`,
           name: 'Ordered Product',
           price: 100,
         },
@@ -138,14 +138,16 @@ export class FilteredCases extends BaseTestCases {
 
       const channels = await saleChannelRepo.createAll({
         data: [
-          { code: `SCOPE_ORDER_CH_A_${UuidHelper.getInstance().v4()}`, name: 'A Channel' },
-          { code: `SCOPE_ORDER_CH_B_${UuidHelper.getInstance().v4()}`, name: 'B Channel' },
-          { code: `SCOPE_ORDER_CH_C_${UuidHelper.getInstance().v4()}`, name: 'C Channel' },
+          { code: `SCOPE_ORDER_CH_A_${UUIDHelper.getInstance().v4()}`, name: 'A Channel' },
+          { code: `SCOPE_ORDER_CH_B_${UUIDHelper.getInstance().v4()}`, name: 'B Channel' },
+          { code: `SCOPE_ORDER_CH_C_${UUIDHelper.getInstance().v4()}`, name: 'C Channel' },
         ],
       });
 
       await junctionRepo.createAll({
-        data: channels.data!.map((ch) => ({ productId: product.data.id, saleChannelId: ch.id })),
+        data: channels.data!.map((ch) => {
+          return { productId: product.data.id, saleChannelId: ch.id };
+        }),
       });
 
       // Find with ordered relations (DESC by name)
@@ -170,8 +172,12 @@ export class FilteredCases extends BaseTestCases {
 
       if (saleChannelProducts.length === 3) {
         // Verify the order is actually DESC by saleChannelId
-        const ids = saleChannelProducts.map((s: any) => s.saleChannelId);
-        const isDescending = ids.every((id: string, i: number) => i === 0 || id <= ids[i - 1]);
+        const ids = saleChannelProducts.map((s: any) => {
+          return s.saleChannelId;
+        });
+        const isDescending = ids.every((id: string, i: number) => {
+          return i === 0 || id <= ids[i - 1];
+        });
 
         if (isDescending) {
           this.context.logger.info(
@@ -218,7 +224,7 @@ export class FilteredCases extends BaseTestCases {
     try {
       const product = await productRepo.create({
         data: {
-          code: `SCOPE_LIMIT_PROD_${UuidHelper.getInstance().v4()}`,
+          code: `SCOPE_LIMIT_PROD_${UUIDHelper.getInstance().v4()}`,
           name: 'Limited Product',
           price: 100,
         },
@@ -227,16 +233,18 @@ export class FilteredCases extends BaseTestCases {
 
       const channels = await saleChannelRepo.createAll({
         data: [
-          { code: `SCOPE_LIMIT_CH_1_${UuidHelper.getInstance().v4()}`, name: 'Channel 1' },
-          { code: `SCOPE_LIMIT_CH_2_${UuidHelper.getInstance().v4()}`, name: 'Channel 2' },
-          { code: `SCOPE_LIMIT_CH_3_${UuidHelper.getInstance().v4()}`, name: 'Channel 3' },
-          { code: `SCOPE_LIMIT_CH_4_${UuidHelper.getInstance().v4()}`, name: 'Channel 4' },
-          { code: `SCOPE_LIMIT_CH_5_${UuidHelper.getInstance().v4()}`, name: 'Channel 5' },
+          { code: `SCOPE_LIMIT_CH_1_${UUIDHelper.getInstance().v4()}`, name: 'Channel 1' },
+          { code: `SCOPE_LIMIT_CH_2_${UUIDHelper.getInstance().v4()}`, name: 'Channel 2' },
+          { code: `SCOPE_LIMIT_CH_3_${UUIDHelper.getInstance().v4()}`, name: 'Channel 3' },
+          { code: `SCOPE_LIMIT_CH_4_${UUIDHelper.getInstance().v4()}`, name: 'Channel 4' },
+          { code: `SCOPE_LIMIT_CH_5_${UUIDHelper.getInstance().v4()}`, name: 'Channel 5' },
         ],
       });
 
       await junctionRepo.createAll({
-        data: channels.data!.map((ch) => ({ productId: product.data.id, saleChannelId: ch.id })),
+        data: channels.data!.map((ch) => {
+          return { productId: product.data.id, saleChannelId: ch.id };
+        }),
       });
 
       // Find with limited relations (only 2)
@@ -298,7 +306,7 @@ export class FilteredCases extends BaseTestCases {
     try {
       const product = await productRepo.create({
         data: {
-          code: `FIELD_SEL_PROD_${UuidHelper.getInstance().v4()}`,
+          code: `FIELD_SEL_PROD_${UUIDHelper.getInstance().v4()}`,
           name: 'Field Select Product',
           price: 100,
         },
@@ -307,7 +315,7 @@ export class FilteredCases extends BaseTestCases {
 
       const channel = await saleChannelRepo.create({
         data: {
-          code: `FIELD_SEL_CH_${UuidHelper.getInstance().v4()}`,
+          code: `FIELD_SEL_CH_${UUIDHelper.getInstance().v4()}`,
           name: 'Field Select Channel',
         },
       });
@@ -377,7 +385,7 @@ export class FilteredCases extends BaseTestCases {
     const junctionRepo = this.context.saleChannelProductRepository;
     this.context.logCase('[CASE 15] Include With Where On Parent');
 
-    const testGroup = `WHERE_PARENT_${UuidHelper.getInstance().v4()}`;
+    const testGroup = `WHERE_PARENT_${UUIDHelper.getInstance().v4()}`;
 
     try {
       const products = await productRepo.createAll({
@@ -393,7 +401,9 @@ export class FilteredCases extends BaseTestCases {
       });
 
       await junctionRepo.createAll({
-        data: products.data!.map((p) => ({ productId: p.id, saleChannelId: channel.data.id })),
+        data: products.data!.map((p) => {
+          return { productId: p.id, saleChannelId: channel.data.id };
+        }),
       });
 
       // Find only expensive product with relations

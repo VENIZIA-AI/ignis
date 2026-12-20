@@ -1,8 +1,7 @@
-import { z } from 'zod';
 import { getError } from '@venizia/ignis-helpers/core';
-
-import type { ISearchFieldDefinition } from './common';
-import { SearchFieldTypes } from './common';
+import { z } from 'zod';
+import type { ISearchFieldDefinition } from './common/index.ts';
+import { SearchFieldTypes } from './common/index.ts';
 
 const buildBaseFieldSchema = (field: ISearchFieldDefinition): z.ZodType => {
   switch (field.type) {
@@ -66,8 +65,12 @@ export const buildShape = (
   opts: { shouldFillNullable: boolean },
 ): Record<string, z.ZodType> => {
   const entries = fields
-    .map((field) => [field.name, buildFieldSchema({ field, ...opts })] as const)
-    .filter((entry): entry is [string, z.ZodType] => entry[1] !== undefined);
+    .map((field) => {
+      return [field.name, buildFieldSchema({ field, ...opts })] as const;
+    })
+    .filter((entry): entry is [string, z.ZodType] => {
+      return entry[1] !== undefined;
+    });
 
   return Object.fromEntries(entries);
 };

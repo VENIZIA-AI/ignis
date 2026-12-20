@@ -180,7 +180,7 @@ export declare class StaticAssetDefaults {
     /** The most file parts one upload request may carry unless `serverUpload.maxFiles` says otherwise. */
     static readonly MAX_UPLOAD_FILES = 20;
     /** The most bytes of JSON one file's signed `metadata` may take: the token travels in every request. */
-    static readonly MAX_TOKEN_METADATA_BYTES = 1024;
+    static readonly MAX_TOKEN_METADATA_SIZE: ISize;
     /** The key of the application's token metadata inside a MetaLink row's `metadata` column. */
     static readonly META_LINK_METADATA_KEY = "app";
 }
@@ -257,6 +257,15 @@ export declare const StaticAssetErrors: {
         readonly statusCode: 400;
         readonly category: "validation";
     };
+    /** A policy request names more files than `directUpload.maxFiles` allows for this request. */
+    readonly UPLOAD_TOO_MANY_FILES: {
+        readonly message: {
+            readonly text: "Too many files in one request";
+            readonly code: "core.static_asset.upload_too_many_files";
+        };
+        readonly statusCode: 422;
+        readonly category: "validation";
+    };
     /** With a `validation` on, `commit` takes the token `upload-validate` returned, not the one the policy issued. */
     readonly UPLOAD_NOT_VALIDATED: {
         readonly message: {
@@ -320,30 +329,30 @@ export declare class StaticAssetHeaders {
 
 Source: `packages/core-server/src/components/static-asset/common/constants.ts`
 
-## `StaticAssetIngestUtility`
+## `StaticAssetIngest`
 
 *class*
 
 Storing an object that came from somewhere else.
 
 ```ts
-export declare class StaticAssetIngestUtility {
+export declare class StaticAssetIngest {
     /**
      * Fetches an untrusted url and stores what comes back, without the bytes passing through this
      * process: the guarded body is capped and handed to `writeStream` as a stream.
      *
      * The url is fetched by a `NativeFetcher` with a `guard` - scheme allow-list, every resolved address
      * checked, redirects walked by hand with a per-hop re-check, a timeout and a size cap. The connection goes to the
-     * address that was checked, so a DNS answer that changes afterwards is never used; see `UrlGuard`.
+     * address that was checked, so a DNS answer that changes afterwards is never used; see `URLGuard`.
      *
      * The served content type is decided from the stored KEY, never from what the remote host
      * claimed - the same rule the asset routes apply, and for the same reason.
      */
-    static fromUrl(opts: IStaticAssetIngestFromUrlOptions): Promise<IStaticAssetIngestFromUrlResult>;
+    static fromURL(opts: IStaticAssetIngestFromURLOptions): Promise<IStaticAssetIngestFromURLResult>;
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/ingest.utility.ts`
+Source: `packages/core-server/src/components/static-asset/objects/ingest.ts`
 
 ## `StaticAssetMetaLinkCodes`
 
@@ -360,14 +369,14 @@ export declare class StaticAssetMetaLinkCodes {
 
 Source: `packages/core-server/src/components/static-asset/common/constants.ts`
 
-## `StaticAssetObjectLinkUtility`
+## `StaticAssetObjectLink`
 
 *class*
 
 Builds the URL of an object in the shape its controller serves.
 
 ```ts
-export declare class StaticAssetObjectLinkUtility {
+export declare class StaticAssetObjectLink {
     /** The mount path may be declared with or without a leading slash; a link must carry exactly one. */
     static normalizeBasePath(opts: {
         basePath: string;
@@ -382,7 +391,7 @@ export declare class StaticAssetObjectLinkUtility {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/object-link.utility.ts`
+Source: `packages/core-server/src/components/static-asset/objects/object-link.ts`
 
 ## `StaticAssetPinnedFile`
 
@@ -426,7 +435,7 @@ export declare class StaticAssetPinnedFile {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/pinned-file.ts`
+Source: `packages/core-server/src/components/static-asset/commit/pinned-file.ts`
 
 ## `StaticAssetRouteKeys`
 
@@ -595,13 +604,14 @@ export declare class StaticAssetUploadPolicyService extends BaseService {
     /** `undefined` when `expires.commit` is not set: the token then dies with the policy. */
     private static resolveCommitLifetimeMs;
     /**
-     * One signed policy per file. A size over `maxBytes`, a name that is not one valid key segment and
+     * One signed policy per file. A size over `maxSize`, a name that is not one valid key segment and
      * `metadata` over the cap are refused before any policy is signed. `files[].metadata` is what the
      * token signs: the caller has already decided it (the route runs `resolvers.metadata`).
      */
     issuePolicies(opts: {
         files: TStaticAssetUploadPolicyRequest['files'];
         owner: string;
+        context?: TRouteContext;
     }): Promise<TStaticAssetUploadPolicy[]>;
 }
 ```

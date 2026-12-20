@@ -32,7 +32,7 @@ class KafkaAdminHelper extends BaseKafkaHelper<Admin>
 ```typescript
 interface IKafkaAdminOptions extends IKafkaConnectionOptions {
   identifier?: string;       // Default: 'kafka-admin'
-  shutdownTimeout?: number;  // Default: 30000ms. A positive number, at most 2147483647
+  shutdownTimeout?: IDuration;  // Default: { value: 30, unit: DurationUnits.SECOND }. Positive, at most 2147483647 ms
   onBrokerConnect?: TKafkaBrokerEventCallback;
   onBrokerDisconnect?: TKafkaBrokerEventCallback;
 }
@@ -209,5 +209,5 @@ await admin.alterConsumerGroupOffsets({
 **Files:**
 
 - [`packages/helpers/src/modules/queue/kafka/admin/admin.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/admin/admin.ts) - `KafkaAdminHelper`
-- [`packages/helpers/src/modules/queue/kafka/base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/base/base.ts) - `BaseKafkaHelper`, shared health tracking and shutdown
+- [`packages/helpers/src/modules/queue/kafka/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/base.ts) - `BaseKafkaHelper`, shared health tracking and shutdown
 - [`packages/helpers/src/modules/queue/kafka/common/types/admin.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/common/types/admin.ts) - `IKafkaAdminOptions`

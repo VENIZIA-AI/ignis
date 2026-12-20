@@ -1,4 +1,4 @@
-import { Parser } from '@/modules/parser';
+import { Parser } from '#src/modules/parser/index';
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 
 /** camel, pascal, snake, kebab of one name. */
@@ -44,7 +44,9 @@ const ROWS: ReadonlyArray<[string, string, string, string, string]> = [
 ];
 
 /** Data as it arrives: keys that no property of this code base would be named. */
-const wire = <Value>(entries: Array<[string, Value]>) => Object.fromEntries(entries);
+const wire = <Value>(entries: Array<[string, Value]>) => {
+  return Object.fromEntries(entries);
+};
 
 class Money {
   readonly minorUnits = 1;
@@ -150,14 +152,14 @@ describe('Parser case functions on objects', () => {
   });
 
   test('two keys that get one name are refused, naming both', () => {
-    expect(() =>
-      Parser.toCamelCase({
+    expect(() => {
+      return Parser.toCamelCase({
         input: wire([
           ['user_id', 1],
           ['userId', 2],
         ]),
-      }),
-    ).toThrow('"user_id" and "userId"');
+      });
+    }).toThrow('"user_id" and "userId"');
   });
 
   test('ordinary names of the prototype do not collide', () => {
@@ -190,8 +192,12 @@ describe('Parser case functions on objects', () => {
     const list: unknown[] = [];
     list.push(list);
 
-    expect(() => Parser.toCamelCase({ input, nested: true })).toThrow('cycle at .self_ref');
-    expect(() => Parser.toCamelCase({ input: list, nested: true })).toThrow('cycle at [0]');
+    expect(() => {
+      return Parser.toCamelCase({ input, nested: true });
+    }).toThrow('cycle at .self_ref');
+    expect(() => {
+      return Parser.toCamelCase({ input: list, nested: true });
+    }).toThrow('cycle at [0]');
     expect(Parser.toCamelCase({ input }).selfRef).toBe(input);
   });
 
@@ -210,7 +216,9 @@ describe('Parser case functions on objects', () => {
       input = wire([['next_level', input]]);
     }
 
-    expect(() => Parser.toCamelCase({ input, nested: true })).not.toThrow();
+    expect(() => {
+      return Parser.toCamelCase({ input, nested: true });
+    }).not.toThrow();
   });
 
   test('keeps the holes of a sparse array', () => {
@@ -227,10 +235,17 @@ describe('Parser case functions on objects', () => {
     { title: 'a class instance', input: new Money() },
     { title: 'a date', input: new Date(0) },
     { title: 'a map', input: new Map() },
-    { title: 'a function', input: () => 1 },
+    {
+      title: 'a function',
+      input: () => {
+        return 1;
+      },
+    },
   ]) {
     test(`refuses ${title} as the input`, () => {
-      expect(() => Parser.toCamelCase({ input })).toThrow('plain object');
+      expect(() => {
+        return Parser.toCamelCase({ input });
+      }).toThrow('plain object');
     });
   }
 
@@ -282,22 +297,26 @@ describe('Parser case functions, word boundaries and refusals', () => {
     { value: new Map([['secret', 1]]), type: 'object' },
   ]) {
     test(`a refused input is named by its type alone: ${type}`, () => {
-      expect(() => Reflect.apply(Parser.toCamelCase, undefined, [{ input: value }])).toThrow(
-        `input must be a string, an array or a plain object | type: ${type}`,
-      );
+      expect(() => {
+        return Reflect.apply(Parser.toCamelCase, undefined, [{ input: value }]);
+      }).toThrow(`input must be a string, an array or a plain object | type: ${type}`);
     });
   }
 });
 
 describe('Parser case functions, an any input', () => {
   test('is typed by the signature it fits first, so it is narrowed first', () => {
-    const parsed = () => JSON.parse('{"a_b":1}');
+    const parsed = () => {
+      return JSON.parse('{"a_b":1}');
+    };
 
     // Pinned as documented: the types lie for `any`, the answer is an object.
-    expectTypeOf(() => Parser.toCamelCase({ input: parsed() })).returns.toEqualTypeOf<string>();
-    expectTypeOf(() => Parser.toCamelCase({ input: parsed(), nested: true })).returns.toEqualTypeOf<
-      unknown[]
-    >();
+    expectTypeOf(() => {
+      return Parser.toCamelCase({ input: parsed() });
+    }).returns.toEqualTypeOf<string>();
+    expectTypeOf(() => {
+      return Parser.toCamelCase({ input: parsed(), nested: true });
+    }).returns.toEqualTypeOf<unknown[]>();
     expect<unknown>(Parser.toCamelCase({ input: parsed() })).toEqual({ aB: 1 });
   });
 });

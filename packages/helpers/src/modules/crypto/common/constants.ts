@@ -1,5 +1,5 @@
-import { ConstClass } from '@/common/const-class';
-import type { TConstValue } from '@/common';
+import { ConstClass } from '#src/common/const-class';
+import type { TConstValue } from '#src/common/index';
 
 /** Key size in bits assumed when an algorithm name carries no size suffix (see `getAlgorithmKeySize`). */
 export const DEFAULT_CIPHER_BITS = 256;
@@ -10,8 +10,10 @@ export const DEFAULT_CIPHER_BITS = 256;
  * change this: every ciphertext already encrypted under it becomes undecryptable.
  */
 export const DEFAULT_KDF_SALT = 'ignis-kdf-salt-v1';
+
 /** PBKDF2 iteration count used when `kdfIterations` is omitted. Changing it makes ciphertext encrypted under the old count undecryptable. */
 export const DEFAULT_KDF_ITERATIONS = 100_000;
+
 /** PBKDF2 digest for key derivation; it is not configurable per call. */
 export const DEFAULT_KDF_DIGEST = 'sha256';
 
@@ -50,7 +52,7 @@ export type THashOutputEncoding = TConstValue<typeof HashOutputEncodings>;
 /** Encoding used when `outputEncoding` is omitted. */
 export const DEFAULT_HASH_OUTPUT_ENCODING: THashOutputEncoding = HashOutputEncodings.HEX;
 
-/** Password-hash schemes `CredentialUtility` accepts. `isValid` narrows a string to `TCredentialAlgorithm`. */
+/** Password-hash schemes `CredentialHash` accepts. `isValid` narrows a string to `TCredentialAlgorithm`. */
 export class CredentialAlgorithms extends ConstClass {
   /** What `Bun.password` writes with its default parameters; the scheme `hash` uses unless told otherwise. */
   static readonly ARGON2ID = 'argon2id';
@@ -60,5 +62,5 @@ export class CredentialAlgorithms extends ConstClass {
 /** One of the `CredentialAlgorithms` values. */
 export type TCredentialAlgorithm = TConstValue<typeof CredentialAlgorithms>;
 
-/** Scheme `CredentialUtility.hash` uses when `algorithm` is omitted. */
+/** Scheme `CredentialHash.create` uses when `algorithm` is omitted. */
 export const DEFAULT_CREDENTIAL_ALGORITHM: TCredentialAlgorithm = CredentialAlgorithms.ARGON2ID;

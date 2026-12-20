@@ -1,28 +1,31 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import { Linter } from 'eslint';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
 import ts from 'typescript';
 import tseslint from 'typescript-eslint';
 import {
-  houseConfigs,
   houseEslintPlugin,
   NoParentImportRule,
+  NoShadowFrameworkTypeRule,
   PreferExecutionSleepRule,
   PreferTNullableRule,
-  reactHouseConfigs,
 } from '../linters/house';
+import { NoRestrictedImportsRule } from '../linters/rules';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
 /** One house rule on its own, so a finding or a fix is that rule's and no other's. */
-const configFor = (opts: { name: string; options?: Linter.RuleEntry }): Linter.Config[] => [
-  {
-    files: ['**/*.ts'],
-    languageOptions: { parser: tseslint.parser as Linter.Parser },
-    plugins: { '@venizia': houseEslintPlugin },
-    rules: { [opts.name]: opts.options ?? ['error'] },
-  },
-];
+const configFor = (opts: { name: string; options?: Linter.RuleEntry }): Linter.Config[] => {
+  return [
+    {
+      files: ['**/*.ts'],
+      languageOptions: { parser: tseslint.parser as Linter.Parser },
+      plugins: { '@venizia': houseEslintPlugin },
+      rules: { [opts.name]: opts.options ?? ['error'] },
+    },
+  ];
+};
 
 const run = (opts: {
   name: string;
@@ -88,7 +91,11 @@ describe('@venizia/prefer-tnullable', () => {
       const code = `${local}\nlet x: string | null | undefined;\n`;
       const { findings, fixed } = run({ name: NAME, code });
 
-      expect(findings.some((finding) => finding.line === 2)).toBe(true);
+      expect(
+        findings.some((finding) => {
+          return finding.line === 2;
+        }),
+      ).toBe(true);
       expect(fixed).toBe(code);
     }
   });
@@ -111,13 +118,15 @@ describe('@venizia/prefer-tnullable', () => {
       const { fixed } = run({ name: NAME, code: `export {};\n${code}\n` });
 
       expect(fixed).toContain(expected);
-      expect(() =>
-        new Linter().verify(fixed, configFor({ name: NAME }), { filename: 'src/a.ts' }),
-      ).not.toThrow();
+      expect(() => {
+        return new Linter().verify(fixed, configFor({ name: NAME }), { filename: 'src/a.ts' });
+      }).not.toThrow();
       expect(
         new Linter()
           .verify(fixed, configFor({ name: NAME }), { filename: 'src/a.ts' })
-          .some((finding) => finding.fatal),
+          .some((finding) => {
+            return finding.fatal;
+          }),
       ).toBe(false);
     }
   });
@@ -248,9 +257,34 @@ describe('@venizia/prefer-tnullable', () => {
   });
 });
 
+describe('source: false, the toml spelling of null', () => {
+  test('prefer-tnullable and prefer-execution-sleep report without a fix', () => {
+    const nullable = run({
+      name: PreferTNullableRule.NAME,
+      options: ['error', { source: false }],
+      code: `let a: string | null | undefined;`,
+    });
+    const sleep = run({
+      name: PreferExecutionSleepRule.NAME,
+      options: ['error', { source: false }],
+      code: `await new Promise((resolve) => setTimeout(resolve, 10));`,
+    });
+
+    expect(nullable.findings).toHaveLength(1);
+    expect(nullable.fixed).toBe(`let a: string | null | undefined;`);
+    expect(sleep.findings).toHaveLength(1);
+    expect(sleep.fixed).toBe(`await new Promise((resolve) => setTimeout(resolve, 10));`);
+  });
+});
+
 describe('@venizia/prefer-execution-sleep', () => {
   const NAME = PreferExecutionSleepRule.NAME;
   const IMPORT = `import { Execution } from '@venizia/ignis-helpers/core';`;
+  const UNITS = `import { DurationUnits } from '@venizia/ignis-helpers/common';`;
+
+  const SLEEP = (delay: string) => {
+    return `Execution.sleep({ duration: { value: ${delay}, unit: DurationUnits.MILLISECOND } })`;
+  };
 
   test.each([
     [
@@ -259,33 +293,43 @@ describe('@venizia/prefer-execution-sleep', () => {
     ],
     ['a block body', `await new Promise((r) => { setTimeout(r, 50); });`],
     ['a function expression', `await new Promise(function (r) { setTimeout(r, 50); });`],
+    [
+      'a block body that returns the timer',
+      `await new Promise((r) => { return setTimeout(r, 50); });`,
+    ],
+    [
+      'a function expression that returns the timer',
+      `await new Promise(function (r) { return setTimeout(r, 50); });`,
+    ],
   ])('%s is a sleep: reported and fixed', (_name, statement) => {
     const { findings, fixed } = run({
       name: NAME,
-      code: `export async function f() {\n  ${statement}\n}\n`,
+      code: `${UNITS}\nexport async function f() {\n  ${statement}\n}\n`,
     });
 
     expect(findings).toHaveLength(1);
     expect(fixed).toBe(
-      `${IMPORT}\nexport async function f() {\n  await Execution.sleep({ ms: 50 });\n}\n`,
+      `${UNITS}\n${IMPORT}\nexport async function f() {\n  await ${SLEEP('50')};\n}\n`,
     );
   });
 
-  test('a delay variable named ms is written as the shorthand, and the value joins an existing import', () => {
+  test('the delay is written as a millisecond duration, and the value joins an existing import', () => {
     const { fixed } = run({
       name: NAME,
-      code: `import { getError } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
+      code: `${UNITS}\nimport { getError } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
     });
 
-    expect(fixed).toContain(`Execution.sleep({ ms })`);
+    expect(fixed).toContain(SLEEP('ms'));
     expect(fixed).toContain(`import { getError, Execution } from '@venizia/ignis-helpers/core';`);
-    expect(fixed.match(/import/g)).toHaveLength(1);
+    expect(fixed.match(/import/g)).toHaveLength(2);
   });
 
   test('the message writes the import line, from the configured source', () => {
     const code = `export const p = new Promise((r) => setTimeout(r, 5));`;
-    const messageOf = (opts: { source?: string }) =>
-      run({ name: NAME, options: ['error', opts], code }).findings[0]?.message;
+
+    const messageOf = (opts: { source?: string }) => {
+      return run({ name: NAME, options: ['error', opts], code }).findings[0]?.message;
+    };
 
     expect(messageOf({})).toContain(`import { Execution } from '@venizia/ignis-helpers/core';`);
     expect(messageOf({ source: '#src/utilities' })).toContain(
@@ -296,10 +340,10 @@ describe('@venizia/prefer-execution-sleep', () => {
   test('an aliased Execution import is reused', () => {
     const { fixed } = run({
       name: NAME,
-      code: `import { Execution as Timing } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
+      code: `${UNITS}\nimport { Execution as Timing } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
     });
 
-    expect(fixed).toContain(`Timing.sleep({ ms })`);
+    expect(fixed).toContain(SLEEP('ms').replace('Execution', 'Timing'));
     expect(fixed.match(/Execution/g)).toHaveLength(1);
   });
 
@@ -318,20 +362,20 @@ describe('@venizia/prefer-execution-sleep', () => {
   test('an Execution imported from the helpers root is reused', () => {
     const { fixed } = run({
       name: NAME,
-      code: `import { Execution } from '@venizia/ignis-helpers';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
+      code: `import { Execution, DurationUnits } from '@venizia/ignis-helpers';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
     });
 
-    expect(fixed).toContain('Execution.sleep({ ms })');
+    expect(fixed).toContain(SLEEP('ms'));
     expect(fixed.match(/import/g)).toHaveLength(1);
   });
 
   test('a type-only import is not used as a value: a value import is added beside it', () => {
     const { fixed } = run({
       name: NAME,
-      code: `import type { Execution as P } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
+      code: `${UNITS}\nimport type { Execution as P } from '@venizia/ignis-helpers/core';\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`,
     });
 
-    expect(fixed).toContain(`Execution.sleep({ ms })`);
+    expect(fixed).toContain(SLEEP('ms'));
     expect(fixed).toContain(`import { Execution } from '@venizia/ignis-helpers/core';`);
 
     const clash = run({
@@ -346,10 +390,18 @@ describe('@venizia/prefer-execution-sleep', () => {
   test('the delay expression is kept as written', () => {
     const { fixed } = run({
       name: NAME,
-      code: `export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms * 2));\n`,
+      code: `${UNITS}\nexport const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms * 2));\n`,
     });
 
-    expect(fixed).toContain(`Execution.sleep({ ms: ms * 2 })`);
+    expect(fixed).toContain(SLEEP('ms * 2'));
+  });
+
+  test('without DurationUnits imported as a value the sleep is reported, not fixed', () => {
+    const code = `export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));\n`;
+    const { findings, fixed } = run({ name: NAME, code });
+
+    expect(findings).toHaveLength(1);
+    expect(fixed).toBe(code);
   });
 
   test('a callback that does more, or a timer that resolves with a value, is not a sleep', () => {
@@ -399,8 +451,16 @@ describe('@venizia/prefer-execution-sleep', () => {
       filename: 'src/__tests__/a.test.ts',
     });
 
-    expect(source.filter((message) => message.ruleId === NAME)).toHaveLength(1);
-    expect(testFile.filter((message) => message.ruleId === NAME)).toHaveLength(0);
+    expect(
+      source.filter((message) => {
+        return message.ruleId === NAME;
+      }),
+    ).toHaveLength(1);
+    expect(
+      testFile.filter((message) => {
+        return message.ruleId === NAME;
+      }),
+    ).toHaveLength(0);
   });
 });
 
@@ -432,7 +492,11 @@ describe('@venizia/no-parent-import', () => {
     });
 
     expect(findings).toHaveLength(3);
-    expect(findings.every((finding) => finding.severity === 1)).toBe(true);
+    expect(
+      findings.every((finding) => {
+        return finding.severity === 1;
+      }),
+    ).toBe(true);
   });
 
   test('with a #src map the import is rewritten from the map, for import and export forms', () => {
@@ -492,7 +556,9 @@ describe('@venizia/no-parent-import', () => {
       return found !== undefined && bun;
     };
 
-    const fix = (code: string) => run({ name: NAME, options: ['warn'], filename, cwd, code });
+    const fix = (code: string) => {
+      return run({ name: NAME, options: ['warn'], filename, cwd, code });
+    };
 
     return { fix, resolves };
   };
@@ -572,8 +638,10 @@ describe('@venizia/no-parent-import', () => {
     );
 
     const code = `import { a } from '../../folder';\nimport { b } from '../../leaf';\n`;
-    const folderOnly = (opts: { cwd: string; filename: string }) =>
-      run({ name: NAME, options: ['warn'], ...opts, code }).fixed;
+
+    const folderOnly = (opts: { cwd: string; filename: string }) => {
+      return run({ name: NAME, options: ['warn'], ...opts, code }).fixed;
+    };
 
     expect(folderOnly(plain)).toBe(
       `import { a } from '#src/folder/index';\nimport { b } from '#src/leaf';\n`,
@@ -620,10 +688,13 @@ describe('@venizia/no-parent-import', () => {
 
   test('off in both presets; one config line turns it on', () => {
     const code = `import { a } from '../x';`;
-    const findings = (configs: Linter.Config[], filename = 'src/b/a.ts') =>
-      new Linter()
-        .verify(code, configs, { filename })
-        .filter((message) => message.ruleId === NAME || message.fatal);
+
+    const findings = (configs: Linter.Config[], filename = 'src/b/a.ts') => {
+      return new Linter().verify(code, configs, { filename }).filter((message) => {
+        return message.ruleId === NAME || message.fatal;
+      });
+    };
+
     const optIn: Linter.Config = {
       files: ['**/*.{ts,tsx,mts,cts}'],
       rules: { '@venizia/no-parent-import': 'warn' },
@@ -631,6 +702,38 @@ describe('@venizia/no-parent-import', () => {
 
     expect(findings(houseConfigs)).toHaveLength(0);
     expect(findings(reactHouseConfigs, 'src/b/a.tsx')).toHaveLength(0);
-    expect(findings([...houseConfigs, optIn]).map((message) => message.severity)).toEqual([1]);
+    expect(
+      findings([...houseConfigs, optIn]).map((message) => {
+        return message.severity;
+      }),
+    ).toEqual([1]);
+  });
+});
+
+describe('rule builders pass every option their rule has', () => {
+  test('NoRestrictedImportsRule.build keeps the lodash ban beside extra paths and patterns', () => {
+    const [severity, options] = NoRestrictedImportsRule.build({
+      extraPaths: [{ name: 'fs', message: 'no fs' }],
+      extraPatterns: [{ group: ['node:*'], message: 'no node' }],
+    });
+
+    expect(severity).toBe('error');
+    expect(
+      options.paths.map((entry) => {
+        return entry.name;
+      }),
+    ).toEqual(['lodash', 'fs']);
+    expect(options.patterns).toEqual([{ group: ['node:*'], message: 'no node' }]);
+    expect(NoRestrictedImportsRule.build()[1]).toEqual({
+      paths: [...NoRestrictedImportsRule.PATHS],
+    });
+  });
+
+  test('NoShadowFrameworkTypeRule.build passes allow and minLength', () => {
+    expect(NoShadowFrameworkTypeRule.build({ allow: ['IdType'], minLength: 6 })).toEqual([
+      'error',
+      { allow: ['IdType'], minLength: 6 },
+    ]);
+    expect(NoShadowFrameworkTypeRule.build()).toEqual(['error']);
   });
 });

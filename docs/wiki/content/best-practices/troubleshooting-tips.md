@@ -45,7 +45,7 @@ This prints all registered routes on startup.
 | Cause | Example Error | Fix |
 |-------|--------------|-----|
 | Resource not registered | `Binding 'services.MyService' not found` | Check the `@service()` decorator and `artifacts: AutoArtifacts` |
-| Wrong injection key | Key mismatch or typo | Use `BindingKeys.build()` helper |
+| Wrong injection key | Key mismatch or typo | Use `BindingKey.build()` helper |
 | Wrong namespace | Using `repository` instead of `service` | Check correct namespace in `@inject` |
 
 **Debug bindings:**
@@ -62,7 +62,7 @@ override async postConfigure(): Promise<void> {
 |---------|-------|----------|
 | `401 Unauthorized` on protected route | Missing Authorization header | Add `Authorization: Bearer <token>` header |
 | Token expired | JWT past expiration | Request new token from login endpoint |
-| Invalid signature | Wrong `JWT_SECRET` | Ensure `APP_ENV_JWT_SECRET` matches across services |
+| Invalid signature | Wrong `APP_ENV_JWT_SECRET` | Ensure `APP_ENV_JWT_SECRET` matches across services |
 | Malformed header | Missing "Bearer " prefix | Format: `Bearer eyJhbGc...` |
 
 **Test with curl:**
@@ -75,7 +75,10 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 
 **Enable detailed logging:**
 ```bash
-# `debug` is the only gated level - it is dropped unless DEBUG is set
+# `debug` is the only gated level. By default it is written only when DEBUG is set to something
+# other than a false word (false, 0, no, off, n, disabled, blank) and NODE_ENV is unset,
+# a common name (local, development, dev, sit, uat, staging, production, ...) or one
+# APP_ENV_EXTRA_LOG_ENVS adds. LoggerFactory.use({ level }) overrides this rule.
 DEBUG=true
 
 # File logging is OPT-IN. Without this, logs go to console/dgram only

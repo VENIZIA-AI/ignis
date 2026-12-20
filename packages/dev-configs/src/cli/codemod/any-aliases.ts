@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { CodemodFiles } from './files';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
+import { CodemodFile } from './files';
 
 const USAGE = `Usage: devz codemod any-aliases [paths...] [--strict] [--write [--all] | --check]
 
@@ -65,7 +65,9 @@ const ALIAS_PACKAGES = [
 ];
 
 const ALIAS_MODULE = new RegExp(
-  `^(?:${ALIAS_PACKAGES.map((name) => name.replace(/[/.-]/g, '\\$&')).join('|')})(?:/.*)?$`,
+  `^(?:${ALIAS_PACKAGES.map((name) => {
+    return name.replace(/[/.-]/g, '\\$&');
+  }).join('|')})(?:/.*)?$`,
 );
 
 /** The deleted aliases and what each becomes by default: what they stood for, so the types of the code do not change. */
@@ -117,7 +119,7 @@ export interface IAnyAliasesResult {
 }
 
 /** Replaces the deleted `AnyType` and `AnyObject` aliases by what they stood for (`any`), or with `isStrict` by the tighter types. */
-export class AnyAliases {
+export class AnyAlias {
   static rewrite(opts: {
     typescript: typeof import('typescript');
     fileName: string;
@@ -134,8 +136,9 @@ export class AnyAliases {
     const local: Array<{ line: number; name: string }> = [];
     let rewritten = 0;
 
-    const lineOf = (node: import('typescript').Node): number =>
-      file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+    const lineOf = (node: import('typescript').Node): number => {
+      return file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+    };
 
     const addReplacement = (node: import('typescript').Node, replacement: string): void => {
       edits.push({ start: node.getStart(file), end: node.getEnd(), text: replacement });
@@ -158,9 +161,32 @@ export class AnyAliases {
       name: string,
       isNamespace: boolean,
     ): boolean => {
-      const hasInfer = (type: import('typescript').Node): boolean =>
-        (ts.isInferTypeNode(type) && type.typeParameter.name.text === name) ||
-        ts.forEachChild(type, (child) => (hasInfer(child) ? true : undefined)) === true;
+      const hasInfer = (type: import('typescript').Node): boolean => {
+        return (
+          (ts.isInferTypeNode(type) && type.typeParameter.name.text === name) ||
+          ts.forEachChild(type, (child) => {
+            return hasInfer(child) ? true : undefined;
+          }) === true
+        );
+      };
+
+      const declaresName = (statement: import('typescript').Node): boolean => {
+        let declared: import('typescript').Node | undefined;
+
+        if (
+          ts.isTypeAliasDeclaration(statement) ||
+          ts.isInterfaceDeclaration(statement) ||
+          ts.isClassDeclaration(statement)
+        ) {
+          declared = !isNamespace ? statement.name : undefined;
+        } else if (ts.isEnumDeclaration(statement) || ts.isImportEqualsDeclaration(statement)) {
+          declared = statement.name;
+        } else if (ts.isModuleDeclaration(statement)) {
+          declared = isNamespace ? statement.name : undefined;
+        }
+
+        return declared !== undefined && ts.isIdentifier(declared) && declared.text === name;
+      };
 
       // `child` is the node the walk came from: an `infer` name is bound in the true branch of its conditional type only.
       let child: import('typescript').Node = node;
@@ -176,7 +202,9 @@ export class AnyAliases {
               ts.isClassLike(scope) ||
               ts.isInterfaceDeclaration(scope) ||
               ts.isTypeAliasDeclaration(scope)) &&
-            scope.typeParameters?.some((parameter) => parameter.name.text === name)
+            scope.typeParameters?.some((parameter) => {
+              return parameter.name.text === name;
+            })
           ) {
             return true;
           }
@@ -195,30 +223,15 @@ export class AnyAliases {
         }
 
         if (
-          ts.isBlock(scope) ||
-          ts.isModuleBlock(scope) ||
-          ts.isCaseClause(scope) ||
-          ts.isDefaultClause(scope)
+          (ts.isBlock(scope) ||
+            ts.isModuleBlock(scope) ||
+            ts.isCaseClause(scope) ||
+            ts.isDefaultClause(scope)) &&
+          scope.statements.some((statement) => {
+            return declaresName(statement);
+          })
         ) {
-          for (const statement of scope.statements) {
-            let declared: import('typescript').Node | undefined;
-
-            if (
-              ts.isTypeAliasDeclaration(statement) ||
-              ts.isInterfaceDeclaration(statement) ||
-              ts.isClassDeclaration(statement)
-            ) {
-              declared = !isNamespace ? statement.name : undefined;
-            } else if (ts.isEnumDeclaration(statement) || ts.isImportEqualsDeclaration(statement)) {
-              declared = statement.name;
-            } else if (ts.isModuleDeclaration(statement)) {
-              declared = isNamespace ? statement.name : undefined;
-            }
-
-            if (declared !== undefined && ts.isIdentifier(declared) && declared.text === name) {
-              return true;
-            }
-          }
+          return true;
         }
 
         child = scope;
@@ -249,18 +262,22 @@ export class AnyAliases {
 
     for (const statement of file.statements) {
       if (
-        ts.isImportDeclaration(statement) &&
-        ts.isStringLiteral(statement.moduleSpecifier) &&
-        ALIAS_MODULE.test(statement.moduleSpecifier.text) &&
-        statement.importClause?.namedBindings !== undefined &&
-        ts.isNamedImports(statement.importClause.namedBindings)
+        !(
+          ts.isImportDeclaration(statement) &&
+          ts.isStringLiteral(statement.moduleSpecifier) &&
+          ALIAS_MODULE.test(statement.moduleSpecifier.text) &&
+          statement.importClause?.namedBindings !== undefined &&
+          ts.isNamedImports(statement.importClause.namedBindings)
+        )
       ) {
-        for (const element of statement.importClause.namedBindings.elements) {
-          const replacement = replacements.get((element.propertyName ?? element.name).text);
+        continue;
+      }
 
-          if (replacement !== undefined) {
-            importedReplacement.set(element.name.text, replacement);
-          }
+      for (const element of statement.importClause.namedBindings.elements) {
+        const replacement = replacements.get((element.propertyName ?? element.name).text);
+
+        if (replacement !== undefined) {
+          importedReplacement.set(element.name.text, replacement);
         }
       }
     }
@@ -340,7 +357,9 @@ export class AnyAliases {
 
       let removed = 0;
 
-      for (const [index, element] of named.elements.entries()) {
+      const indexedElements = named.elements.entries();
+
+      for (const [index, element] of indexedElements) {
         const imported = (element.propertyName ?? element.name).text;
         const localName = element.name.text;
         const replacement = replacements.get(imported);
@@ -397,7 +416,9 @@ export class AnyAliases {
         // must not start with a blank line.
         let before = source.slice(0, start);
 
-        for (const range of [...removedRanges].reverse()) {
+        const reversedRanges = [...removedRanges].reverse();
+
+        for (const range of reversedRanges) {
           before = before.slice(0, range.start) + before.slice(range.end);
         }
 
@@ -423,7 +444,11 @@ export class AnyAliases {
         });
         const text = isMultiline
           ? `{\n${lines.join('\n')}\n}`
-          : `{ ${kept.map((item) => item.text).join(', ')} }`;
+          : `{ ${kept
+              .map((item) => {
+                return item.text;
+              })
+              .join(', ')} }`;
 
         edits.push({ start: named.getStart(file), end: named.getEnd(), text });
       }
@@ -574,7 +599,11 @@ export class AnyAliases {
 
     let output = source;
 
-    for (const edit of [...edits].sort((left, right) => right.start - left.start)) {
+    const sortedEdits = [...edits].sort((left, right) => {
+      return right.start - left.start;
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -590,18 +619,28 @@ export class AnyAliasesCommand {
     const { root, args } = opts;
 
     if (args.includes(AnyAliasesFlags.HELP) || args.includes(AnyAliasesFlags.HELP_SHORT)) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
-    const unknown = flags.filter((flag) => !AnyAliasesFlags.isValid(flag));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
+    const unknown = flags.filter((flag) => {
+      return !AnyAliasesFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
-      CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+      CLIOutput.error(
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -612,14 +651,14 @@ export class AnyAliasesCommand {
     const isStrict = flags.includes(AnyAliasesFlags.STRICT);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${AnyAliasesFlags.WRITE} and ${AnyAliasesFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'any-aliases',
       isWrite,
       isAll: flags.includes(AnyAliasesFlags.ALL),
@@ -627,7 +666,7 @@ export class AnyAliasesCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -638,12 +677,14 @@ export class AnyAliasesCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
 
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     let changedCount = 0;
     let referenceCount = 0;
     let manualCount = 0;
@@ -651,11 +692,11 @@ export class AnyAliasesCommand {
     let refusedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -667,17 +708,17 @@ export class AnyAliasesCommand {
           continue;
         }
 
-        const result = AnyAliases.rewrite({ typescript, fileName: file, source, isStrict });
+        const result = AnyAlias.rewrite({ typescript, fileName: file, source, isStrict });
         const shown = relative(root, file).split('\\').join('/') || file;
 
         for (const item of result.manual) {
           manualCount += 1;
-          CliOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
+          CLIOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
         }
 
         for (const item of result.local) {
           localCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `local  ${shown}:${item.line}  ${item.name} is not the IGNIS alias (declared here or imported from elsewhere): left alone`,
           );
         }
@@ -688,7 +729,7 @@ export class AnyAliasesCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -696,7 +737,7 @@ export class AnyAliasesCommand {
 
         changedCount += 1;
         referenceCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} reference(s))`,
         );
 
@@ -706,13 +747,13 @@ export class AnyAliasesCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod any-aliases: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${referenceCount} reference(s) ${isWrite ? 'rewritten' : 'would be rewritten'}, ${manualCount} manual, ${localCount} local` +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${AnyAliasesFlags.WRITE} to apply, then run your typecheck${isStrict ? ': a value an alias used to accept may need a type alias, a spread or a narrowing' : ''}.`,
       );
     }

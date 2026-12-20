@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
+import type { ISearchConnector } from '#src/search/core/index';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import type { ISearchConnector } from '@/search/core';
+import { beforeEach, describe, expect, test } from 'bun:test';
 
 interface IConformanceDocument extends Record<string, unknown> {
   id: string;
@@ -67,7 +67,7 @@ export const runConnectorConformance = (opts: {
     test('collection.exists() surfaces a genuine failure rather than reporting absence', async () => {
       const { connector: broken } = await buildWithFailingExistenceCheck();
 
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: broken.collection.exists({ name: collection }),
         message: /temporarily unavailable/i,
       });
@@ -237,16 +237,20 @@ export const runConnectorConformance = (opts: {
 
     test('export() returns every document, not just the first page', async () => {
       // Larger than any engine's internal fetch page size, so a single-fetch export truncates.
-      const documents = Array.from({ length: 1200 }, (_, index) => ({
-        id: String(index),
-        title: `t-${index}`,
-        score: 1,
-      }));
+      const documents = Array.from({ length: 1200 }, (_, index) => {
+        return {
+          id: String(index),
+          title: `t-${index}`,
+          score: 1,
+        };
+      });
 
       await connector.document.import<IConformanceDocument>({ collection, documents });
 
       const exported = await connector.document.export({ collection });
-      const lines = exported.split('\n').filter((line) => line.length > 0);
+      const lines = exported.split('\n').filter((line) => {
+        return line.length > 0;
+      });
 
       expect(lines).toHaveLength(1200);
     });

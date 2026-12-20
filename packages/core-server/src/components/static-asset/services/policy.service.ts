@@ -1,13 +1,27 @@
-import { EchoUtility, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-helpers';
-import type { IDuration } from '@venizia/ignis-helpers/common';
-import { DurationMultipliers, ResolverUtility } from '@venizia/ignis-helpers/common';
-import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
-import { getError, UuidHelper } from '@venizia/ignis-helpers/core';
+import type { TRouteContext } from '#src/controllers/index';
+import { Echo, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-helpers';
+import type { IDuration, TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
+import {
+  DurationMultipliers,
+  Resolver,
+  SizeMultipliers,
+  SizeUnits,
+} from '@venizia/ignis-helpers/common';
+import { getError, UUIDHelper } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
-import { StaticAssetDefaults, StaticAssetErrors, StaticAssetTokenStages } from '../common';
-import { StaticAssetCommitTokenUtility } from '../utilities';
-import type { TStaticAssetDirectUploadOptions, TStaticAssetUploadPolicyRequest } from '../common';
-import { StaticAssetKeyScopeUtility } from '../utilities/key-scope.utility';
+import { StaticAssetCommitToken } from '../commit/commit-token.ts';
+import { StaticAssetDefaults, StaticAssetErrors, StaticAssetTokenStages } from '../common/index.ts';
+import type {
+  TStaticAssetDirectUploadOptions,
+  TStaticAssetUploadPolicyRequest,
+} from '../common/index.ts';
+import { StaticAssetLimit } from '../common/limits.ts';
+import { StaticAssetKeyScope } from '../objects/key-scope.ts';
+
+const MAX_TOKEN_METADATA = SizeMultipliers.requireBytes({
+  size: StaticAssetDefaults.MAX_TOKEN_METADATA_SIZE,
+  name: 'StaticAssetDefaults.MAX_TOKEN_METADATA_SIZE',
+});
 
 /** What the client posts to the storage, plus the key it lands under and the token that commits it. */
 export type TStaticAssetUploadPolicy = IPostPolicy & { objectName: string; commitToken: string };
@@ -23,7 +37,7 @@ export interface IStaticAssetUploadPolicyServiceOptions {
   keyPrefix: string;
   directUpload: Pick<
     TStaticAssetDirectUploadOptions,
-    'maxBytes' | 'expires' | 'secretKey' | 'pendingPrefix'
+    'maxSize' | 'expires' | 'secretKey' | 'pendingPrefix'
   >;
 }
 
@@ -47,7 +61,7 @@ export class StaticAssetUploadPolicyService extends BaseService {
       scope: opts.scope,
       commit: opts.directUpload.expires?.commit,
     });
-    this.policyKeyPrefix = StaticAssetKeyScopeUtility.resolveDirectUploadPrefixes({
+    this.policyKeyPrefix = StaticAssetKeyScope.resolveDirectUploadPrefixes({
       keyPrefix: opts.keyPrefix,
       pendingPrefix: opts.directUpload.pendingPrefix,
       helper: opts.helper,
@@ -78,52 +92,59 @@ export class StaticAssetUploadPolicyService extends BaseService {
   }
 
   /**
-   * One signed policy per file. A size over `maxBytes`, a name that is not one valid key segment and
+   * One signed policy per file. A size over `maxSize`, a name that is not one valid key segment and
    * `metadata` over the cap are refused before any policy is signed. `files[].metadata` is what the
    * token signs: the caller has already decided it (the route runs `resolvers.metadata`).
    */
   async issuePolicies(opts: {
     files: TStaticAssetUploadPolicyRequest['files'];
     owner: string;
+    context?: TRouteContext;
   }): Promise<TStaticAssetUploadPolicy[]> {
     const { helper, bucket, directUpload } = this.options;
-    const bucketName = await ResolverUtility.resolveValueAsync({ value: bucket });
+    // Resolved once for the whole request, before any file is looked at.
+    const [bucketName, maxBytes] = await Promise.all([
+      Resolver.resolveValueAsync({ value: bucket }),
+      StaticAssetLimit.resolveBytes({
+        limit: directUpload.maxSize,
+        context: opts.context,
+        name: 'directUpload.maxSize',
+      }),
+    ]);
 
     const policies: TStaticAssetUploadPolicy[] = [];
 
     for (const file of opts.files) {
-      if (file.size !== undefined && file.size > directUpload.maxBytes) {
+      if (file.size !== undefined && file.size > maxBytes) {
         throw getError({
           error: StaticAssetErrors.UPLOAD_TOO_LARGE,
-          message: `File '${file.fileName}' is ${file.size} bytes, over the ${directUpload.maxBytes} the policy allows`,
+          message: `File '${file.fileName}' is ${file.size} bytes, over the ${maxBytes} the policy allows`,
         });
       }
 
       if (!helper.isValidSegment({ segment: file.fileName })) {
         throw getError({
           error: StaticAssetErrors.OBJECT_NAME_INVALID,
-          message: `File name is not one valid key segment | fileName: ${EchoUtility.toSafeEcho({ value: file.fileName })}`,
+          message: `File name is not one valid key segment | fileName: ${Echo.safe({ value: file.fileName })}`,
         });
       }
 
       const metadata = file.metadata ?? {};
 
-      if (
-        Buffer.byteLength(JSON.stringify(metadata)) > StaticAssetDefaults.MAX_TOKEN_METADATA_BYTES
-      ) {
+      if (Buffer.byteLength(JSON.stringify(metadata)) > MAX_TOKEN_METADATA) {
         throw getError({
           error: StaticAssetErrors.UPLOAD_METADATA_INVALID,
-          message: `Metadata of '${file.fileName}' is over ${StaticAssetDefaults.MAX_TOKEN_METADATA_BYTES} bytes`,
+          message: `Metadata of '${file.fileName}' is over ${MAX_TOKEN_METADATA} bytes`,
         });
       }
 
       // Generated, never taken from the caller: a key the caller picks is a key the caller
       // can collide with, and the pending object is the one thing a policy authorizes.
-      const objectName = `${this.policyKeyPrefix}${UuidHelper.getInstance().v4()}/${file.fileName}`;
+      const objectName = `${this.policyKeyPrefix}${UUIDHelper.getInstance().v4()}/${file.fileName}`;
       const policy = await helper.presignPost({
         bucket: { name: bucketName },
         object: { key: objectName },
-        maxBytes: directUpload.maxBytes,
+        maxSize: { value: maxBytes, unit: SizeUnits.BYTE },
         contentType: file.contentType,
         expiresIn: directUpload.expires?.upload,
       });
@@ -131,7 +152,7 @@ export class StaticAssetUploadPolicyService extends BaseService {
       policies.push({
         ...policy,
         objectName,
-        commitToken: StaticAssetCommitTokenUtility.build({
+        commitToken: StaticAssetCommitToken.build({
           payload: {
             bucket: { name: bucketName },
             object: { key: objectName },

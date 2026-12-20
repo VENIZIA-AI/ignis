@@ -1,4 +1,4 @@
-import { Parser } from '@/modules/parser';
+import { Parser } from '#src/modules/parser/index';
 
 /** Reads the room list of a socket server's join and leave messages. */
 export class SocketRoomPayload {
@@ -13,7 +13,9 @@ export class SocketRoomPayload {
     const rooms = Parser.isRecord(payload) ? payload.rooms : undefined;
 
     return Array.isArray(rooms)
-      ? rooms.filter((room): room is string => typeof room === 'string')
+      ? rooms.filter((room): room is string => {
+          return typeof room === 'string';
+        })
       : [];
   }
 }

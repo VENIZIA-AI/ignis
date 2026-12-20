@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BunCompiler } from '../../../packages/dev-configs/src/compilers/bun';
-import { RejectionUtility } from '../../../packages/dev-configs/src/testing';
+import { Rejection } from '../../../packages/dev-configs/src/testing';
 
 /**
  * `BunCompiler.compile({ define })` is how a compile script bakes a value (the build stamp) into
@@ -22,7 +22,11 @@ afterAll(() => {
 /** The host's own compile target, so the test never downloads a foreign Bun runtime. */
 const hostTarget = `bun-${process.platform}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`;
 
-const compileAndRun = async (opts: { source: string; define?: Record<string, string> }) => {
+const compileAndRun = async (opts: {
+  source: string;
+  define?: Record<string, string>;
+  runEnv?: Record<string, string>;
+}) => {
   const root = mkdtempSync(join(tmpdir(), 'ignis-compile-define-'));
   tmpDirs.push(root);
 
@@ -32,9 +36,34 @@ const compileAndRun = async (opts: { source: string; define?: Record<string, str
 
   await BunCompiler.compile({ entrypoint, outfile, target: hostTarget, define: opts.define });
 
-  const result = await Bun.$`${outfile}`.quiet().nothrow();
+  const result = await Bun.$`${outfile}`
+    .env({ ...process.env, ...opts.runEnv })
+    .quiet()
+    .nothrow();
   return result.stdout.toString().trim();
 };
+
+describe('BunCompiler.compile NODE_ENV', () => {
+  const SOURCE = 'console.log(process.env.NODE_ENV);';
+
+  test('a binary reads the NODE_ENV it is started with, not the one it was built with', async () => {
+    const staging = await compileAndRun({ source: SOURCE, runEnv: { NODE_ENV: 'staging' } });
+    const qa = await compileAndRun({ source: SOURCE, runEnv: { NODE_ENV: 'qa' } });
+
+    expect(staging).toBe('staging');
+    expect(qa).toBe('qa');
+  });
+
+  test('a define of the caller wins over it', async () => {
+    const printed = await compileAndRun({
+      source: SOURCE,
+      define: { 'process.env.NODE_ENV': '"production"' },
+      runEnv: { NODE_ENV: 'staging' },
+    });
+
+    expect(printed).toBe('production');
+  });
+});
 
 describe('BunCompiler.compile define', () => {
   test('a defined constant is baked into the binary', async () => {
@@ -62,7 +91,7 @@ describe('BunCompiler.compile target', () => {
   test.each(['bun-solaris-x64', 'linux-x64', 'bun-linux-x64-musl-extra'])(
     '%s is refused by name before anything is built',
     async (target) => {
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: BunCompiler.compile({ entrypoint: 'missing.ts', target }),
         message: /not a compile target/,
       });
@@ -109,7 +138,7 @@ describe('BunCompiler.compile check', () => {
       check: true,
     });
 
-    expect(compiled).rejects.toThrow('TS2322');
+    return expect(compiled).rejects.toThrow('TS2322');
   });
 
   test('without check, the same entry compiles', async () => {

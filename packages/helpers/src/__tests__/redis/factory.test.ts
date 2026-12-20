@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'bun:test';
 import {
-  RedisHelperFactory,
   RedisClusterHelper,
+  RedisHelperFactory,
   RedisSentinelHelper,
   RedisSingleHelper,
-} from '@/modules/redis';
+} from '#src/modules/redis/index';
+import { describe, expect, it } from 'bun:test';
 
 describe('RedisHelperFactory', () => {
   it('builds a single helper', () => {

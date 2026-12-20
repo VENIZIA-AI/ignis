@@ -1,12 +1,10 @@
-import { describe, expect, test } from 'bun:test';
-import { getError, MessageCode } from '@venizia/ignis-helpers/core';
-import { RequestErrors } from '@/base/middlewares';
-import { RepositoryErrors } from '@venizia/ignis-kernel';
-import { AuthenticationErrors } from '@venizia/ignis-kernel';
-import { AuthorizationErrors } from '@venizia/ignis-kernel';
-import { MailErrors } from '@/components/mail/common';
-import { StaticAssetErrors } from '@/components/static-asset/common';
+import { MailErrors } from '#src/components/mail/common/index';
+import { StaticAssetErrors } from '#src/components/static-asset/common/index';
+import { RequestErrors } from '#src/middlewares/index';
 import { SearchErrors } from '@venizia/ignis-connectors/search';
+import { getError, MessageCode } from '@venizia/ignis-helpers/core';
+import { AuthenticationErrors, AuthorizationErrors, RepositoryErrors } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 const CATALOGS = {
   AuthenticationErrors,
@@ -43,6 +41,7 @@ const PINNED = [
   'core.authorization.enforcer_not_registered',
   'core.static_asset.upload_not_authorized',
   'core.static_asset.upload_too_large',
+  'core.static_asset.upload_too_many_files',
   'core.static_asset.invalid_commit_token',
   'core.static_asset.expired_commit_token',
   'core.static_asset.bucket_name_invalid',
@@ -72,11 +71,17 @@ const PINNED = [
   'core.mail.template_invalid',
 ];
 
-const allDefinitions = Object.values(CATALOGS).flatMap((catalog) => Object.values(catalog));
+const allDefinitions = Object.values(CATALOGS).flatMap((catalog) => {
+  return Object.values(catalog);
+});
 
 describe('framework error catalog', () => {
   test('every published code is still exactly what clients branch on', () => {
-    const codes = allDefinitions.map((definition) => definition.message.code).sort();
+    const codes = allDefinitions
+      .map((definition) => {
+        return definition.message.code;
+      })
+      .sort();
 
     expect(codes).toEqual([...PINNED].sort());
   });
@@ -89,7 +94,9 @@ describe('framework error catalog', () => {
   });
 
   test('no two catalogued errors share a code', () => {
-    const codes = allDefinitions.map((definition) => definition.message.code);
+    const codes = allDefinitions.map((definition) => {
+      return definition.message.code;
+    });
 
     expect(new Set(codes).size).toBe(codes.length);
   });

@@ -1,50 +1,53 @@
-import { HttpReadShapes, type THttpReadShape } from './common/constants';
-import { DataSourceRoot } from '@venizia/ignis-kernel/repository';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 import {
   getError,
-  HttpHeaders,
-  HttpResponseReader,
+  HTTPHeader,
+  HTTPResponseReader,
   NativeFetcher,
-  QueryStringUtility,
-  UrlBuilder,
-  UrlFetchError,
   Parser,
+  QueryString,
+  URLBuilder,
+  URLFetchError,
 } from '@venizia/ignis-helpers/core';
+import { DataSourceRoot } from '@venizia/ignis-kernel/repository';
+import { HTTPReadShapes, type THTTPReadShape } from './common/constants.ts';
 import type {
   IAuthToken,
-  IHttpCallOptions,
-  IHttpDataSourceSettings,
+  IHTTPCallOptions,
+  IHTTPDataSourceSettings,
+  IHTTPReadResult,
+  IHTTPRequestContext,
+  IHTTPWriteResult,
   TExtraRequest,
-  IHttpReadResult,
-  IHttpRequestContext,
-  IHttpWriteResult,
-  THttpBody,
-} from './common/types';
-import { HttpWire } from './common/wire';
+  THTTPBody,
+} from './common/types.ts';
+import { HTTPWire } from './common/wire.ts';
 
 /** The removed settings, each with where it went: a settings object spread into the constructor still carries them. */
 const RemovedSettings = {
   headersResolver: 'resolvers.headers',
   authTokenResolver: 'resolvers.authToken',
+  baseUrl: 'baseURL',
 } as const;
 
 /** Reads an IGNIS REST server through the repository contract. Targets IGNIS, not any REST API. */
-export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
+export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
   override name: string;
-  override settings: IHttpDataSourceSettings;
+  override settings: IHTTPDataSourceSettings;
   override schema = {};
 
   /** Normalised once: every request copies these, never re-parses `settings.headers`. */
   protected configuredHeaders: Headers;
 
-  constructor(opts: IHttpDataSourceSettings & { name?: string }) {
-    super({ scope: opts.name ?? HttpDataSource.name });
+  constructor(opts: IHTTPDataSourceSettings & { name?: string }) {
+    super({ scope: opts.name ?? HTTPDataSource.name });
 
     const { name = 'http', ...settings } = opts;
 
+    const removedSettings = Object.entries(RemovedSettings);
+
     // Refused, not ignored: ignored, a request would go out without the token or the headers the hook gave.
-    for (const [removed, replacement] of Object.entries(RemovedSettings)) {
+    for (const [removed, replacement] of removedSettings) {
       if (removed in settings) {
         throw getError({
           message: `[${name}] The ${removed} setting was removed | Pass it as ${replacement}`,
@@ -52,10 +55,10 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
       }
     }
 
-    const configured = HttpHeaders.merge({ layers: [settings.headers] });
-    HttpWire.assertNoRequestCountHeader({ headers: configured, name });
+    const configured = HTTPHeader.merge({ layers: [settings.headers] });
+    HTTPWire.assertNoRequestCountHeader({ headers: configured, name });
 
-    UrlBuilder.assertBase({ baseUrl: settings.baseUrl, scope: name });
+    URLBuilder.assertBase({ baseURL: settings.baseURL, scope: name });
 
     this.configuredHeaders = configured;
     this.name = name;
@@ -68,16 +71,16 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     return { transactions: false };
   }
 
-  protected resolveAuthToken(opts: { context: IHttpRequestContext }): IAuthToken | undefined {
+  protected resolveAuthToken(opts: { context: IHTTPRequestContext }): IAuthToken | undefined {
     return this.settings.authToken ?? this.settings.resolvers?.authToken?.(opts.context);
   }
 
   /** Re-run on every send, so a header the app changed since the last request is the one sent. */
-  protected resolveHeaders(opts: { context: IHttpRequestContext }): Headers {
-    const headers = HttpHeaders.merge({
+  protected resolveHeaders(opts: { context: IHTTPRequestContext }): Headers {
+    const headers = HTTPHeader.merge({
       layers: [this.settings.resolvers?.headers?.(opts.context)],
     });
-    HttpWire.assertNoRequestCountHeader({ headers, name: this.name });
+    HTTPWire.assertNoRequestCountHeader({ headers, name: this.name });
 
     return headers;
   }
@@ -85,14 +88,14 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
   protected buildHeaders(opts: {
     token?: IAuthToken;
     requestHeaders?: Headers;
-    isJsonBody?: boolean;
+    isJSONBody?: boolean;
     isFormDataBody?: boolean;
   }): Headers {
-    const { token, requestHeaders, isJsonBody, isFormDataBody } = opts;
+    const { token, requestHeaders, isJSONBody, isFormDataBody } = opts;
     // A request's own headers win over the configured ones; the connector's below win over both.
-    const headers = HttpHeaders.merge({ layers: [this.configuredHeaders, requestHeaders] });
+    const headers = HTTPHeader.merge({ layers: [this.configuredHeaders, requestHeaders] });
 
-    if (isJsonBody && !headers.has(HTTP.Headers.CONTENT_TYPE)) {
+    if (isJSONBody && !headers.has(HTTP.Headers.CONTENT_TYPE)) {
       headers.set(HTTP.Headers.CONTENT_TYPE, HTTP.HeaderValues.APPLICATION_JSON);
     }
 
@@ -125,16 +128,19 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
    */
   private writeQueryParameter(opts: { key: string; value: unknown }): string {
     const { key, value } = opts;
-    const isJson =
+    const isJSON =
       value !== null &&
       typeof value === 'object' &&
-      (!Array.isArray(value) || value.some((entry) => entry !== null && typeof entry === 'object'));
+      (!Array.isArray(value) ||
+        value.some((entry) => {
+          return entry !== null && typeof entry === 'object';
+        }));
 
     try {
-      return QueryStringUtility.toQueryString({
+      return QueryString.toQueryString({
         params: { [key]: value },
         nullish: 'skip',
-        nested: isJson ? 'json' : 'drop',
+        nested: isJSON ? 'json' : 'drop',
       });
     } catch (error) {
       throw getError({
@@ -144,12 +150,14 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     }
   }
 
-  buildUrl(opts: { paths: Array<string>; query?: Record<string, unknown> }): string {
+  buildURL(opts: { paths: Array<string>; query?: Record<string, unknown> }): string {
     const { paths, query } = opts;
-    const url = UrlBuilder.join({ baseUrl: this.settings.baseUrl, paths, scope: this.name });
+    const url = URLBuilder.join({ baseURL: this.settings.baseURL, paths, scope: this.name });
 
     const written = Object.entries(query ?? {})
-      .map(([key, value]) => this.writeQueryParameter({ key, value }))
+      .map(([key, value]) => {
+        return this.writeQueryParameter({ key, value });
+      })
       .filter(Boolean)
       .join('&');
 
@@ -169,10 +177,10 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
       paths: Array<string>;
       query?: Record<string, unknown>;
       method?: string;
-      body?: THttpBody;
-    } & IHttpCallOptions,
+      body?: THTTPBody;
+    } & IHTTPCallOptions,
   ): Promise<Response> {
-    return this.sendRequest({ ...opts, url: this.buildUrl(opts) });
+    return this.sendRequest({ ...opts, url: this.buildURL(opts) });
   }
 
   /** `request` on a URL already built: `read` and `write` serialise a long query once, not per use. */
@@ -181,16 +189,16 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
       paths: Array<string>;
       url: string;
       method?: string;
-      body?: THttpBody;
-    } & IHttpCallOptions,
+      body?: THTTPBody;
+    } & IHTTPCallOptions,
   ): Promise<Response> {
     const { url, signal } = opts;
-    const requestHeaders = HttpHeaders.merge({ layers: [opts.headers] });
-    HttpWire.assertNoRequestCountHeader({ headers: requestHeaders, name: this.name });
+    const requestHeaders = HTTPHeader.merge({ layers: [opts.headers] });
+    HTTPWire.assertNoRequestCountHeader({ headers: requestHeaders, name: this.name });
 
     const method = opts.method ?? HTTP.Methods.GET;
-    const context: IHttpRequestContext = { paths: opts.paths, method, url, signal };
-    const { payload, isJson, isFormData } = HttpWire.toRequestBody({ body: opts.body });
+    const context: IHTTPRequestContext = { paths: opts.paths, method, url, signal };
+    const { payload, isJSON, isFormData } = HTTPWire.toRequestBody({ body: opts.body });
     const { onUnauthorized } = this.settings;
 
     // One fetcher per call: its hooks close over this call's context. Both resolvers run in `onRequest`, so the retry sends what they answer after the refresh.
@@ -202,18 +210,22 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
           const built = this.buildHeaders({
             token: this.resolveAuthToken({ context }),
             // Resolved first, so the call's own headers win over them.
-            requestHeaders: HttpHeaders.merge({
+            requestHeaders: HTTPHeader.merge({
               layers: [this.resolveHeaders({ context }), requestHeaders],
             }),
-            isJsonBody: isJson,
+            isJSONBody: isJSON,
             isFormDataBody: isFormData,
           });
 
-          for (const name of [...headers.keys()]) {
+          const headerNames = [...headers.keys()];
+
+          for (const name of headerNames) {
             headers.delete(name);
           }
 
-          built.forEach((value, name) => headers.set(name, value));
+          built.forEach((value, name) => {
+            return headers.set(name, value);
+          });
         },
       },
     });
@@ -225,14 +237,19 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
         body: payload,
         signal,
         // Every status is an answer the data source reads itself; a 401 with a refresh hook throws once so the retry can see it.
-        acceptStatus: (status) => !onUnauthorized || status !== HTTP.ResultCodes.RS_4.Unauthorized,
+        acceptStatus: (status) => {
+          return !onUnauthorized || status !== HTTP.ResultCodes.RS_4.Unauthorized;
+        },
         retry: onUnauthorized
           ? {
               maxAttempts: 2,
-              backoff: { initialDelayMs: 0, maxDelayMs: 0 },
+              backoff: {
+                initialDelay: { value: 0, unit: DurationUnits.MILLISECOND },
+                maxDelay: { value: 0, unit: DurationUnits.MILLISECOND },
+              },
               shouldRetry: async ({ error, attempt }) => {
                 if (
-                  !UrlFetchError.is(error) ||
+                  !URLFetchError.is(error) ||
                   error.status !== HTTP.ResultCodes.RS_4.Unauthorized
                 ) {
                   return false;
@@ -251,7 +268,7 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     } catch (error) {
       // The 401 that stands is the answer: the data source reads its body into its own error.
       if (
-        error instanceof UrlFetchError &&
+        error instanceof URLFetchError &&
         error.status === HTTP.ResultCodes.RS_4.Unauthorized &&
         error.response instanceof Response
       ) {
@@ -266,12 +283,12 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
    * The body as JSON, `null` when there is none; a body that is not JSON is the server's fault, named
    * as such. Its content stays out of the message, which a relaying server may pass to its clients.
    */
-  protected async readJsonBody(opts: { response: Response; url: string; verb: string }) {
+  protected async readJSONBody(opts: { response: Response; url: string; verb: string }) {
     const { response, url, verb } = opts;
 
-    return HttpResponseReader.readJson({
+    return HTTPResponseReader.readJSON({
       response,
-      context: `[${this.name}][${verb}] ${response.status} | ${HttpWire.describeUrl({ url, status: response.status })}`,
+      context: `[${this.name}][${verb}] ${response.status} | ${HTTPWire.describeURL({ url, status: response.status })}`,
     });
   }
 
@@ -283,9 +300,9 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
    */
   protected async toResponseError(opts: { response: Response; url: string; verb: string }) {
     const { response, url, verb } = opts;
-    const described = HttpWire.describeUrl({ url, status: response.status });
+    const described = HTTPWire.describeURL({ url, status: response.status });
 
-    return HttpResponseReader.toApplicationError({
+    return HTTPResponseReader.toApplicationError({
       response,
       rootKey: this.settings.errorRootKey,
       context: `[${this.name}][${verb}] ${response.status} | ${described}`,
@@ -300,17 +317,17 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     opts: {
       paths: Array<string>;
       query?: Record<string, unknown>;
-      shape?: THttpReadShape;
+      shape?: THTTPReadShape;
       method?: string;
-      body?: THttpBody;
+      body?: THTTPBody;
       /** Extras the route offers beside its rows, asked for by name (`x-request-extra`). */
       extra?: TExtraRequest;
       /** The rows alone: every default extra off (`-*`), for a read that only counts or probes. */
       isEveryDefaultOff?: boolean;
-    } & IHttpCallOptions,
-  ): Promise<IHttpReadResult<R>> {
-    const url = this.buildUrl(opts);
-    const headers = HttpWire.withExtraHeader({
+    } & IHTTPCallOptions,
+  ): Promise<IHTTPReadResult<R>> {
+    const url = this.buildURL(opts);
+    const headers = HTTPWire.withExtraHeader({
       headers: opts.headers,
       extra: opts.extra,
       isEveryDefaultOff: opts.isEveryDefaultOff,
@@ -323,14 +340,14 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     }
 
     // A 204 or an empty body is no row; a list asked for of it still throws below.
-    const parsed = await this.readJsonBody({ response, url, verb: 'read' });
-    const { body, extra } = HttpResponseReader.readExtra({
+    const parsed = await this.readJSONBody({ response, url, verb: 'read' });
+    const { body, extra } = HTTPResponseReader.readExtra({
       body: parsed,
       headers: response.headers,
     });
     const contentRange = response.headers.get(HTTP.Headers.CONTENT_RANGE) ?? undefined;
-    const range = HttpResponseReader.parseContentRange({ header: contentRange });
-    const data = HttpWire.unwrapRows<R>({ body, shape: opts.shape ?? HttpReadShapes.LIST, url });
+    const range = HTTPResponseReader.parseContentRange({ header: contentRange });
+    const data = HTTPWire.unwrapRows<R>({ body, shape: opts.shape ?? HTTPReadShapes.LIST, url });
 
     return {
       data,
@@ -352,13 +369,13 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
       paths: Array<string>;
       query?: Record<string, unknown>;
       method: string;
-      body?: THttpBody;
+      body?: THTTPBody;
       /** Extras the route answers beside its rows, asked for by name (`x-request-extra`). */
       extra?: TExtraRequest;
-    } & IHttpCallOptions,
-  ): Promise<IHttpWriteResult<R>> {
-    const url = this.buildUrl(opts);
-    const headers = HttpWire.withExtraHeader({ headers: opts.headers, extra: opts.extra });
+    } & IHTTPCallOptions,
+  ): Promise<IHTTPWriteResult<R>> {
+    const url = this.buildURL(opts);
+    const headers = HTTPWire.withExtraHeader({ headers: opts.headers, extra: opts.extra });
     const response = await this.sendRequest({ ...opts, url, headers });
 
     if (!response.ok) {
@@ -367,8 +384,8 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     }
 
     // A 204, or a route that answers nothing, has no body to parse.
-    const parsed = await this.readJsonBody({ response, url, verb: 'write' });
-    const { extra } = HttpResponseReader.readExtra({ body: parsed, headers: response.headers });
+    const parsed = await this.readJSONBody({ response, url, verb: 'write' });
+    const { extra } = HTTPResponseReader.readExtra({ body: parsed, headers: response.headers });
     // `extra` is only read off an object body, which carries the rows under `data`.
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the type of a response body that nothing here checks
     const data = (extra && Parser.isPlainObject(parsed) ? parsed.data : parsed) as R;

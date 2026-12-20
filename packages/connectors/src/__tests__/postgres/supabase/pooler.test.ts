@@ -1,5 +1,5 @@
+import { PoolerModes, SupabasePooler } from '#src/relational/postgres/supabase/index';
 import { describe, expect, test } from 'bun:test';
-import { SupabasePooler, PoolerModes } from '@/relational/postgres/supabase';
 
 describe('SupabasePooler.buildPostgresJsOptions', () => {
   test('transaction mode disables prepared statements', () => {
@@ -27,8 +27,8 @@ describe('SupabasePooler.buildPostgresJsOptions', () => {
   });
 
   test('an unknown mode throws, naming the accepted modes', () => {
-    expect(() => SupabasePooler.buildPostgresJsOptions({ mode: 'nope' as never })).toThrow(
-      /pooler mode/i,
-    );
+    expect(() => {
+      return SupabasePooler.buildPostgresJsOptions({ mode: 'nope' as never });
+    }).toThrow(/pooler mode/i);
   });
 });

@@ -1,13 +1,13 @@
-import type { IDataSource } from '@venizia/ignis-kernel';
-import type { ISearchConnector } from '@/search/core/connector';
-import type { ISearchCollectionDefinition, TSearchSchema } from '@/search/core/models';
-import { SearchQueryParamsUtility } from '@/search/core/repositories/common';
-import type { ISearchDataSourceOptions } from '@/search/core/datasources/common';
-import type { TMultiSearchEntry } from '@/search/core/repositories/common';
-import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
-import { getError, Parser } from '@venizia/ignis-helpers/core';
+import type { ISearchConnector } from '#src/search/core/connector/index';
+import type { ISearchDataSourceOptions } from '#src/search/core/datasources/common/index';
+import type { ISearchCollectionDefinition, TSearchSchema } from '#src/search/core/models/index';
+import { SearchQuery } from '#src/search/core/repositories/common/index';
+import type { TMultiSearchEntry } from '#src/search/core/repositories/common/index';
 import { type TClass } from '@venizia/ignis-helpers/common';
-import { AbstractSearchDataSource } from './abstract';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
+import type { IDataSource } from '@venizia/ignis-kernel';
+import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
+import { AbstractSearchDataSource } from './abstract.ts';
 
 /** `searchCollection` is the dual-schema escape hatch: a postgres entity with a search index declares it beside its pgTable `schema`; a search-only entity puts the DSL straight in `schema`. */
 type TDiscoverableModelClass = TClass<unknown> & {
@@ -115,17 +115,19 @@ export abstract class BaseSearchDataSource<
     const hiddenByCollection = this.hiddenFieldsByCollection();
 
     // Same friendly -> wire mapping search() uses, unioning each entry's hidden fields into excludeFields per collection.
-    const wireSearches = searches.map((entry) => ({
-      collection: entry.collection,
-      ...dialect.toWireParams({
-        query: SearchQueryParamsUtility.toSearchQueryParams({
-          input: this.applyHiddenExclusion({ entry, hiddenByCollection }),
+    const wireSearches = searches.map((entry) => {
+      return {
+        collection: entry.collection,
+        ...dialect.toWireParams({
+          query: SearchQuery.from({
+            input: this.applyHiddenExclusion({ entry, hiddenByCollection }),
+          }),
         }),
-      }),
-    }));
+      };
+    });
     const wireCommonParams = commonParams
       ? dialect.toWireParams({
-          query: SearchQueryParamsUtility.toSearchQueryParams({ input: commonParams }),
+          query: SearchQuery.from({ input: commonParams }),
         })
       : undefined;
 
@@ -141,7 +143,9 @@ export abstract class BaseSearchDataSource<
   protected discoverCollections(): TSearchSchema {
     return this.discoverDefinitions<ISearchCollectionDefinition>({
       label: 'collection',
-      read: (modelClass) => this.readCollectionDefinition(modelClass),
+      read: (modelClass) => {
+        return this.readCollectionDefinition(modelClass);
+      },
     });
   }
 

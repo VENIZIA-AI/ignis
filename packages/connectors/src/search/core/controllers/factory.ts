@@ -1,45 +1,46 @@
+import {
+  MultiSearchInputSchema,
+  SearchInputSchema,
+  SearchModes,
+} from '#src/search/core/repositories/common/index';
+import { z } from '@hono/zod-openapi';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import type { TToggle } from '@venizia/ignis-helpers/core';
+import { Resolver } from '@venizia/ignis-inversion';
 import type {
+  AbstractEntity,
+  IAuthorizationSpec,
   TAnyObjectSchema,
+  TAuthMode,
+  TAuthStrategy,
+  TCRUDRepositoryClass,
   TCustomizableRouteConfig,
   TInjectMap,
   TRepositoryDataObject,
   TRouteAuthenticateConfig,
 } from '@venizia/ignis-kernel';
-import type { AbstractEntity } from '@venizia/ignis-kernel';
 import {
-  CrudControllerFactory,
+  CRUDControllerFactory,
   Injection,
-  OpenApiResponses,
+  OpenAPIResponse,
   SchemaTypes,
 } from '@venizia/ignis-kernel';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
-import type { TAuthMode, TAuthStrategy } from '@venizia/ignis-kernel';
-import type { IAuthorizationSpec } from '@venizia/ignis-kernel';
-import type { TCrudRepositoryClass } from '@venizia/ignis-kernel';
-import { z } from '@hono/zod-openapi';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { ResolverUtility } from '@venizia/ignis-inversion';
 import type { Env, Schema } from 'hono';
-import {
-  MultiSearchInputSchema,
-  SearchInputSchema,
-  SearchModes,
-} from '@/search/core/repositories/common';
-import type { ReadableSearchRepository } from '../repositories/core/readable';
-import { AbstractSearchController } from './abstract';
-import { SearchModeAllowlist } from './modes';
-import type { TSearchFriendlyMode } from './modes';
-import { SearchControllerOptionsUtility } from './options';
-import type { TSearchScopeResolver } from './scope';
+import type { ReadableSearchRepository } from '../repositories/core/readable.ts';
+import { AbstractSearchController } from './abstract.ts';
+import { SearchModeAllowlist } from './modes.ts';
+import type { TSearchFriendlyMode } from './modes.ts';
+import { SearchControllerConfig } from './options.ts';
+import type { TSearchScopeResolver } from './scope.ts';
 import type {
   ISearchQueryOptions,
   ISearchResponseTransform,
   TRepositoryTuning,
   TSearchExtra,
-} from './types';
-import type { TToggle } from '@venizia/ignis-helpers/core';
+} from './types.ts';
 
 /** What a search route takes beside `use`: the request headers its OpenAPI document shows, the same `request.headers` a CRUD route takes. */
 export interface ISearchRouteOptions {
@@ -54,7 +55,7 @@ export interface ISearchRoutes {
 
 /** Configuration options for creating a search controller via SearchControllerFactory.build. */
 export interface ISearchControllerOptions<
-  Repository extends TCrudRepositoryClass = TCrudRepositoryClass,
+  Repository extends TCRUDRepositoryClass = TCRUDRepositoryClass,
   Shape extends z.ZodRawShape = {},
   TOutDocument extends object = TRepositoryDataObject<InstanceType<Repository>>,
   Inject extends TInjectMap = {},
@@ -161,10 +162,11 @@ export class SearchControllerFactory extends BaseHelper {
   }) {
     const { allowedModes, isRawAllowed, shape = {}, tuning, isQueryBySettable } = opts;
     const [keyword, semantic, hybrid, raw] = SearchInputSchema.options;
-    const taken = Object.keys(shape).filter(
-      (key) =>
-        key in keyword.shape || key in semantic.shape || key in hybrid.shape || key in raw.shape,
-    );
+    const taken = Object.keys(shape).filter((key) => {
+      return (
+        key in keyword.shape || key in semantic.shape || key in hybrid.shape || key in raw.shape
+      );
+    });
 
     if (taken.length > 0) {
       throw getError({
@@ -177,7 +179,11 @@ export class SearchControllerFactory extends BaseHelper {
         ? {
             engineParams: z
               .strictObject(
-                Object.fromEntries(tuning.map((name) => [name, z.unknown().optional()])),
+                Object.fromEntries(
+                  tuning.map((name) => {
+                    return [name, z.unknown().optional()];
+                  }),
+                ),
               )
               .optional()
               .describe('Tuning knobs this route allows a client to set'),
@@ -206,7 +212,9 @@ export class SearchControllerFactory extends BaseHelper {
           : hybrid,
     };
     const members = [
-      ...allowedModes.map((mode) => friendly[mode]),
+      ...allowedModes.map((mode) => {
+        return friendly[mode];
+      }),
       ...(isRawAllowed
         ? [Object.keys(shape).length > 0 ? raw.extend(shape).describe(raw.description ?? '') : raw]
         : []),
@@ -271,12 +279,12 @@ export class SearchControllerFactory extends BaseHelper {
         authorize,
         request: {
           ...(opts.requestHeaders?.search ? { headers: opts.requestHeaders.search } : {}),
-          body: OpenApiResponses.jsonContent({
+          body: OpenAPIResponse.jsonContent({
             description: 'Search input, discriminated by mode',
             schema: searchBodySchema,
           }),
         },
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           description: 'Search results',
           schema: SearchResponseSchema,
         }),
@@ -290,12 +298,12 @@ export class SearchControllerFactory extends BaseHelper {
         authorize,
         request: {
           ...(opts.requestHeaders?.multiSearch ? { headers: opts.requestHeaders.multiSearch } : {}),
-          body: OpenApiResponses.jsonContent({
+          body: OpenAPIResponse.jsonContent({
             description: 'Multi-search input - one or more per-collection native search params',
             schema: MultiSearchInputSchema,
           }),
         },
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           description: 'Federated (or, when union is true, merged) search results',
           schema: MultiSearchResponseSchema,
         }),
@@ -305,7 +313,7 @@ export class SearchControllerFactory extends BaseHelper {
 
   /** Creates a search controller with the routes you list: `POST /search` via `repository.search()`, and `POST /multi-search` via `repository.dataSource.multiSearch()`. The path is the `@controller({ path })` of the subclass. */
   static build<
-    Repository extends TCrudRepositoryClass,
+    Repository extends TCRUDRepositoryClass,
     RouteEnv extends Env = Env,
     RouteSchema extends Schema = {},
     BasePath extends string = '/',
@@ -328,8 +336,8 @@ export class SearchControllerFactory extends BaseHelper {
       });
     }
 
-    const entityClass: TClass<AbstractEntity> = ResolverUtility.isClass(model) ? model : model();
-    const resolved = SearchControllerOptionsUtility.resolve<RouteEnv, TSearchExtra<Shape>, Inject>({
+    const entityClass: TClass<AbstractEntity> = Resolver.isClass(model) ? model : model();
+    const resolved = SearchControllerConfig.resolve<RouteEnv, TSearchExtra<Shape>, Inject>({
       scope: factoryScope,
       entityClass,
       options: {
@@ -402,20 +410,24 @@ export class SearchControllerFactory extends BaseHelper {
         if (resolved.isSearchOn) {
           this.defineRoute({
             configs: routeDefinitions.SEARCH,
-            handler: async (context) => this.search({ context }),
+            handler: async (context) => {
+              return this.search({ context });
+            },
           });
         }
 
         if (resolved.isMultiSearchOn) {
           this.defineRoute({
             configs: routeDefinitions.MULTI_SEARCH,
-            handler: async (context) => this.multiSearch({ context }),
+            handler: async (context) => {
+              return this.multiSearch({ context });
+            },
           });
         }
       }
     };
 
-    CrudControllerFactory.registerRepositoryInjection({
+    CRUDControllerFactory.registerRepositoryInjection({
       target: controllerClass,
       factoryName: 'SearchControllerFactory.build',
       repositoryName: repository.name,

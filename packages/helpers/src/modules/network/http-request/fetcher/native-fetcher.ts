@@ -1,25 +1,24 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
 import {
   type IQueryStringOptions,
+  QueryString,
   QueryStringSeparators,
-  QueryStringUtility,
-} from '../../utilities/query-string';
-
-import { BaseNetworkRequest } from '../base-network-request';
+} from '../../url/query-string.ts';
+import { BaseNetworkRequest } from '../base-network-request.ts';
 import {
   AbstractNetworkFetchableHelper,
   type IFetchExchange,
   type IFetchExchangeRequest,
   type IRequestOptions,
   type TFetcherLogger,
-} from './base-fetcher';
-import { BodyLimit } from './common/body-limit';
-import { HttpResponseReader } from './common/response-reader';
-import type { IFetchGuard } from './common/guard';
-import type { IFetcherDefaults, IFetcherHooks } from './common/types';
-import { HttpBodies, HttpHeaders } from './common/utilities';
+} from './base-fetcher.ts';
+import { BodyLimit } from './common/body-limit.ts';
+import type { IFetchGuard } from './common/guard.ts';
+import { HTTPResponseReader } from './common/response-reader.ts';
+import type { IFetcherDefaults, IFetcherHooks } from './common/types.ts';
+import { HTTPBody, HTTPHeader } from './common/utilities.ts';
 
 /** The fields of `RequestInit` a call or a fetcher cannot set because the pipeline owns them. */
 type TOwnedInitFields = 'body' | 'headers' | 'method' | 'signal' | 'redirect';
@@ -76,7 +75,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
       return true;
     }
 
-    return HttpBodies.isAnyOf({
+    return HTTPBody.isAnyOf({
       body,
       names: ['Blob', 'FormData', 'URLSearchParams', 'ReadableStream'],
     });
@@ -91,10 +90,12 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
     /** `RequestInit` settings for every call (`credentials`, `mode`, `cache`, ...); headers and the signal belong to `defaults` and to the call. */
     defaultConfigs?: TNativeRequestInit;
     /** Joined to a relative call url; an absolute one is sent as it is. */
-    baseUrl?: string;
+    baseURL?: string;
+    /** Renamed to `baseURL` in 0.5.1. */
+    baseUrl?: never;
     defaults?: IFetcherDefaults;
     hooks?: IFetcherHooks;
-    /** The server half of the url guard (`UrlGuard`); a call that passes `guard` needs it. */
+    /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
     guardEngine?: IFetchGuard;
     /** What sends a request, in place of the global `fetch` (read at call time): a test double, a proxy, an instrumented client. */
     fetch?: TNativeFetchSender;
@@ -106,7 +107,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
       name: opts.name,
       variant: 'native',
       worker: fetch,
-      baseUrl: opts.baseUrl,
+      baseURL: opts.baseURL,
       defaults: opts.defaults,
       hooks: opts.hooks,
       guardEngine: opts.guardEngine,
@@ -127,7 +128,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
 
   /** With a guard the pipeline alone picks the connection: an option that picks one is refused, per call or in `defaultConfigs`. */
   protected override assertCallSupported(opts: {
-    guard?: IUrlSafetyPolicy;
+    guard?: IURLSafetyPolicy;
     extra: Record<string | symbol, unknown>;
   }): void {
     if (opts.guard === undefined) {
@@ -135,9 +136,9 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
     }
 
     const source: Record<string, unknown> = { ...this.requestInit, ...opts.extra };
-    const found = Object.keys(source).filter(
-      (name) => source[name] !== undefined && !GUARDED_OPTIONS.has(name),
-    );
+    const found = Object.keys(source).filter((name) => {
+      return source[name] !== undefined && !GUARDED_OPTIONS.has(name);
+    });
 
     if (found.length > 0) {
       throw getError({
@@ -157,12 +158,12 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
     return NativeFetcher.isRawBody(body) ? body : JSON.stringify(body);
   }
 
-  protected override buildUrl(opts: { url: string; params?: Record<string, unknown> }): string {
+  protected override buildURL(opts: { url: string; params?: Record<string, unknown> }): string {
     const { url, params } = opts;
 
     // `?` only when the url carries no query string of its own - a second `?` is not a separator, so the server would read the previous parameter's value as `1?extra=2`.
     const serializedParams = params
-      ? QueryStringUtility.toQueryString({ params, ...this.queryString })
+      ? QueryString.toQueryString({ params, ...this.queryString })
       : '';
 
     return serializedParams
@@ -308,8 +309,8 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
       discard: async () => {
         await response.body?.cancel();
       },
-      keepBody: async ({ maxBytes }) => {
-        const bytes = await BodyLimit.readPrefix({ response, maxBytes });
+      keepBody: async ({ maxSize }) => {
+        const bytes = await BodyLimit.readPrefix({ response, maxSize });
 
         // A status without a body (204, 205, 304) cannot carry one in a `Response`.
         return new Response(bytes.length > 0 ? bytes : null, {
@@ -318,28 +319,31 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
           headers: response.headers,
         });
       },
-      readJson: async ({ maxBytes }) => {
-        const text = await HttpResponseReader.readText({ response, maxBytes });
+      readJSON: async ({ maxSize }) => {
+        const text = await HTTPResponseReader.readText({ response, maxSize });
 
         return JSON.parse(text);
       },
-      capped: ({ maxBytes }) =>
-        response.body
-          ? new Response(BodyLimit.capStream({ source: response.body, maxBytes }), {
+      capped: ({ maxSize }) => {
+        return response.body
+          ? new Response(BodyLimit.capStream({ source: response.body, maxSize }), {
               status: response.status,
               statusText: response.statusText,
               headers: response.headers,
             })
-          : response,
+          : response;
+      },
     };
   }
 }
 
-/** Options of `NativeFetchNetworkRequest`: `RequestInit` plus `baseUrl` and `queryString`, which sets how `params` are written into every url. */
+/** Options of `NativeFetchNetworkRequest`: `RequestInit` plus `baseURL` and `queryString`, which sets how `params` are written into every url. */
 export interface INativeFetchNetworkRequestOptions {
   name: string;
   networkOptions: RequestInit & {
-    baseUrl?: string;
+    baseURL?: string;
+    /** Renamed to `baseURL` in 0.5.1. */
+    baseUrl?: never;
     /** How `params` are written into every url this request sends; see {@link IQueryStringOptions}. */
     queryString?: IQueryStringOptions;
   };
@@ -354,7 +358,7 @@ export class NativeFetchNetworkRequest extends BaseNetworkRequest<'native'> {
     const { name, networkOptions } = opts;
     const {
       headers,
-      baseUrl,
+      baseURL,
       queryString,
       signal: _signal,
       body: _body,
@@ -364,17 +368,17 @@ export class NativeFetchNetworkRequest extends BaseNetworkRequest<'native'> {
     } = networkOptions;
 
     // Case-insensitive, like the wire: a caller's `Content-Type` replaces the default one.
-    const mergedHeaders = HttpHeaders.withJsonDefault({
+    const mergedHeaders = HTTPHeader.withJSONDefault({
       layers: [headers === undefined ? undefined : new Headers(headers), opts.defaults?.headers],
     });
 
     super({
       name,
-      baseUrl,
+      baseURL,
       fetcher: new NativeFetcher({
         name,
         defaultConfigs: requestInit,
-        baseUrl,
+        baseURL,
         defaults: { ...opts.defaults, headers: mergedHeaders },
         hooks: opts.hooks,
         guardEngine: opts.guardEngine,

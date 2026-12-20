@@ -1,9 +1,9 @@
 import { ScopeFilters } from '@venizia/ignis-kernel';
-import { describe, expect, test } from 'bun:test';
 import type { ITransaction, TWhere } from '@venizia/ignis-kernel';
-import { relatedRowsOf } from './related-rows';
-import type { TRepositoryPort } from './repository-port';
-import type { TScopeResolution } from './scope-resolution';
+import { describe, expect, test } from 'bun:test';
+import { relatedRowsOf } from './related-rows.ts';
+import type { TRepositoryPort } from './repository-port.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 
 /**
  * The access scope is a condition the caller can only NARROW. These cases run against both engines
@@ -38,50 +38,82 @@ export const SCOPES: IScopeCase[] = [
   {
     label: 'a bare scalar',
     scope: { merchantId: 'm1' },
-    reads: (row) => row.merchantId === 'm1',
-    writes: (row) => row.merchantId === 'm1',
+    reads: (row) => {
+      return row.merchantId === 'm1';
+    },
+    writes: (row) => {
+      return row.merchantId === 'm1';
+    },
   },
   {
     label: 'an inq operator',
     scope: { merchantId: { inq: ['m1'] } },
-    reads: (row) => row.merchantId === 'm1',
-    writes: (row) => row.merchantId === 'm1',
+    reads: (row) => {
+      return row.merchantId === 'm1';
+    },
+    writes: (row) => {
+      return row.merchantId === 'm1';
+    },
   },
   {
     label: 'a top-level or with a null branch',
     scope: { or: [{ merchantId: { inq: ['m1'] } }, { merchantId: null }] },
-    reads: (row) => row.merchantId === 'm1' || row.merchantId === null,
-    writes: (row) => row.merchantId === 'm1',
+    reads: (row) => {
+      return row.merchantId === 'm1' || row.merchantId === null;
+    },
+    writes: (row) => {
+      return row.merchantId === 'm1';
+    },
   },
   {
     label: 'a null inside an inq list (matches nothing, as in SQL)',
     scope: { merchantId: { inq: [null] } },
-    reads: () => false,
-    writes: () => false,
+    reads: () => {
+      return false;
+    },
+    writes: () => {
+      return false;
+    },
   },
   {
     label: 'a null beside a value inside an inq list',
     scope: { merchantId: { inq: ['m1', null] } },
-    reads: (row) => row.merchantId === 'm1',
-    writes: (row) => row.merchantId === 'm1',
+    reads: (row) => {
+      return row.merchantId === 'm1';
+    },
+    writes: (row) => {
+      return row.merchantId === 'm1';
+    },
   },
   {
     label: 'eq null',
     scope: { merchantId: { eq: null } },
-    reads: (row) => row.merchantId === null,
-    writes: () => false,
+    reads: (row) => {
+      return row.merchantId === null;
+    },
+    writes: () => {
+      return false;
+    },
   },
   {
     label: 'a bare null',
     scope: { merchantId: null },
-    reads: (row) => row.merchantId === null,
-    writes: () => false,
+    reads: (row) => {
+      return row.merchantId === null;
+    },
+    writes: () => {
+      return false;
+    },
   },
   {
     label: 'a top-level and',
     scope: { and: [{ merchantId: 'm1' }, { region: 'east' }] },
-    reads: (row) => row.merchantId === 'm1' && row.region === 'east',
-    writes: (row) => row.merchantId === 'm1' && row.region === 'east',
+    reads: (row) => {
+      return row.merchantId === 'm1' && row.region === 'east';
+    },
+    writes: (row) => {
+      return row.merchantId === 'm1' && row.region === 'east';
+    },
   },
 ];
 
@@ -92,46 +124,68 @@ interface IAttackCase {
 }
 
 export const ATTACKS: IAttackCase[] = [
-  { label: 'no where', where: {}, matches: () => true },
+  {
+    label: 'no where',
+    where: {},
+    matches: () => {
+      return true;
+    },
+  },
   {
     label: 'a scalar on the scope column',
     where: { merchantId: 'm2' },
-    matches: (r) => r.merchantId === 'm2',
+    matches: (r) => {
+      return r.merchantId === 'm2';
+    },
   },
   {
     label: 'a scalar on the scope column, naming the scope value',
     where: { merchantId: 'm1' },
-    matches: (r) => r.merchantId === 'm1',
+    matches: (r) => {
+      return r.merchantId === 'm1';
+    },
   },
   {
     label: 'an inq on the scope column',
     where: { merchantId: { inq: ['m2'] } },
-    matches: (r) => r.merchantId === 'm2',
+    matches: (r) => {
+      return r.merchantId === 'm2';
+    },
   },
   {
     label: 'null on the scope column',
     where: { merchantId: null },
-    matches: (r) => r.merchantId === null,
+    matches: (r) => {
+      return r.merchantId === null;
+    },
   },
   {
     label: 'a top-level or',
     where: { or: [{ merchantId: 'm2' }, { merchantId: null }] },
-    matches: (r) => r.merchantId === 'm2' || r.merchantId === null,
+    matches: (r) => {
+      return r.merchantId === 'm2' || r.merchantId === null;
+    },
   },
   {
     label: 'a top-level and',
     where: { and: [{ merchantId: 'm2' }] },
-    matches: (r) => r.merchantId === 'm2',
+    matches: (r) => {
+      return r.merchantId === 'm2';
+    },
   },
   {
     label: 'a scalar on the other scope column',
     where: { region: 'west' },
-    matches: (r) => r.region === 'west',
+    matches: (r) => {
+      return r.region === 'west';
+    },
   },
   {
     label: 'an or beside a scalar',
     where: { or: [{ merchantId: 'm2' }], region: 'east' },
-    matches: (r) => r.merchantId === 'm2' && r.region === 'east',
+    matches: (r) => {
+      return r.merchantId === 'm2' && r.region === 'east';
+    },
   },
 ];
 
@@ -222,26 +276,40 @@ const rejectionOf = async (task: Promise<unknown>): Promise<unknown> => {
   throw new Error('Expected the call to reject, but it resolved');
 };
 
-const names = (rows: Array<{ name: string }>): string[] => rows.map((row) => row.name).sort();
+const names = (rows: Array<{ name: string }>): string[] => {
+  return rows
+    .map((row) => {
+      return row.name;
+    })
+    .sort();
+};
 
 /** What the cases read of a note: the rest of the row is not checked. */
 type TNoteFields = Pick<INoteRecord, 'name' | 'merchantId'>;
 
-const isNote = (value: unknown): value is TNoteFields =>
-  typeof value === 'object' &&
-  value !== null &&
-  'name' in value &&
-  typeof value.name === 'string' &&
-  'merchantId' in value &&
-  (value.merchantId === null || typeof value.merchantId === 'string');
+const isNote = (value: unknown): value is TNoteFields => {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'merchantId' in value &&
+    (value.merchantId === null || typeof value.merchantId === 'string')
+  );
+};
 
 /** The related rows an include loaded under `notes`: the key is not part of the product's row type. */
-const notesOf = (row: object): TNoteFields[] =>
-  relatedRowsOf({ row, relation: 'notes', isRelated: isNote });
+const notesOf = (row: object): TNoteFields[] => {
+  return relatedRowsOf({ row, relation: 'notes', isRelated: isNote });
+};
 
 const expectedNames = (opts: { allowed: (row: IRow) => boolean; attack: IAttackCase }) => {
-  return ROWS.filter((row) => opts.allowed(row) && opts.attack.matches(row))
-    .map((row) => row.name)
+  return ROWS.filter((row) => {
+    return opts.allowed(row) && opts.attack.matches(row);
+  })
+    .map((row) => {
+      return row.name;
+    })
     .sort();
 };
 
@@ -296,9 +364,17 @@ export const defineScopeCompositionCases = <TTransaction extends ITransaction>(
             const result2 = await ctx.renamedNames();
             expect(result2).toHaveLength(expected.length);
             const result3 = await ctx.productNames();
-            expect(result3.filter((name) => name !== 'renamed')).toEqual(
-              ROWS.map((row) => row.name)
-                .filter((name) => !expected.includes(name))
+            expect(
+              result3.filter((name) => {
+                return name !== 'renamed';
+              }),
+            ).toEqual(
+              ROWS.map((row) => {
+                return row.name;
+              })
+                .filter((name) => {
+                  return !expected.includes(name);
+                })
                 .sort(),
             );
           });
@@ -317,8 +393,12 @@ export const defineScopeCompositionCases = <TTransaction extends ITransaction>(
             expect(result.count).toBe(expected.length);
             const result4 = await ctx.productNames();
             expect(result4.sort()).toEqual(
-              ROWS.map((row) => row.name)
-                .filter((name) => !expected.includes(name))
+              ROWS.map((row) => {
+                return row.name;
+              })
+                .filter((name) => {
+                  return !expected.includes(name);
+                })
                 .sort(),
             );
           });
@@ -347,7 +427,11 @@ export const defineScopeCompositionCases = <TTransaction extends ITransaction>(
       ['an and holding only an empty and', { and: [{ and: [] }] }],
       [
         'an and built from an empty list',
-        { and: ([] as string[]).map((value) => ({ merchantId: value })) },
+        {
+          and: ([] as string[]).map((value) => {
+            return { merchantId: value };
+          }),
+        },
       ],
       ['an or with an undefined branch value', { or: [{ merchantId: undefined }] }],
     ];
@@ -515,8 +599,15 @@ export const defineScopeCompositionCases = <TTransaction extends ITransaction>(
       ctx.setProductScope(ScopeFilters.UNRESTRICTED);
       ctx.setNoteScope({ merchantId: 'm1' });
 
-      const noteNames = (rows: Array<object>) =>
-        rows.flatMap((row) => notesOf(row).map((note) => note.name)).sort();
+      const noteNames = (rows: Array<object>) => {
+        return rows
+          .flatMap((row) => {
+            return notesOf(row).map((note) => {
+              return note.name;
+            });
+          })
+          .sort();
+      };
 
       const plain = await ctx.products.find({ filter: { include: [{ relation: 'notes' }] } });
       const optedOut = await ctx.products.find({
@@ -555,9 +646,18 @@ export const defineScopeCompositionCases = <TTransaction extends ITransaction>(
       const attacked = await ctx.products.find({
         filter: { include: [{ relation: 'notes', scope: { where: { merchantId: 'm2' } } }] },
       });
-      const merchants = (rows: Array<object>) => [
-        ...new Set(rows.flatMap((row) => notesOf(row).map((note) => note.merchantId))),
-      ];
+
+      const merchants = (rows: Array<object>) => {
+        return [
+          ...new Set(
+            rows.flatMap((row) => {
+              return notesOf(row).map((note) => {
+                return note.merchantId;
+              });
+            }),
+          ),
+        ];
+      };
 
       expect(merchants(plain)).toEqual(['m1']);
       expect(merchants(attacked)).toEqual([]);

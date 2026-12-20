@@ -1,9 +1,9 @@
 import { model } from '@venizia/ignis';
 import {
-  PostgresIdEnricher,
   many,
   ModelFactory,
   one,
+  PostgresIdEnricher,
   type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
 import { type AnyPgColumn, jsonb, pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core';
@@ -21,22 +21,32 @@ export const commentTable = pgTable('comments', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
   noteId: text('note_id')
     .notNull()
-    .references((): AnyPgColumn => noteTable.id, { onDelete: 'cascade' }),
+    .references(
+      (): AnyPgColumn => {
+        return noteTable.id;
+      },
+      { onDelete: 'cascade' },
+    ),
   text: varchar('text', { length: 2000 }).notNull(),
 });
 
 @model()
 export class Note extends ModelFactory.defineEntity({
   table: noteTable,
-  relations: () => ({ comments: many(commentTable, { relationName: 'note' }) }),
+  relations: () => {
+    return { comments: many(commentTable, { relationName: 'note' }) };
+  },
 }) {}
 
 /** `one(noteTable)` reads its columns off the single foreign key `note_id`. */
 @model()
 export class Comment extends ModelFactory.defineEntity({
   table: commentTable,
-  relations: () => ({ note: one(noteTable) }),
+  relations: () => {
+    return { note: one(noteTable) };
+  },
 }) {}
 
 export type TNote = TEntityObject<typeof Note>;
+
 export type TComment = TEntityObject<typeof Comment>;

@@ -1,8 +1,7 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { HttpResponseReader } from '@venizia/ignis-helpers/core';
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
-import { ApplicationError, MessageCode } from '@venizia/ignis-helpers/core';
+import { HTTPDataSource } from '#src/http/datasource';
+import { HTTPRepository } from '#src/http/repository';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { ApplicationError, HTTPResponseReader, MessageCode } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 /**
@@ -12,6 +11,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
  */
 
 const originalFetch = globalThis.fetch;
+
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });
@@ -69,7 +69,7 @@ const ENVELOPE = {
 describe('the error envelope, as the server sends it', () => {
   test('wrapped under the configured rootKey, it is unwrapped', async () => {
     stubFetch([{ status: 409, text: JSON.stringify({ error: ENVELOPE }) }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL, errorRootKey: 'error' });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL, errorRootKey: 'error' });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -81,7 +81,7 @@ describe('the error envelope, as the server sends it', () => {
 
   test('wrapped, with no rootKey configured, it is not guessed at', async () => {
     stubFetch([{ status: 409, text: JSON.stringify({ error: ENVELOPE }) }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -90,7 +90,7 @@ describe('the error envelope, as the server sends it', () => {
 
   test('a rootKey that is absent from the body falls back to the body itself', async () => {
     stubFetch([{ status: 409, text: JSON.stringify(ENVELOPE) }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL, errorRootKey: 'error' });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL, errorRootKey: 'error' });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -99,7 +99,7 @@ describe('the error envelope, as the server sends it', () => {
 
   test("normalized.text is the server's; message adds where it failed", async () => {
     stubFetch([{ status: 409, text: JSON.stringify(ENVELOPE) }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -116,7 +116,7 @@ describe('the error envelope, as the server sends it', () => {
         text: JSON.stringify({ ...ENVELOPE, statusCode: 422, details: { path: '/users', cause } }),
       },
     ]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(
       dataSource.write({ paths: ['users'], method: 'POST', body: { email: 'x' } }),
@@ -128,7 +128,7 @@ describe('the error envelope, as the server sends it', () => {
   test("the server's extra comes through whole, beside the requestId", async () => {
     const extra = { details: { blockers: [{ id: 1 }], total: 1 } };
     stubFetch([{ status: 409, text: JSON.stringify({ ...ENVELOPE, extra }) }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(
       dataSource.write({ paths: ['products'], method: 'PATCH', body: {} }),
@@ -138,21 +138,21 @@ describe('the error envelope, as the server sends it', () => {
   });
 });
 
-describe('HttpResponseReader', () => {
+describe('HTTPResponseReader', () => {
   test('parseContentRange reads a page and an empty page, and nothing else', () => {
-    expect(HttpResponseReader.parseContentRange({ header: 'records 0-24/137' })).toEqual({
+    expect(HTTPResponseReader.parseContentRange({ header: 'records 0-24/137' })).toEqual({
       skip: 0,
       total: 137,
     });
-    expect(HttpResponseReader.parseContentRange({ header: 'records */137' })).toEqual({
+    expect(HTTPResponseReader.parseContentRange({ header: 'records */137' })).toEqual({
       total: 137,
     });
-    expect(HttpResponseReader.parseContentRange({ header: 'records 0-24/*' })).toBeUndefined();
-    expect(HttpResponseReader.parseContentRange({ header: null })).toBeUndefined();
+    expect(HTTPResponseReader.parseContentRange({ header: 'records 0-24/*' })).toBeUndefined();
+    expect(HTTPResponseReader.parseContentRange({ header: null })).toBeUndefined();
   });
 
   test('readErrorEnvelope takes only well-typed fields', () => {
-    const read = HttpResponseReader.readErrorEnvelope({
+    const read = HTTPResponseReader.readErrorEnvelope({
       body: { error: { ...ENVELOPE, normalized: { code: 7, args: ['a'] }, details: 'x' } },
       rootKey: 'error',
     });
@@ -160,15 +160,15 @@ describe('HttpResponseReader', () => {
     expect(read.message).toBe('Name taken');
     expect(read.normalized).toEqual({ text: undefined, code: undefined, args: undefined });
     expect(read.details).toBeUndefined();
-    expect(HttpResponseReader.readErrorEnvelope({ body: 'Bad Gateway' })).toEqual({});
+    expect(HTTPResponseReader.readErrorEnvelope({ body: 'Bad Gateway' })).toEqual({});
   });
 });
 
 describe('a body fetch labels itself keeps the label fetch writes', () => {
   test('FormData drops a configured content-type, so fetch can write the boundary', async () => {
     const attempts = stubFetch([{ status: 201, text: '{"id":"1"}' }]);
-    const dataSource = new HttpDataSource({
-      baseUrl: BASE_URL,
+    const dataSource = new HTTPDataSource({
+      baseURL: BASE_URL,
       headers: { 'Content-Type': 'application/json' },
     });
 
@@ -181,7 +181,7 @@ describe('a body fetch labels itself keeps the label fetch writes', () => {
 
   test('a JSON body still gets application/json', async () => {
     const attempts = stubFetch([{ status: 201, text: '{"id":"1"}' }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     await dataSource.write({ paths: ['files'], method: 'POST', body: { name: 'a' } });
 
@@ -193,12 +193,12 @@ describe('an id that names another route is refused before a request is spent', 
   for (const id of ['', '.', '..']) {
     test(`id '${id}'`, async () => {
       const attempts = stubFetch([{ status: 200, text: '[]' }]);
-      const repository = new HttpRepository({
-        dataSource: new HttpDataSource({ baseUrl: BASE_URL }),
+      const repository = new HTTPRepository({
+        dataSource: new HTTPDataSource({ baseURL: BASE_URL }),
         resource: 'users',
       });
 
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.deleteById({ id }),
         message: /Invalid id/,
       });
@@ -208,8 +208,8 @@ describe('an id that names another route is refused before a request is spent', 
 
   test('an id carrying a dot among other characters is sent', async () => {
     const attempts = stubFetch([{ status: 200, text: '{"id":"a.b"}' }]);
-    const repository = new HttpRepository({
-      dataSource: new HttpDataSource({ baseUrl: BASE_URL }),
+    const repository = new HTTPRepository({
+      dataSource: new HTTPDataSource({ baseURL: BASE_URL }),
       resource: 'users',
     });
 
@@ -220,11 +220,12 @@ describe('an id that names another route is refused before a request is spent', 
 });
 
 describe('a call adds its own headers and an abort signal', () => {
-  const buildRepository = () =>
-    new HttpRepository({
-      dataSource: new HttpDataSource({ baseUrl: BASE_URL, headers: { 'x-locale': 'en' } }),
+  const buildRepository = () => {
+    return new HTTPRepository({
+      dataSource: new HTTPDataSource({ baseURL: BASE_URL, headers: { 'x-locale': 'en' } }),
       resource: 'users',
     });
+  };
 
   test('a read verb sends both', async () => {
     const attempts = stubFetch([
@@ -265,7 +266,7 @@ describe('a call adds its own headers and an abort signal', () => {
     const controller = new AbortController();
     controller.abort();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: buildRepository().find({ filter: {}, options: { signal: controller.signal } }),
       message: /abort/i,
     });
@@ -275,7 +276,7 @@ describe('a call adds its own headers and an abort signal', () => {
 describe('a body that is empty or not JSON', () => {
   test('a 204 on a one-row read is null', async () => {
     stubFetch([{ status: 204 }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const rs = await dataSource.read({ paths: ['users', '1'], shape: 'one' });
 
@@ -284,7 +285,7 @@ describe('a body that is empty or not JSON', () => {
 
   test('an empty list body throws an ApplicationError, not a SyntaxError', async () => {
     stubFetch([{ status: 200 }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -293,7 +294,7 @@ describe('a body that is empty or not JSON', () => {
 
   test('a non-JSON 2xx on a write is a 502 naming the body', async () => {
     stubFetch([{ status: 200, text: '<html>proxy page</html>' }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(
       dataSource.write({ paths: ['users'], method: 'POST', body: {} }),
@@ -306,7 +307,7 @@ describe('a body that is empty or not JSON', () => {
 
   test('a bigint in a JSON body is a 400, not a TypeError', async () => {
     const attempts = stubFetch([{ status: 201, text: '{}' }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(
       dataSource.write({ paths: ['users'], method: 'POST', body: { id: 1n } }),
@@ -319,7 +320,7 @@ describe('a body that is empty or not JSON', () => {
 
   test('a bigint in a query is a 400 naming the parameter', async () => {
     stubFetch([{ status: 200, text: '[]' }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(
       dataSource.read({ paths: ['users'], query: { filter: { where: { id: 1n } } } }),
@@ -333,12 +334,12 @@ describe('a body that is empty or not JSON', () => {
 describe('a missing Content-Range names the cross-origin cause', () => {
   test('count says to expose Content-Range', async () => {
     stubFetch([{ status: 200, text: '[]' }]);
-    const repository = new HttpRepository({
-      dataSource: new HttpDataSource({ baseUrl: BASE_URL }),
+    const repository = new HTTPRepository({
+      dataSource: new HTTPDataSource({ baseURL: BASE_URL }),
       resource: 'users',
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repository.count({ where: {} }),
       message: /Access-Control-Expose-Headers/,
     });
@@ -348,8 +349,8 @@ describe('a missing Content-Range names the cross-origin cause', () => {
 describe('review cases', () => {
   test('a Blob keeps a per-call content-type, and a configured one', async () => {
     const attempts = stubFetch([{ status: 201, text: '{}' }]);
-    const dataSource = new HttpDataSource({
-      baseUrl: BASE_URL,
+    const dataSource = new HTTPDataSource({
+      baseURL: BASE_URL,
       headers: { 'content-type': 'application/octet-stream' },
     });
 
@@ -361,15 +362,16 @@ describe('review cases', () => {
       headers: { 'content-type': 'image/png' },
     });
 
-    expect(attempts.map((attempt) => attempt.headers['content-type'])).toEqual([
-      'application/octet-stream',
-      'image/png',
-    ]);
+    expect(
+      attempts.map((attempt) => {
+        return attempt.headers['content-type'];
+      }),
+    ).toEqual(['application/octet-stream', 'image/png']);
   });
 
   test('FormData drops even a per-call content-type: only fetch knows the boundary', async () => {
     const attempts = stubFetch([{ status: 201, text: '{}' }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     await dataSource.write({
       paths: ['files'],
@@ -385,7 +387,7 @@ describe('review cases', () => {
     stubFetch([
       { status: 502, text: JSON.stringify({ error: 'Bad Gateway', message: 'upstream down' }) },
     ]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL, errorRootKey: 'error' });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL, errorRootKey: 'error' });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -394,7 +396,7 @@ describe('review cases', () => {
 
   test('with no rootKey configured, a wrapped envelope reads as no code at all', async () => {
     stubFetch([{ status: 409, text: JSON.stringify({ error: ENVELOPE }) }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -413,7 +415,7 @@ describe('review cases', () => {
         }),
       },
     ]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -431,7 +433,7 @@ describe('review cases', () => {
         }),
       },
     ]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -440,7 +442,7 @@ describe('review cases', () => {
 
   test('a non-JSON error with no text reads as HTTP <status>, never the log line', async () => {
     stubFetch([{ status: 502, text: '<html>proxy</html>' }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -451,7 +453,7 @@ describe('review cases', () => {
     stubFetch([
       { status: 409, text: JSON.stringify({ message: 'x', extra: { requestId: 'req-A' } }) },
     ]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -462,7 +464,7 @@ describe('review cases', () => {
     stubFetch([
       { status: 400, text: JSON.stringify({ message: 'Real message', normalized: { text: '' } }) },
     ]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -474,8 +476,8 @@ describe('review cases', () => {
     const controller = new AbortController();
     let seenSignal: AbortSignal | undefined;
 
-    const dataSource = new HttpDataSource({
-      baseUrl: BASE_URL,
+    const dataSource = new HTTPDataSource({
+      baseURL: BASE_URL,
       onUnauthorized: (context) => {
         seenSignal = context.signal;
         controller.abort();
@@ -484,7 +486,7 @@ describe('review cases', () => {
       },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.read({ paths: ['users'], signal: controller.signal }),
       message: /abort/i,
     });
@@ -494,7 +496,7 @@ describe('review cases', () => {
 
   test('a per-call Headers instance is merged like a record', async () => {
     const attempts = stubFetch([{ status: 200, text: '[]' }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL, headers: { 'x-locale': 'en' } });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL, headers: { 'x-locale': 'en' } });
 
     await dataSource.read({ paths: ['users'], headers: new Headers({ 'X-Locale': 'vi' }) });
 
@@ -503,7 +505,7 @@ describe('review cases', () => {
 
   test('a 204 on a one-row read counts no row', async () => {
     stubFetch([{ status: 204 }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const rs = await dataSource.read({ paths: ['users', '1'], shape: 'one' });
 
@@ -512,7 +514,7 @@ describe('review cases', () => {
 
   test('a non-JSON 2xx on a read is a 502, not a SyntaxError', async () => {
     stubFetch([{ status: 200, text: '<html>proxy page</html>' }]);
-    const dataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const dataSource = new HTTPDataSource({ baseURL: BASE_URL });
 
     const error = await rejectionOf(dataSource.read({ paths: ['users'] }));
 
@@ -521,17 +523,20 @@ describe('review cases', () => {
 });
 
 describe('list extras, asked for by name', () => {
-  const marked = (body: unknown, names: string) => ({
-    status: 200,
-    text: JSON.stringify(body),
-    headers: { 'x-response-extra': names },
-  });
+  const marked = (body: unknown, names: string) => {
+    return {
+      status: 200,
+      text: JSON.stringify(body),
+      headers: { 'x-response-extra': names },
+    };
+  };
 
-  const buildRepository = () =>
-    new HttpRepository({
-      dataSource: new HttpDataSource({ baseUrl: BASE_URL }),
+  const buildRepository = () => {
+    return new HTTPRepository({
+      dataSource: new HTTPDataSource({ baseURL: BASE_URL }),
       resource: 'items',
     });
+  };
 
   test('find sends plain, grouped and switched-off extras in one header, and reads the marked body', async () => {
     const attempts = stubFetch([
@@ -566,18 +571,18 @@ describe('list extras, asked for by name', () => {
     await repository.existsWith({ where: {} });
     await repository.findOne({ filter: {} });
 
-    expect(attempts.map((attempt) => attempt.headers['x-request-extra'])).toEqual([
-      '-*',
-      '-*',
-      '-*',
-    ]);
+    expect(
+      attempts.map((attempt) => {
+        return attempt.headers['x-request-extra'];
+      }),
+    ).toEqual(['-*', '-*', '-*']);
   });
 
   test('an unmarked { data, extra } body is not unwrapped as a list', async () => {
     stubFetch([{ status: 200, text: JSON.stringify({ data: [1, 2], extra: { note: 'x' } }) }]);
 
-    await RejectionUtility.expectRejection({
-      task: new HttpDataSource({ baseUrl: BASE_URL }).read({ paths: ['items'] }),
+    await Rejection.expect({
+      task: new HTTPDataSource({ baseURL: BASE_URL }).read({ paths: ['items'] }),
       message: /neither an array/,
     });
   });
@@ -593,7 +598,7 @@ describe('write extras', () => {
       },
     ]);
 
-    const httpDataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const httpDataSource = new HTTPDataSource({ baseURL: BASE_URL });
     const result = await httpDataSource.write({
       paths: ['items', 'bulk'],
       method: 'POST',
@@ -609,7 +614,7 @@ describe('write extras', () => {
     const row = { id: 1, data: [1], extra: { note: 'x' } };
     stubFetch([{ status: 200, text: JSON.stringify(row) }]);
 
-    const httpDataSource = new HttpDataSource({ baseUrl: BASE_URL });
+    const httpDataSource = new HTTPDataSource({ baseURL: BASE_URL });
     const result = await httpDataSource.write({
       paths: ['items'],
       method: 'POST',

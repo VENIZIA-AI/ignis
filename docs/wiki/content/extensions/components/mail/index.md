@@ -66,7 +66,7 @@ export class UserService extends BaseService {
   |---|---|
   | `nodemailer` | `NodemailerTransportHelper` |
   | `mailgun` | `MailgunTransportHelper` |
-  | `amazon-ses` | `AmazonSesTransportHelper` |
+  | `amazon-ses` | `AmazonSESTransportHelper` |
   | `custom` | Your own object, implementing `IMailTransport` (`send()` + `verify()`) |
 
   `MailTransportProvider` is the factory that switches on the provider. It throws for an unsupported provider string.
@@ -79,7 +79,7 @@ export class UserService extends BaseService {
   | Transport throws | Wrapped as `SEND_FAILED` (`500`) |
   | Built-in transport (Nodemailer, Mailgun, Amazon SES) | Never throws - returns `{ success: false, error }` instead |
 
-- **Attachments reach the transport as bytes, never as a path.** `send()` reads every attachment into `content` first. A `path` is read only inside the `attachmentRoot` option, and refused when that option is unset. A message's attachments together may not pass `maxAttachmentBytes` (default 25 MB). `text` and `html` must be strings for the same reason. See [Attachments](./usage#attachments).
+- **Attachments reach the transport as bytes, never as a path.** `send()` reads every attachment into `content` first. A `path` is read only inside the `attachmentRoot` option, and refused when that option is unset. A message's attachments together may not pass `maxAttachmentSize` (default 25 MB). `text` and `html` must be strings for the same reason. See [Attachments](./usage#attachments).
 
 - **The queue executor is a separate subsystem, not a mail queue.** `IMailQueueExecutor` (`direct` / `internal-queue` / `bullmq`) exposes only `enqueueVerificationEmail()` and `setProcessor()`, and never touches `MailService`. Call `setProcessor()` before `enqueueVerificationEmail()`, with your own function - typically one wrapping `mailService.send()`.
 
@@ -151,7 +151,7 @@ const executor = this.application.get<IMailQueueExecutor>({
 
 executor.setProcessor(async email => {
   await this.mailService.send({ to: email, subject: 'Verify', html: '...' });
-  return { success: true, message: 'Sent', expiresInMinutes: 10 };
+  return { success: true, message: 'Sent', expiresIn: { value: 10, unit: DurationUnits.MINUTE } };
 });
 
 await executor.enqueueVerificationEmail('user@example.com');
@@ -164,9 +164,9 @@ await executor.enqueueVerificationEmail('user@example.com');
 ```typescript
 const data = this.verificationGenerator.generateVerificationData({
   codeLength: 6,
-  tokenBytes: 32,
-  codeExpiryMinutes: 10,
-  tokenExpiryHours: 24,
+  tokenLength: 32,
+  codeExpiry: { value: 10, unit: DurationUnits.MINUTE },
+  tokenExpiry: { value: 24, unit: DurationUnits.HOUR },
 });
 ```
 

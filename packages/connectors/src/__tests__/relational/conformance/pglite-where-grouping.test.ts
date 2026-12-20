@@ -1,21 +1,26 @@
 /** The shared where grouping cases on a real Postgres engine (PGlite). */
+
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
-import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories.ts';
+import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases.ts';
 
 const GROUP_TABLE = 'where_grouping_group';
+
 const ITEM_TABLE = 'where_grouping_item';
+
 const CHILD_TABLE = 'where_grouping_child';
+
 const groupTable = pgTable(GROUP_TABLE, { id: integer('id').primaryKey() });
+
 const itemTable = pgTable(ITEM_TABLE, {
   id: integer('id').primaryKey(),
   groupId: integer('group_id').notNull(),
@@ -24,6 +29,7 @@ const itemTable = pgTable(ITEM_TABLE, {
   data: jsonb('data'),
   deletedAt: timestamp('deleted_at'),
 });
+
 // The related model has a table of its own: a table shared by several models resolves to one of them.
 const childTable = pgTable(CHILD_TABLE, {
   id: integer('id').primaryKey(),
@@ -33,6 +39,7 @@ const childTable = pgTable(CHILD_TABLE, {
   data: jsonb('data'),
   deletedAt: timestamp('deleted_at'),
 });
+
 const groupRelations: TRelationConfig[] = [
   {
     name: 'items',
@@ -41,6 +48,7 @@ const groupRelations: TRelationConfig[] = [
     metadata: { relationName: 'group' },
   },
 ];
+
 const childRelations: TRelationConfig[] = [
   {
     name: 'group',
@@ -49,19 +57,30 @@ const childRelations: TRelationConfig[] = [
     metadata: { fields: [childTable.groupId], references: [groupTable.id] },
   },
 ];
+
 const hidden = { filter: { where: { deletedAt: null } } };
+
 const Base = BasePostgresEntity;
 
 @model({ name: GROUP_TABLE, type: 'entity' })
 class Group extends Base<typeof groupTable> {
   static override schema = groupTable;
-  static override relations = () => groupRelations;
+  static override relations = () => {
+    return groupRelations;
+  };
 }
 
 @model({
   name: ITEM_TABLE,
   type: 'entity',
-  settings: { access: { resolve: () => ({ tenant: 'a' }) }, query: hidden },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+    },
+    query: hidden,
+  },
 })
 class Item extends Base<typeof itemTable> {
   static override schema = itemTable;
@@ -70,17 +89,32 @@ class Item extends Base<typeof itemTable> {
 @model({
   name: CHILD_TABLE,
   type: 'entity',
-  settings: { access: { resolve: () => ({ tenant: 'a' }) }, query: hidden },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+    },
+    query: hidden,
+  },
 })
 export class Child extends Base<typeof childTable> {
   static override schema = childTable;
-  static override relations = () => childRelations;
+  static override relations = () => {
+    return childRelations;
+  };
 }
 
 @model({
   name: `${ITEM_TABLE}_ScopedItem`,
   type: 'entity',
-  settings: { access: { resolve: () => ({ tenant: 'a' }) } },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+    },
+  },
 })
 class ScopedItem extends Base<typeof itemTable> {
   static override schema = itemTable;
@@ -116,6 +150,7 @@ class WhereGroupingDataSource extends BasePostgresDataSource<{}, TAnyDataSourceS
 }
 
 let client: PGlite;
+
 let context: IWhereGroupingContext;
 
 const run = async ({ statement }: { statement: string }) => {
@@ -165,7 +200,9 @@ beforeAll(async () => {
         statement: `select id, name, deleted_at from ${ITEM_TABLE} order by id`,
       });
 
-      return rows.map((row) => [Number(row.id), String(row.name), row.deleted_at !== null]);
+      return rows.map((row) => {
+        return [Number(row.id), String(row.name), row.deleted_at !== null];
+      });
     },
   };
 });
@@ -174,4 +211,8 @@ afterAll(async () => {
   await client.close();
 });
 
-defineWhereGroupingCases({ context: () => context });
+defineWhereGroupingCases({
+  context: () => {
+    return context;
+  },
+});

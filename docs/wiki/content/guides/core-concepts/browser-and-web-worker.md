@@ -17,7 +17,7 @@ A worker entry built from the worker and kernel packages builds to about 680 kB 
 | `@venizia/ignis-inversion` | Root |
 | `@venizia/ignis-filter` | Root and `/schemas` |
 | `@venizia/ignis-kernel` | Root, `/metadata`, `/repository` |
-| `@venizia/ignis-worker` | Root (`WorkerApplication`, `BffFetchBridge`, `SharedBffTransport`) |
+| `@venizia/ignis-worker` | Root (`WorkerApplication`, `BFFFetchBridge`, `SharedBFFTransport`) |
 | `@venizia/ignis-connectors` | Everything except the engine clients (a database driver opens a socket) |
 | `@venizia/ignis-helpers` | `/core`, `/common`, `/uuid`, `/temporal`, `/socket-io/client` only |
 
@@ -41,15 +41,15 @@ The worker entry imports only the worker and kernel packages:
 ```typescript
 // src/worker.ts
 import {
-  BffFetchBridge,
-  type IBffTransport,
-  SharedBffTransport,
+  BFFFetchBridge,
+  type IBFFTransport,
+  SharedBFFTransport,
   WorkerApplication,
 } from '@venizia/ignis-worker';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 
-export { BffFetchBridge, SharedBffTransport, WorkerApplication };
-export type { IApplicationInfo, IBffTransport };
+export { BFFFetchBridge, SharedBFFTransport, WorkerApplication };
+export type { IApplicationInfo, IBFFTransport };
 ```
 
 The main-thread entry imports the inversion and filter packages:
@@ -79,8 +79,8 @@ export default defineConfig({
 
 Run `vite build`. Point `lib.entry` at `src/main.ts` for the main-thread entry. Neither entry produces a `node:` import.
 
-> [!NOTE] Install `BffFetchBridge` before the application boots
-> `BffFetchBridge.install({ transport, basePath })` answers the page's global `fetch` for requests under its `basePath` and returns the uninstall function. A request sent before it is installed leaves the page and 404s against whatever serves it. The old function `installBffFetch` is gone; `bun run devz codemod namespace-functions` moves its callers.
+> [!NOTE] Install `BFFFetchBridge` before the application boots
+> `BFFFetchBridge.install({ transport, basePath })` answers the page's global `fetch` for requests under its `basePath` and returns the uninstall function. A request sent before it is installed leaves the page and 404s against whatever serves it. The old function `installBFFFetch` is gone; `bun run devz codemod namespace-functions` moves its callers.
 
 ## Configuration
 

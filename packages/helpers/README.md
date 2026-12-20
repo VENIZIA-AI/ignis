@@ -30,7 +30,7 @@ const redis = RedisHelperFactory.single({
   password: Bun.env.REDIS_PASSWORD ?? '',
 });
 
-await redis.set({ key: 'user:1', value: { name: 'IGNIS' }, options: { expiresIn: 60_000 } });
+await redis.set({ key: 'user:1', value: { name: 'IGNIS' }, options: { expiresIn: { value: 60, unit: 'second' } } });
 const user = await redis.get({ key: 'user:1', transform: JSON.parse });
 
 logger.for('warmup').info('Cache warmed | user: %j', user);
@@ -42,13 +42,13 @@ Dates and IDs need no peer at all:
 
 ```typescript
 import { TemporalHelper } from '@venizia/ignis-helpers/temporal';
-import { UuidHelper } from '@venizia/ignis-helpers/uuid';
+import { UUIDHelper } from '@venizia/ignis-helpers/uuid';
 
 const temporal = new TemporalHelper({ tz: 'UTC' });
 const paidAt = temporal.parse({ value: '20260919120000', pattern: 'YYYYMMDDHHmmss' });
 paidAt.toISOString(); // '2026-09-19T12:00:00.000Z'
 
-UuidHelper.getInstance().v7(); // time-ordered, for a database key
+UUIDHelper.getInstance().v7(); // time-ordered, for a database key
 ```
 
 `TemporalHelper` uses the runtime's `Temporal` by default. To use a date library you already have, pass `DayjsTemporalAdapter` or `LuxonTemporalAdapter` - this package imports neither.
@@ -59,10 +59,10 @@ A helper that imports an optional peer as a value lives only on its own sub-path
 
 | Sub-path | What it gives | Extra peers |
 |---|---|---|
-| `.` | Everything peer-free: `LoggerFactory`, `ILogger`, `HfLogger`, Redis helpers (`RedisHelperFactory`), `SequentialQueueHelper`, disk and in-memory storage, `AES` / `RSA` / `ECDH`, fetch and TCP / TLS / UDP helpers, Bun WebSocket server, `SecretsHelperFactory`, `ApplicationEnvironment`, `WorkerPoolHelper`, `RetryUtility`, `TemporalHelper`, `UuidHelper`, `SnowflakeUidHelper`, `ModuleUtility`, `getError` | none to load. `ioredis` to use Redis; `hono` for the JSX types |
-| `./core` | Browser-safe runtime classes: `BaseHelper`, the error module, `RetryUtility`, `TemporalHelper`, `UuidHelper`, `TreeBuilder`, `TreeWalker`, `SlugHelper`, `UrlPolicy`, parse utilities | none |
+| `.` | Everything peer-free: `LoggerFactory`, `ILogger`, `HfLogger`, Redis helpers (`RedisHelperFactory`), `SequentialQueueHelper`, disk and in-memory storage, `AES` / `RSA` / `ECDH`, fetch and TCP / TLS / UDP helpers, Bun WebSocket server, `SecretHelperFactory`, `ApplicationEnvironment`, `WorkerPoolHelper`, `Retry`, `TemporalHelper`, `UUIDHelper`, `SnowflakeUIDHelper`, `Modular`, `getError` | none to load. `ioredis` to use Redis; `hono` for the JSX types |
+| `./core` | Browser-safe runtime classes: `BaseHelper`, the error module, `Retry`, `TemporalHelper`, `UUIDHelper`, `TreeBuilder`, `TreeWalker`, `SlugHelper`, `URLPolicy`, parse utilities | none |
 | `./common` | Constants, types, redaction and resolvers | none |
-| `./uuid` | `UuidHelper` and the standalone `UuidV4Generator`, `UuidV5Generator`, `UuidV7Generator` | none |
+| `./uuid` | `UUIDHelper` and the standalone `UUIDV4Generator`, `UUIDV5Generator`, `UUIDV7Generator` | none |
 | `./temporal` | `TemporalHelper` and the `Native`, `Dayjs`, `Luxon` temporal adapters | none (your own `dayjs` or `luxon` if you pick that adapter) |
 | `./winston` | `WinstonLogger` | `winston`, `winston-transport`, `winston-daily-rotate-file` |
 | `./pino` | `PinoLogger` | `pino` (`pino-pretty` for text output, `pino-roll` for file rotation) |
@@ -85,12 +85,12 @@ Every entry ships as ES modules.
 
 ```typescript
 import * as ioredis from 'ioredis';
-import { ModuleUtility } from '@venizia/ignis-helpers';
+import { Modular } from '@venizia/ignis-helpers';
 
-ModuleUtility.register({ modules: { ioredis } });
+Modular.register({ modules: { ioredis } });
 ```
 
-A binary needs no `LoggerFactory.use()`: the console is the default logger. Details: [Module Utility](https://ignis.venizia.ai/references/utilities/module).
+A binary needs no `LoggerFactory.use()`: the console is the default logger. Details: [Modular](https://ignis.venizia.ai/references/utilities/module).
 
 ## Where it sits
 

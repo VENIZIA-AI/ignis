@@ -1,8 +1,8 @@
-import { getError } from '../error';
-import { NumericDefinition } from './definition';
-import { type TNumericRounding } from './common/constants';
-import { NumericErrors } from './common/errors';
-import { NumericMath } from './common/math';
+import { getError } from '../error/index.ts';
+import { type TNumericRounding } from './common/constants.ts';
+import { NumericErrors } from './common/errors.ts';
+import { NumericMath } from './common/math.ts';
+import { NumericDefinition } from './definition.ts';
 
 /** What a single call may change: the digits of its result, and how the one rounding at the end goes. */
 export type TNumericOverrides = { digit?: number; rounding?: TNumericRounding };
@@ -32,7 +32,9 @@ export class Numeric {
     return new NumericDefinition({
       digit: opts.digit,
       rounding: opts.rounding,
-      create: (created) => new Numeric(created),
+      create: (created) => {
+        return new Numeric(created);
+      },
     });
   }
 

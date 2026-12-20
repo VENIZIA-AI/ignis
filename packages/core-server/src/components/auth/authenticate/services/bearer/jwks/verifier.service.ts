@@ -1,4 +1,9 @@
-import { HTTP } from '@venizia/ignis-helpers/common';
+import {
+  DurationMultipliers,
+  DurationUnits,
+  HTTP,
+  type IDuration,
+} from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   AuthenticateBindingKeys,
@@ -9,11 +14,15 @@ import {
 } from '@venizia/ignis-kernel';
 import { type Env } from 'hono';
 import type { createRemoteJWKSet, SignJWT } from 'jose';
-import { JoseLoader } from '../../jose-loader';
-import { JWKSUrlPolicy } from '../../jwks-url-policy';
-import { AbstractJWKSTokenService } from './abstract.service';
+import { JoseLoader } from '../../jose-loader/index.ts';
+import { JWKSURLPolicy } from '../../jwks-url-policy/index.ts';
+import { AbstractJWKSTokenService } from './abstract.service.ts';
 
-/** Verifies tokens against a remote JWKS fetched from `jwksUrl`. The key set is cached for `cacheTtlMs` (default 43_200_000 ms) with a `cooldownMs` refetch cooldown (default 30_000 ms). */
+const DEFAULT_CACHE_TTL: IDuration = { value: 12, unit: DurationUnits.HOUR };
+
+const DEFAULT_COOLDOWN: IDuration = { value: 30, unit: DurationUnits.SECOND };
+
+/** Verifies tokens against a remote JWKS fetched from `jwksURL`. The key set is cached for `cacheTTL` (default 12 hours) with a `cooldown` refetch cooldown (default 30 seconds). */
 export class JWKSVerifierTokenService<E extends Env = Env> extends AbstractJWKSTokenService<E> {
   protected jwksVerifier: ReturnType<typeof createRemoteJWKSet> | null = null;
 
@@ -32,22 +41,28 @@ export class JWKSVerifierTokenService<E extends Env = Env> extends AbstractJWKST
 
   protected override async initialize(): Promise<void> {
     const { createRemoteJWKSet } = await JoseLoader.load();
-    const jwksUrl = JWKSUrlPolicy.assertUrl({
+    const jwksURL = JWKSURLPolicy.assertURL({
       scope: JWKSVerifierTokenService.name,
-      label: 'jwksUrl',
-      url: this.options.jwksUrl,
+      label: 'jwksURL',
+      url: this.options.jwksURL,
       trusted: this.options.jwks?.trusted,
     });
-    this.jwksVerifier = createRemoteJWKSet(jwksUrl, {
-      cacheMaxAge: this.options.cacheTtlMs ?? 43_200_000,
-      cooldownDuration: this.options.cooldownMs ?? 30_000,
+    this.jwksVerifier = createRemoteJWKSet(jwksURL, {
+      cacheMaxAge: DurationMultipliers.requireMilliseconds({
+        duration: this.options.cacheTTL ?? DEFAULT_CACHE_TTL,
+        name: 'cacheTTL',
+      }),
+      cooldownDuration: DurationMultipliers.requireMilliseconds({
+        duration: this.options.cooldown ?? DEFAULT_COOLDOWN,
+        name: 'cooldown',
+      }),
     });
 
     this.initialized = true;
 
     this.logger
       .for(this.initialize.name)
-      .info('JWKS verifier initialized | origin: %s', jwksUrl.origin);
+      .info('JWKS verifier initialized | origin: %s', jwksURL.origin);
   }
 
   protected override async doVerify(token: string): Promise<IJWTTokenPayload> {

@@ -1,16 +1,15 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { BaseComponent } from '@/base/components';
-import { service } from '@/base/metadata';
-import type { TMixinOpts } from '@/base/mixins/common';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingScopes, BindingValueTypes } from '@/helpers/inversion';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { BindingNamespaces } from '#src/common/bindings';
+import { BaseComponent } from '#src/components/index';
+import { service } from '#src/decorators/index';
+import { BindingKey, BindingScopes, BindingValueTypes } from '#src/helpers/inversion/index';
+import type { TMixinOpts } from '#src/mixins/common/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
-import { BindingKeys } from '@/helpers/inversion';
+import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures.ts';
 
-class ConcreteRestApplication extends RestApplication {
+class ConcreteRESTApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'registration-override-app', version: '0.0.0', description: '' };
   }
@@ -35,15 +34,17 @@ class Probe {}
 
 class OtherProbe {}
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
-const buildApplication = (): ConcreteRestApplication => {
-  return new ConcreteRestApplication({
-    scope: ConcreteRestApplication.name,
+const buildApplication = (): ConcreteRESTApplication => {
+  return new ConcreteRESTApplication({
+    scope: ConcreteRESTApplication.name,
     config: buildConfigs(),
   });
 };
@@ -51,7 +52,7 @@ const buildApplication = (): ConcreteRestApplication => {
 interface IRegistrationMethodCase {
   caller: string;
   key: string;
-  register: (opts: { application: ConcreteRestApplication; options?: TMixinOpts }) => unknown;
+  register: (opts: { application: ConcreteRESTApplication; options?: TMixinOpts }) => unknown;
 }
 
 /** One row per registration method. The guard is a per-method call, so a row per method is the only shape that notices when ONE of them drops it. */
@@ -59,27 +60,37 @@ const REGISTRATION_METHODS: IRegistrationMethodCase[] = [
   {
     caller: 'component',
     key: `${BindingNamespaces.COMPONENT}.${ProbeComponent.name}`,
-    register: ({ application, options }) => application.component(ProbeComponent, options),
+    register: ({ application, options }) => {
+      return application.component(ProbeComponent, options);
+    },
   },
   {
     caller: 'controller',
     key: `${BindingNamespaces.CONTROLLER}.${Probe.name}`,
-    register: ({ application, options }) => application.controller(Probe, options),
+    register: ({ application, options }) => {
+      return application.controller(Probe, options);
+    },
   },
   {
     caller: 'service',
     key: `${BindingNamespaces.SERVICE}.${Probe.name}`,
-    register: ({ application, options }) => application.service(Probe, options),
+    register: ({ application, options }) => {
+      return application.service(Probe, options);
+    },
   },
   {
     caller: 'repository',
     key: `${BindingNamespaces.REPOSITORY}.${ProbeRepository.name}`,
-    register: ({ application, options }) => application.repository(ProbeRepository, options),
+    register: ({ application, options }) => {
+      return application.repository(ProbeRepository, options);
+    },
   },
   {
     caller: 'dataSource',
     key: `${BindingNamespaces.DATASOURCE}.${ProbeDataSource.name}`,
-    register: ({ application, options }) => application.dataSource(ProbeDataSource, options),
+    register: ({ application, options }) => {
+      return application.dataSource(ProbeDataSource, options);
+    },
   },
 ];
 
@@ -89,23 +100,29 @@ describe('registration collision guard - allowOverride, on every registration me
       test('registering the same class twice does not throw by default (matches bind() overwrite behavior)', () => {
         const application = buildApplication();
 
-        expect(() => register({ application })).not.toThrow();
-        expect(() => register({ application })).not.toThrow();
+        expect(() => {
+          return register({ application });
+        }).not.toThrow();
+        expect(() => {
+          return register({ application });
+        }).not.toThrow();
       });
 
       test('a genuine collision under allowOverride: false throws, and the message names the method', () => {
         const application = buildApplication();
         register({ application });
 
-        expect(() => register({ application, options: { allowOverride: false } })).toThrow(
-          `[${caller}] Binding key already registered: '${key}'`,
-        );
+        expect(() => {
+          return register({ application, options: { allowOverride: false } });
+        }).toThrow(`[${caller}] Binding key already registered: '${key}'`);
       });
 
       test('allowOverride: false does not throw when the key is not yet bound', () => {
         const application = buildApplication();
 
-        expect(() => register({ application, options: { allowOverride: false } })).not.toThrow();
+        expect(() => {
+          return register({ application, options: { allowOverride: false } });
+        }).not.toThrow();
       });
     });
   }
@@ -114,19 +131,19 @@ describe('registration collision guard - allowOverride, on every registration me
     const application = buildApplication();
     application.component(ProbeComponent);
 
-    expect(() =>
-      application.component(ProbeComponent, {
+    expect(() => {
+      return application.component(ProbeComponent, {
         binding: { namespace: BindingNamespaces.COMPONENT, key: 'ProbeComponentAlias' },
         allowOverride: false,
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });
 
 describe('controller() binds one instance per application', () => {
   test('two resolutions of a registered controller are the same instance', () => {
     const application = buildApplication();
-    const key = BindingKeys.build<unknown>({
+    const key = BindingKey.build<unknown>({
       namespace: BindingNamespaces.CONTROLLER,
       key: Probe.name,
     });
@@ -142,7 +159,7 @@ describe('controller() binds one instance per application', () => {
 describe('registration override - the second registration replaces the first', () => {
   test('service(): the key resolves to the later class, on a fresh binding with default scope', () => {
     const application = buildApplication();
-    const key = BindingKeys.build<unknown>({
+    const key = BindingKey.build<unknown>({
       namespace: BindingNamespaces.SERVICE,
       key: Probe.name,
     });
@@ -161,7 +178,7 @@ describe('registration override - the second registration replaces the first', (
 
   test('component(): the key points at the later class', () => {
     const application = buildApplication();
-    const key = BindingKeys.build<unknown>({
+    const key = BindingKey.build<unknown>({
       namespace: BindingNamespaces.COMPONENT,
       key: ProbeComponent.name,
     });
@@ -185,7 +202,7 @@ describe('registration reads the class decorator as its defaults', () => {
 
     application.service(Cached);
 
-    const key = BindingKeys.build<unknown>({
+    const key = BindingKey.build<unknown>({
       namespace: BindingNamespaces.SERVICE,
       key: Cached.name,
     });
@@ -201,7 +218,7 @@ describe('registration reads the class decorator as its defaults', () => {
     application.service(Named);
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Aliased' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Aliased' }),
       }),
     ).toBe(true);
 
@@ -210,7 +227,7 @@ describe('registration reads the class decorator as its defaults', () => {
     });
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Explicit' }),
+        key: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Explicit' }),
       }),
     ).toBe(true);
   });
@@ -222,14 +239,22 @@ describe('registration reads the class decorator as its defaults', () => {
 
     application.service(Strict);
 
-    expect(() => application.service(Strict)).toThrow(
+    expect(() => {
+      return application.service(Strict);
+    }).toThrow(
       `[service] Binding key already registered: '${BindingNamespaces.SERVICE}.${Strict.name}'`,
     );
-    expect(() => application.service(Strict, { allowOverride: true })).not.toThrow();
+    expect(() => {
+      return application.service(Strict, { allowOverride: true });
+    }).not.toThrow();
   });
 
   test('a direct call ignores when - only registerArtifacts consults it', () => {
-    @service({ when: () => false })
+    @service({
+      when: () => {
+        return false;
+      },
+    })
     class Conditional {}
     const application = buildApplication();
 
@@ -237,7 +262,7 @@ describe('registration reads the class decorator as its defaults', () => {
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           namespace: BindingNamespaces.SERVICE,
           key: Conditional.name,
         }),
@@ -253,7 +278,7 @@ describe('registration reads the class decorator as its defaults', () => {
     expect(
       application
         .getBinding({
-          key: BindingKeys.build<unknown>({
+          key: BindingKey.build<unknown>({
             namespace: BindingNamespaces.SERVICE,
             key: Probe.name,
           }),

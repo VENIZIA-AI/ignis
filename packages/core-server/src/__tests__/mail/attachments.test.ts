@@ -1,3 +1,20 @@
+import {
+  type IAmazonSESSendEmailInput,
+  type IMailMessage,
+  type IMailTransport,
+  MailKeys,
+  type TMailOptions,
+} from '#src/components/mail/common/index';
+import { MailComponent } from '#src/components/mail/component/index';
+import {
+  AmazonSESTransportHelper,
+  MailgunTransportHelper,
+  NodemailerTransportHelper,
+} from '#src/components/mail/helpers/transporters/index';
+import { MailService } from '#src/components/mail/services/index';
+import { Spawn } from '@venizia/dev-configs/testing';
+import { type ISize, SizeUnits } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import {
   createReadStream,
@@ -11,30 +28,18 @@ import { open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import {
-  MailKeys,
-  type IAmazonSesSendEmailInput,
-  type IMailMessage,
-  type IMailTransport,
-  type TMailOptions,
-} from '@/components/mail/common';
-import { MailComponent } from '@/components/mail/component';
-import {
-  AmazonSesTransportHelper,
-  MailgunTransportHelper,
-  NodemailerTransportHelper,
-} from '@/components/mail/helpers/transporters';
-import { MailService } from '@/components/mail/services';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { FakeMailTransport, MailTestApplication, wrongShape } from './fakes';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { FakeMailTransport, MailTestApplication, wrongShape } from './fakes.ts';
 
 const PATH_REFUSED = 'core.mail.attachment_path_refused';
+
 const TOO_LARGE = 'core.mail.attachment_too_large';
+
 const SECRET_MARKER = 'top-secret-marker-7f3a';
 
 let scratchDirectory: string;
+
 let attachmentRoot: string;
+
 let secretFile: string;
 
 beforeAll(() => {
@@ -63,8 +68,12 @@ const spyOnFileReads = async () => {
   const createReadStreamSpy = spyOn(prototype, 'createReadStream');
 
   return {
-    count: () => readFileSpy.mock.calls.length + createReadStreamSpy.mock.calls.length,
-    wholeFileReads: () => readFileSpy.mock.calls.length,
+    count: () => {
+      return readFileSpy.mock.calls.length + createReadStreamSpy.mock.calls.length;
+    },
+    wholeFileReads: () => {
+      return readFileSpy.mock.calls.length;
+    },
     restore: () => {
       readFileSpy.mockRestore();
       createReadStreamSpy.mockRestore();
@@ -83,14 +92,14 @@ const buildMessage = (attachments: IMailMessage['attachments']): IMailMessage =>
   return { to: 'a@b.com', subject: 'Hi', text: 'body', attachments };
 };
 
-const buildService = (opts?: { attachmentRoot?: string; maxAttachmentBytes?: number }) => {
+const buildService = (opts?: { attachmentRoot?: string; maxAttachmentSize?: ISize }) => {
   const transport = new FakeMailTransport();
   const options: TMailOptions = {
     provider: 'custom',
     config: transport,
     from: 'sender@example.com',
     attachmentRoot: opts?.attachmentRoot,
-    maxAttachmentBytes: opts?.maxAttachmentBytes,
+    maxAttachmentSize: opts?.maxAttachmentSize,
   };
 
   return { service: new MailService(options, transport), transport };
@@ -274,7 +283,9 @@ describe('Mail attachments - path confinement', () => {
 
 describe('Mail attachments - size limit', () => {
   test('an oversized Buffer is refused', async () => {
-    const { service, transport } = buildService({ maxAttachmentBytes: 1024 });
+    const { service, transport } = buildService({
+      maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE },
+    });
 
     const error = await captureError(
       service.send(buildMessage([{ filename: 'x', content: Buffer.alloc(1025) }])),
@@ -285,7 +296,7 @@ describe('Mail attachments - size limit', () => {
   });
 
   test('an oversized string is refused, measured in encoded bytes', async () => {
-    const { service } = buildService({ maxAttachmentBytes: 1024 });
+    const { service } = buildService({ maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE } });
 
     // 600 two-byte characters: 600 string units, 1200 UTF-8 bytes.
     const error = await captureError(
@@ -296,7 +307,9 @@ describe('Mail attachments - size limit', () => {
   });
 
   test('an oversized stream is refused, and the drain stops as soon as the limit is passed', async () => {
-    const { service, transport } = buildService({ maxAttachmentBytes: 64 * 1024 });
+    const { service, transport } = buildService({
+      maxAttachmentSize: { value: 64, unit: SizeUnits.KILOBYTE },
+    });
     const { stream, counter } = buildCountingStream({ chunkBytes: 16 * 1024, chunkCount: 1000 });
 
     const error = await captureError(
@@ -311,7 +324,10 @@ describe('Mail attachments - size limit', () => {
   });
 
   test('a file inside the root that is over the limit is refused by its size, before any read', async () => {
-    const { service } = buildService({ attachmentRoot, maxAttachmentBytes: 1024 });
+    const { service } = buildService({
+      attachmentRoot,
+      maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE },
+    });
     const result = await spyOnFileReads();
     fileReadSpy = result;
 
@@ -324,7 +340,7 @@ describe('Mail attachments - size limit', () => {
   });
 
   test('the limit covers every attachment of one message together', async () => {
-    const { service } = buildService({ maxAttachmentBytes: 1024 });
+    const { service } = buildService({ maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE } });
 
     const error = await captureError(
       service.send(
@@ -339,7 +355,9 @@ describe('Mail attachments - size limit', () => {
   });
 
   test('attachments under the limit are sent, a stream arriving as its bytes', async () => {
-    const { service, transport } = buildService({ maxAttachmentBytes: 64 * 1024 });
+    const { service, transport } = buildService({
+      maxAttachmentSize: { value: 64, unit: SizeUnits.KILOBYTE },
+    });
     const { stream } = buildCountingStream({ chunkBytes: 1024, chunkCount: 8 });
 
     const result = await service.send(
@@ -352,9 +370,9 @@ describe('Mail attachments - size limit', () => {
 
     expect(result.success).toBe(true);
     const attachments = transport.sentMessages[0].attachments ?? [];
-    const byteLengths = attachments.map((attachment) =>
-      Buffer.isBuffer(attachment.content) ? attachment.content.byteLength : -1,
-    );
+    const byteLengths = attachments.map((attachment) => {
+      return Buffer.isBuffer(attachment.content) ? attachment.content.byteLength : -1;
+    });
     expect(byteLengths).toEqual([1024, 5, 8192]);
   });
 
@@ -374,7 +392,7 @@ describe('Mail attachments - size limit', () => {
 
 // Each transport records what reaches its wire. The file holds a marker: if any transport read
 // it, the marker bytes would show up in what it recorded.
-class RecordingSmtpTransporter {
+class RecordingSMTPTransporter {
   sentMails: object[] = [];
 
   async sendMail(mailOptions: object) {
@@ -401,7 +419,7 @@ class RecordingMailgunClient {
 }
 
 class RecordingSendEmailCommand {
-  constructor(public input: IAmazonSesSendEmailInput) {}
+  constructor(public input: IAmazonSESSendEmailInput) {}
 }
 
 class RecordingGetAccountCommand {
@@ -416,10 +434,14 @@ type TTransportUnderTest = {
 };
 
 const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest[] => {
-  const smtpTransporter = new RecordingSmtpTransporter();
+  const smtpTransporter = new RecordingSMTPTransporter();
   const nodemailerTransport = new NodemailerTransportHelper({
     config: { host: 'localhost', port: 1025 },
-    module: { createTransport: () => smtpTransporter },
+    module: {
+      createTransport: () => {
+        return smtpTransporter;
+      },
+    },
   });
 
   const mailgunClient = new RecordingMailgunClient();
@@ -434,8 +456,8 @@ const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest
     },
   });
 
-  const sesCommands: IAmazonSesSendEmailInput[] = [];
-  const sesTransport = new AmazonSesTransportHelper({
+  const sesCommands: IAmazonSESSendEmailInput[] = [];
+  const sesTransport = new AmazonSESTransportHelper({
     config: { region: 'us-east-1' },
     module: {
       SESv2Client: class {
@@ -459,7 +481,9 @@ const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest
         attachmentRoot: opts.attachmentRoot,
       },
       transport: nodemailerTransport,
-      recorded: () => smtpTransporter.sentMails,
+      recorded: () => {
+        return smtpTransporter.sentMails;
+      },
     },
     {
       name: 'mailgun',
@@ -469,7 +493,9 @@ const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest
         attachmentRoot: opts.attachmentRoot,
       },
       transport: mailgunTransport,
-      recorded: () => mailgunClient.createdMessages,
+      recorded: () => {
+        return mailgunClient.createdMessages;
+      },
     },
     {
       name: 'amazon-ses',
@@ -479,7 +505,9 @@ const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest
         attachmentRoot: opts.attachmentRoot,
       },
       transport: sesTransport,
-      recorded: () => sesCommands,
+      recorded: () => {
+        return sesCommands;
+      },
     },
   ];
 };
@@ -492,11 +520,17 @@ const expectNothingRead = (recorded: object[]) => {
 };
 
 describe('Mail attachments - every transport', () => {
-  const noRootTransports = () => buildTransports({});
+  const noRootTransports = () => {
+    return buildTransports({});
+  };
 
-  for (const { name } of noRootTransports()) {
+  const noRootCases = noRootTransports();
+
+  for (const { name } of noRootCases) {
     test(`${name}: the service refuses a path with no root, and the transport never sees it`, async () => {
-      const underTest = noRootTransports().find((candidate) => candidate.name === name);
+      const underTest = noRootTransports().find((candidate) => {
+        return candidate.name === name;
+      });
       expect(underTest).toBeDefined();
 
       if (!underTest) {
@@ -513,9 +547,9 @@ describe('Mail attachments - every transport', () => {
     });
 
     test(`${name}: the service refuses a symlink escape, and the transport never sees it`, async () => {
-      const underTest = buildTransports({ attachmentRoot }).find(
-        (candidate) => candidate.name === name,
-      );
+      const underTest = buildTransports({ attachmentRoot }).find((candidate) => {
+        return candidate.name === name;
+      });
       expect(underTest).toBeDefined();
 
       if (!underTest) {
@@ -532,7 +566,9 @@ describe('Mail attachments - every transport', () => {
     });
 
     test(`${name}: called directly, the transport refuses a path instead of reading it`, async () => {
-      const underTest = noRootTransports().find((candidate) => candidate.name === name);
+      const underTest = noRootTransports().find((candidate) => {
+        return candidate.name === name;
+      });
       expect(underTest).toBeDefined();
 
       if (!underTest) {
@@ -549,9 +585,9 @@ describe('Mail attachments - every transport', () => {
     });
 
     test(`${name}: a file inside the root reaches the transport as content, never as a path`, async () => {
-      const underTest = buildTransports({ attachmentRoot }).find(
-        (candidate) => candidate.name === name,
-      );
+      const underTest = buildTransports({ attachmentRoot }).find((candidate) => {
+        return candidate.name === name;
+      });
       expect(underTest).toBeDefined();
 
       if (!underTest) {
@@ -612,9 +648,13 @@ describe('Mail body - only strings reach a transport', () => {
     expect(transport.sentMessages[0].html).toBe('<p>Hello</p>');
   });
 
-  for (const { name } of buildTransports({})) {
+  const objectBodyCases = buildTransports({});
+
+  for (const { name } of objectBodyCases) {
     test(`${name}: the service refuses an object body, and the transport never sees it`, async () => {
-      const underTest = buildTransports({}).find((candidate) => candidate.name === name);
+      const underTest = buildTransports({}).find((candidate) => {
+        return candidate.name === name;
+      });
       expect(underTest).toBeDefined();
 
       if (!underTest) {
@@ -632,7 +672,9 @@ describe('Mail body - only strings reach a transport', () => {
   }
 
   test('nodemailer called directly refuses an object body instead of reading it', async () => {
-    const underTest = buildTransports({}).find((candidate) => candidate.name === 'nodemailer');
+    const underTest = buildTransports({}).find((candidate) => {
+      return candidate.name === 'nodemailer';
+    });
     expect(underTest).toBeDefined();
 
     if (!underTest) {
@@ -670,13 +712,19 @@ const buildWebStream = (opts: { chunkBytes: number; chunkCount: number }) => {
 
 const withTimeout = async (opts: { promise: Promise<unknown>; milliseconds: number }) => {
   const timer = new Promise((resolve) => {
-    setTimeout(() => resolve('timed-out'), opts.milliseconds);
+    setTimeout(() => {
+      return resolve('timed-out');
+    }, opts.milliseconds);
   });
 
   return Promise.race([
     opts.promise.then(
-      () => 'resolved',
-      () => 'rejected',
+      () => {
+        return 'resolved';
+      },
+      () => {
+        return 'rejected';
+      },
     ),
     timer,
   ]);
@@ -684,7 +732,7 @@ const withTimeout = async (opts: { promise: Promise<unknown>; milliseconds: numb
 
 describe('Mail attachments - streams are released when a send is refused', () => {
   test('a later fs stream is destroyed when an earlier attachment is over the limit', async () => {
-    const { service } = buildService({ maxAttachmentBytes: 100 });
+    const { service } = buildService({ maxAttachmentSize: { value: 100, unit: SizeUnits.BYTE } });
     const laterStream = createReadStream(join(attachmentRoot, 'big.bin'));
 
     const error = await captureError(
@@ -740,7 +788,9 @@ describe('Mail attachments - streams are released when a send is refused', () =>
   });
 
   test('ses called directly releases the attachment stream it refused to send', async () => {
-    const underTest = buildTransports({}).find((candidate) => candidate.name === 'amazon-ses');
+    const underTest = buildTransports({}).find((candidate) => {
+      return candidate.name === 'amazon-ses';
+    });
     expect(underTest).toBeDefined();
 
     if (!underTest) {
@@ -787,7 +837,7 @@ describe('Mail attachments - review fixes', () => {
 
   test('a FIFO inside the root is refused at once instead of hanging the send', async () => {
     const fifoPath = join(attachmentRoot, 'pipe');
-    const created = SpawnUtility.spawnSyncBounded({ cmd: ['mkfifo', fifoPath] });
+    const created = Spawn.syncBounded({ cmd: ['mkfifo', fifoPath] });
     expect(created.exitCode).toBe(0);
 
     const { service } = buildService({ attachmentRoot });
@@ -800,7 +850,9 @@ describe('Mail attachments - review fixes', () => {
   });
 
   test('an oversized web ReadableStream answers 413 and is cancelled', async () => {
-    const { service } = buildService({ maxAttachmentBytes: 64 * 1024 });
+    const { service } = buildService({
+      maxAttachmentSize: { value: 64, unit: SizeUnits.KILOBYTE },
+    });
     const { stream, state } = buildWebStream({ chunkBytes: 16 * 1024, chunkCount: 1000 });
 
     const error = await captureError(
@@ -837,11 +889,19 @@ describe('Mail attachments - review fixes', () => {
     ) {
       const stats = await originalStat.apply(this, args);
 
-      return { isFile: () => stats.isFile(), size: 1 };
+      return {
+        isFile: () => {
+          return stats.isFile();
+        },
+        size: 1,
+      };
     });
 
     try {
-      const { service } = buildService({ attachmentRoot, maxAttachmentBytes: 1024 });
+      const { service } = buildService({
+        attachmentRoot,
+        maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE },
+      });
       const error = await captureError(
         service.send(buildMessage([{ filename: 'big.bin', path: 'big.bin' }])),
       );
@@ -927,7 +987,9 @@ describe('Mail attachments - review fixes', () => {
   });
 
   test('nodemailer is told to open no file and fetch no URL on its own', async () => {
-    const underTest = buildTransports({}).find((candidate) => candidate.name === 'nodemailer');
+    const underTest = buildTransports({}).find((candidate) => {
+      return candidate.name === 'nodemailer';
+    });
     expect(underTest).toBeDefined();
 
     if (!underTest) {
@@ -965,14 +1027,14 @@ describe('Mail body - null counts as absent', () => {
   });
 });
 
-const buildComponent = (opts: { attachmentRoot?: string; maxAttachmentBytes?: unknown }) => {
+const buildComponent = (opts: { attachmentRoot?: string; maxAttachmentSize?: unknown }) => {
   const application = new MailTestApplication({ scope: 'MailAttachmentOptionsTest' });
   const transport = new FakeMailTransport();
   const options: TMailOptions = {
     provider: 'custom',
     config: transport,
     attachmentRoot: opts.attachmentRoot,
-    maxAttachmentBytes: wrongShape(opts.maxAttachmentBytes),
+    maxAttachmentSize: wrongShape(opts.maxAttachmentSize),
   };
   application.bind({ key: MailKeys.MAIL_OPTIONS }).toValue(options);
 
@@ -980,14 +1042,25 @@ const buildComponent = (opts: { attachmentRoot?: string; maxAttachmentBytes?: un
 };
 
 describe('Mail component - attachment options are checked at setup', () => {
-  const invalidLimits: unknown[] = [Number.NaN, -1, 0, 1.5, Number.POSITIVE_INFINITY, '1024'];
+  const invalidLimits: unknown[] = [
+    1024,
+    '1024',
+    '1mb',
+    null,
+    { value: 1024 },
+    { value: Number.NaN, unit: SizeUnits.BYTE },
+    { value: -1, unit: SizeUnits.BYTE },
+    { value: 0, unit: SizeUnits.BYTE },
+    { value: Number.POSITIVE_INFINITY, unit: SizeUnits.BYTE },
+    { value: 1, unit: 'mb' },
+  ];
 
-  for (const maxAttachmentBytes of invalidLimits) {
-    test(`maxAttachmentBytes ${String(maxAttachmentBytes)} fails the setup, naming the option`, async () => {
-      const error = await captureError(buildComponent({ maxAttachmentBytes }).configure());
+  for (const maxAttachmentSize of invalidLimits) {
+    test(`maxAttachmentSize ${JSON.stringify(maxAttachmentSize)} fails the setup, naming the option`, async () => {
+      const error = await captureError(buildComponent({ maxAttachmentSize }).configure());
 
       expect(error).toBeDefined();
-      expect(messageOf(error)).toContain('maxAttachmentBytes');
+      expect(messageOf(error)).toContain('maxAttachmentSize');
     });
   }
 
@@ -1013,9 +1086,20 @@ describe('Mail component - attachment options are checked at setup', () => {
     expect(messageOf(error)).toContain('attachmentRoot');
   });
 
+  test('maxAttachmentSize in kilobytes sets up cleanly', async () => {
+    const error = await captureError(
+      buildComponent({ maxAttachmentSize: { value: 64, unit: SizeUnits.KILOBYTE } }).configure(),
+    );
+
+    expect(error).toBeUndefined();
+  });
+
   test('valid attachment options set up cleanly', async () => {
     const error = await captureError(
-      buildComponent({ attachmentRoot, maxAttachmentBytes: 1024 }).configure(),
+      buildComponent({
+        attachmentRoot,
+        maxAttachmentSize: { value: 1024, unit: SizeUnits.BYTE },
+      }).configure(),
     );
 
     expect(error).toBeUndefined();

@@ -1,4 +1,10 @@
-import type { TRuleSeverity } from './common';
+import type { TLintSeverity } from '../lint-types';
+
+/** One forbidden import pattern: a glob group with the message the author sees. */
+export interface IRestrictedImportPattern {
+  group: string[];
+  message: string;
+}
 
 /** One forbidden import path, with the message the author sees. */
 export interface IRestrictedImportPath {
@@ -20,10 +26,15 @@ export class NoRestrictedImportsRule {
   ];
 
   static build(
-    opts: { severity?: TRuleSeverity; extraPaths?: IRestrictedImportPath[] } = {},
-  ): [TRuleSeverity, { paths: IRestrictedImportPath[] }] {
-    const { severity = 'error', extraPaths = [] } = opts;
+    opts: {
+      severity?: TLintSeverity;
+      extraPaths?: IRestrictedImportPath[];
+      extraPatterns?: IRestrictedImportPattern[];
+    } = {},
+  ): [TLintSeverity, { paths: IRestrictedImportPath[]; patterns?: IRestrictedImportPattern[] }] {
+    const { severity = 'error', extraPaths = [], extraPatterns = [] } = opts;
+    const paths = [...NoRestrictedImportsRule.PATHS, ...extraPaths];
 
-    return [severity, { paths: [...NoRestrictedImportsRule.PATHS, ...extraPaths] }];
+    return [severity, extraPatterns.length > 0 ? { paths, patterns: extraPatterns } : { paths }];
   }
 }

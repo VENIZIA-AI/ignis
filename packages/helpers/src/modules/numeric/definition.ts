@@ -1,8 +1,8 @@
-import { getError } from '../error';
-import { NumericRounding, type TNumericRounding } from './common/constants';
-import { NumericErrors } from './common/errors';
-import { NumericMath } from './common/math';
-import type { Numeric, TNumericOverrides } from './numeric';
+import { getError } from '../error/index.ts';
+import { NumericRounding, type TNumericRounding } from './common/constants.ts';
+import { NumericErrors } from './common/errors.ts';
+import { NumericMath } from './common/math.ts';
+import type { Numeric, TNumericOverrides } from './numeric.ts';
 
 const DECIMAL_TEXT = /^([+-]?)(\d+)(?:\.(\d+))?$/;
 
@@ -91,7 +91,9 @@ export class NumericDefinition {
       rounding: opts.rounding ?? this.rounding,
       scope: 'Numeric.sum',
     });
-    const scale = values.reduce((widest, value) => Math.max(widest, value.digit), digit);
+    const scale = values.reduce((widest, value) => {
+      return Math.max(widest, value.digit);
+    }, digit);
     let total = 0n;
 
     for (const value of values) {

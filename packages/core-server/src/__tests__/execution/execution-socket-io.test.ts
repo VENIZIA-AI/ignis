@@ -1,6 +1,6 @@
-import { ExecutionRunner } from '@/base/execution';
-import { SocketIOBunHandler } from '@/components/socket-io/handlers';
-import { Execution, ExecutionModes } from '@/helpers';
+import { SocketIOBunHandler } from '#src/components/socket-io/handlers/index';
+import { ExecutionRunner } from '#src/execution/index';
+import { Execution, ExecutionModes } from '#src/helpers/index';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { Server as IOServer } from 'socket.io';
@@ -60,7 +60,9 @@ describe('socket.io on Bun, the server started inside a system run', () => {
           });
           io.on('connection', (socket) => {
             record('connection');
-            socket.on('chat', () => record('socket.on'));
+            socket.on('chat', () => {
+              return record('socket.on');
+            });
             socket.on('disconnect', () => {
               record('disconnect');
               done.resolve();
@@ -84,7 +86,9 @@ describe('socket.io on Bun, the server started inside a system run', () => {
       });
       client.on('connect', () => {
         client.emit('chat', 'hello');
-        setTimeout(() => client.disconnect(), 100);
+        setTimeout(() => {
+          return client.disconnect();
+        }, 100);
       });
       await done.promise;
       await started.server.stop(true);

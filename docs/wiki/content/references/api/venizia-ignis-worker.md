@@ -14,7 +14,7 @@ description: "Every export of @venizia/ignis-worker, from the built declarations
 *const*
 
 Every request built inside the Worker uses this origin. Never `self.location.href`: a `blob:`
-worker origin is opaque and `new URL(path, blobUrl)` throws, and Hono's `getPath()` mis-parses
+worker origin is opaque and `new URL(path, blobURL)` throws, and Hono's `getPath()` mis-parses
 `file://`. Hono never resolves the host - it string-scans from `indexOf(':') + 4`.
 
 ```ts
@@ -23,14 +23,14 @@ export declare const BFF_SYNTHETIC_ORIGIN = "http://ignis.internal";
 
 Source: `packages/core-worker/src/envelope/encode.ts`
 
-## `BffEnvelope`
+## `BFFEnvelope`
 
 *class*
 
 Turns `Request`/`Response`/`Error` into plain structured-cloneable shapes and back - none of the three survives `postMessage` as itself.
 
 ```ts
-export declare class BffEnvelope {
+export declare class BFFEnvelope {
     /**
      * Statuses the Fetch spec forbids a body on - `new Response(body, { status })` throws if `body`
      * is anything but `null` for one of these, even an empty `ArrayBuffer`.
@@ -41,7 +41,7 @@ export declare class BffEnvelope {
      * against the page's real origin (or a relative path resolved against it); `decodeRequest` on the
      * far side always reconstructs on `BFF_SYNTHETIC_ORIGIN`.
      */
-    static toSyntheticUrl(opts: {
+    static toSyntheticURL(opts: {
         url: string;
     }): string;
     /**
@@ -54,16 +54,16 @@ export declare class BffEnvelope {
         request: Request;
         id: string;
         url?: string;
-    }): Promise<IBffRequestEnvelope>;
+    }): Promise<IBFFRequestEnvelope>;
     static decodeRequest(opts: {
-        envelope: IBffRequestEnvelope;
+        envelope: IBFFRequestEnvelope;
     }): Request;
     static encodeResponse(opts: {
         response: Response;
         id: string;
-    }): Promise<IBffResponseEnvelope>;
+    }): Promise<IBFFResponseEnvelope>;
     static decodeResponse(opts: {
-        envelope: IBffResponseEnvelope;
+        envelope: IBFFResponseEnvelope;
     }): Response;
     /**
      * Builds the shape an error crosses `postMessage` as. An `ApplicationError` cannot cross as itself
@@ -76,23 +76,23 @@ export declare class BffEnvelope {
     static encodeError(opts: {
         id: string;
         error: unknown;
-    }): IBffErrorEnvelope;
+    }): IBFFErrorEnvelope;
     static decodeError(opts: {
-        envelope: IBffErrorEnvelope;
+        envelope: IBFFErrorEnvelope;
     }): ApplicationError;
 }
 ```
 
 Source: `packages/core-worker/src/envelope/encode.ts`
 
-## `BffFetchBridge`
+## `BFFFetchBridge`
 
 *class*
 
 Routes the page's own `fetch` into a BFF transport.
 
 ```ts
-export declare class BffFetchBridge {
+export declare class BFFFetchBridge {
     /**
      * Marks the patched `fetch` so a second install is refused rather than silently stacking. `Symbol.for`
      * and not a private symbol: two copies of this package in one page must still see each other's mark.
@@ -116,7 +116,7 @@ export declare class BffFetchBridge {
      * Bun does NOT disturb it, so the unit tests pass either way and cannot guard this. The browser is
      * where this code runs, so the browser is the behaviour to write for.
      */
-    private static resolveRequestUrl;
+    private static resolveRequestURL;
     private static toPrefixList;
     /**
      * Routes the page's own `fetch` into a BFF transport for anything under `basePath`, and leaves every
@@ -133,20 +133,20 @@ export declare class BffFetchBridge {
      * @returns The uninstall function. It restores the previous `fetch` only if this bridge is still the
      * installed one - if something patched `fetch` afterwards, restoring would silently discard that.
      */
-    static install(opts: IInstallBffFetchOptions): () => void;
+    static install(opts: IInstallBFFFetchOptions): () => void;
 }
 ```
 
 Source: `packages/core-worker/src/transport/fetch-bridge.ts`
 
-## `BffRoles`
+## `BFFRoles`
 
 *class*
 
 Which part this tab plays. `ELECTING` is the brief window before the lock answers.
 
 ```ts
-export declare class BffRoles {
+export declare class BFFRoles {
     static readonly ELECTING = "electing";
     static readonly LEADER = "leader";
     static readonly FOLLOWER = "follower";
@@ -155,7 +155,7 @@ export declare class BffRoles {
 
 Source: `packages/core-worker/src/transport/shared/common/constants.ts`
 
-## `IBffErrorEnvelope`
+## `IBFFErrorEnvelope`
 
 *interface*
 
@@ -164,7 +164,7 @@ clone, so an `ApplicationError` cannot cross as itself. It crosses as its normal
 rebuilt with `fromError` on the far side.
 
 ```ts
-export interface IBffErrorEnvelope {
+export interface IBFFErrorEnvelope {
     id: string;
     /**
      * Carried explicitly, because `fromError` defaults a missing one to 400. This envelope is only
@@ -182,14 +182,14 @@ export interface IBffErrorEnvelope {
 
 Source: `packages/core-worker/src/envelope/common/types.ts`
 
-## `IBffRequestEnvelope`
+## `IBFFRequestEnvelope`
 
 *interface*
 
 A request as it crosses between tabs and the worker: the plain, structured-cloneable parts of a `Request`, matched to its response by `id`.
 
 ```ts
-export interface IBffRequestEnvelope {
+export interface IBFFRequestEnvelope {
     id: string;
     method: string;
     url: string;
@@ -201,14 +201,14 @@ export interface IBffRequestEnvelope {
 
 Source: `packages/core-worker/src/envelope/common/types.ts`
 
-## `IBffResponseEnvelope`
+## `IBFFResponseEnvelope`
 
 *interface*
 
 A response as it crosses between the worker and tabs, matched to its request by `id`.
 
 ```ts
-export interface IBffResponseEnvelope {
+export interface IBFFResponseEnvelope {
     id: string;
     status: number;
     statusText?: string;
@@ -219,14 +219,14 @@ export interface IBffResponseEnvelope {
 
 Source: `packages/core-worker/src/envelope/common/types.ts`
 
-## `IBffTransport`
+## `IBFFTransport`
 
 *interface*
 
 The contract a BFF transport fulfils: turns a `Request` into a `Response`, wherever the server runs.
 
 ```ts
-export interface IBffTransport {
+export interface IBFFTransport {
     fetch(opts: {
         request: Request;
     }): Promise<Response>;
@@ -235,16 +235,16 @@ export interface IBffTransport {
 
 Source: `packages/core-worker/src/transport/common/types.ts`
 
-## `IInstallBffFetchOptions`
+## `IInstallBFFFetchOptions`
 
 *interface*
 
 Options for replacing `fetch` so matching requests go to a BFF transport.
 
 ```ts
-export interface IInstallBffFetchOptions {
+export interface IInstallBFFFetchOptions {
     /** Anything implementing the transport contract, so an in-process transport works in a test. */
-    transport: IBffTransport;
+    transport: IBFFTransport;
     /**
      * Path prefixes the BFF owns, matched on a segment boundary: `/api` claims `/api` and `/api/...`,
      * never `/apix`. Everything else is passed to the original `fetch` untouched.
@@ -270,7 +270,7 @@ type TFetch = typeof globalThis.fetch;
 
 Source: `packages/core-worker/src/transport/fetch-bridge.ts`
 
-## `InProcessBffTransport`
+## `InProcessBFFTransport`
 
 *class*
 
@@ -284,7 +284,7 @@ What it deliberately does NOT mirror is the timeout: in-process there is no mess
 lost, so a handler either settles or the caller's own test timeout fires.
 
 ```ts
-export declare class InProcessBffTransport extends BaseHelper implements IBffTransport {
+export declare class InProcessBFFTransport extends BaseHelper implements IBFFTransport {
     private readonly handler;
     private readonly requestIdGenerator;
     constructor(opts: {
@@ -298,19 +298,22 @@ export declare class InProcessBffTransport extends BaseHelper implements IBffTra
 
 Source: `packages/core-worker/src/transport/in-process.ts`
 
-## `ISharedBffTransportOptions`
+## `ISharedBFFTransportOptions`
 
 *interface*
 
 Options for the transport that shares one worker across tabs through a leader election.
 
 ```ts
-export interface ISharedBffTransportOptions {
+export interface ISharedBFFTransportOptions {
     /** Builds the Worker. Called ONLY by whichever tab wins the election - the others never start one. */
     createWorker: () => Worker;
     /** Distinguishes independent BFFs on one origin. The lock name is derived from it. */
     channelName?: string;
-    timeoutMs?: number;
+    /** How long a request may wait for its response (30 s when unset). */
+    timeout?: IDuration;
+    /** Renamed `timeout` (a duration object); refused only at compile time. */
+    timeoutMs?: never;
     scope?: string;
 }
 ```
@@ -327,7 +330,7 @@ interface on purpose - `@venizia/ignis`'s `IServerApplicationConfigs` is the one
 ```ts
 export interface IWorkerApplicationConfigs extends IApplicationConfigs {
     /**
-     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` when `getProjectRoot()` resolves it, and shared with `ModuleUtility`.
+     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` when `getProjectRoot()` resolves it, and shared with `Modular`.
      *
      * @default the host's working directory (`process.cwd()`) when one exists, else `''`
      */
@@ -357,7 +360,7 @@ export interface IWorkerMessageScope {
 
 Source: `packages/core-worker/src/applications/worker.ts`
 
-## `SharedBffTransport`
+## `SharedBFFTransport`
 
 *class*
 
@@ -384,7 +387,7 @@ undefined, because both are secure-context only. Wherever OPFS works the lock ex
 does not the database could not have started either.
 
 ```ts
-export declare class SharedBffTransport extends BaseHelper implements IBffTransport {
+export declare class SharedBFFTransport extends BaseHelper implements IBFFTransport {
     private readonly createWorker;
     private readonly channel;
     private readonly lockName;
@@ -395,7 +398,7 @@ export declare class SharedBffTransport extends BaseHelper implements IBffTransp
     private leaderTransport?;
     private isClosed;
     /**
-     * Held because THIS class created it. `WorkerBffTransport.close()` deliberately leaves a worker
+     * Held because THIS class created it. `WorkerBFFTransport.close()` deliberately leaves a worker
      * running - it did not create the one it was handed - so without this reference the worker would
      * outlive `close()` still holding the exclusive OPFS access handle, while the lock has already
      * gone to another tab that opens the same database.
@@ -409,8 +412,8 @@ export declare class SharedBffTransport extends BaseHelper implements IBffTransp
     private readonly leadershipQueueAbort;
     /** Callers parked in `fetch()` while the election is still running. */
     private roleWaiters;
-    constructor(opts: ISharedBffTransportOptions);
-    getRole(): TBffRole;
+    constructor(opts: ISharedBFFTransportOptions);
+    getRole(): TBFFRole;
     fetch(opts: {
         request: Request;
     }): Promise<Response>;
@@ -422,7 +425,7 @@ export declare class SharedBffTransport extends BaseHelper implements IBffTransp
     private whenRoleSettled;
     private settleRoleWaiters;
     /**
-     * The caller's `AbortSignal` is honoured HERE as well as in `WorkerBffTransport`. Without it the
+     * The caller's `AbortSignal` is honoured HERE as well as in `WorkerBFFTransport`. Without it the
      * same page code behaves differently depending on which tab won the lock: abort works in the
      * leader and silently does nothing in every follower, so a data provider that aborts on unmount
      * leaves promises pending for the full timeout in every tab but one.
@@ -448,14 +451,14 @@ export declare class SharedBffTransport extends BaseHelper implements IBffTransp
 
 Source: `packages/core-worker/src/transport/shared/transport.ts`
 
-## `TBffRole`
+## `TBFFRole`
 
 *type*
 
-One of the `BffRoles` values: `electing`, `leader` or `follower`.
+One of the `BFFRoles` values: `electing`, `leader` or `follower`.
 
 ```ts
-export type TBffRole = TConstValue<typeof BffRoles>;
+export type TBFFRole = TConstValue<typeof BFFRoles>;
 ```
 
 Source: `packages/core-worker/src/transport/shared/common/types.ts`
@@ -478,11 +481,11 @@ Source: `packages/core-worker/src/envelope/common/types.ts`
 
 Runs an IGNIS application inside a browser Web Worker: `listen()` replaces what
 `ServerApplication.start()` does with a socket, attaching `onmessage` instead. Gets REST
-controller registration by inheritance - `RestApplication.registerControllers()` - the whole
-reason the DI helpers and `RestComponent` sit in the kernel.
+controller registration by inheritance - `RESTApplication.registerControllers()` - the whole
+reason the DI helpers and `RESTComponent` sit in the kernel.
 
 ```ts
-export declare abstract class WorkerApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends RestApplication<AppEnv, AppSchema, BasePath> {
+export declare abstract class WorkerApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends RESTApplication<AppEnv, AppSchema, BasePath> {
     /** Widened by this layer, the only one with an optional `projectRoot` to read. Assigned by the base constructor - `declare` so no field initializer runs here and overwrites it with `undefined`. */
     protected configs: IWorkerApplicationConfigs;
     /** Resolves once the router tree is mounted - what an envelope arriving during boot waits on. */
@@ -494,14 +497,14 @@ export declare abstract class WorkerApplication<AppEnv extends Env = Env, AppSch
     /**
      * `configs.projectRoot` wins, else the host's own working directory - read as
      * `globalThis.process?.cwd?.()`, never a bare `process.cwd()`, because a real browser Worker has no
-     * such global and this class ships there. Bound AND shared with `ModuleUtility` (through the
+     * such global and this class ships there. Bound AND shared with `Modular` (through the
      * purity-safe `ProjectRootRegistry`), the same seam `ServerApplication` gives a socket host. No
      * `node_modules` check here, unlike that host: a browser has no filesystem to check, and `node:fs`
      * would bundle a Node builtin straight into a Worker.
      */
     getProjectRoot(): string;
     /**
-     * Every failure here is posted back as an `IBffErrorEnvelope`, the failed `postMessage` included:
+     * Every failure here is posted back as an `IBFFErrorEnvelope`, the failed `postMessage` included:
      * an exception nobody posts leaves the UI waiting out the transport timeout.
      */
     private handleMessage;
@@ -543,7 +546,7 @@ export declare abstract class WorkerApplication<AppEnv extends Env = Env, AppSch
 
 Source: `packages/core-worker/src/applications/worker.ts`
 
-## `WorkerBffTransport`
+## `WorkerBFFTransport`
 
 *class*
 
@@ -557,7 +560,7 @@ failed to deserialise - would fire every in-flight request's handler, rejecting 
 requests that are about to be answered normally.
 
 ```ts
-export declare class WorkerBffTransport extends BaseHelper implements IBffTransport {
+export declare class WorkerBFFTransport extends BaseHelper implements IBFFTransport {
     private readonly worker;
     private readonly timeoutMs;
     private readonly requestIdGenerator;
@@ -568,7 +571,9 @@ export declare class WorkerBffTransport extends BaseHelper implements IBffTransp
     private readonly graceTimers;
     constructor(opts: {
         worker: Worker;
-        timeoutMs?: number;
+        timeout?: IDuration;
+        /** Renamed `timeout` (a duration object); refused only at compile time. */
+        timeoutMs?: never;
     });
     /** Removes a pending request from the map and releases its timer and abort listener, so nothing can settle it twice. */
     private readonly takePending;

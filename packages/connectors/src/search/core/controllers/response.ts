@@ -1,11 +1,11 @@
+import type { TTranslatableSearchInput } from '#src/search/core/repositories/common/index';
+import type { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { TInjected, TInjectMap, TRouteContext } from '@venizia/ignis-kernel';
-import type { z } from '@hono/zod-openapi';
 import type { Env } from 'hono';
-import type { TSearchHit } from './types';
-import type { TTranslatableSearchInput } from '@/search/core/repositories/common';
+import type { TSearchHit } from './types.ts';
 
 /** A hit whose document is not typed yet: the transform's output is parsed against `response.document` before it is trusted. */
 export type TSearchLooseHit = Omit<TSearchHit<object>, 'document'> & { document: unknown };
@@ -23,12 +23,12 @@ export interface ISearchLooseResponse<RouteEnv extends Env = Env, Inject extends
 }
 
 /** Runs the `response` transform of a search controller. */
-export class SearchResponseUtility {
+export class SearchResponse {
   /**
    * The trust boundary of `response`: the typed option erases the document type here. It holds a Zod schema to parse
    * with and a function to call, which `apply` checks again on what the function returns.
    */
-  static isResponse<RouteEnv extends Env = Env, Inject extends TInjectMap = {}>(
+  static is<RouteEnv extends Env = Env, Inject extends TInjectMap = {}>(
     value: unknown,
   ): value is ISearchLooseResponse<RouteEnv, Inject> {
     if (typeof value !== 'object' || value === null) {

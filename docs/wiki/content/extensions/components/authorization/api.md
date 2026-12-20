@@ -11,8 +11,8 @@ Every option, binding key, class, and method the Authorization component exposes
 **Files:**
 
 - [`packages/core-server/src/components/auth/authorize/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize) - component, providers, enforcers, adapters, models, middleware
-- [`packages/kernel/src/base/auth/base/abstract-auth-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/base/abstract-auth-registry.ts) - `AbstractAuthRegistry` (shared with Authentication)
-- [`packages/kernel/src/base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts) - `@model` populating `AUTHORIZATION_SUBJECT`
+- [`packages/kernel/src/auth/registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/registry.ts) - `AbstractAuthRegistry` (shared with Authentication)
+- [`packages/kernel/src/decorators/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/decorators/persistents/model.ts) - `@model` populating `AUTHORIZATION_SUBJECT`
 - [`packages/kernel/src/helpers/inversion/registries/model.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/registries/model.registry.ts) - `models.authorize` queries
 
 ## Find what you need
@@ -217,7 +217,7 @@ classDiagram
 The contract sits in the kernel; the server-side wiring sits in `core-server`. Each package re-exports the other's half, so `@venizia/ignis` still resolves every name below.
 
 ```
-packages/kernel/src/base/auth/authorize/
+packages/kernel/src/auth/authorize/
 ├── builders/
 │   ├── grant.builder.ts           # GrantBuilder
 │   ├── permission.builder.ts      # AuthorizationPermissionBuilder + static objectMatch
@@ -301,17 +301,15 @@ Source -> [`component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/package
 
 ```typescript
 class AuthorizeBindingKeys {
-  static readonly OPTIONS = '@app/authorize/options';
-  static readonly ALWAYS_ALLOW_ROLES = '@app/authorize/always-allow-roles';
-  static enforcerOptions(name: string): string {
-    return `@app/authorize/enforcers/${name}/options`;
-  }
+  static readonly OPTIONS: TBindingKey<IAuthorizeOptions>; // '@app/authorize/options'
+  static readonly ALWAYS_ALLOW_ROLES: TBindingKey<string[]>; // '@app/authorize/always-allow-roles'
+  static enforcerOptions<T = unknown>(name: string): TBindingKey<T>; // '@app/authorize/enforcers/{name}/options'
 }
 ```
 
 `AuthorizeBindingKeys.enforcerOptions(name)` is called automatically by `AuthorizationEnforcerRegistry.register()` when `options` is provided; `CasbinAuthorizationEnforcer` injects its options from `AuthorizeBindingKeys.enforcerOptions('casbin')`.
 
-Source -> [`common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/common/constants/binding-keys.ts)
+Source -> [`common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/common/constants/binding-keys.ts)
 
 ## Option interfaces
 
@@ -348,7 +346,7 @@ Casbin-specific options, provided per-enforcer via `AuthorizationEnforcerRegistr
 | `adapter` | `Adapter` | - | Casbin adapter instance (e.g. `ScopedCasbinAdapter`) |
 | `isScoped` | `boolean` | `false` | Enables the scoped model: 4-token `(sub, dom, obj, act)` requests |
 | `poolSize` | `number` | `16` | Pooled enforcers (each request enforces on its own borrowed instance) |
-| `poolAcquireTimeoutMs` | `number` | `5000` | Max ms to wait for a free pooled enforcer before failing closed |
+| `poolAcquireTimeout` | `IDuration` | `{ value: 5, unit: DurationUnits.SECOND }` | Max wait for a free pooled enforcer before failing closed |
 | `normalizePayloadFn` | `(opts) => { subject, resource, action, domain? }` | - | Custom (non-scoped) payload normalizer, run before evaluation |
 | `domainMatching` | `{ roleDefinition: string; fn: TCasbinDomainMatchingFunction }` | - | Opt-in domain matching function for the flat model |
 
@@ -361,7 +359,7 @@ interface ICasbinEnforcerOptions<E extends Env = Env, TAction = string, TResourc
   adapter?: TAdapter;
   isScoped?: boolean;
   poolSize?: number;
-  poolAcquireTimeoutMs?: number;
+  poolAcquireTimeout?: IDuration;
   normalizePayloadFn?(opts: { user: IAuthUser; action: TAction; resource: TResource; context: TContext<E, string> }): {
     subject: string; resource: string; action: string; domain?: string;
   };
@@ -371,7 +369,7 @@ interface ICasbinEnforcerOptions<E extends Env = Env, TAction = string, TResourc
 
 > [!NOTE]
 > `cached` is required, and its `use` must be a boolean: `configure` throws otherwise.
-> `cached.options.expiresIn` must be `>= 10_000` ms (`MIN_EXPIRES_IN`). Caching is **Redis-only** - the in-memory driver was removed.
+> `cached.options.expiresIn` must be at least 10 seconds (`MIN_EXPIRES_IN_MS`). Caching is **Redis-only** - the in-memory driver was removed.
 
 ### Domain hierarchy edges (`g3`)
 
@@ -391,7 +389,7 @@ interface ICasbinEnforcerCachedRedis {
   driver: 'redis';
   options: {
     connection: IRedisHelper;
-    expiresIn: number;
+    expiresIn: IDuration;
     keyFn: (opts: { user: IAuthorizationUser }) => TValueOrPromise<string>;
   };
 }
@@ -472,7 +470,7 @@ interface IAuthorizationRequest<TAction = string, TResource = string> {
 }
 ```
 
-Source -> [`common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/common/types/request.ts)
+Source -> [`common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/common/types/request.ts)
 
 ## Constants
 
@@ -554,10 +552,10 @@ Constant classes hold static readonly values and extend `ConstClass`, which adds
 
 `isValidAction(input)` / `isValidRule(input)` check membership; `ACTION_SCHEME_SET` / `RULE_SCHEME_SET` hold the sets.
 
-The `variant` column's TypeScript type (`AuthModelColumns.buildPolicyDefinition` in [`columns.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities/columns.ts)) is closed to these seven values by default - `AuthModelColumns.buildPolicyDefinition()`. An application with its own edge type stored in the same table declares it explicitly, and only that call site's column type widens:
+The `variant` column's TypeScript type (`AuthModelColumn.buildPolicyDefinition` in [`columns.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities/columns.ts)) is closed to these seven values by default - `AuthModelColumn.buildPolicyDefinition()`. An application with its own edge type stored in the same table declares it explicitly, and only that call site's column type widens:
 
 ```typescript
-AuthModelColumns.buildPolicyDefinition({ idType: 'string', extraVariants: ['merchant_role'] });
+AuthModelColumn.buildPolicyDefinition({ idType: 'string', extraVariants: ['merchant_role'] });
 ```
 
 `ScopedCasbinAdapter` never selects an undeclared variant - it is purely the application's own data alongside the seven above.
@@ -579,7 +577,7 @@ AuthModelColumns.buildPolicyDefinition({ idType: 'string', extraVariants: ['merc
 | `GUEST` | `'001_guest'` | 1 |
 | `UNKNOWN_USER` | `'000_unknown-user'` | 0 |
 
-Source -> [`common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/common/constants/authorization.ts)
+Source -> [`common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/common/constants/authorization.ts)
 
 ## CASBIN_RBAC_DOMAIN_SCOPED_MODEL
 
@@ -662,7 +660,7 @@ type TRegistryDescriptor<TItem> = { container: Container; targetClass: TClass<TI
 
 `AuthorizationEnforcerRegistry.getBindingPrefix()` returns `Authorization.ENFORCER` (`'authorization.enforcer'`).
 
-Source -> [`base/abstract-auth-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/base/abstract-auth-registry.ts)
+Source -> [`registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/registry.ts)
 
 ## AuthorizationEnforcerRegistry
 
@@ -752,7 +750,7 @@ async resolveEnforcer(opts: { name: string }): Promise<IAuthorizationEnforcer> {
 > [!NOTE]
 > `configure()` yields - it dynamic-imports casbin. Setting the flag only after the await meant a burst of first requests each saw an unconfigured enforcer and each built a full pool. Measured: 40 concurrent first requests produced 40 `configure()` calls and 640 enforcers. The entry is dropped on rejection, so a failed warmup does not poison every later request.
 
-Source -> [`enforcers/enforcer-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/enforcers/enforcer-registry.ts)
+Source -> [`enforcers/enforcer-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/enforcers/enforcer-registry.ts)
 
 ## IAuthorizationEnforcer interface
 
@@ -798,7 +796,7 @@ class CasbinAuthorizationEnforcer<E extends Env = Env, TAction extends string = 
   implements IAuthorizationEnforcer<E, TAction, TResource, ICasbinRules>
 {
   name = 'CasbinAuthorizationEnforcer';
-  private readonly MIN_EXPIRES_IN = 10_000;
+  private readonly MIN_EXPIRES_IN_MS = 10_000;
   private pool: TNullable<BasePoolHelper<CasbinEnforcerType>>;
   private helper: TNullable<typeof CasbinHelper>;          // casbin.Helper (loadPolicyLine)
   private readonly pendingLineFetches = new Map<string, Promise<string[]>>(); // single-flight
@@ -818,7 +816,7 @@ class CasbinAuthorizationEnforcer<E extends Env = Env, TAction extends string = 
   protected async registerMatchers(opts: { enforcer; casbin }): Promise<void>;
   protected assertMatcherCompilesSync(opts: { enforcer }): void;
   protected resolveModel(opts): Model;
-  protected validateExpiresIn(opts: { expiresIn: number }): void;
+  protected validateExpiresIn(opts: { expiresIn: IDuration }): void;
   protected async fetchLinesWithRedisCache(opts: { user; cached }): Promise<string[]>;
   protected async extractUserLines(opts: { user }): Promise<string[]>;   // throwaway enforcer + adapter
   protected async extractLinesFrom(enforcer): Promise<string[]>;
@@ -834,8 +832,8 @@ Called once by the registry on first use:
 1. Dynamically imports `casbin` - throws if not installed.
 2. Validates `options.model` is present.
 3. Memoizes the payload normalizer (`options.normalizePayloadFn ?? defaultScopedPayloadFn()`; the latter is `undefined` unless `isScoped`).
-4. If `cached.use`, validates `expiresIn >= MIN_EXPIRES_IN` (10,000 ms).
-5. Builds a `BasePoolHelper<Enforcer>` (`size = poolSize ?? 16`, `acquireTimeoutMs = poolAcquireTimeoutMs ?? 5000`). Each pooled enforcer is created **without an adapter** (no DB load at warmup), then `registerMatchers()` and `assertMatcherCompilesSync()` run on it.
+4. If `cached.use`, validates `expiresIn` is at least `MIN_EXPIRES_IN_MS` (10,000 ms) once converted.
+5. Builds a `BasePoolHelper<Enforcer>` (`size = poolSize ?? 16`, `acquireTimeout = poolAcquireTimeout ?? 5 seconds`). Each pooled enforcer is created **without an adapter** (no DB load at warmup), then `registerMatchers()` and `assertMatcherCompilesSync()` run on it.
 6. `await pool.warmup()` - pre-creates the enforcers.
 
 **`registerMatchers()`** - when `isScoped`, registers three things:
@@ -933,7 +931,7 @@ type TCasbinPolicyConnector = PgDatabase<PgQueryResultHKT, Record<string, unknow
 <!-- docs-code: on -->
 
 > [!NOTE]
-> `ICasbinPolicySource` is a minimal local contract, not the framework's general `IDataSource` - `src/components/**` never imports `@/connectors/postgres` for this. The `connector` getter resolves `getConnector?.() ?? connector`. When a datasource exposes neither, it throws a clear `[BaseFilteredAdapter]` error - never a bare `TypeError`.
+> `ICasbinPolicySource` is a minimal local contract, not the framework's general `IDataSource` - `src/components/**` never imports `#src/connectors/postgres` for this. The `connector` getter resolves `getConnector?.() ?? connector`. When a datasource exposes neither, it throws a clear `[BaseFilteredAdapter]` error - never a bare `TypeError`.
 
 `query()` runs a raw `SQL` statement and normalizes the result to a row array. Drizzle's `execute()` shape differs per driver: node-postgres yields `{ rows }`, postgres-js yields the row list itself. Call `query()` rather than read `.rows` directly.
 
@@ -1183,7 +1181,7 @@ enforcer.addFunction('objectMatch', AuthorizationPermissionBuilder.objectMatch);
 | `objectMatch('Activation.findById', 'Activation')` | `true` | Dotted nesting - endpoint under subject |
 | `objectMatch('OrderItem', 'Order')` | `false`, unless a `resource_inherits` (`g4`) edge links them | Non-standard nesting always needs an explicit edge |
 
-Source -> [`builders/permission.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/builders/permission.builder.ts)
+Source -> [`builders/permission.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/builders/permission.builder.ts)
 
 ## AuthorizationProvider
 
@@ -1270,7 +1268,7 @@ await next();
 roles.map(r => typeof r === 'string' ? r : (r.identifier ?? r.name ?? String(r.id ?? '')));
 ```
 
-Source -> [`providers/authorization.provider.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/providers/authorization.provider.ts)
+Source -> [`providers/authorization.provider.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/providers/authorization.provider.ts)
 
 ## Standalone authorize() function
 
@@ -1283,7 +1281,7 @@ export const authorize = (opts: { spec: IAuthorizationSpec; enforcerName?: strin
 
 A module-level singleton `AuthorizationProvider`; the returned handler is a standard Hono `MiddlewareHandler`.
 
-Source -> [`middlewares/authorize.middleware.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/middlewares/authorize.middleware.ts)
+Source -> [`middlewares/authorize.middleware.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/middlewares/authorize.middleware.ts)
 
 ## AuthorizationRole
 
@@ -1309,7 +1307,7 @@ class AuthorizationRole implements IAuthorizationRole {
 interface IAuthorizationRole { readonly name: string; readonly priority: number; readonly identifier: string; }
 ```
 
-Source -> [`models/authorization-role.model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/models/authorization-role.model.ts)
+Source -> [`models/authorization-role.model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/models/authorization-role.model.ts)
 
 ## Policy and permission builders
 
@@ -1400,7 +1398,7 @@ class AuthorizationPermissionBuilder {
 }
 ```
 
-Source -> [`builders/policy.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/builders/policy.builder.ts), [`builders/permission.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/builders/permission.builder.ts)
+Source -> [`builders/policy.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/builders/policy.builder.ts), [`builders/permission.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/builders/permission.builder.ts)
 
 ### GrantBuilder.planGrant
 
@@ -1441,7 +1439,7 @@ Throws (`getError`) on an invalid tier, an empty `ops`, or an `ops` entry absent
 
 Mirrors `ScopedCasbinAdapter.buildGrantLines`'s expansion: a planned custom row and the equivalent per-operation rows expand to identical casbin lines - see [Subset grants](#subset-grants-custom-rows).
 
-Source -> [`builders/grant.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/builders/grant.builder.ts)
+Source -> [`builders/grant.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/builders/grant.builder.ts)
 
 ## Model-based authorization metadata
 
@@ -1482,7 +1480,7 @@ settings(opts: { format: 'array' }): Array<{ name: string; authorize: IModelAuth
 settings(opts: { format: 'record' }): Record<string, { authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
 ```
 
-Source -> [`base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts), [`helpers/inversion/registries/model.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/registries/model.registry.ts)
+Source -> [`base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/decorators/persistents/model.ts), [`helpers/inversion/registries/model.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/registries/model.registry.ts)
 
 ## Controller integration
 
@@ -1490,7 +1488,7 @@ Authorization is supported in both **REST** and **gRPC** controllers, injected r
 
 ### REST controllers
 
-`AbstractRestController.buildRouteMiddlewares()` builds the middleware array; `getRouteConfigs()` calls it internally.
+`AbstractRESTController.buildRouteMiddlewares()` builds the middleware array; `getRouteConfigs()` calls it internally.
 
 ```typescript
 buildRouteMiddlewares<RouteConfig extends IAuthRouteConfig>(opts: { configs: RouteConfig }) {
@@ -1521,10 +1519,10 @@ An array `authorize` creates one middleware per spec - all must pass.
 
 ### gRPC controllers
 
-`AbstractGrpcController.buildRpcMiddlewares()` injects middleware in the same order, reading `authorize` from `IRpcMetadata`:
+`AbstractGRPCController.buildRPCMiddlewares()` injects middleware in the same order, reading `authorize` from `IRPCMetadata`:
 
 ```typescript
-buildRpcMiddlewares(opts: { configs: IRpcMetadata }): TRpcMiddleware[] {
+buildRPCMiddlewares(opts: { configs: IRPCMetadata }): TRPCMiddleware[] {
   const mws = [];
   if (configs.authenticate) { /* 1. authenticate */ }
   if (configs.authorize) {                                                        // 2. authorize
@@ -1538,9 +1536,9 @@ buildRpcMiddlewares(opts: { configs: IRpcMetadata }): TRpcMiddleware[] {
 ```
 
 ```typescript
-interface IRpcMetadata {
+interface IRPCMetadata {
   name: string;               // proto method name
-  method: TGrpcMethod;
+  method: TGRPCMethod;
   authenticate?: { strategies?: TAuthStrategy[]; mode?: TAuthMode };
   authorize?: IAuthorizationSpec | IAuthorizationSpec[];
 }
@@ -1562,7 +1560,7 @@ type TRouteAuthConfig = { authenticate?: TRouteAuthenticateConfig; authorize?: T
 
 Applied identically to `count`, `find`, `findById`, `findOne`, `create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`.
 
-Source -> [`base/controllers/rest/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/abstract.ts), [`base/controllers/grpc/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/base/controllers/grpc/abstract.ts), [`base/controllers/factory/definition.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/factory/definition.ts)
+Source -> [`base/controllers/rest/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/rest/abstract.ts), [`base/controllers/grpc/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/controllers/grpc/abstract.ts), [`base/controllers/factory/definition.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/factory/definition.ts)
 
 ## Context variables
 

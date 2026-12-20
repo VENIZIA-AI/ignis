@@ -6,7 +6,7 @@ Consistent function patterns improve code readability and maintainability.
 
 ### Prefer Named Exports
 
-Avoid `export default` except for configuration files (e.g., `.configs/lints/oxlint.config.mts`) or lazy-loaded components. Use named exports for all classes, functions, and constants.
+Avoid `export default` except for configuration files (e.g., `.configs/linters/oxlint.config.ts`) or lazy-loaded components. Use named exports for all classes, functions, and constants.
 
 **Why?**
 - **Refactoring:** Renaming a symbol automatically updates imports across the monorepo
@@ -76,7 +76,7 @@ Use consistent prefixes based on function purpose:
 | Prefix | Purpose | Examples |
 |--------|---------|----------|
 | `generate*` | Create column definitions / schemas | `PostgresIdEnricher.generateColumnDefs()`, `PostgresTzEnricher.generateColumnDefs()` |
-| `build*` | Construct complex objects | `buildValueCondition()`, `buildJsonOrderBy()` |
+| `build*` | Construct complex objects | `buildValueCondition()`, `buildJSONOrderBy()` |
 | `to*` | Convert/transform data | `Parser.toCamelCase()`, `Parser.toBoolean()` |
 | `is*` | Boolean validation/check | `ApplicationError.isApplicationError()`, `Parser.isRecord()`, `Execution.isPromiseLike()` |
 | `has*` | Boolean ownership check | `hasBucket()`, `hasPermission()` |
@@ -84,7 +84,7 @@ Use consistent prefixes based on function purpose:
 | `extract*` | Pull out specific parts | `extractTimestamp()`, `extractWorkerId()`, `extractSequence()` |
 | `enrich*` | Enhance with additional data | `PostgresUserAuditEnricher.enrich()`, `enrichWithMetadata()` |
 | `get*` | Retrieve/fetch data | `getSchema()`, `getConnector()`, `getError()` |
-| `resolve*` | Determine/compute value | `ResolverUtility.resolveValue()`, `ClassResolver.resolveClass()` |
+| `resolve*` | Determine/compute value | `Resolver.resolveValue()`, `ClassResolver.resolveClass()` |
 
 ### `is*` versus `assert*`
 
@@ -104,7 +104,7 @@ const tzCols = PostgresTzEnricher.generateColumnDefs();
 
 // Builders - construct complex query objects
 const condition = buildValueCondition(column, value);
-const orderBy = buildJsonOrderBy(schema, path, direction);
+const orderBy = buildJSONOrderBy(schema, path, direction);
 
 // Converters - transform data types
 const camelCase = Parser.toCamelCase({ input: 'snake_case' });
@@ -131,7 +131,7 @@ export class PaymentService extends BaseService {
   }
 }
 
-export class UserController extends BaseRestController {
+export class UserController extends BaseRESTController {
   constructor() {
     super({ scope: UserController.name, path: '/users' });
   }
@@ -156,9 +156,9 @@ async syncData() {
 **With the helper utility:**
 
 ```typescript
-import { PerformanceUtility } from '@venizia/ignis-helpers';
+import { Timing } from '@venizia/ignis-helpers';
 
-await PerformanceUtility.executeWithMeasure({
+await Timing.measure({
   logger: this.logger,
   level: 'info',              // default: 'debug'
   scope: 'DataSync',

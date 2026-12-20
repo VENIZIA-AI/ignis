@@ -1,12 +1,15 @@
-import type { Linter, Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import type { Rule } from 'eslint';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 const HOOK_NAME = /^use[A-Z]/;
+
 const CALL_TYPES = new Set([AstNodeTypes.CALL_EXPRESSION, AstNodeTypes.NEW_EXPRESSION]);
 
-const isArrayContaining = (opts: { list: unknown; item: unknown }) =>
-  Array.isArray(opts.list) && opts.list.includes(opts.item);
+const isArrayContaining = (opts: { list: unknown; item: unknown }) => {
+  return Array.isArray(opts.list) && opts.list.includes(opts.item);
+};
 
 /** `useX(...)`: a hook's callback is ours, so it counts. */
 const isHookCall = (call: unknown) => {
@@ -21,13 +24,16 @@ const isHookCall = (call: unknown) => {
 };
 
 /** `node` is an argument of a call or `new` that is not a hook. */
-const isLibraryArgument = (opts: { node: unknown; parent: unknown }) =>
-  CALL_TYPES.has(AstNode.getType({ node: opts.parent }) ?? '') &&
-  isArrayContaining({
-    list: AstNode.readField({ node: opts.parent, key: 'arguments' }),
-    item: opts.node,
-  }) &&
-  !isHookCall(opts.parent);
+const isLibraryArgument = (opts: { node: unknown; parent: unknown }) => {
+  return (
+    CALL_TYPES.has(AstNode.getType({ node: opts.parent }) ?? '') &&
+    isArrayContaining({
+      list: AstNode.readField({ node: opts.parent, key: 'arguments' }),
+      item: opts.node,
+    }) &&
+    !isHookCall(opts.parent)
+  );
+};
 
 /**
  * An object literal whose shape something else declares: a typed variable, `satisfies`, or an argument
@@ -77,7 +83,7 @@ export class MaxParamsOwnRule {
 
   static readonly DEFAULT_MAX = 5;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       schema: [{ type: 'integer', minimum: 0 }],
@@ -168,16 +174,16 @@ export class MaxParamsOwnRule {
         [AstNodeTypes.ARROW_FUNCTION_EXPRESSION]: check,
       };
     },
-  };
+  });
 
   static build(
     opts: {
       /** @default 'error' */
-      severity?: TRuleSeverity;
+      severity?: TLintSeverity;
       /** @default 5 */
       max?: number;
     } = {},
-  ): Linter.RuleEntry {
+  ): TLintRuleEntry {
     const { severity = 'error', max = MaxParamsOwnRule.DEFAULT_MAX } = opts;
 
     return [severity, max];

@@ -1,4 +1,3 @@
-import { describe, expect, test } from 'bun:test';
 import {
   AuthenticationStrategyRegistry,
   AuthorizationEnforcerRegistry,
@@ -7,7 +6,8 @@ import {
   ReadPermissionRegistry,
   RelationBuilderRegistry,
   RequestContextRegistry,
-} from '@/index';
+} from '#src/index';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * Every realm-anchored holder declares its own key, so this can assert across all of them at once.
@@ -35,7 +35,9 @@ describe('realm keys - one holder, one key', () => {
       byKey.set(holder.key, [...(byKey.get(holder.key) ?? []), holder.name]);
     }
 
-    const collisions = [...byKey.entries()].filter(([, names]) => names.length > 1);
+    const collisions = [...byKey.entries()].filter(([, names]) => {
+      return names.length > 1;
+    });
 
     expect(collisions).toEqual([]);
     expect(byKey.size).toBe(HOLDERS.length);
@@ -51,7 +53,11 @@ describe('realm keys - one holder, one key', () => {
   test('a key never changes shape by accident - the symbol it produces is the contract', () => {
     // Two copies of this package agree only because `Symbol.for` is fed the identical string. A
     // rename here silently splits state, so the exact values are pinned rather than derived.
-    expect(HOLDERS.map((holder) => holder.key).sort()).toEqual([
+    expect(
+      HOLDERS.map((holder) => {
+        return holder.key;
+      }).sort(),
+    ).toEqual([
       'authentication-strategy-registry',
       'authorization-enforcer-registry',
       'grant-builder',

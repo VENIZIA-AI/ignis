@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
-import { useCreate, useNotify, useRefresh } from 'ra-core';
+
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Field, Label } from '~/components/ui/label';
+import { Plus } from 'lucide-react';
+import { useCreate, useNotify, useRefresh } from 'ra-core';
 
 /**
  * A plain form, not a react-admin form component: `ra-core` is headless by design, so the mutation
@@ -51,7 +52,9 @@ export const NoteCreate = () => {
           value={title}
           disabled={isPending}
           placeholder="Something worth keeping"
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={(event) => {
+            return setTitle(event.target.value);
+          }}
         />
       </Field.Root>
 
@@ -61,7 +64,9 @@ export const NoteCreate = () => {
           value={body}
           disabled={isPending}
           placeholder="Optional"
-          onChange={(event) => setBody(event.target.value)}
+          onChange={(event) => {
+            return setBody(event.target.value);
+          }}
         />
       </Field.Root>
 

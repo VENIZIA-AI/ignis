@@ -1,5 +1,5 @@
 import type { RoleManager } from 'casbin';
-import { BaseRoleManager } from './base';
+import { BaseRoleManager } from './base.ts';
 
 /** Resource-axis (`g4`) role manager: `addMatchingFunc` would set `hasPattern` and disable DefaultRoleManager's O(1) fast path, so prefix ancestors are walked manually; `addLink` must stay idempotent because `buildRoleLinks` re-adds every edge once per request. */
 export class ResourceRoleManager extends BaseRoleManager implements RoleManager {
@@ -38,7 +38,9 @@ export class ResourceRoleManager extends BaseRoleManager implements RoleManager 
   syncedHasLink(name1: string, name2: string): boolean {
     this.reportGraphOnce(() => {
       const nodeCount = this.parents.size;
-      const edgeCount = Array.from(this.parents.values()).reduce((sum, set) => sum + set.size, 0);
+      const edgeCount = Array.from(this.parents.values()).reduce((sum, set) => {
+        return sum + set.size;
+      }, 0);
 
       return {
         message: 'resource-role initialized | nodes: %d | edges: %d',

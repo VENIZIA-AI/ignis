@@ -1,9 +1,11 @@
+import type { TMultiSearchInput, TSearchInput } from '#src/search/core/repositories/common/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { TMultiSearchInput, TSearchInput } from '@/search/core/repositories/common';
 
 /** A name as it is compared: lower-case letters and digits only, so `filter_by`, `filterBy` and `FILTER_BY` are one name. */
-const normalize = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+const normalize = (name: string): string => {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+};
 
 /**
  * What a search request's `engineParams` may carry. `engineParams` hands the engine its own wire parameters, and some of
@@ -134,7 +136,9 @@ export class SearchEngineParams {
       });
     }
 
-    const refused = names.filter((name) => !allowed.has(normalize(name)));
+    const refused = names.filter((name) => {
+      return !allowed.has(normalize(name));
+    });
 
     if (refused.length > 0) {
       throw getError({

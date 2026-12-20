@@ -1,6 +1,7 @@
-import type { TBunServerInstance } from '@/base/applications';
-import { UuidHelper } from '@venizia/ignis-helpers/core';
+import type { TBunServerInstance } from '#src/applications/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { UUIDHelper } from '@venizia/ignis-helpers/core';
 
 export class WebSocketBunHandler {
   static createFetchHandler(opts: {
@@ -21,12 +22,14 @@ export class WebSocketBunHandler {
       // Accept connection - authentication happens post-connect via 'authenticate' event
       const isUpgraded = server.upgrade(req, {
         data: {
-          clientId: UuidHelper.getInstance().v4(),
+          clientId: UUIDHelper.getInstance().v4(),
         },
       });
 
       if (!isUpgraded) {
-        return new Response('WebSocket upgrade failed', { status: 500 });
+        return new Response('WebSocket upgrade failed', {
+          status: HTTP.ResultCodes.RS_5.InternalServerError,
+        });
       }
 
       return undefined;

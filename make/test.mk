@@ -71,21 +71,19 @@ purity:
 
 # Checks that read the built dist, so they run after a build, never in test-scripts.
 build-checks:
-	@echo "🔍 Checking the build output: self-contained sourcemaps, the oxlint subpath loads no ESLint, every value typed in an entry exists at runtime..."
+	@echo "🔍 Checking the build output: self-contained sourcemaps, the lint entries load no ESLint, every value typed in an entry exists at runtime..."
 	@bun test $(BUN_TEST_LIMIT) scripts/build/build-checks
 
 # Every example type-checks against the built packages, so a type a package forgot to export, or a
-# signature that changed, breaks here and not in a consumer, and passes its own `lint` script. ESLint
-# then runs with no warning allowed, so a type cast needs a stated reason. Reports every failing
-# example, then fails. Needs a build and `bun install --frozen-lockfile` after it (the workspace links).
+# signature that changed, breaks here and not in a consumer, and passes its own `lint` script. Reports
+# every failing example, then fails. Needs a build and `bun install --frozen-lockfile` after it (the workspace links).
 examples-check:
 	@echo "🔍 Type-checking and linting the examples..."
 	@failed=""; \
 	for dir in examples/*/; do \
 	  name=$$(basename $$dir); \
 	  [ -f "$$dir/tsconfig.json" ] || continue; \
-	  if (cd $$dir && bun run typecheck && bun run lint && \
-	    $(CURDIR)/node_modules/.bin/eslint -c .configs/lints/eslint.config.mjs --max-warnings 0 .); then echo "  ok   $$name"; else echo "  FAIL $$name"; failed="$$failed $$name"; fi; \
+	  if (cd $$dir && bun run typecheck && bun run lint); then echo "  ok   $$name"; else echo "  FAIL $$name"; failed="$$failed $$name"; fi; \
 	done; \
 	if [ -n "$$failed" ]; then echo "❌ examples that do not type-check or lint:$$failed"; exit 1; fi
 

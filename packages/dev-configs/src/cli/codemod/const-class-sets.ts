@@ -1,5 +1,5 @@
 import type ts from 'typescript';
-import { ConstClasses } from './const-classes';
+import { ConstClassCodemod } from './const-classes';
 
 type TTypeScript = typeof ts;
 
@@ -27,7 +27,7 @@ export interface IConstClassSetsResult {
  * not read the set. Any other member keeps the class as it is. Callers are found through the checker, so only a receiver that is such a class (or one that
  * already extends `ConstClass`, a library class that has moved) is rewritten.
  */
-export class ConstClassSets {
+export class ConstClassSet {
   /** The key a converted class goes by across files: its file and its name. */
   static keyOf(opts: { fileName: string; name: string }): string {
     return `${opts.fileName}#${opts.name}`;
@@ -40,13 +40,14 @@ export class ConstClassSets {
   }): ts.ClassDeclaration[] {
     const { typescript, sourceFile } = opts;
 
-    return sourceFile.statements.filter(
-      (statement): statement is ts.ClassDeclaration =>
+    return sourceFile.statements.filter((statement): statement is ts.ClassDeclaration => {
+      return (
         typescript.isClassDeclaration(statement) &&
         statement.name !== undefined &&
         statement.heritageClauses === undefined &&
-        ConstClassSets.isStandard({ typescript, node: statement }),
-    );
+        ConstClassSet.isStandard({ typescript, node: statement })
+      );
+    });
   }
 
   private static isStandard(opts: { typescript: TTypeScript; node: ts.ClassDeclaration }): boolean {
@@ -57,9 +58,9 @@ export class ConstClassSets {
     for (const member of node.members) {
       const isStatic =
         typescript.canHaveModifiers(member) &&
-        typescript
-          .getModifiers(member)
-          ?.some((modifier) => modifier.kind === typescript.SyntaxKind.StaticKeyword) === true;
+        typescript.getModifiers(member)?.some((modifier) => {
+          return modifier.kind === typescript.SyntaxKind.StaticKeyword;
+        }) === true;
 
       if (!isStatic || member.name === undefined) {
         return false;
@@ -93,7 +94,7 @@ export class ConstClassSets {
       const { initializer } = member;
 
       if (name === 'SCHEME_SET') {
-        listed = ConstClassSets.listedMembers({ typescript, initializer });
+        listed = ConstClassSet.listedMembers({ typescript, initializer });
 
         if (listed === undefined) {
           return false;
@@ -175,11 +176,14 @@ export class ConstClassSets {
     const manual: IConstClassSetsResult['manual'] = [];
     let calls = 0;
 
-    const lineOf = (node: ts.Node) =>
-      sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+    const lineOf = (node: ts.Node) => {
+      return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+    };
 
     if (opts.convertHere) {
-      for (const node of ConstClassSets.standardClasses({ typescript, sourceFile })) {
+      const standardClassNodes = ConstClassSet.standardClasses({ typescript, sourceFile });
+
+      for (const node of standardClassNodes) {
         if (node.name === undefined) {
           continue;
         }
@@ -187,13 +191,15 @@ export class ConstClassSets {
         classes.push({ name: node.name.text, line: lineOf(node) });
         edits.push({ start: node.name.end, end: node.name.end, text: ' extends ConstClass' });
 
-        for (const member of node.members) {
+        const removedMembers = node.members.filter((member) => {
           const name = member.name?.getText();
 
-          if (name === 'SCHEME_SET' || name === 'isValid') {
-            // From the end of the previous member, so the member's comment and the blank line above it go with it.
-            edits.push({ start: member.getFullStart(), end: member.end, text: '' });
-          }
+          return name === 'SCHEME_SET' || name === 'isValid';
+        });
+
+        for (const member of removedMembers) {
+          // From the end of the previous member, so the member's comment and the blank line above it go with it.
+          edits.push({ start: member.getFullStart(), end: member.end, text: '' });
         }
       }
     }
@@ -207,20 +213,25 @@ export class ConstClassSets {
     };
 
     /** The class extends `ConstClass`, directly or through the classes it extends. */
-    const extendsConstClass = (declaration: ts.ClassDeclaration, depth = 0): boolean =>
-      depth < 8 &&
-      (declaration.heritageClauses?.some((clause) =>
-        clause.types.some((type) => {
-          if (type.expression.getText() === 'ConstClass') {
-            return true;
-          }
+    const extendsConstClass = (declaration: ts.ClassDeclaration, depth = 0): boolean => {
+      return (
+        depth < 8 &&
+        (declaration.heritageClauses?.some((clause) => {
+          return clause.types.some((type) => {
+            if (type.expression.getText() === 'ConstClass') {
+              return true;
+            }
 
-          const base = resolve(type.expression)?.declarations?.find(typescript.isClassDeclaration);
+            const base = resolve(type.expression)?.declarations?.find(
+              typescript.isClassDeclaration,
+            );
 
-          return base !== undefined && extendsConstClass(base, depth + 1);
-        }),
-      ) ??
-        false);
+            return base !== undefined && extendsConstClass(base, depth + 1);
+          });
+        }) ??
+          false)
+      );
+    };
 
     const isConverted = (expression: ts.Expression): boolean => {
       const symbol = resolve(expression);
@@ -234,7 +245,7 @@ export class ConstClassSets {
       // Converted in this run, or already on ConstClass (a class from a library that has moved).
       return (
         converted.has(
-          ConstClassSets.keyOf({
+          ConstClassSet.keyOf({
             fileName: declaration.getSourceFile().fileName,
             name: declaration.name.text,
           }),
@@ -242,11 +253,11 @@ export class ConstClassSets {
       );
     };
 
-    const removed = (node: ts.Node) =>
-      edits.some(
-        (edit) =>
-          edit.text === '' && node.getStart(sourceFile) >= edit.start && node.end <= edit.end,
-      );
+    const removed = (node: ts.Node) => {
+      return edits.some((edit) => {
+        return edit.text === '' && node.getStart(sourceFile) >= edit.start && node.end <= edit.end;
+      });
+    };
 
     const walk = (node: ts.Node): void => {
       if (
@@ -306,7 +317,7 @@ export class ConstClassSets {
     walk(sourceFile);
 
     if (classes.length > 0) {
-      const importEdit = ConstClasses.planImports({
+      const importEdit = ConstClassCodemod.planImports({
         typescript,
         sourceFile,
         importFrom,
@@ -320,7 +331,11 @@ export class ConstClassSets {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
+    const sortedEdits = edits.sort((a, b) => {
+      return b.start - a.start || b.end - a.end;
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

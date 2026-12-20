@@ -1,12 +1,25 @@
-import { ArtifactIndexHelper } from '@/base/applications/artifact-index';
-import { ArtifactIndexFields } from '@/base/applications/common';
-import type { TArtifactIndexInput } from '@/base/applications/common';
-import { service } from '@/base/metadata';
+import { ArtifactIndexHelper } from '#src/applications/artifact-index';
+import { ArtifactIndexFields } from '#src/applications/common/index';
+import type { TArtifactIndexInput } from '#src/applications/common/index';
+import { service } from '#src/decorators/index';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
 
 const helper = ArtifactIndexHelper.getInstance();
 
+/** What a promise rejects with, or undefined when it resolves. */
+const rejection = async (opts: { run: () => Promise<unknown> }) => {
+  try {
+    await opts.run();
+  } catch (error) {
+    return error;
+  }
+
+  return undefined;
+};
+
 class Plain {}
+
 class AlsoPlain {}
 
 describe('ArtifactIndexHelper.flatten', () => {
@@ -28,13 +41,29 @@ describe('ArtifactIndexHelper.flatten', () => {
     const services = { services: [AlsoPlain] };
 
     const kept = await helper.flatten({
-      input: [{ when: () => true, index: controllers }, services],
+      input: [
+        {
+          when: () => {
+            return true;
+          },
+          index: controllers,
+        },
+        services,
+      ],
       application,
     });
     expect(kept).toEqual([controllers, services]);
 
     const dropped = await helper.flatten({
-      input: [{ when: () => false, index: [controllers, [controllers]] }, services],
+      input: [
+        {
+          when: () => {
+            return false;
+          },
+          index: [controllers, [controllers]],
+        },
+        services,
+      ],
       application,
     });
     expect(dropped).toEqual([services]);
@@ -53,7 +82,12 @@ describe('ArtifactIndexHelper.flatten', () => {
 
     const filtered = dropControllers([
       { controllers: [Plain], services: [AlsoPlain] },
-      { when: () => true, index: { services: [Plain] } },
+      {
+        when: () => {
+          return true;
+        },
+        index: { services: [Plain] },
+      },
     ]);
     const resolved = await helper.resolve({ input: filtered, application });
 
@@ -94,10 +128,16 @@ describe('ArtifactIndexHelper.select', () => {
   });
 
   test('when: false drops the class; when reads the application and may be async', async () => {
-    @service<{ runMode: string }>({ when: ({ application }) => application.runMode !== 'migrate' })
+    @service<{ runMode: string }>({
+      when: ({ application }) => {
+        return application.runMode !== 'migrate';
+      },
+    })
     class OnlyOutsideMigrate {}
     @service<{ runMode: string }>({
-      when: async ({ application }) => application.runMode === 'migrate',
+      when: async ({ application }) => {
+        return application.runMode === 'migrate';
+      },
     })
     class OnlyInMigrate {}
 
@@ -108,6 +148,106 @@ describe('ArtifactIndexHelper.select', () => {
     });
 
     expect(selected).toEqual([OnlyInMigrate, Plain]);
+  });
+
+  test('a when that throws or rejects names its class and keeps the original as the cause', async () => {
+    const boom = new Error('flag store is down');
+
+    @service({
+      when: () => {
+        throw boom;
+      },
+    })
+    class ThrowingService {}
+    @service({
+      when: async () => {
+        throw boom;
+      },
+    })
+    class RejectingService {}
+
+    for (const target of [ThrowingService, RejectingService]) {
+      const failure = await rejection({
+        run: () => {
+          return helper.select({
+            indexes: [{ services: [target] }],
+            field: ArtifactIndexFields.SERVICES,
+            application: {},
+          });
+        },
+      });
+
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure).toHaveProperty(
+        'message',
+        expect.stringContaining(`the \`when\` of ${target.name} threw`),
+      );
+      expect(failure).toHaveProperty('message', expect.stringContaining('flag store is down'));
+      expect(failure).toHaveProperty('cause', boom);
+    }
+  });
+
+  test('a catalogued error keeps its code, args and status, and the message stays the template', async () => {
+    const unknownRealm = getError({
+      message: {
+        text: 'Unknown intake realm "%{realm}". Expected one of: %{allowed}.',
+        code: 'server.intake.realm.resolve.unknown_realm',
+        args: { realm: 'hunter2', allowed: 'a, b' },
+      },
+      statusCode: 422,
+    });
+
+    @service({
+      when: () => {
+        throw unknownRealm;
+      },
+    })
+    class RealmService {}
+
+    const failure = await rejection({
+      run: () => {
+        return helper.select({
+          indexes: [{ services: [RealmService] }],
+          field: ArtifactIndexFields.SERVICES,
+          application: {},
+        });
+      },
+    });
+
+    if (!ApplicationError.isApplicationError(failure)) {
+      throw new Error('the wrapper must be an ApplicationError');
+    }
+
+    expect(failure.message).toContain('the `when` of RealmService threw');
+    expect(failure.message).toContain('Unknown intake realm "%{realm}"');
+    expect(failure.message).not.toContain('hunter2');
+    expect(failure.toFilledText()).toContain(
+      'Unknown intake realm "hunter2". Expected one of: a, b.',
+    );
+    expect(failure.statusCode).toBe(422);
+    expect(failure.normalized.code).toBe('server.intake.realm.resolve.unknown_realm');
+    expect(failure.normalized.args).toEqual({ realm: 'hunter2', allowed: 'a, b' });
+    expect(failure.cause).toBe(unknownRealm);
+  });
+
+  test('a conditional index entry whose when throws is named too', async () => {
+    const boom = new Error('gate is down');
+    const failure = await rejection({
+      run: () => {
+        return helper.flatten({
+          input: {
+            when: () => {
+              throw boom;
+            },
+            index: { services: [Plain] },
+          },
+          application: {},
+        });
+      },
+    });
+
+    expect(failure).toHaveProperty('message', expect.stringContaining('a conditional index entry'));
+    expect(failure).toHaveProperty('cause', boom);
   });
 
   test('order sorts within the kind; ties keep index order', async () => {
@@ -132,7 +272,11 @@ describe('ArtifactIndexHelper.select', () => {
       releaseFirst = resolve;
     });
 
-    @service({ when: () => firstDecision })
+    @service({
+      when: () => {
+        return firstDecision;
+      },
+    })
     class WaitsForTheSecond {}
     @service({
       when: () => {

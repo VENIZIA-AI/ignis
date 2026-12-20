@@ -48,11 +48,11 @@ The framework ships nine packages, built in dependency order.
 | [core-worker](/packages/core-worker.md) | The browser BFF: an IGNIS application inside a dedicated Worker |
 | [kernel](/packages/kernel.md) | The browser-pure half: DI, lifecycle, controllers, repositories, auth seams |
 | [connectors](/packages/connectors.md) | Relational and search tiers, with engines behind sub-paths |
-| [boot](/packages/boot.md) | Build-time artifact index generator and the `ignis-artifacts` CLI |
+| [boot](/packages/boot.md) | The artifact scanner, `AutoArtifacts`, the Bun and Vite plugins and the build stamp |
 | [filter](/packages/filter.md) | The query filter language and its schemas |
 | [inversion](/packages/inversion.md) | The standalone IoC container |
 | [helpers](/packages/helpers.md) | Production utility modules |
-| [dev-configs](/packages/dev-configs.md) | Shared oxlint, naming-convention ESLint, and TypeScript config |
+| [dev-configs](/packages/dev-configs.md) | Lint presets for bun lint, house rules, and TypeScript config |
 
 ## Architecture
 
@@ -60,7 +60,7 @@ How the pieces fit.
 
 - [DI container](/architecture/di-container.md) - bindings, scopes, injection rules
 - [Application lifecycle](/architecture/application-lifecycle.md) - the startup sequence
-- [Artifact registration](/architecture/boot-lifecycle.md) - stereotype -> generated index -> configs.artifacts -> registerArtifacts step
+- [Artifact registration](/architecture/boot-lifecycle.md) - stereotype -> artifact index -> configs.artifacts -> registerArtifacts step
 - [Component model](/architecture/component-model.md) - what a component is and how it wires
 - [Server info component](/architecture/server-info.md) - the public server-time route and the rule that keeps it safe to publish
 - [Controller system](/architecture/controller-system.md) - the route APIs over Hono

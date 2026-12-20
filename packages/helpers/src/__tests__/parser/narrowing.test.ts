@@ -1,5 +1,5 @@
-import { getError } from '@/modules/error';
-import { Parser } from '@/modules/parser';
+import { getError } from '#src/modules/error/index';
+import { Parser } from '#src/modules/parser/index';
 import { describe, expect, test } from 'bun:test';
 
 describe('Parser guards', () => {
@@ -29,6 +29,8 @@ describe('Parser guards', () => {
     ];
 
     expect(answers).toEqual([true, ['a', 'b'], undefined]);
-    expect(() => Parser.toBoolean({ input: 'maybe', name: 'FLAG' })).toThrow('FLAG');
+    expect(() => {
+      return Parser.toBoolean({ input: 'maybe', name: 'FLAG' });
+    }).toThrow('FLAG');
   });
 });

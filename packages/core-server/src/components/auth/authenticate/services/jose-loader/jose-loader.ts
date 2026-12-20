@@ -7,7 +7,10 @@ type TJoseModule = typeof import('jose');
  * not pay for it at startup. A string literal, so a bundler still packs `jose` into a compiled binary.
  */
 export class JoseLoader {
-  private static importer: () => Promise<TJoseModule> = () => import('jose');
+  private static importer: () => Promise<TJoseModule> = () => {
+    return import('jose');
+  };
+
   private static module: Promise<TJoseModule> | null = null;
 
   static load(): Promise<TJoseModule> {

@@ -1,1 +1,1 @@
-export * from './producer';
+export * from './producer.ts';

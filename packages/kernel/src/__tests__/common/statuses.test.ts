@@ -1,4 +1,4 @@
-import { CommonStatuses, Statuses } from '@/common/statuses/common';
+import { CommonStatuses, Statuses } from '#src/common/statuses/common';
 import { describe, expect, test } from 'bun:test';
 
 const CHECKS = [

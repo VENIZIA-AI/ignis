@@ -1,28 +1,28 @@
 import {
   GetNoteRequestSchema,
+  type GetNoteResponse,
   GetNoteResponseSchema,
   ImportNotesRequestSchema,
+  type ImportNotesResponse,
   ImportNotesResponseSchema,
   NotesService,
   SignInRequestSchema,
+  type SignInResponse,
   SignInResponseSchema,
   SyncNotesRequestSchema,
+  type SyncNotesResponse,
   SyncNotesResponseSchema,
   WatchNotesRequestSchema,
-  WatchNotesResponseSchema,
-  type GetNoteResponse,
-  type ImportNotesResponse,
-  type SignInResponse,
-  type SyncNotesResponse,
   type WatchNotesResponse,
-} from '@/generated/notes/v1/notes_pb';
+  WatchNotesResponseSchema,
+} from '#src/generated/notes/v1/notes_pb';
 import {
   create,
-  fromBinary,
-  toBinary,
   type DescMessage,
+  fromBinary,
   type MessageInitShape,
   type MessageShape,
+  toBinary,
 } from '@bufbuild/protobuf';
 import * as grpc from '@grpc/grpc-js';
 import { getError } from '@venizia/ignis-helpers';
@@ -33,7 +33,7 @@ const DEADLINE_MS = 5_000;
  * A @grpc/grpc-js client of the native port. grpc-js moves bytes; the messages are the ones `bun run proto:gen` writes,
  * so no `.proto` is loaded at run time.
  */
-export class NotesGrpcJsClient {
+export class NotesGRPCJsClient {
   private readonly client: grpc.Client;
   private readonly metadata = new grpc.Metadata();
 
@@ -59,7 +59,9 @@ export class NotesGrpcJsClient {
       method: NotesService.method.signIn.name,
       schema: SignInRequestSchema,
       request: opts,
-      decode: (bytes) => fromBinary(SignInResponseSchema, bytes),
+      decode: (bytes) => {
+        return fromBinary(SignInResponseSchema, bytes);
+      },
     });
     this.metadata.set('authorization', `Bearer ${response.token}`);
 
@@ -71,7 +73,9 @@ export class NotesGrpcJsClient {
       method: NotesService.method.getNote.name,
       schema: GetNoteRequestSchema,
       request: opts,
-      decode: (bytes) => fromBinary(GetNoteResponseSchema, bytes),
+      decode: (bytes) => {
+        return fromBinary(GetNoteResponseSchema, bytes);
+      },
     });
   }
 
@@ -80,7 +84,9 @@ export class NotesGrpcJsClient {
     const stream = this.client.makeServerStreamRequest(
       this.pathOf({ method: NotesService.method.watchNotes.name }),
       this.encoder({ schema: WatchNotesRequestSchema }),
-      (bytes: Buffer): WatchNotesResponse => fromBinary(WatchNotesResponseSchema, bytes),
+      (bytes: Buffer): WatchNotesResponse => {
+        return fromBinary(WatchNotesResponseSchema, bytes);
+      },
       create(WatchNotesRequestSchema, opts),
       this.metadata,
       this.callOptions(),
@@ -100,7 +106,9 @@ export class NotesGrpcJsClient {
       const stream = this.client.makeClientStreamRequest(
         this.pathOf({ method: NotesService.method.importNotes.name }),
         this.encoder({ schema: ImportNotesRequestSchema }),
-        (bytes: Buffer): ImportNotesResponse => fromBinary(ImportNotesResponseSchema, bytes),
+        (bytes: Buffer): ImportNotesResponse => {
+          return fromBinary(ImportNotesResponseSchema, bytes);
+        },
         this.metadata,
         this.callOptions(),
         (error, response) => {
@@ -127,7 +135,9 @@ export class NotesGrpcJsClient {
     const stream = this.client.makeBidiStreamRequest(
       this.pathOf({ method: NotesService.method.syncNotes.name }),
       this.encoder({ schema: SyncNotesRequestSchema }),
-      (bytes: Buffer): SyncNotesResponse => fromBinary(SyncNotesResponseSchema, bytes),
+      (bytes: Buffer): SyncNotesResponse => {
+        return fromBinary(SyncNotesResponseSchema, bytes);
+      },
       this.metadata,
       this.callOptions(),
     );
@@ -178,7 +188,9 @@ export class NotesGrpcJsClient {
   }
 
   private encoder<Schema extends DescMessage>(opts: { schema: Schema }) {
-    return (message: MessageShape<Schema>) => Buffer.from(toBinary(opts.schema, message));
+    return (message: MessageShape<Schema>) => {
+      return Buffer.from(toBinary(opts.schema, message));
+    };
   }
 
   /** Always send a deadline: a signed-in call has no idle bound on the server. */

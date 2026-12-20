@@ -1,5 +1,8 @@
-import { type IRedisHelper } from '@/modules/redis';
-import { type IWebSocket, type IWebSocketData } from './client';
+import { type IDuration } from '#src/common/constants/duration';
+import { type ISize } from '#src/common/constants/size';
+import { type IRedisHelper } from '#src/modules/redis/index';
+import type { WebSocketHandler } from 'bun';
+import { type IWebSocket, type IWebSocketData } from './client.ts';
 import {
   type TWebSocketAuthOptions,
   type TWebSocketClientConnectedFn,
@@ -7,7 +10,7 @@ import {
   type TWebSocketMessageHandler,
   type TWebSocketOutboundTransformer,
   type TWebSocketValidateRoomFn,
-} from './hooks';
+} from './hooks.ts';
 
 /** The subset of a Bun server the WebSocket helper uses to publish to topics. */
 export interface IBunServer {
@@ -22,23 +25,35 @@ export interface IBunServer {
 /** Bun WebSocket native configuration options */
 export interface IBunWebSocketConfig {
   perMessageDeflate?: boolean;
-  maxPayloadLength?: number;
-  idleTimeout?: number;
-  backpressureLimit?: number;
+  maxPayloadSize?: ISize;
+  /** Renamed `maxPayloadSize`: the old key is refused instead of dropping the setting. */
+  maxPayloadLength?: never;
+  /** Time without traffic before Bun closes the socket. */
+  idleTimeout?: IDuration;
+  backpressureLimit?: ISize;
   closeOnBackpressureLimit?: boolean;
   sendPings?: boolean;
   publishToSelf?: boolean;
 }
 
 /** Return type for getBunWebSocketHandler - handlers + config spread for server.reload() */
-export interface IBunWebSocketHandler extends IBunWebSocketConfig {
+export interface IBunWebSocketHandler extends Omit<
+  IBunWebSocketConfig,
+  'maxPayloadSize' | 'maxPayloadLength' | 'backpressureLimit' | 'idleTimeout'
+> {
+  /** Seconds: Bun's own field, converted from the `IDuration` option with `requireSeconds`. */
+  idleTimeout?: WebSocketHandler<IWebSocketData>['idleTimeout'];
+  /** Bytes, as Bun takes it. */
+  maxPayloadLength?: number;
+  /** Bytes, as Bun takes it. */
+  backpressureLimit?: number;
   open: (socket: IWebSocket<IWebSocketData>) => void;
   message: (socket: IWebSocket<IWebSocketData>, message: string | Buffer) => void;
   close: (socket: IWebSocket<IWebSocketData>, code: number, reason: string) => void;
   drain: (socket: IWebSocket<IWebSocketData>) => void;
 }
 
-/** The options of `WebSocketServerHelper` that do not concern authentication. Timeouts and intervals are milliseconds. */
+/** The options of `WebSocketServerHelper` that do not concern authentication. Timeouts and intervals are `IDuration`. */
 export interface IWebSocketServerBaseOptions<
   MetadataType extends Record<string, unknown> = Record<string, unknown>,
 > {
@@ -53,21 +68,21 @@ export interface IWebSocketServerBaseOptions<
   /**
    * Time a client has to authenticate before it is disconnected.
    *
-   * @default 5_000
+   * @default WebSocketDefaults.AUTH_TIMEOUT
    */
-  authTimeout?: number;
+  authTimeout?: IDuration;
   /**
    * Time between heartbeats.
    *
-   * @default 30_000
+   * @default WebSocketDefaults.HEARTBEAT_INTERVAL
    */
-  heartbeatInterval?: number;
+  heartbeatInterval?: IDuration;
   /**
    * Time without a heartbeat before the client is disconnected (3 missed heartbeats at the default interval).
    *
-   * @default 90_000
+   * @default WebSocketDefaults.HEARTBEAT_TIMEOUT
    */
-  heartbeatTimeout?: number;
+  heartbeatTimeout?: IDuration;
   /**
    * Maximum concurrent encryption operations.
    *

@@ -1,9 +1,14 @@
-import { type TBindingKey, type TClass, type TInjectTarget, type TNullable } from '@/common/types';
-import { ResolverUtility } from '@/common/utilities';
-import { Binding } from '../binding/binding';
-import { getError } from '../error';
-import { metadataRegistry } from '../registry/registry';
-import { AbstractContainer } from './abstract';
+import { Resolver } from '#src/common/resolver';
+import {
+  type TBindingKey,
+  type TClass,
+  type TInjectTarget,
+  type TNullable,
+} from '#src/common/types';
+import { Binding } from '../binding/binding.ts';
+import { getError } from '../error/index.ts';
+import { metadataRegistry } from '../registry/registry.ts';
+import { AbstractContainer } from './abstract.ts';
 
 /** A dependency graph nests far less than this; deeper is all but certainly a cycle, and is checked. */
 const CYCLE_CHECK_DEPTH = 64;
@@ -52,7 +57,7 @@ export abstract class BaseContainer extends AbstractContainer {
     }
 
     throw getError({
-      message: `[${opts.caller}] A binding key is a string made by BindingKeys.build<T>({ namespace?, key }) | got: ${typeof opts.key} | a symbol and the { namespace, key } object are no longer keys`,
+      message: `[${opts.caller}] A binding key is a string made by BindingKey.build<T>({ namespace?, key }) | got: ${typeof opts.key} | a symbol and the { namespace, key } object are no longer keys`,
     });
   }
 
@@ -83,7 +88,7 @@ export abstract class BaseContainer extends AbstractContainer {
       });
     }
 
-    const target = ResolverUtility.resolveInjectTarget({ target: declared });
+    const target = Resolver.resolveInjectTarget({ target: declared });
 
     if (target === undefined) {
       throw getError({
@@ -245,7 +250,9 @@ export abstract class BaseContainer extends AbstractContainer {
     };
   }): { [K in keyof T]: T[K] | undefined } {
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `map` answers an array of one type; each entry here has the type of the binding at its position
-    return opts.bindings.map((opt) => this.get({ ...opt, isOptional: true })) as {
+    return opts.bindings.map((opt) => {
+      return this.get({ ...opt, isOptional: true });
+    }) as {
       [K in keyof T]: T[K] | undefined;
     };
   }

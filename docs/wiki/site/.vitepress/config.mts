@@ -24,13 +24,13 @@ const apiReferenceItems = (): DefaultTheme.SidebarItem[] => {
   }
 
   return readdirSync(directory)
-    .filter((file) => file.endsWith('.md') && file !== 'index.md')
+    .filter((file) => {return file.endsWith('.md') && file !== 'index.md'})
     .map((file) => {
       const title = readFileSync(join(directory, file), 'utf8').match(/^title: "?([^"\n]+)"?$/m)?.[1];
 
       return { text: title ?? file.replace(/\.md$/, ''), link: `/references/api/${file.replace(/\.md$/, '')}` };
     })
-    .sort((a, b) => a.text.localeCompare(b.text));
+    .sort((a, b) => {return a.text.localeCompare(b.text)});
 };
 
 // ── Sidebar: Core API ──
@@ -62,13 +62,25 @@ const coreApiSidebar: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Overview', link: '/references/base/' },
       { text: 'Application', link: '/references/base/application' },
-      { text: 'Artifact Registration', link: '/references/base/bootstrapping' },
+      {
+        text: 'Artifact Registration',
+        collapsed: true,
+        items: [
+          { text: 'Overview', link: '/references/base/bootstrapping' },
+          { text: 'Artifact Index & Groups', link: '/references/base/bootstrapping/artifact-index' },
+          { text: 'Scanner, Plugins & Build Stamp', link: '/references/base/bootstrapping/generator' },
+          { text: 'Boot Checks & Counting', link: '/references/base/bootstrapping/boot-checks' },
+        ],
+      },
       { text: 'Components', link: '/references/base/components' },
       {
         text: 'Controllers',
         collapsed: true,
         items: [
-          { text: 'REST', link: '/references/base/controllers' },
+          { text: 'REST Overview', link: '/references/base/controllers' },
+          { text: 'Route Definitions & Responses', link: '/references/base/controllers/route-definitions' },
+          { text: 'CRUD Controller Factory', link: '/references/base/controllers/crud-controller-factory' },
+          { text: 'Controller Types', link: '/references/base/controllers/key-types' },
           { text: 'gRPC', link: '/references/base/grpc-controllers' },
         ],
       },
@@ -79,7 +91,27 @@ const coreApiSidebar: DefaultTheme.SidebarItem[] = [
         collapsed: true,
         items: [
           { text: 'Overview', link: '/references/base/models' },
-          { text: 'Full Reference', link: '/references/base/models-reference' },
+          {
+            text: 'Models Reference',
+            collapsed: true,
+            items: [
+              { text: 'Overview', link: '/references/base/models-reference' },
+              {
+                text: 'Decorators & Entities',
+                link: '/references/base/models-reference/decorators-and-entities',
+              },
+              { text: 'Model Factory', link: '/references/base/models-reference/model-factory' },
+              {
+                text: 'Hidden Properties',
+                link: '/references/base/models-reference/hidden-properties',
+              },
+              { text: 'Enrichers', link: '/references/base/models-reference/enrichers' },
+              {
+                text: 'Types & Utilities',
+                link: '/references/base/models-reference/types-and-utilities',
+              },
+            ],
+          },
         ],
       },
       { text: 'Providers', link: '/references/base/providers' },
@@ -100,7 +132,25 @@ const coreApiSidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Overview', link: '/references/base/repositories/' },
           { text: 'SoftDeletableRepository', link: '/references/base/repositories/soft-deletable' },
           { text: 'Relations & Includes', link: '/references/base/repositories/relations' },
-          { text: 'Advanced Features', link: '/references/base/repositories/advanced' },
+          {
+            text: 'Advanced Features',
+            collapsed: true,
+            items: [
+              { text: 'Overview', link: '/references/base/repositories/advanced' },
+              {
+                text: 'Locking & Read Retry',
+                link: '/references/base/repositories/advanced/locking-and-read-retry',
+              },
+              {
+                text: 'Bulk & Nested Updates',
+                link: '/references/base/repositories/advanced/bulk-and-nested-updates',
+              },
+              {
+                text: 'Return Types & Debugging',
+                link: '/references/base/repositories/advanced/return-types-and-debugging',
+              },
+            ],
+          },
         ],
       },
       {
@@ -265,7 +315,15 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
         ],
       },
       { text: 'Environment', link: '/extensions/helpers/env/' },
-      { text: 'Error', link: '/extensions/helpers/error/' },
+      {
+        text: 'Error',
+        collapsed: true,
+        items: [
+          { text: 'Overview', link: '/extensions/helpers/error/' },
+          { text: 'Shapes & Middleware', link: '/extensions/helpers/error/shapes' },
+          { text: 'Common Tasks', link: '/extensions/helpers/error/tasks' },
+        ],
+      },
       {
         text: 'Inversion (DI)',
         collapsed: true,
@@ -274,12 +332,37 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Full Reference', link: '/extensions/helpers/inversion/reference' },
         ],
       },
+      { text: 'Redaction', link: '/extensions/helpers/redaction/' },
       {
         text: 'Logger',
         collapsed: true,
         items: [
           { text: 'Overview', link: '/extensions/helpers/logger/' },
-          { text: 'Full Reference', link: '/extensions/helpers/logger/reference' },
+          {
+            text: 'Reference',
+            collapsed: true,
+            items: [
+              { text: 'Overview', link: '/extensions/helpers/logger/reference' },
+              {
+                text: 'Levels & Scopes',
+                link: '/extensions/helpers/logger/reference/levels-and-scopes',
+              },
+              { text: 'Formatting', link: '/extensions/helpers/logger/reference/formatting' },
+              { text: 'Transports', link: '/extensions/helpers/logger/reference/transports' },
+              {
+                text: 'High-Frequency',
+                link: '/extensions/helpers/logger/reference/high-frequency',
+              },
+              {
+                text: 'Debug & Env',
+                link: '/extensions/helpers/logger/reference/debug-and-env',
+              },
+              {
+                text: 'Troubleshooting',
+                link: '/extensions/helpers/logger/reference/troubleshooting',
+              },
+            ],
+          },
           { text: 'HfLogger Guide', link: '/extensions/helpers/logger/hf-logger' },
           { text: 'Pino Provider', link: '/extensions/helpers/logger/pino' },
         ],
@@ -387,7 +470,7 @@ const config = defineConfig({
     'changelogs/:version/log.md': 'changelogs/:version.md',
     'changelogs/upgrade/:version.md': 'changelogs/:version/upgrade.md',
   },
-  transformPageData: (pageData) => changelogPageData({ pageData }),
+  transformPageData: (pageData) => {return changelogPageData({ pageData })},
   markdown: {
     // The code windows are dark in both themes (theme/shared/tokens.css), so one dark theme serves both: the
     // shared theme built from the accent on dark of the manifest theme (the value of --accent-on-dark).
@@ -526,7 +609,18 @@ const config = defineConfig({
               collapsed: true,
               items: [
                 { text: 'Overview', link: '/best-practices/code-style-standards/' },
-                { text: 'Tooling', link: '/best-practices/code-style-standards/tooling' },
+                {
+                  text: 'Tooling',
+                  link: '/best-practices/code-style-standards/tooling',
+                  collapsed: true,
+                  items: [
+                    { text: 'Lint and format', link: '/best-practices/code-style-standards/tooling/lint' },
+                    { text: 'devz', link: '/best-practices/code-style-standards/tooling/devz' },
+                    { text: 'Codemods', link: '/best-practices/code-style-standards/tooling/codemods' },
+                    { text: 'Frontend', link: '/best-practices/code-style-standards/tooling/frontend' },
+                    { text: 'TypeScript', link: '/best-practices/code-style-standards/tooling/typescript' },
+                  ],
+                },
                 {
                   text: 'Naming Conventions',
                   link: '/best-practices/code-style-standards/naming-conventions',
@@ -630,6 +724,8 @@ const config = defineConfig({
                   text: 'Registering Artifacts',
                   link: '/guides/core-concepts/application/bootstrapping',
                 },
+                { text: 'Graceful Shutdown', link: '/guides/core-concepts/application/shutdown' },
+                { text: 'Compiled Binary', link: '/guides/core-concepts/application/compiled-binary' },
                 { text: 'Stamping A Build', link: '/guides/core-concepts/application/build-info' },
               ],
             },

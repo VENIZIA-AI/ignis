@@ -1,14 +1,13 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { component, configuration, model, service } from '@/base/metadata';
-import { MetadataRegistry } from '@/helpers/inversion';
-import { BaseComponent } from '@/base/components';
-import { BaseConfiguration } from '@/base/configurations';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { BaseComponent } from '#src/components/index';
+import { BaseConfiguration } from '#src/configurations/index';
+import { component, configuration, model, service } from '#src/decorators/index';
+import { BindingKey, MetadataRegistry } from '#src/helpers/inversion/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/helpers/inversion';
 
-class DiscoveringApplication extends RestApplication {
+class DiscoveringApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'discovering-app', version: '0.0.0', description: '' };
   }
@@ -44,7 +43,11 @@ export class DiscoveredConfiguration extends BaseConfiguration {}
 @model({ type: 'entity' })
 class DiscoveredModel {}
 
-@service({ when: ({ application }) => application instanceof OtherApplication })
+@service({
+  when: ({ application }) => {
+    return application instanceof OtherApplication;
+  },
+})
 export class OtherApplicationOnlyService {}
 
 const buildApplication = <ApplicationType extends DiscoveringApplication>(opts: {
@@ -74,17 +77,17 @@ describe('an application that declares no artifacts', () => {
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'services.DiscoveredService' }),
+        key: BindingKey.build<unknown>({ key: 'services.DiscoveredService' }),
       }),
     ).toBe(true);
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'components.DiscoveredComponent' }),
+        key: BindingKey.build<unknown>({ key: 'components.DiscoveredComponent' }),
       }),
     ).toBe(true);
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'configurations.DiscoveredConfiguration' }),
+        key: BindingKey.build<unknown>({ key: 'configurations.DiscoveredConfiguration' }),
       }),
     ).toBe(true);
   });
@@ -93,7 +96,7 @@ describe('an application that declares no artifacts', () => {
     await application.registerDiscoveredArtifacts();
 
     expect(
-      application.isBound({ key: BindingKeys.build<unknown>({ key: 'models.DiscoveredModel' }) }),
+      application.isBound({ key: BindingKey.build<unknown>({ key: 'models.DiscoveredModel' }) }),
     ).toBe(false);
   });
 
@@ -102,7 +105,7 @@ describe('an application that declares no artifacts', () => {
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'services.OtherApplicationOnlyService' }),
+        key: BindingKey.build<unknown>({ key: 'services.OtherApplicationOnlyService' }),
       }),
     ).toBe(false);
   });
@@ -113,7 +116,7 @@ describe('an application that declares no artifacts', () => {
 
     expect(
       other.isBound({
-        key: BindingKeys.build<unknown>({ key: 'services.OtherApplicationOnlyService' }),
+        key: BindingKey.build<unknown>({ key: 'services.OtherApplicationOnlyService' }),
       }),
     ).toBe(true);
   });
@@ -130,12 +133,12 @@ describe('discoverArtifacts is opt-in, and composes with a declared index', () =
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'services.DeclaredOnlyService' }),
+        key: BindingKey.build<unknown>({ key: 'services.DeclaredOnlyService' }),
       }),
     ).toBe(true);
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'services.DiscoveredService' }),
+        key: BindingKey.build<unknown>({ key: 'services.DiscoveredService' }),
       }),
     ).toBe(false);
   });
@@ -152,7 +155,7 @@ describe('discoverArtifacts is opt-in, and composes with a declared index', () =
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'services.DiscoveredService' }),
+        key: BindingKey.build<unknown>({ key: 'services.DiscoveredService' }),
       }),
     ).toBe(false);
   });
@@ -167,7 +170,7 @@ describe('discoverArtifacts is opt-in, and composes with a declared index', () =
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'services.DiscoveredService' }),
+        key: BindingKey.build<unknown>({ key: 'services.DiscoveredService' }),
       }),
     ).toBe(true);
   });
@@ -187,12 +190,12 @@ describe('discoverArtifacts is opt-in, and composes with a declared index', () =
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'services.DeclaredOnlyService' }),
+        key: BindingKey.build<unknown>({ key: 'services.DeclaredOnlyService' }),
       }),
     ).toBe(true);
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'services.DiscoveredService' }),
+        key: BindingKey.build<unknown>({ key: 'services.DiscoveredService' }),
       }),
     ).toBe(true);
   });

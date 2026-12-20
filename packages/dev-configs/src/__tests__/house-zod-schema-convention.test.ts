@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import type { IZodSchemaConventionOptions } from '../linters/house';
-import { houseConfigs, houseEslintPlugin, ZodSchemaConventionRule } from '../linters/house';
+import { houseEslintPlugin, ZodSchemaConventionRule } from '../linters/house';
+import { houseConfigs } from './support/flat-configs';
 
 const run = (opts: { code: string; rule: string; entry: Linter.RuleEntry; filename?: string }) => {
   const config: Linter.Config[] = [
@@ -17,22 +18,27 @@ const run = (opts: { code: string; rule: string; entry: Linter.RuleEntry; filena
   const filename = opts.filename ?? '/project/src/subject.ts';
 
   return {
-    messages: linter.verify(opts.code, config, { filename }).map((message) => message.message),
+    messages: linter.verify(opts.code, config, { filename }).map((message) => {
+      return message.message;
+    }),
     fixed: linter.verifyAndFix(opts.code, config, { filename }).output,
   };
 };
 
-const zod = (code: string, options: IZodSchemaConventionOptions = {}, filename?: string) =>
-  run({
+const zod = (code: string, options: IZodSchemaConventionOptions = {}, filename?: string) => {
+  return run({
     code,
     rule: ZodSchemaConventionRule.NAME,
     entry: ZodSchemaConventionRule.build(options),
     filename,
   });
+};
 
 const Z = "import { z } from 'zod';\n";
-const named = (name: string, expected: string) =>
-  `A const that holds a zod schema is PascalCase and ends in \`Schema\`: \`${name} → ${expected}\`.`;
+
+const named = (name: string, expected: string) => {
+  return `A const that holds a zod schema is PascalCase and ends in \`Schema\`: \`${name} → ${expected}\`.`;
+};
 
 describe('@venizia/zod-schema-convention: schema names', () => {
   test.each([
@@ -156,8 +162,9 @@ describe('@venizia/zod-schema-convention: schema names', () => {
 });
 
 describe('@venizia/zod-schema-convention: inferred types', () => {
-  const typed = (name: string, kind: string, schema = 'SaleOrderReplySchema') =>
-    zod(`${Z}type ${name} = z.${kind}<typeof ${schema}>;`).messages;
+  const typed = (name: string, kind: string, schema = 'SaleOrderReplySchema') => {
+    return zod(`${Z}type ${name} = z.${kind}<typeof ${schema}>;`).messages;
+  };
 
   test.each([
     ['TSaleOrderReply', 'infer'],

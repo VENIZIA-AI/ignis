@@ -1,4 +1,19 @@
-import { EnvironmentNames } from '@/modules/env/names';
+/**
+ * `EnvironmentNames.COMMON_ENVS`, written out: importing the names class costs a browser bundle its own weight for one set.
+ * A test pins the two lists equal.
+ */
+const COMMON_ENVS = [
+  'local',
+  'debug',
+  'development',
+  'dev',
+  'sit',
+  'uat',
+  'alpha',
+  'beta',
+  'staging',
+  'production',
+];
 
 type TEnvironment = Record<string, string | undefined>;
 
@@ -34,8 +49,10 @@ export class LoggerDebugGate {
   static evaluate(opts: { env: TEnvironment }): boolean {
     const { env } = opts;
     const { DEBUG, NODE_ENV, APP_ENV_EXTRA_LOG_ENVS } = env;
-    const extra = (APP_ENV_EXTRA_LOG_ENVS ?? '').split(',').map((name) => name.trim());
-    const allowed = new Set([...Array.from(EnvironmentNames.COMMON_ENVS), ...extra]);
+    const extra = (APP_ENV_EXTRA_LOG_ENVS ?? '').split(',').map((name) => {
+      return name.trim();
+    });
+    const allowed = new Set([...COMMON_ENVS, ...extra]);
 
     return !this.FALSE_WORDS.test(DEBUG ?? '') && (!NODE_ENV || allowed.has(NODE_ENV));
   }

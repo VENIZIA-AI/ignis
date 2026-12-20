@@ -45,7 +45,7 @@ A Typesense datasource follows the same shape but extends the search connector's
 
 ## How it works
 
-- **Three engine-neutral roots.** `packages/kernel/src/base` declares three roots every connector implements:
+- **Three engine-neutral roots.** `packages/kernel/src` declares three roots every connector implements:
 
 | Root | Purpose | Neutral default |
 |---|---|---|
@@ -69,7 +69,7 @@ A Typesense datasource follows the same shape but extends the search connector's
 | **typesense** | `@venizia/ignis-connectors/typesense` | search | The typesense client and its collection schema |
 | **meilisearch** | `@venizia/ignis-connectors/meilisearch` | search | The meilisearch client and its index schema |
 
-- **`@datasource({ driver })` picks the concrete client, within an engine.** A relational datasource takes a driver **class** (`NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`, `LibSqlDriver`), never a driver-name string. A bundler packages values, not text, so a string would leave the peer dependency uninstalled.
+- **`@datasource({ driver })` picks the concrete client, within an engine.** A relational datasource takes a driver **class** (`NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`, `LibSQLDriver`), never a driver-name string. A bundler packages values, not text, so a string would leave the peer dependency uninstalled.
 - **All engine clients stay optional peer dependencies.** Importing `@venizia/ignis-connectors/postgres` alone loads zero client libraries.
 - **Search controllers ship on their own subpath.** `@venizia/ignis-connectors/search`, `/typesense` and `/meilisearch` carry no controller, so they load without `hono` or `drizzle-orm`. Import `AbstractSearchController`, `SearchControllerFactory` (with `defineRouteConfigs`) from `@venizia/ignis-connectors/search/controllers` or `@venizia/ignis-connectors/typesense/controllers`.
 - **A search controller is closed unless you open it.** `SearchControllerFactory.build` requires `authenticate` (`{ strategies: [Authentication.STRATEGY_JWT] }`, or `{ skip: true }` to open the routes on purpose) and throws when a config has neither. `routes` entries are toggles (`routes: { search: { use: true } }`), and so is `modes.raw`. `query` and `response` shape what the server decides and what leaves the route; see [Search Controller Factory](../../guides/core-concepts/persistent/search-typesense#search-controller-factory).
@@ -111,7 +111,7 @@ import { BaseRelationalDataSource, DefaultRelationalRepository } from '@venizia/
 
 - **Engine-specific -> engine branch.** A query dialect, an isolation level, or a `BEGIN` statement lives in `relational/postgres` or `relational/sqlite`, never in the tier above it.
 - **Family-universal -> tier.** `relational/core` grows members every SQL engine shares, such as the `FilterBuilder` or the driver seam.
-- **Universal -> kernel.** `packages/kernel/src/base` only ever grows members every engine can implement, such as `getSchema()` or `getIdType()`.
+- **Universal -> kernel.** `packages/kernel/src` only ever grows members every engine can implement, such as `getSchema()` or `getIdType()`.
 - **Litmus test.** Could typesense (no pool, no SQL, no transactions) implement it? If not, it does not belong in the neutral root.
 
 ### Add a new engine connector
@@ -134,9 +134,9 @@ import { BaseRelationalDataSource, DefaultRelationalRepository } from '@venizia/
 
 **Files:**
 
-- [`packages/kernel/src/base/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/datasources/abstract.ts) - neutral `AbstractDataSource`
-- [`packages/kernel/src/base/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/base.ts) - neutral `AbstractEntity`
-- [`packages/kernel/src/base/repositories/core/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/repositories/core/abstract.ts) - neutral `AbstractRepository`
+- [`packages/kernel/src/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/abstract.ts) - neutral `AbstractDataSource`
+- [`packages/kernel/src/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/base.ts) - neutral `AbstractEntity`
+- [`packages/kernel/src/repositories/core/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/repositories/core/abstract.ts) - neutral `AbstractRepository`
 - [`packages/connectors/src/relational/core/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources/base.ts) - `BaseRelationalDataSource`, where `getCapabilities() -> { transactions: true }` lives
 - [`packages/connectors/src/relational/postgres/datasources/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/datasources/index.ts) - `BasePostgresDataSource`, and the `BaseDataSource` alias; the comment explaining why the neutral names are not re-exported here
 - [`packages/connectors/src/relational/sqlite/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/sqlite) - the SQLite branch: datasource, libsql driver, repository bindings, enrichers

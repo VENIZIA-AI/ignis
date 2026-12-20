@@ -1,20 +1,18 @@
-import { type BaseApplication, type TBunServerInstance } from '@/base/applications';
-import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/base/metadata';
-import { CoreBindings } from '@venizia/ignis-kernel';
-import { Binding } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP, RuntimeModules, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type BaseApplication, type TBunServerInstance } from '#src/applications/index';
+import { inject } from '#src/metadata/index';
 import { AbstractRedisHelper } from '@venizia/ignis-helpers';
+import { HTTP, RuntimeModules, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import { SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
+import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
 import {
-  SocketIOBindingKeys,
   DEFAULT_SERVER_IDENTIFIER,
   DEFAULT_SERVER_OPTIONS,
   type IResolvedBindings,
   type IServerOptions,
-} from './common';
-import { SocketIOBunHandler } from './handlers';
+  SocketIOBindingKeys,
+} from './common/index.ts';
+import { SocketIOBunHandler } from './handlers/index.ts';
 
 /** Starts a Socket.IO server on Bun after the application starts. Requires a Redis helper at `SocketIOBindingKeys.REDIS_CONNECTION` and an authenticate handler at `AUTHENTICATE_HANDLER`; binding throws without them. */
 export class SocketIOComponent extends BaseComponent {
@@ -143,7 +141,9 @@ export class SocketIOComponent extends BaseComponent {
         // Registered with no await since the check above: a stop either took that path or runs this hook, never both.
         this.application.registerPostStopHook({
           identifier: 'socket-io-shutdown',
-          hook: () => socketIOHelper.shutdown(),
+          hook: () => {
+            return socketIOHelper.shutdown();
+          },
         });
         this.application
           .bind({ key: SocketIOBindingKeys.SOCKET_IO_INSTANCE })

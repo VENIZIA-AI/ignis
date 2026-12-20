@@ -1,27 +1,29 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { ControllerTransports } from '@venizia/ignis-kernel';
-import { ApiReferenceComponent } from '@/components/api-reference';
+import { BaseApplication } from '#src/applications/index';
 import {
-  ApiReferenceBindingKeys,
+  APIReferenceBindingKeys,
   DocumentUITypes,
-  type IApiReferenceOptions,
+  type IAPIReferenceOptions,
   type IUIConfig,
   type IUIProvider,
-} from '@/components/api-reference/common';
-import { UIProviderFactory } from '@/components/api-reference/ui';
-import type { Context } from 'hono';
+} from '#src/components/api-reference/common/index';
+import { APIReferenceComponent } from '#src/components/api-reference/index';
+import { UIProviderFactory } from '#src/components/api-reference/ui/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
+import { ControllerTransports } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { readJson, wrongShape } from '../../helpers/json-shape';
+import type { Context } from 'hono';
+import { readJSON, wrongShape } from '../../helpers/json-shape.ts';
 
-const buildConfigs = (opts?: { port?: number }): IApplicationConfigs => ({
-  host: '0.0.0.0',
-  port: opts?.port ?? 3000,
-  path: { base: '/', isStrict: false },
-  transports: [ControllerTransports.REST],
-});
+const buildConfigs = (opts?: { port?: number }): IApplicationConfigs => {
+  return {
+    host: '0.0.0.0',
+    port: opts?.port ?? 3000,
+    path: { base: '/', isStrict: false },
+    transports: [ControllerTransports.REST],
+  };
+};
 
 class TestApplication extends BaseApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
@@ -35,30 +37,30 @@ class TestApplication extends BaseApplication {
 }
 
 /** The part of the served OpenAPI document the tests read. */
-interface IOpenApiDocument {
+interface IOpenAPIDocument {
   openapi?: string;
   info: { title: string; version: string };
   servers: Array<{ url: string }>;
 }
 
-/** Boots an application with the ApiReferenceComponent configured. */
-const bootApiReferenceApplication = async (opts?: {
-  options?: Partial<IApiReferenceOptions>;
+/** Boots an application with the APIReferenceComponent configured. */
+const bootAPIReferenceApplication = async (opts?: {
+  options?: Partial<IAPIReferenceOptions>;
   port?: number;
 }): Promise<TestApplication> => {
   const application = new TestApplication({
-    scope: 'ApiReferenceTestApp',
+    scope: 'APIReferenceTestApp',
     config: buildConfigs({ port: opts?.port }),
   });
   application.init();
 
   if (opts?.options) {
     application
-      .bind<IApiReferenceOptions>({ key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS })
-      .toValue(opts.options as IApiReferenceOptions);
+      .bind<IAPIReferenceOptions>({ key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS })
+      .toValue(opts.options as IAPIReferenceOptions);
   }
 
-  const component = new ApiReferenceComponent(application);
+  const component = new APIReferenceComponent(application);
   await component.configure();
 
   return application;
@@ -67,27 +69,27 @@ const bootApiReferenceApplication = async (opts?: {
 const readDocument = async (opts: {
   application: TestApplication;
   path?: string;
-}): Promise<IOpenApiDocument> => {
+}): Promise<IOpenAPIDocument> => {
   const response = await opts.application.getRootRouter().request(opts.path ?? '/doc/openapi.json');
   expect(response.status).toBe(200);
 
-  return readJson<IOpenApiDocument>(response);
+  return readJSON<IOpenAPIDocument>(response);
 };
 
-describe('ApiReferenceComponent — options binding', () => {
+describe('APIReferenceComponent — options binding', () => {
   test('registers its default options binding in the container', async () => {
-    const application = await bootApiReferenceApplication();
+    const application = await bootAPIReferenceApplication();
 
-    expect(application.isBound({ key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS })).toBe(true);
+    expect(application.isBound({ key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS })).toBe(true);
 
-    const bound = application.get<IApiReferenceOptions>({
-      key: ApiReferenceBindingKeys.API_REFERENCE_OPTIONS,
+    const bound = application.get<IAPIReferenceOptions>({
+      key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS,
     });
     expect(bound.restOptions?.ui?.type).toBe(DocumentUITypes.SCALAR);
   });
 
   test('a user supplied options binding is not overwritten by the component defaults', async () => {
-    const application = await bootApiReferenceApplication({
+    const application = await bootAPIReferenceApplication({
       options: {
         restOptions: {
           base: { path: '/api-docs' },
@@ -103,16 +105,16 @@ describe('ApiReferenceComponent — options binding', () => {
   });
 });
 
-describe('ApiReferenceComponent — partial options resilience', () => {
+describe('APIReferenceComponent — partial options resilience', () => {
   test('an empty options binding does not crash the app at boot', async () => {
-    const application = await bootApiReferenceApplication({ options: {} });
+    const application = await bootAPIReferenceApplication({ options: {} });
 
     const document = await readDocument({ application });
     expect(document.info).toBeDefined();
   });
 
   test('a partial restOptions binding falls back to the defaults', async () => {
-    const application = await bootApiReferenceApplication({
+    const application = await bootAPIReferenceApplication({
       options: {
         restOptions: { ui: { path: '/explorer', type: DocumentUITypes.SCALAR } },
       },
@@ -123,9 +125,9 @@ describe('ApiReferenceComponent — partial options resilience', () => {
   });
 });
 
-describe('ApiReferenceComponent — per application document', () => {
+describe('APIReferenceComponent — per application document', () => {
   test('the app info comes from the booting application, not a shared default', async () => {
-    const application = await bootApiReferenceApplication();
+    const application = await bootAPIReferenceApplication();
 
     const document = await readDocument({ application });
     expect(document.info.title).toBe('test-app');
@@ -133,19 +135,19 @@ describe('ApiReferenceComponent — per application document', () => {
   });
 
   test('a second application does not inherit the first application server url', async () => {
-    const first = await bootApiReferenceApplication({ port: 3000 });
+    const first = await bootAPIReferenceApplication({ port: 3000 });
     const firstDocument = await readDocument({ application: first });
     expect(firstDocument.servers[0].url).toContain('3000');
 
-    const second = await bootApiReferenceApplication({ port: 4000 });
+    const second = await bootAPIReferenceApplication({ port: 4000 });
     const secondDocument = await readDocument({ application: second });
     expect(secondDocument.servers[0].url).toContain('4000');
   });
 });
 
-describe('ApiReferenceComponent — document url', () => {
+describe('APIReferenceComponent — document url', () => {
   test('the UI points at an absolute doc url, never a protocol-relative "//doc" one', async () => {
-    const application = await bootApiReferenceApplication();
+    const application = await bootAPIReferenceApplication();
 
     const response = await application.getRootRouter().request('/doc/explorer');
     expect(response.status).toBe(200);
@@ -168,7 +170,9 @@ describe('UIProviderFactory — pluggability', () => {
 
   test('an unknown provider type throws a descriptive error', () => {
     const factory = UIProviderFactory.getInstance();
-    expect(() => factory.getProvider({ type: 'redoc' })).toThrow(/Unknown UI Provider/);
+    expect(() => {
+      return factory.getProvider({ type: 'redoc' });
+    }).toThrow(/Unknown UI Provider/);
   });
 
   test('a custom registered provider is used by the component instead of being rejected', async () => {
@@ -182,7 +186,7 @@ describe('UIProviderFactory — pluggability', () => {
 
     factory.set('redoc', new RedocUIProvider());
 
-    const application = await bootApiReferenceApplication({
+    const application = await bootAPIReferenceApplication({
       options: {
         restOptions: {
           base: { path: '/doc' },

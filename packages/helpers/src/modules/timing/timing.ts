@@ -1,0 +1,61 @@
+import { type ILogger } from '#src/modules/logger/index';
+import { round } from '#src/modules/parser/round';
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
+
+const SECONDS_DECIMAL = 9;
+
+type TLogMethod = (message: string, ...args: unknown[]) => void;
+
+/** Timing on `performance.now()`: the clock in seconds and a measured task runner. */
+export class Timing {
+  /** Seconds on the clock of `performance.now()`, to nine decimals: for measuring, not for dates. A worker thread has its own. */
+  static seconds() {
+    return round({ value: performance.now() / 1000, digits: SECONDS_DECIMAL });
+  }
+
+  static async measure<R>(opts: {
+    logger?: ILogger;
+    level?: string;
+    description?: string;
+    args?: unknown;
+    scope: string;
+    task: () => TValueOrPromise<R>;
+  }): Promise<R> {
+    const t = performance.now();
+    const {
+      logger = console,
+      level = 'debug',
+      scope,
+      description = 'Executing',
+      args,
+      task,
+    } = opts;
+
+    // `level` names a method on whichever logger was passed, so it is looked up, not indexed; the call keeps `this` bound to that logger.
+    const method: TLogMethod = Reflect.get(logger, level);
+
+    const log = (message: string, ...params: unknown[]) => {
+      return method.call(logger, message, ...params);
+    };
+
+    if (args) {
+      log('[%s] START | %s... | Args: %j', scope, description, args);
+    } else {
+      log('[%s] START | %s ...', scope, description);
+    }
+
+    try {
+      const result = await task();
+
+      return result;
+    } finally {
+      const took = performance.now() - t;
+
+      if (args) {
+        log('[%s] DONE | %s | Args: %j | Took: %s (ms)', scope, description, args, took);
+      } else {
+        log('[%s] DONE | %s | Took: %s (ms)', scope, description, took);
+      }
+    }
+  }
+}

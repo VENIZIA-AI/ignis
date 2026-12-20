@@ -1,4 +1,10 @@
-import type { TScopeResolution } from './scope-resolution';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import {
+  DefaultSqliteRepository,
+  SoftDeletableSqliteRepository,
+} from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TClass, TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -13,13 +19,7 @@ import {
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import {
-  DefaultSqliteRepository,
-  SoftDeletableSqliteRepository,
-} from '@/relational/sqlite/repositories';
+import type { TScopeResolution } from './scope-resolution.ts';
 
 /**
  * `access.resolve` on SQLite (libsql): the counterpart of the Postgres suites `pglite-scope-filter` and
@@ -38,7 +38,10 @@ const itemsTable = sqliteTable(TABLE_NAME, {
 
 /** What `resolve()` returns right now: each test sets it. `undefined` is "no scope could be resolved". */
 let scope: TScopeResolution = { merchantId: 'm-a' };
-const resolve = () => scope;
+
+const resolve = () => {
+  return scope;
+};
 
 @model({ name: TABLE_NAME, type: 'entity', settings: { access: { resolve } } })
 class RejectItem extends BaseSqliteEntity<typeof itemsTable> {
@@ -104,7 +107,7 @@ class SoftSharedItem extends BaseSqliteEntity<typeof itemsTable> {
   static override schema = itemsTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class ResolveSqliteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -125,6 +128,7 @@ class ResolveSqliteDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let dataSource: ResolveSqliteDataSource;
 
 /** The repository for an entity. */
@@ -170,23 +174,29 @@ const allRows = async (): Promise<
     `SELECT merchant_id AS merchantId, name, deleted_at AS deletedAt FROM ${TABLE_NAME} ORDER BY id`,
   );
 
-  return rows.map((row) => ({
-    merchantId: row.merchantId === null ? null : String(row.merchantId),
-    name: String(row.name),
-    deletedAt: row.deletedAt === null ? null : Number(row.deletedAt),
-  }));
+  return rows.map((row) => {
+    return {
+      merchantId: row.merchantId === null ? null : String(row.merchantId),
+      name: String(row.name),
+      deletedAt: row.deletedAt === null ? null : Number(row.deletedAt),
+    };
+  });
 };
 
 const rows = async () => {
   const all = await allRows();
 
-  return all.map(({ merchantId, name }) => ({ merchantId, name }));
+  return all.map(({ merchantId, name }) => {
+    return { merchantId, name };
+  });
 };
 
 const names = async () => {
   const all = await allRows();
 
-  return all.map((row) => row.name);
+  return all.map((row) => {
+    return row.name;
+  });
 };
 
 /** Rows written straight to the table, no scope involved: the setup of a test. */
@@ -244,7 +254,11 @@ describe('access.resolve on SQLite - read verbs are scoped', () => {
   test('find hides every other merchant', async () => {
     const found = await buildSoft(SoftItem).find({ filter: { order: ['id asc'] } });
 
-    expect(found.map((row) => row.name)).toEqual(['a-active']);
+    expect(
+      found.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active']);
   });
 
   test('findOne, findById and count scope the same way', async () => {
@@ -267,7 +281,11 @@ describe('access.resolve on SQLite - read verbs are scoped', () => {
       options: { shouldSkipDefaultFilter: true },
     });
 
-    expect(found.map((row) => row.name)).toEqual(['a-active', 'a-deleted']);
+    expect(
+      found.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active', 'a-deleted']);
   });
 
   test('UNRESTRICTED reads every row', async () => {
@@ -292,8 +310,16 @@ describe('access.resolve on SQLite - read verbs are scoped', () => {
     const narrowed = await repository.find({ filter: {} });
 
     expect(listed).toHaveLength(4);
-    expect(shared.map((row) => row.name)).toEqual(['a-active', 'a-deleted', 'shared']);
-    expect(narrowed.map((row) => row.name)).toEqual(['a-active']);
+    expect(
+      shared.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active', 'a-deleted', 'shared']);
+    expect(
+      narrowed.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active']);
   });
 });
 
@@ -320,7 +346,11 @@ describe('access.resolve on SQLite - write verbs are scoped', () => {
     });
 
     const result = await allRows();
-    expect(result.map((row) => row.deletedAt !== null)).toEqual([true, true, false, true]);
+    expect(
+      result.map((row) => {
+        return row.deletedAt !== null;
+      }),
+    ).toEqual([true, true, false, true]);
   });
 
   test("updateById and deleteById on another merchant's id are scoped no-ops", async () => {
@@ -344,7 +374,11 @@ describe('access.resolve on SQLite - write verbs are scoped', () => {
     expect(own.count).toBe(1);
     expect(foreign.count).toBe(0);
     const result = await allRows();
-    expect(result.map((row) => row.deletedAt !== null)).toEqual([false, false, false, true]);
+    expect(
+      result.map((row) => {
+        return row.deletedAt !== null;
+      }),
+    ).toEqual([false, false, false, true]);
   });
 
   test('restoreBy only reaches the current merchant', async () => {
@@ -354,7 +388,11 @@ describe('access.resolve on SQLite - write verbs are scoped', () => {
     });
 
     const result = await allRows();
-    expect(result.map((row) => row.deletedAt !== null)).toEqual([false, false, false, true]);
+    expect(
+      result.map((row) => {
+        return row.deletedAt !== null;
+      }),
+    ).toEqual([false, false, false, true]);
   });
 
   test('a hard deleteBy only reaches my rows', async () => {
@@ -436,7 +474,11 @@ describe("access.resolve on SQLite - onMissing: 'allow' applies no scope", () =>
 
     const found = await build(AllowItem).find({ filter: { order: ['id asc'] } });
 
-    expect(found.map((row) => row.name)).toEqual(['a-active', 'a-deleted']);
+    expect(
+      found.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-active', 'a-deleted']);
   });
 });
 
@@ -459,7 +501,9 @@ describe('access.resolve on SQLite - a throwing resolver propagates', () => {
       static override schema = itemsTable;
     }
 
-    const caught = await failure(() => build(ThrowingItem).find({ filter: {} }));
+    const caught = await failure(() => {
+      return build(ThrowingItem).find({ filter: {} });
+    });
 
     expect(caught).toBeInstanceOf(ResolutionError);
   });
@@ -552,8 +596,16 @@ describe('access.resolve on SQLite - the write guard, reject mode', () => {
     await soft.restoreById({ id: created.data.id });
     const afterRestore = await allRows();
 
-    expect(afterDelete.map((row) => row.deletedAt !== null)).toEqual([true]);
-    expect(afterRestore.map((row) => row.deletedAt)).toEqual([null]);
+    expect(
+      afterDelete.map((row) => {
+        return row.deletedAt !== null;
+      }),
+    ).toEqual([true]);
+    expect(
+      afterRestore.map((row) => {
+        return row.deletedAt;
+      }),
+    ).toEqual([null]);
   });
 });
 
@@ -645,7 +697,13 @@ describe('access.resolve on SQLite - write.sharedRows', () => {
     test('reads still return my rows and the shared rows, never the other merchant', async () => {
       const found = await build(RejectItem).find({ filter: {} });
 
-      expect(found.map((row) => row.name).sort()).toEqual(['mine', 'shared']);
+      expect(
+        found
+          .map((row) => {
+            return row.name;
+          })
+          .sort(),
+      ).toEqual(['mine', 'shared']);
     });
 
     test('updateById and deleteById change my row and leave the shared one (count 0)', async () => {
@@ -902,9 +960,11 @@ describe('access.resolve on SQLite - UNRESTRICTED and an unresolved scope on a w
 });
 
 describe('access.resolve on SQLite - a shared-rows scope: an or of the ids and null', () => {
-  const sharedScope = (ids: string[]) => ({
-    or: [{ merchantId: { in: ids } }, { merchantId: null }],
-  });
+  const sharedScope = (ids: string[]) => {
+    return {
+      or: [{ merchantId: { in: ids } }, { merchantId: null }],
+    };
+  };
 
   test.each([
     ['RejectItem', RejectItem],
@@ -949,11 +1009,19 @@ describe('access.resolve on SQLite - a shared-rows scope: an or of the ids and n
     await refusal(repository.updateById({ id: created.data.id, data: { merchantId: null } }));
     await refusal(repository.updateById({ id: created.data.id, data: { merchantId: 'm-c' } }));
     const kept = await rows();
-    expect(kept.map((row) => row.merchantId)).toEqual(['m-b']);
+    expect(
+      kept.map((row) => {
+        return row.merchantId;
+      }),
+    ).toEqual(['m-b']);
 
     await build(SharedItem).updateById({ id: created.data.id, data: { merchantId: null } });
     const moved = await rows();
-    expect(moved.map((row) => row.merchantId)).toEqual([null]);
+    expect(
+      moved.map((row) => {
+        return row.merchantId;
+      }),
+    ).toEqual([null]);
   });
 
   test('UNRESTRICTED still bypasses it', async () => {
@@ -1119,7 +1187,9 @@ describe('access.resolve on SQLite - where it differs from Postgres', () => {
   test('a scope that uses regexp is refused as NotSupported, not answered by an approximate query', async () => {
     scope = { merchantId: { regexp: '^m-a' } };
 
-    const caught = await failure(() => build(RejectItem).find({ filter: {} }));
+    const caught = await failure(() => {
+      return build(RejectItem).find({ filter: {} });
+    });
 
     expect(errorCode(caught)).toBe(NOT_SUPPORTED_CODE);
   });
@@ -1127,7 +1197,9 @@ describe('access.resolve on SQLite - where it differs from Postgres', () => {
   test('a scope that uses contains is refused as NotSupported', async () => {
     scope = { tags: { contains: ['x'] } };
 
-    const caught = await failure(() => build(RejectItem).find({ filter: {} }));
+    const caught = await failure(() => {
+      return build(RejectItem).find({ filter: {} });
+    });
 
     expect(errorCode(caught)).toBe(NOT_SUPPORTED_CODE);
   });

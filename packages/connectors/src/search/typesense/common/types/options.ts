@@ -1,5 +1,6 @@
-import type { ISearchConnectorCallbacks } from '@/search/core';
-import type { ITypesenseClientLike, ITypesenseNode } from './client';
+import type { ISearchConnectorCallbacks } from '#src/search/core/index';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import type { ITypesenseClientLike, ITypesenseNode } from './client.ts';
 
 /** Options of `TypesenseConnector`. */
 export interface ITypesenseConnectorOptions extends ISearchConnectorCallbacks {
@@ -7,38 +8,44 @@ export interface ITypesenseConnectorOptions extends ISearchConnectorCallbacks {
   nodes: ITypesenseNode[];
   apiKey: string;
   /**
-   * Timeout of the whole client, in seconds.
+   * Timeout of the whole client.
    *
-   * @default 5
+   * @default { value: 5, unit: DurationUnits.SECOND }
    */
-  connectionTimeoutSeconds?: number;
+  connectionTimeout?: IDuration;
+  /** Renamed `connectionTimeout`: the old key is refused at compile time only. */
+  connectionTimeoutSeconds?: never;
   numRetries?: number;
   scope?: string;
   identifier?: string;
   /**
-   * Builds the client of one call that sets `timeoutMs`: `typesense-js` has one timeout per client, so a per-call
-   * timeout runs on its own client with `connectionTimeoutSeconds` set. The default builds a `Client` from `nodes`,
+   * Builds the client of one call that sets `timeout`: `typesense-js` has one timeout per client, so a per-call
+   * timeout runs on its own client with `connectionTimeout` set. The default builds a `Client` from `nodes`,
    * `apiKey` and `numRetries`; pass it when you inject your own `client` (a test fake, a wrapped client).
    */
-  createClient?: (opts: { connectionTimeoutSeconds: number }) => ITypesenseClientLike;
+  createClient?: (opts: { connectionTimeout: IDuration }) => ITypesenseClientLike;
 }
 
 /** What a call can say about itself. */
 export interface ITypesenseCallOptions {
   /**
-   * Overrides the client's `connectionTimeoutSeconds` for this call: a positive integer of milliseconds.
+   * Overrides the client's `connectionTimeout` for this call: a positive whole number of milliseconds once converted.
    * It is how long to wait for the engine's answer and, once a body is arriving, the longest silence before the call fails;
    * it is not a deadline for the whole transfer. A call that answers late (an import, a schema change) needs it; a stream
    * whose reader pauses (an import of each batch, a slow disk) needs it larger than the longest pause.
    */
-  timeoutMs?: number;
+  timeout?: IDuration;
+  /** Renamed `timeout`: the old key is refused at compile time only. */
+  timeoutMs?: never;
 }
 
 /** Datasource `config` for Typesense: server nodes, API key, and the client's timeout and retry settings. */
 export interface ITypesenseDataSourceSettings {
   nodes: Array<{ host: string; port: number; protocol?: string }>;
   apiKey: string;
-  connectionTimeoutSeconds?: number;
+  connectionTimeout?: IDuration;
+  /** Renamed `connectionTimeout`: the old key is refused at compile time only. */
+  connectionTimeoutSeconds?: never;
   numRetries?: number;
 }
 
@@ -46,6 +53,8 @@ export interface ITypesenseDataSourceSettings {
 export interface ITypesenseRemoteEmbeddingOptions {
   batchSize?: number;
   /** How long Typesense waits for the provider; not this client's request timeout. */
-  timeoutMs?: number;
+  timeout?: IDuration;
+  /** Renamed `timeout`: the old key is refused at compile time only. */
+  timeoutMs?: never;
   numTries?: number;
 }

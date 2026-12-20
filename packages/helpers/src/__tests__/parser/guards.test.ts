@@ -1,12 +1,20 @@
+import { Parser } from '#src/modules/parser/index';
 import { describe, expect, test } from 'bun:test';
 import vm from 'node:vm';
-import { Parser } from '@/modules/parser';
 
 const PRIMITIVES: unknown[] = [null, undefined, 0, 1, '', 'a', true, false, 1n, Symbol('s')];
 
 describe('Parser.isObjectLike', () => {
   test('accepts a non-null object, an array and a function', () => {
-    for (const value of [{}, [], new Date(), () => 1, class Sample {}]) {
+    for (const value of [
+      {},
+      [],
+      new Date(),
+      () => {
+        return 1;
+      },
+      class Sample {},
+    ]) {
       expect(Parser.isObjectLike(value)).toBe(true);
     }
   });
@@ -14,6 +22,29 @@ describe('Parser.isObjectLike', () => {
   test('rejects null, undefined and every other primitive', () => {
     for (const value of PRIMITIVES) {
       expect(Parser.isObjectLike(value)).toBe(false);
+    }
+  });
+});
+
+describe('Parser.isAsyncIterable', () => {
+  test('accepts an async generator and an object with Symbol.asyncIterator', () => {
+    const generate = async function* generate(): AsyncGenerator<number> {
+      yield 1;
+    };
+
+    expect(Parser.isAsyncIterable(generate())).toBe(true);
+    expect(
+      Parser.isAsyncIterable({
+        [Symbol.asyncIterator]: () => {
+          return generate();
+        },
+      }),
+    ).toBe(true);
+  });
+
+  test('rejects a sync iterable, a plain object and every primitive', () => {
+    for (const value of [[], new Set(), {}, ...PRIMITIVES]) {
+      expect(Parser.isAsyncIterable(value)).toBe(false);
     }
   });
 });
@@ -33,7 +64,12 @@ describe('Parser.isRecord', () => {
   });
 
   test('rejects null, undefined, every primitive and a function', () => {
-    for (const value of [...PRIMITIVES, () => ({})]) {
+    for (const value of [
+      ...PRIMITIVES,
+      () => {
+        return {};
+      },
+    ]) {
       expect(Parser.isRecord(value)).toBe(false);
     }
   });
@@ -59,7 +95,12 @@ describe('Parser.isPlainRecord', () => {
   });
 
   test('rejects null, undefined, every primitive and a function', () => {
-    for (const value of [...PRIMITIVES, () => ({})]) {
+    for (const value of [
+      ...PRIMITIVES,
+      () => {
+        return {};
+      },
+    ]) {
       expect(Parser.isPlainRecord(value)).toBe(false);
     }
   });
@@ -121,7 +162,9 @@ describe('Parser.isPlainObject', () => {
       new Set(),
       new Error('boom'),
       /x/,
-      () => ({}),
+      () => {
+        return {};
+      },
       class {},
     ]) {
       expect(Parser.isPlainObject(value)).toBe(false);
@@ -159,7 +202,9 @@ describe('Parser.isPlainObject', () => {
 
     revoke();
 
-    expect(() => Parser.isPlainObject(proxy)).not.toThrow();
+    expect(() => {
+      return Parser.isPlainObject(proxy);
+    }).not.toThrow();
     expect(Parser.isPlainObject(proxy)).toBe(false);
   });
 
@@ -217,7 +262,12 @@ describe('Parser.read', () => {
   });
 
   test('every non-object root answers undefined for a non-empty path', () => {
-    for (const value of [...PRIMITIVES, () => ({ a: 1 })]) {
+    for (const value of [
+      ...PRIMITIVES,
+      () => {
+        return { a: 1 };
+      },
+    ]) {
       expect(Parser.read({ value, path: ['a'] })).toBeUndefined();
     }
   });

@@ -1,21 +1,22 @@
 import { getError } from '@venizia/ignis-helpers/core';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Context } from 'hono';
 import { cpSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 /**
- * The built package, not `src`: `tsc-alias` rewrites the `@/` aliases into relative paths, so a copy
- * of `dist` is self-contained, whereas a copy of `src` would resolve every alias back to the
+ * The built package, not `src`: the `#src` imports of a copy of `dist` resolve through the copied
+ * `dist/esm/package.json`, so it is self-contained, whereas a copy of `src` would resolve every alias back to the
  * original tree - one module graph wearing two hats.
  */
 const PACKAGE_ROOT = dirname(dirname(dirname(import.meta.dir)));
+
 const DIST_ROOT = join(PACKAGE_ROOT, 'dist', 'esm');
 
 /** Under `node_modules` so that `@venizia/ignis-helpers` and friends still resolve by walking up, and so nothing here is ever linted, type-checked or committed. */
 const PROBE_ROOT = join(PACKAGE_ROOT, 'node_modules', '.singleton-realm-probe');
 
-type TKernelModule = typeof import('@/index');
+type TKernelModule = typeof import('#src/index');
 
 type TSingletonName =
   | 'MetadataRegistry'
@@ -24,6 +25,7 @@ type TSingletonName =
   | 'GrantBuilder';
 
 let copyA: TKernelModule;
+
 let copyB: TKernelModule;
 
 const installCopy = async (opts: { name: string }): Promise<TKernelModule> => {
@@ -133,7 +135,11 @@ describe('a second copy of the kernel is harmless, not forbidden', () => {
   test('the request-context resolver crosses copies in both directions', () => {
     const context = new Context(new Request('http://ignis.internal/'));
 
-    copyA.RequestContextRegistry.setResolver({ resolver: () => context });
+    copyA.RequestContextRegistry.setResolver({
+      resolver: () => {
+        return context;
+      },
+    });
     expect(copyB.RequestContextRegistry.resolve()).toBe(context);
 
     copyB.RequestContextRegistry.clearResolver();
@@ -173,7 +179,11 @@ describe('a second copy of the kernel is harmless, not forbidden', () => {
     copyA.RequestContextRegistry.clearResolver();
 
     const context = new Context(new Request('http://ignis.internal/'));
-    copyB.RequestContextRegistry.setResolver({ resolver: () => context });
+    copyB.RequestContextRegistry.setResolver({
+      resolver: () => {
+        return context;
+      },
+    });
 
     expect(copyA.RequestContextRegistry.resolve()).toBe(context);
 

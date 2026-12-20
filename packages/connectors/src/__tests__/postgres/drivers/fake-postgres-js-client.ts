@@ -1,18 +1,20 @@
+import { DuckTyping } from '#src/common/internal/index';
 import type { Sql } from 'postgres';
-import { DuckTypingUtility } from '@/common/internal';
 
 export interface IReleaseCall {
   destroyed: boolean;
 }
 
 /** drizzle mutates `options.parsers` / `options.serializers` when it binds a postgres-js client. */
-const buildClientOptions = () => ({
-  parsers: {} as Record<string, unknown>,
-  serializers: {} as Record<string, unknown>,
-});
+const buildClientOptions = () => {
+  return {
+    parsers: {} as Record<string, unknown>,
+    serializers: {} as Record<string, unknown>,
+  };
+};
 
 /** Fake postgres-js `ReservedSql`: `release()` takes no argument (the missing destroy semantics are the point) and deliberately carries NO `options` property, matching the real one - drizzle crashes on that and the driver must shim it, so an own `options` would hide the bug. */
-export class FakeReservedSql {
+export class FakeReservedSQL {
   readonly statements: string[] = [];
   readonly releases: IReleaseCall[] = [];
 
@@ -41,8 +43,8 @@ export class FakeReservedSql {
 }
 
 /** Fake postgres-js `Sql` - the client is itself the pool. */
-export class FakeSql {
-  readonly reserved: FakeReservedSql[] = [];
+export class FakeSQL {
+  readonly reserved: FakeReservedSQL[] = [];
   readonly options = buildClientOptions();
   ended = false;
 
@@ -54,8 +56,8 @@ export class FakeSql {
     this.command = opts?.command;
   }
 
-  async reserve(): Promise<FakeReservedSql> {
-    const connection = new FakeReservedSql({ failOn: this.failOn, command: this.command });
+  async reserve(): Promise<FakeReservedSQL> {
+    const connection = new FakeReservedSQL({ failOn: this.failOn, command: this.command });
     this.reserved.push(connection);
 
     return connection;
@@ -71,15 +73,19 @@ export class FakeSql {
 }
 
 /** The verbs `PostgresJsDriver` checks, stated as a guard so a fake can be handed over as a `Sql`. */
-const isSql = (value: unknown): value is Sql =>
-  DuckTypingUtility.hasMembers({ value, members: { reserve: 'function', unsafe: 'function' } });
+const isSQL = (value: unknown): value is Sql => {
+  return DuckTyping.hasMembers({
+    value,
+    members: { reserve: 'function', unsafe: 'function' },
+  });
+};
 
 /** A fake client the driver accepts as a real `Sql`. */
-export const createFakeSql = (opts?: { failOn?: string; command?: string }): FakeSql & Sql => {
-  const sql = new FakeSql(opts);
+export const createFakeSQL = (opts?: { failOn?: string; command?: string }): FakeSQL & Sql => {
+  const sql = new FakeSQL(opts);
 
-  if (!isSql(sql)) {
-    throw new Error('[FakeSql] Lacks reserve() or unsafe()');
+  if (!isSQL(sql)) {
+    throw new Error('[FakeSQL] Lacks reserve() or unsafe()');
   }
 
   return sql;

@@ -1,7 +1,7 @@
+import type { ISearchConnector } from '#src/search/core/index';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import type { TypesenseConnector, TypesenseDataSource } from '#src/search/typesense/index';
 import { describe, expect, test } from 'bun:test';
-import type { ISearchConnector } from '@/search/core';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import type { TypesenseConnector, TypesenseDataSource } from '@/search/typesense';
 
 /** `tsc --noEmit` is the real gate; `bun test` only proves the module loads. The connector type follows the datasource type parameter, making an engine-only verb a compile-time matter. */
 describe('SearchBaseRepository - the connector type follows the datasource', () => {

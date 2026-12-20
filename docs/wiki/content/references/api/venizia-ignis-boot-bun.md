@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-boot/bun, from the built declaratio
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-6 exports, 6 with TSDoc.
+7 exports, 7 with TSDoc.
 
 ## `ArtifactScanCache`
 
@@ -17,7 +17,7 @@ The scanner's answer for one `src`, kept under the package's `node_modules/.cach
 
 ```ts
 export declare class ArtifactScanCache {
-    static readonly VERSION = 2;
+    static readonly VERSION = 3;
     /**
      * A 128-bit hash of `text` as 32 hex characters (cyrb128: four 32-bit lanes, public domain). It names a cache file and
      * tells a changed tree from an unchanged one; nothing here is a secret, so it needs no cryptographic strength. It is
@@ -37,12 +37,11 @@ export declare class ArtifactScanCache {
     /** The cached scan, or `undefined` for a missing, stale or unreadable cache - never an error. */
     static read(opts: {
         root: string;
-    }): IScannedArtifact[] | undefined;
+    }): ICachedScan | undefined;
     /** Stores a scan; `false` when the cache directory cannot be written (a read-only install), which only costs the next start a scan. */
     static write(opts: {
         root: string;
-        artifacts: IScannedArtifact[];
-    }): boolean;
+    } & ICachedScan): boolean;
 }
 ```
 
@@ -58,6 +57,7 @@ Where a package's artifacts live: the `src` beside its nearest `package.json`, a
 export declare class ArtifactSources {
     private static readonly scans;
     private static scanner;
+    private static readonly logger;
     /** Called by the modules that already hold the scanner (the build plugin). */
     static useScanner(opts: {
         scanner: IArtifactScanner;
@@ -68,6 +68,10 @@ export declare class ArtifactSources {
     static isCached(opts: {
         packageSource: string;
     }): boolean;
+    /** The one place a scan comes off the disk cache: it keeps the artifacts for this process and warns about the classes the scan skipped, as a fresh scan does. */
+    private static takeFromDisk;
+    /** The scanner warns about a skipped class while it scans; a start served from the cache never scans, so it says the same from what the cache kept. */
+    private static warnSkipped;
     /** Every decorated class under `packageSource`: this process's scan, else the disk cache, else the scanner (which must be loaded), written back to the cache. */
     static scan(opts: {
         packageSource: string;
@@ -99,6 +103,7 @@ interface IArtifactScanner {
         followReexports: boolean;
     }): {
         artifacts: IScannedArtifact[];
+        skipped: IScanSkipped[];
     };
 }
 ```
@@ -180,6 +185,21 @@ export declare class GroupArtifactsResolver {
 
 Source: `packages/boot/src/bun/group-resolver.ts`
 
+## `ICachedScan`
+
+*interface*
+
+What one scan left behind: the classes it found, and the decorated classes it skipped (so a start from a warm cache can warn about them again).
+
+```ts
+export interface ICachedScan {
+    artifacts: IScannedArtifact[];
+    skipped: IScanSkipped[];
+}
+```
+
+Source: `packages/boot/src/bun/scan-cache.ts`
+
 ## `IgnisArtifactsPlugin`
 
 *class*
@@ -190,6 +210,7 @@ Serves `ignis:artifacts` - the application's generated index, rendered in memory
 export declare class IgnisArtifactsPlugin {
     static readonly NAME = "ignis-artifacts";
     static readonly VIRTUAL = "ignis:artifacts";
+    private static readonly FILE_START;
     static readonly EXPORT_NAME = "GeneratedArtifacts";
     /** `@venizia/ignis-boot/auto`, from source or from `dist/esm` - replaced at build time by a static re-export of the virtual module. */
     static readonly AUTO_MODULE: RegExp;
@@ -235,6 +256,8 @@ export declare class IgnisArtifactsPlugin {
     static groupDefinitionFiles(opts: {
         root: string;
     }): string[];
+    /** The `src` folder of the workspace dependency `name`, found by walking up the `node_modules` chain from `start`; undefined when the nearest copy is not a workspace link with a `src`. */
+    private static findLinkedWorkspaceSource;
     /** The source files of the application and of each workspace dependency (a dependency whose real path is outside every `node_modules`), found by walking up the `node_modules` chain as Node resolution does - plus the compiled trees beside each `src`, for a package that runs from `dist`. Tests excluded. */
     static workspaceSourceFiles(opts: {
         root: string;

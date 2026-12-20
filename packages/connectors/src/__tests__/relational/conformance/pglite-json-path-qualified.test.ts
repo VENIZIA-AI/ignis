@@ -1,22 +1,26 @@
-import type { TFilter, TWhere } from '@venizia/ignis-kernel';
-import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TFilter, TWhere } from '@venizia/ignis-kernel';
+import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
 import { eq } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/pglite';
 import { integer, jsonb, PgDialect, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * A plain key renders through the Drizzle column, so Drizzle qualifies it with the table name - or
@@ -24,13 +28,16 @@ import { EmptyPGlite } from '../fixtures/empty-pglite';
  * way: joined to a second table that also has a `metadata` column, a bare `"metadata"` is
  * ambiguous and Postgres refuses the query.
  *
- * The model name (`JsonPathOrder`) differs from the SQL table name on purpose: the `tableName` a
+ * The model name (`JSONPathOrder`) differs from the SQL table name on purpose: the `tableName` a
  * repository hands the builder is the model name, so qualifying by it names a table the SQL does
  * not have, and qualifying by the SQL table name breaks the aliased relational query.
  */
 const ORDER_TABLE = 'json_path_qualified_order';
+
 const SUPPLIER_TABLE = 'json_path_qualified_supplier';
-const ORDER_MODEL_NAME = 'JsonPathOrder';
+
+const ORDER_MODEL_NAME = 'JSONPathOrder';
+
 const QUALIFIED_METADATA = `"${ORDER_TABLE}"."metadata"`;
 
 const orderTable = pgTable(ORDER_TABLE, {
@@ -65,27 +72,31 @@ const supplierRelationsConfig: TRelationConfig[] = [
 ];
 
 @model({ type: 'entity' })
-class JsonPathOrder extends BasePostgresEntity<typeof orderTable> {
+class JSONPathOrder extends BasePostgresEntity<typeof orderTable> {
   static override schema = orderTable;
-  static override relations = (): TRelationConfig[] => orderRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return orderRelationsConfig;
+  };
 }
 
 @model({ type: 'entity' })
-class JsonPathSupplier extends BasePostgresEntity<typeof supplierTable> {
+class JSONPathSupplier extends BasePostgresEntity<typeof supplierTable> {
   static override schema = supplierTable;
-  static override relations = (): TRelationConfig[] => supplierRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return supplierRelationsConfig;
+  };
 }
 
 @datasource({ driver: PGliteDriver })
-class JsonPathDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
+class JSONPathDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
   constructor(opts: { client: PGlite }) {
     super({
-      name: JsonPathDataSource.name,
+      name: JSONPathDataSource.name,
       config: {},
       schema: {
         // Keyed by the registered model name, as auto-discovery keys a real application.
         [ORDER_MODEL_NAME]: orderTable,
-        JsonPathSupplier: supplierTable,
+        JSONPathSupplier: supplierTable,
         orderRelations: RelationsFactory.create({
           source: orderTable,
           relations: orderRelationsConfig,
@@ -116,7 +127,7 @@ type TRepository<Schema extends TTableSchemaWithId> = DefaultCRUDRepository<
   TTableObject<Schema>,
   TTableInsert<Schema>,
   IDatabaseExtraOptions,
-  JsonPathDataSource
+  JSONPathDataSource
 >;
 
 interface IOrderRow {
@@ -130,18 +141,24 @@ interface ISupplierRow {
 }
 
 const pgDialect = new PgDialect();
+
 const builder = new PostgresFilterBuilder();
 
-const compile = (expression: SQL | undefined): string =>
-  expression ? pgDialect.sqlToQuery(expression).sql : '';
+const compile = (expression: SQL | undefined): string => {
+  return expression ? pgDialect.sqlToQuery(expression).sql : '';
+};
 
-const renderWhere = (where: TWhere): string =>
-  compile(builder.toWhere({ tableName: ORDER_MODEL_NAME, schema: orderTable, where }));
+const renderWhere = (where: TWhere): string => {
+  return compile(builder.toWhere({ tableName: ORDER_MODEL_NAME, schema: orderTable, where }));
+};
 
-const renderOrderBy = (order: string[]): string[] =>
-  builder
+const renderOrderBy = (order: string[]): string[] => {
+  return builder
     .toOrderBy({ tableName: ORDER_MODEL_NAME, schema: orderTable, order })
-    .map((entry) => compile(entry));
+    .map((entry) => {
+      return compile(entry);
+    });
+};
 
 /** Every `"metadata"` in the statement belongs to the order table - none is left bare. */
 const expectOnlyQualifiedMetadata = (statement: string) => {
@@ -150,8 +167,11 @@ const expectOnlyQualifiedMetadata = (statement: string) => {
 };
 
 let client: PGlite;
-let dataSource: JsonPathDataSource;
+
+let dataSource: JSONPathDataSource;
+
 let orderRepository: TRepository<typeof orderTable>;
+
 let supplierRepository: TRepository<typeof supplierTable>;
 
 /** Ids of the orders a join of both tables selects, or the database's refusal. */
@@ -181,7 +201,11 @@ const selectJoinedOrderIds = async (opts: {
 
     const rows = await ordered;
 
-    return { ids: rows.map((row) => row.id) };
+    return {
+      ids: rows.map((row) => {
+        return row.id;
+      }),
+    };
   } catch (error) {
     // Drizzle wraps the driver error; the database's own refusal is its cause.
     if (error instanceof Error && error.cause instanceof Error) {
@@ -211,21 +235,21 @@ beforeAll(async () => {
       ('o4', 1, '{"tier":"gold","priority":7}');
   `);
 
-  dataSource = new JsonPathDataSource({ client });
+  dataSource = new JSONPathDataSource({ client });
   orderRepository = new DefaultCRUDRepository<
     typeof orderTable,
     TTableObject<typeof orderTable>,
     TTableInsert<typeof orderTable>,
     IDatabaseExtraOptions,
-    JsonPathDataSource
-  >(dataSource, { entityClass: JsonPathOrder });
+    JSONPathDataSource
+  >(dataSource, { entityClass: JSONPathOrder });
   supplierRepository = new DefaultCRUDRepository<
     typeof supplierTable,
     TTableObject<typeof supplierTable>,
     TTableInsert<typeof supplierTable>,
     IDatabaseExtraOptions,
-    JsonPathDataSource
-  >(dataSource, { entityClass: JsonPathSupplier });
+    JSONPathDataSource
+  >(dataSource, { entityClass: JSONPathSupplier });
 });
 
 afterAll(async () => {
@@ -282,7 +306,9 @@ describe('Postgres - a JSON-path key renders a qualified column', () => {
   });
 
   test('a path segment still reaches the SQL only as the validated literal', () => {
-    expect(() => renderWhere({ "metadata.a'b": 1 })).toThrow("Invalid JSON path component: 'a'b'");
+    expect(() => {
+      return renderWhere({ "metadata.a'b": 1 });
+    }).toThrow("Invalid JSON path component: 'a'b'");
   });
 });
 
@@ -324,7 +350,11 @@ describe('Postgres - a JSON-path key in the relational query API (aliased tables
     };
     const rows = await orderRepository.find<IOrderRow>({ filter });
 
-    expect(rows.map((row) => ({ id: row.id, supplierId: row.supplier?.id }))).toEqual([
+    expect(
+      rows.map((row) => {
+        return { id: row.id, supplierId: row.supplier?.id };
+      }),
+    ).toEqual([
       { id: 2, supplierId: 2 },
       { id: 4, supplierId: 1 },
       { id: 1, supplierId: 1 },
@@ -339,7 +369,11 @@ describe('Postgres - a JSON-path key in the relational query API (aliased tables
     };
     const rows = await orderRepository.find<IOrderRow>({ filter });
 
-    expect(rows.map((row) => row.id)).toEqual([2, 3, 4]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([2, 3, 4]);
   });
 
   test('control: a JSON-path where and order inside an include scope', async () => {
@@ -355,7 +389,14 @@ describe('Postgres - a JSON-path key in the relational query API (aliased tables
     const rows = await supplierRepository.find<ISupplierRow>({ filter });
 
     expect(
-      rows.map((row) => ({ id: row.id, orders: row.orders?.map((order) => order.id) })),
+      rows.map((row) => {
+        return {
+          id: row.id,
+          orders: row.orders?.map((order) => {
+            return order.id;
+          }),
+        };
+      }),
     ).toEqual([
       { id: 1, orders: [4, 1] },
       { id: 2, orders: [2] },

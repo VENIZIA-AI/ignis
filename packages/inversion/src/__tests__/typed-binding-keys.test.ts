@@ -1,16 +1,16 @@
 /**
- * A key is made by `BindingKeys.build<T>` and names the type of the value bound under it. The runtime half is plain: a
+ * A key is made by `BindingKey.build<T>` and names the type of the value bound under it. The runtime half is plain: a
  * key is still a string. The type half is pinned by `@ts-expect-error` lines, which `make typecheck` fails when the
  * error they expect stops happening.
  */
 
+import type { TBindingKey, TBindingKeyValue, TMetadataKey } from '#src/common/types';
+import { Binding } from '#src/modules/binding/binding';
+import { BindingKey } from '#src/modules/binding/common/constants';
+import { Container } from '#src/modules/container/index';
+import { inject } from '#src/modules/metadata/injectors';
+import { metadataRegistry } from '#src/modules/registry/index';
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/modules/binding/common/constants';
-import { Binding } from '@/modules/binding/binding';
-import { Container } from '@/modules/container';
-import { inject } from '@/modules/metadata/injectors';
-import { metadataRegistry } from '@/modules/registry';
-import type { TBindingKey, TBindingKeyValue, TMetadataKey } from '@/common/types';
 
 interface IMailer {
   send(opts: { to: string }): string;
@@ -20,23 +20,30 @@ interface IFancyMailer extends IMailer {
   theme: string;
 }
 
-const MAILER = BindingKeys.build<IMailer>({ namespace: 'services', key: 'Mailer' });
-const LABEL = BindingKeys.build<string | null>({ key: 'label' });
-const ANYTHING = BindingKeys.build<unknown>({ namespace: 'services', key: 'Anything' });
-const mailer: IMailer = { send: ({ to }) => `sent:${to}` };
+const MAILER = BindingKey.build<IMailer>({ namespace: 'services', key: 'Mailer' });
 
-describe('BindingKeys.build', () => {
+const LABEL = BindingKey.build<string | null>({ key: 'label' });
+
+const ANYTHING = BindingKey.build<unknown>({ namespace: 'services', key: 'Anything' });
+
+const mailer: IMailer = {
+  send: ({ to }) => {
+    return `sent:${to}`;
+  },
+};
+
+describe('BindingKey.build', () => {
   test('joins namespace and key, and keeps a key without a namespace exactly as written', () => {
     expect(String(MAILER)).toBe('services.Mailer');
     expect(String(LABEL)).toBe('label');
-    expect(String(BindingKeys.build<unknown>({ namespace: '', key: 'bare' }))).toBe('bare');
-    expect(String(BindingKeys.build<unknown>({ key: '@app/x/options' }))).toBe('@app/x/options');
+    expect(String(BindingKey.build<unknown>({ namespace: '', key: 'bare' }))).toBe('bare');
+    expect(String(BindingKey.build<unknown>({ key: '@app/x/options' }))).toBe('@app/x/options');
   });
 
   test('refuses an empty key, as it always did', () => {
-    expect(() => BindingKeys.build<unknown>({ namespace: 'services', key: '' })).toThrow(
-      'Invalid key to build',
-    );
+    expect(() => {
+      return BindingKey.build<unknown>({ namespace: 'services', key: '' });
+    }).toThrow('Invalid key to build');
   });
 
   test('a key is a plain string at run time', () => {
@@ -46,14 +53,16 @@ describe('BindingKeys.build', () => {
 
   test('the type argument is required: build<unknown> is the explicit form', () => {
     // @ts-expect-error build needs a type argument: build<T>
-    const bare = BindingKeys.build({ key: 'bare' });
+    const bare = BindingKey.build({ key: 'bare' });
 
     expect(String(bare)).toBe('bare');
   });
 });
 
 /** Type-level checks: the body is compiled, never run (a raw key would bind a binding with no value). */
-const compileOnly = (_check: () => void): void => undefined;
+const compileOnly = (_check: () => void): void => {
+  return undefined;
+};
 
 describe('only a key made by build is a key', () => {
   const container = new Container();
@@ -85,7 +94,7 @@ describe('only a key made by build is a key', () => {
 
   test('the { namespace, key } object is not a key; build takes it', () => {
     compileOnly(() => {
-      // @ts-expect-error the object form is gone: BindingKeys.build({ namespace, key })
+      // @ts-expect-error the object form is gone: BindingKey.build({ namespace, key })
       container.get({ key: { namespace: 'services', key: 'Mailer' }, isOptional: true });
       // @ts-expect-error the object form is gone
       container.getBinding({ key: { namespace: 'services', key: 'Mailer' } });
@@ -93,7 +102,7 @@ describe('only a key made by build is a key', () => {
 
     expect(
       container.getBinding({
-        key: BindingKeys.build<unknown>({ namespace: 'services', key: 'Mailer' }),
+        key: BindingKey.build<unknown>({ namespace: 'services', key: 'Mailer' }),
       }),
     ).toBeUndefined();
   });
@@ -128,9 +137,9 @@ describe('a JavaScript caller that passes a removed key form', () => {
     ['isBound', [{ key: Symbol('mailer') }]],
     ['unbind', [{ key: { namespace: 'services', key: 'Mailer' } }]],
   ])('%s says what replaced a symbol or the object form', (method, args) => {
-    expect(() => Reflect.apply(Reflect.get(container, method), container, args)).toThrow(
-      /A binding key is a string made by BindingKeys\.build/,
-    );
+    expect(() => {
+      return Reflect.apply(Reflect.get(container, method), container, args);
+    }).toThrow(/A binding key is a string made by BindingKey\.build/);
   });
 });
 
@@ -153,7 +162,11 @@ describe('a typed key reads its type into bind, get, getBinding and gets', () =>
     container.bind({ key: MAILER }).toValue(1);
     // @ts-expect-error a mailer without send is not an IMailer
     container.bind({ key: MAILER }).toValue({});
-    container.bind({ key: MAILER }).toValue({ send: () => 'ok' });
+    container.bind({ key: MAILER }).toValue({
+      send: () => {
+        return 'ok';
+      },
+    });
 
     expect(container.get({ key: MAILER }).send({ to: 'q' })).toBe('ok');
   });
@@ -222,7 +235,10 @@ describe('an explicit generic is a claim checked against the key', () => {
   });
 
   test('a typed key goes where a TBindingKey is expected', () => {
-    const accepts = (key: TBindingKey) => key;
+    const accepts = (key: TBindingKey) => {
+      return key;
+    };
+
     const isBound = new Container().isBound({ key: MAILER });
 
     expect(accepts(MAILER)).toBe(MAILER);

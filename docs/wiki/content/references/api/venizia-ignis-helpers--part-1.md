@@ -27,7 +27,7 @@ export declare abstract class AbstractLogger implements ILogger {
 }
 ```
 
-Source: `packages/helpers/src/modules/logger/base/abstract.ts`
+Source: `packages/helpers/src/modules/logger/abstract.ts`
 
 ## `AbstractRedisHelper`
 
@@ -86,7 +86,9 @@ export declare class AbstractRedisHelper<ClientType extends TRedisClient = TRedi
     }): Promise<number>;
     expire(opts: {
         key: string;
-        seconds: number;
+        expiresIn: IDuration;
+        /** Renamed `expiresIn`: the old key is refused at compile time only. */
+        seconds?: never;
     }): Promise<boolean>;
     expireAt(opts: {
         key: string;
@@ -117,7 +119,7 @@ export declare class AbstractRedisHelper<ClientType extends TRedisClient = TRedi
         value: T;
         options?: {
             log?: boolean;
-            expiresIn?: number;
+            expiresIn?: IDuration;
         };
     }): Promise<void>;
     get<T>(opts: {
@@ -289,19 +291,20 @@ export declare class AbstractRedisHelper<ClientType extends TRedisClient = TRedi
 }
 ```
 
-Source: `packages/helpers/src/modules/redis/base/abstract.helper.ts`
+Source: `packages/helpers/src/modules/redis/abstract.helper.ts`
 
-## `AbstractSecretsHelper`
+## `AbstractSecretHelper`
 
 *class*
 
-Base for secrets providers: caches bundles for `cacheTtlSeconds`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1].
+Base for secrets providers: caches bundles for `cacheTTL`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1].
 
 ```ts
-export declare abstract class AbstractSecretsHelper extends BaseHelper implements ISecretsHelper {
+export declare abstract class AbstractSecretHelper extends BaseHelper implements ISecretHelper {
     protected readonly clock: IClock;
     protected readonly timers: ITimerAdapter;
-    protected readonly cacheTtlSeconds: number;
+    /** Milliseconds. */
+    private readonly cacheTTL;
     protected readonly renewBeforeRatio: number;
     private readonly cache;
     private readonly leases;
@@ -311,15 +314,15 @@ export declare abstract class AbstractSecretsHelper extends BaseHelper implement
     private readonly rotateHandlers;
     private readonly backoffAttempts;
     private closed;
-    constructor(opts: ISecretsHelperOptions);
+    constructor(opts: ISecretHelperOptions);
     protected abstract fetchRaw(opts: {
         path: string;
     }): Promise<IRawFetchResult>;
     protected abstract renewRaw(opts: {
         leaseId: string;
-        ttlSeconds: number;
+        ttl: IDuration;
     }): Promise<{
-        ttlSeconds: number;
+        ttl: IDuration;
     } | null>;
     protected abstract revokeRaw(opts: {
         leaseId: string;
@@ -352,11 +355,17 @@ export declare abstract class AbstractSecretsHelper extends BaseHelper implement
         key: string;
         target: ISecretRotatable;
     }): void;
+    /** True once `shutdown()` has begun: a subclass checks it after an await before it arms a timer. */
+    protected get isClosed(): boolean;
     shutdown(): Promise<void>;
     private writeCache;
     private evictExpiredCache;
     private clampDelayMs;
     private armTimer;
+    /** The wait before a lease or token with this `ttl` is renewed: `renewBeforeRatio` of it, kept inside what `setTimeout` honours (above its limit it fires after 1 ms) and above a 1 s floor. In milliseconds. */
+    protected renewalDelayOf(opts: {
+        ttl: IDuration;
+    }): number;
     private scheduleRenewal;
     private scheduleBackoffRetry;
     private handleRenewal;
@@ -368,13 +377,13 @@ interface IRawFetchResult {
     value: Record<string, string>;
     lease?: {
         leaseId: string;
-        ttlSeconds: number;
+        ttl: IDuration;
         renewable: boolean;
     };
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/base/abstract.helper.ts`
+Source: `packages/helpers/src/modules/secret/abstract.helper.ts`
 
 ## `AbstractWorkerBusHelper`
 
@@ -685,16 +694,16 @@ export declare abstract class BaseLogger extends AbstractLogger {
 }
 ```
 
-Source: `packages/helpers/src/modules/logger/base/base.ts`
+Source: `packages/helpers/src/modules/logger/base.ts`
 
-## `BaseNetworkTcpClient`
+## `BaseNetworkTCPClient`
 
 *class*
 
 TCP or TLS client that opens its socket through `createClientFn`, reports connect, data, close and error to the `on*` callbacks, and reconnects when enabled.
 
 ```ts
-export declare class BaseNetworkTcpClient<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TlsSocketClient> extends BaseHelper {
+export declare class BaseNetworkTCPClient<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TLSSocketClient> extends BaseHelper {
     protected client?: SocketClientType | null;
     protected options: SocketClientOptions;
     protected reconnect?: boolean;
@@ -716,7 +725,7 @@ export declare class BaseNetworkTcpClient<SocketClientOptions extends PlainConne
         client: SocketClientType;
     }) => void;
     protected onError?: (error: unknown) => void;
-    constructor(opts: INetworkTcpClientProps<SocketClientOptions, SocketClientType>);
+    constructor(opts: INetworkTCPClientProps<SocketClientOptions, SocketClientType>);
     getClient(): SocketClientType | null | undefined;
     /** Redacts before logging - a TLS client's options ARE its private key (`key`/`cert`/`passphrase`). */
     protected getLoggableOptions(): unknown;
@@ -741,21 +750,23 @@ export declare class BaseNetworkTcpClient<SocketClientOptions extends PlainConne
 
 Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts`
 
-## `BaseNetworkTcpServer`
+## `BaseNetworkTCPServer`
 
 *class*
 
 TCP or TLS server that tracks connected clients by id, with an optional authentication window, and reports connection events to the `onClient*` and `onServer*` callbacks.
 
 ```ts
-export declare class BaseNetworkTcpServer<SocketServerOptions extends ServerOpts = ServerOpts, SocketServerType extends SocketServer = SocketServer, SocketClientType extends SocketClient = SocketClient> extends BaseHelper {
+export declare class BaseNetworkTCPServer<SocketServerOptions extends ServerOpts = ServerOpts, SocketServerType extends SocketServer = SocketServer, SocketClientType extends SocketClient = SocketClient> extends BaseHelper {
     protected serverOptions: Partial<SocketServerOptions>;
     protected listenOptions: Partial<ListenOptions>;
     protected authenticateOptions: {
         required: boolean;
-        duration?: number;
+        duration?: IDuration;
     };
-    protected clients: Record<string, ITcpSocketClient<SocketClientType>>;
+    /** `authenticateOptions.duration` in milliseconds, converted once; `undefined` without one. */
+    private authenticateDurationMs?;
+    protected clients: Record<string, ITCPSocketClient<SocketClientType>>;
     protected server: SocketServerType;
     protected extraEvents: Record<string, (opts: {
         id: string;
@@ -788,7 +799,7 @@ export declare class BaseNetworkTcpServer<SocketServerOptions extends ServerOpts
         server: SocketServerType;
         error: Error;
     }) => void;
-    constructor(opts: ITcpSocketServerOptions<SocketServerOptions, SocketServerType, SocketClientType>);
+    constructor(opts: ITCPSocketServerOptions<SocketServerOptions, SocketServerType, SocketClientType>);
     protected invokeHook(opts: {
         scope: string;
         execution: () => void;
@@ -797,16 +808,16 @@ export declare class BaseNetworkTcpServer<SocketServerOptions extends ServerOpts
     onNewConnection(opts: {
         socket: SocketClientType;
     }): void;
-    getClients(): Record<string, ITcpSocketClient<SocketClientType>>;
+    getClients(): Record<string, ITCPSocketClient<SocketClientType>>;
     getClient(opts: {
         id: string;
-    }): ITcpSocketClient<SocketClientType>;
+    }): ITCPSocketClient<SocketClientType>;
     getServer(): SocketServerType;
     /** Clears timers and destroys all client sockets before closing the listener - `server.close()` alone never settles while a socket stays attached. Idempotent; safe if never listened. */
     shutdown(): Promise<void>;
     doAuthenticate(opts: {
         id: string;
-        state: TTcpClientState;
+        state: TTCPClientState;
     }): void;
     emit(opts: {
         clientId: string;
@@ -829,11 +840,13 @@ export declare abstract class BaseStorageHelper extends BaseHelper implements IS
         scope: string;
         identifier: string;
     });
-    getMimeType(opts: {
+    getMIMEType(opts: {
         filename: string;
     }): string;
     static readonly DEFAULT_MAX_FOLDER_DEPTH = 2;
     private static readonly UTF8;
+    private static readonly MAX_SEGMENT_BYTES;
+    private static readonly MAX_KEY_BYTES;
     private static readonly DANGEROUS_NAME_CHARACTERS;
     /** Control characters, lone surrogates, the line and paragraph separators (U+2028, U+2029) and the bidirectional marks and overrides: never part of a file name or a key (the overrides make `gpj.exe` display as `exe.jpg`), and a control character or a surrogate cannot be encoded into a header. */
     private static readonly UNSAFE_NAME_CHARACTERS;
@@ -944,7 +957,7 @@ export declare abstract class BaseStorageHelper extends BaseHelper implements IS
 }
 ```
 
-Source: `packages/helpers/src/modules/storage/base/base.ts`
+Source: `packages/helpers/src/modules/storage/base.ts`
 
 ## `BaseWorkerBusHelper`
 
@@ -1080,8 +1093,8 @@ What a BullMQ helper uses when its options leave a field out.
 ```ts
 export declare class BullMQDefaults {
     static readonly NUMBER_OF_WORKER = 1;
-    /** How long a worker holds a job's lock: 90 minutes, in milliseconds. */
-    static readonly LOCK_DURATION_MS: number;
+    /** How long a worker holds a job's lock: 90 minutes. */
+    static readonly LOCK_DURATION: IDuration;
 }
 ```
 
@@ -1129,7 +1142,7 @@ Source: `packages/helpers/src/modules/slug/common/constants.ts`
 
 *class*
 
-Password-hash schemes `CredentialUtility` accepts. `isValid` narrows a string to `TCredentialAlgorithm`.
+Password-hash schemes `CredentialHash` accepts. `isValid` narrows a string to `TCredentialAlgorithm`.
 
 ```ts
 export declare class CredentialAlgorithms extends ConstClass {
@@ -1141,37 +1154,37 @@ export declare class CredentialAlgorithms extends ConstClass {
 
 Source: `packages/helpers/src/modules/crypto/common/constants.ts`
 
-## `CredentialUtility`
+## `CredentialHash`
 
 *class*
 
-Storing and checking a credential (a password) over `Bun.password`. `hash` writes an argon2id hash (Bun's
+Storing and checking a credential (a password) over `Bun.password`. `create` writes an argon2id hash (Bun's
 default parameters), or bcrypt when `algorithm: 'bcrypt'` asks for it (`$2b$`, 60 characters, the stored
 format of the `bcrypt` package). `verify` reads every existing bcrypt and argon2 hash, whichever
-algorithm `hash` wrote, so a stored password is never rehashed or migrated. Needs Bun: it throws on
+algorithm `create` wrote, so a stored password is never rehashed or migrated. Needs Bun: it throws on
 another runtime.
 
 Passwords longer than 72 bytes are where Bun and the `bcrypt` package differ, and it only matters for
 bcrypt. The package keeps only the first 72 bytes; Bun keeps all of them, by hashing a longer password
 before bcrypt sees it. Two things follow, and they are the whole truth about "the same format":
 
-- A hash `hash` writes for a password longer than 72 bytes is read by Bun only. The `bcrypt` package
+- A hash `create` writes for a password longer than 72 bytes is read by Bun only. The `bcrypt` package
   cannot verify it, so rolling back to that package, or another service reading the same column, locks
   those users out. Up to 72 bytes the two read each other's hashes.
 - A hash the `bcrypt` package wrote for a longer password fails a plain `Bun.password.verify` with the full
   password. `verify` therefore retries a bcrypt hash with the first 72 bytes when the password is longer.
-  That retry is for the legacy hashes. A hash `hash` wrote never needs it, because Bun reads its own hash on
+  That retry is for the legacy hashes. A hash `create` wrote never needs it, because Bun reads its own hash on
   the first attempt. The retry has one price: a hash of a password of exactly 72 bytes also accepts that
   password followed by anything, the way bcrypt itself always has.
 
 ```ts
-export declare class CredentialUtility {
+export declare class CredentialHash {
     /**
      * A hash of `password`: argon2id (Bun's default parameters), or bcrypt with `algorithm: 'bcrypt'`.
      * For bcrypt, `cost` (4 to 31) is the work factor, `2 ** cost` rounds. `cost` with argon2id
      * is refused rather than ignored: a caller who tuned a cost is told the default changed.
      */
-    static hash(opts: {
+    static create(opts: {
         password: string;
         /**
          * The hashing scheme.
@@ -1193,12 +1206,12 @@ export declare class CredentialUtility {
         password: string;
         hash: string;
     }): Promise<boolean>;
-    private static verifyHash;
+    private static compare;
     private static assertBun;
 }
 ```
 
-Source: `packages/helpers/src/modules/crypto/algorithms/credential.utility.ts`
+Source: `packages/helpers/src/modules/crypto/algorithms/credential-hash.ts`
 
 ## `D_STROKE_REPLACEMENTS`
 
@@ -1233,7 +1246,7 @@ Source: `packages/helpers/src/modules/crypto/common/constants.ts`
 
 *const*
 
-Scheme `CredentialUtility.hash` uses when `algorithm` is omitted.
+Scheme `CredentialHash.create` uses when `algorithm` is omitted.
 
 ```ts
 export declare const DEFAULT_CREDENTIAL_ALGORITHM: TCredentialAlgorithm;
@@ -1273,20 +1286,6 @@ PBKDF2 iteration count used when `kdfIterations` is omitted. Changing it makes c
 
 ```ts
 export declare const DEFAULT_KDF_ITERATIONS = 100000;
-```
-
-Source: `packages/helpers/src/modules/crypto/common/constants.ts`
-
-## `DEFAULT_KDF_SALT`
-
-*const*
-
-Public and identical across every deployment, so it stops a bare dictionary attack but not a
-table precomputed against this value - pass `kdfSalt` for per-deployment isolation. Never
-change this: every ciphertext already encrypted under it becomes undecryptable.
-
-```ts
-export declare const DEFAULT_KDF_SALT = "ignis-kdf-salt-v1";
 ```
 
 Source: `packages/helpers/src/modules/crypto/common/constants.ts`

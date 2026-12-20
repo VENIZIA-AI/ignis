@@ -1,4 +1,4 @@
-import { SingletonRealm } from '../../singleton-realm';
+import { SingletonRealm } from '../../singleton-realm.ts';
 
 /** Engine-neutral: the registry is shared across connectors, so each connector narrows at its own call site. */
 export type TRelationBuilder = (opts: {
@@ -23,7 +23,9 @@ export class RelationBuilderRegistry {
   private static slot(): IBuilderSlot {
     return SingletonRealm.resolve({
       key: RelationBuilderRegistry.SINGLETON_REAL_KEY,
-      create: (): IBuilderSlot => ({ builder: undefined }),
+      create: (): IBuilderSlot => {
+        return { builder: undefined };
+      },
     });
   }
 

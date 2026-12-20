@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import type { ITransaction } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 export interface ITransactionProbe {
   /** A transaction whose engine call for `failOn` rejects; omit for a transaction that succeeds. */

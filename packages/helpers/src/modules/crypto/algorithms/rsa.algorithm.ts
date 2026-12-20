@@ -1,6 +1,6 @@
-import { getError } from '@/modules/error';
-import { MINIMUM_RSA_MODULUS_BITS } from '../common/constants';
-import { BaseCryptoAlgorithm } from './base.algorithm';
+import { getError } from '#src/modules/error/index';
+import { MINIMUM_RSA_MODULUS_BITS } from '../common/constants.ts';
+import { BaseCryptoAlgorithm } from './base.algorithm.ts';
 
 interface IRSAExtraOptions {
   inputEncoding?: { key: BufferEncoding; message: BufferEncoding };
@@ -17,6 +17,7 @@ export type RSAAlgorithmType = 'rsa';
  * them would stop decrypting.
  */
 const OAEP = { name: 'RSA-OAEP', hash: 'SHA-1' } as const;
+
 const PUBLIC_EXPONENT = new Uint8Array([0x01, 0x00, 0x01]);
 
 /** `generateDERKeyPair`, `encrypt` and `decrypt` are async: they run over `crypto.subtle`. */
@@ -56,8 +57,10 @@ export class RSA extends BaseCryptoAlgorithm<
       ['encrypt', 'decrypt'],
     );
 
-    const publicKey = await crypto.subtle.exportKey('spki', keys.publicKey);
-    const privateKey = await crypto.subtle.exportKey('pkcs8', keys.privateKey);
+    const [publicKey, privateKey] = await Promise.all([
+      crypto.subtle.exportKey('spki', keys.publicKey),
+      crypto.subtle.exportKey('pkcs8', keys.privateKey),
+    ]);
 
     return { publicKey: Buffer.from(publicKey), privateKey: Buffer.from(privateKey) };
   }

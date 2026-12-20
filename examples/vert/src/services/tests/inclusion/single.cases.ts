@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -18,18 +18,18 @@ export class SingleCases extends BaseTestCases {
       // Create products
       const products = await productRepo.createAll({
         data: [
-          { name: 'Product A', code: `PROD_A_${UuidHelper.getInstance().v4()}`, price: 100 },
-          { name: 'Product B', code: `PROD_B_${UuidHelper.getInstance().v4()}`, price: 200 },
-          { name: 'Product C', code: `PROD_C_${UuidHelper.getInstance().v4()}`, price: 300 },
+          { name: 'Product A', code: `PROD_A_${UUIDHelper.getInstance().v4()}`, price: 100 },
+          { name: 'Product B', code: `PROD_B_${UUIDHelper.getInstance().v4()}`, price: 200 },
+          { name: 'Product C', code: `PROD_C_${UUIDHelper.getInstance().v4()}`, price: 300 },
         ],
       });
 
       // Create sale channels
       const channels = await saleChannelRepo.createAll({
         data: [
-          { name: 'Online Store', code: `ONLINE_${UuidHelper.getInstance().v4()}` },
-          { name: 'Retail Store', code: `RETAIL_${UuidHelper.getInstance().v4()}` },
-          { name: 'Wholesale', code: `WHOLESALE_${UuidHelper.getInstance().v4()}` },
+          { name: 'Online Store', code: `ONLINE_${UUIDHelper.getInstance().v4()}` },
+          { name: 'Retail Store', code: `RETAIL_${UUIDHelper.getInstance().v4()}` },
+          { name: 'Wholesale', code: `WHOLESALE_${UUIDHelper.getInstance().v4()}` },
         ],
       });
 
@@ -89,7 +89,9 @@ export class SingleCases extends BaseTestCases {
       const saleChannelProducts = (productA as any).saleChannelProducts;
 
       if (saleChannelProducts?.length === 2) {
-        const channelNames = saleChannelProducts.map((scp: any) => scp.saleChannel?.name);
+        const channelNames = saleChannelProducts.map((scp: any) => {
+          return scp.saleChannel?.name;
+        });
         this.context.logger.info(
           '[CASE 2] PASSED | Product A has 2 channels | Channels: %j',
           channelNames,
@@ -138,7 +140,9 @@ export class SingleCases extends BaseTestCases {
       const saleChannelProducts = (onlineStore as any).saleChannelProducts;
 
       if (saleChannelProducts?.length === 2) {
-        const productNames = saleChannelProducts.map((scp: any) => scp.product?.name);
+        const productNames = saleChannelProducts.map((scp: any) => {
+          return scp.product?.name;
+        });
         this.context.logger.info(
           '[CASE 3] PASSED | Online Store has 2 products | Products: %j',
           productNames,
@@ -171,7 +175,9 @@ export class SingleCases extends BaseTestCases {
           fields: ['id'],
         },
       });
-      const testProductIds = testProducts.map((p) => p.id);
+      const testProductIds = testProducts.map((p) => {
+        return p.id;
+      });
 
       // Find junction records only for our test products
       const allRelations = await saleChannelProductRepo.find({
@@ -182,9 +188,9 @@ export class SingleCases extends BaseTestCases {
       });
 
       if (allRelations.length === 6) {
-        const withBothRelations = allRelations.filter(
-          (r: any) => r.product && r.saleChannel,
-        ).length;
+        const withBothRelations = allRelations.filter((r: any) => {
+          return r.product && r.saleChannel;
+        }).length;
 
         if (withBothRelations === 6) {
           this.context.logger.info(

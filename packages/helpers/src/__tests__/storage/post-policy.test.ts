@@ -1,5 +1,7 @@
+import { SizeUnits } from '#src/common/constants/size';
+import { S3Signature } from '#src/modules/storage/bun-s3/s3-signature';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
-import { S3SignatureUtility } from '@/modules/storage/bun-s3/utility';
 
 const CREDENTIALS = {
   accessKey: 'AKIAEXAMPLE',
@@ -8,16 +10,17 @@ const CREDENTIALS = {
 };
 
 /** The policy document the browser never sees decoded; every assertion here reads it back. */
-const decodePolicy = (formData: Record<string, string>): { conditions: unknown[] } =>
-  JSON.parse(Buffer.from(formData['policy'], 'base64').toString('utf8'));
+const decodePolicy = (formData: Record<string, string>): { conditions: unknown[] } => {
+  return JSON.parse(Buffer.from(formData['policy'], 'base64').toString('utf8'));
+};
 
 describe('buildPostPolicy', () => {
   test('it bounds the size, which is the whole reason this is not a presigned PUT', async () => {
-    const { formData } = await S3SignatureUtility.buildPostPolicy({
+    const { formData } = await S3Signature.buildPostPolicy({
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 2_097_152,
+      maxSize: { value: 2_097_152, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -29,11 +32,11 @@ describe('buildPostPolicy', () => {
   });
 
   test('it pins the key to one object, so a policy cannot name any other', async () => {
-    const { formData } = await S3SignatureUtility.buildPostPolicy({
+    const { formData } = await S3Signature.buildPostPolicy({
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -44,11 +47,11 @@ describe('buildPostPolicy', () => {
   });
 
   test('the form carries the key it signed, so the client adds nothing', async () => {
-    const { formData } = await S3SignatureUtility.buildPostPolicy({
+    const { formData } = await S3Signature.buildPostPolicy({
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -56,19 +59,19 @@ describe('buildPostPolicy', () => {
   });
 
   test('a content type becomes a condition; absent leaves none', async () => {
-    const withType = await S3SignatureUtility.buildPostPolicy({
+    const withType = await S3Signature.buildPostPolicy({
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
       contentType: 'image/png',
     });
-    const withoutType = await S3SignatureUtility.buildPostPolicy({
+    const withoutType = await S3Signature.buildPostPolicy({
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -81,11 +84,11 @@ describe('buildPostPolicy', () => {
   });
 
   test('the form carries what S3 needs to verify the signature', async () => {
-    const { formData } = await S3SignatureUtility.buildPostPolicy({
+    const { formData } = await S3Signature.buildPostPolicy({
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -97,12 +100,12 @@ describe('buildPostPolicy', () => {
   });
 
   test('a session token is carried when the credentials have one, and absent otherwise', async () => {
-    const { formData } = await S3SignatureUtility.buildPostPolicy({
+    const { formData } = await S3Signature.buildPostPolicy({
       ...CREDENTIALS,
       sessionToken: 'session-abc',
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
@@ -114,16 +117,46 @@ describe('buildPostPolicy', () => {
 
   test('the expiry is the one asked for, in the shape S3 parses', async () => {
     const before = Date.now();
-    const { expiresAt } = await S3SignatureUtility.buildPostPolicy({
+    const { expiresAt } = await S3Signature.buildPostPolicy({
       ...CREDENTIALS,
       bucket: 'uploads',
       key: 'pending/a.png',
-      maxBytes: 1024,
+      maxSize: { value: 1024, unit: SizeUnits.BYTE },
       expiresInSeconds: 900,
     });
 
     const elapsed = new Date(expiresAt).getTime() - before;
     expect(elapsed).toBeGreaterThan(890_000);
     expect(elapsed).toBeLessThan(910_000);
+  });
+
+  test('maxSize in megabytes becomes whole bytes in the policy', async () => {
+    const { formData } = await S3Signature.buildPostPolicy({
+      ...CREDENTIALS,
+      bucket: 'uploads',
+      key: 'pending/a.png',
+      maxSize: { value: 2, unit: SizeUnits.MEGABYTE },
+      expiresInSeconds: 900,
+    });
+
+    expect(decodePolicy(formData).conditions).toContainEqual([
+      'content-length-range',
+      0,
+      2_097_152,
+    ]);
+  });
+
+  test('a malformed maxSize is refused, never turned into no limit', async () => {
+    const error = await Rejection.of({
+      task: S3Signature.buildPostPolicy({
+        ...CREDENTIALS,
+        bucket: 'uploads',
+        key: 'pending/a.png',
+        maxSize: { value: -1, unit: SizeUnits.BYTE },
+        expiresInSeconds: 900,
+      }),
+    });
+
+    expect(error instanceof Error ? error.message : String(error)).toContain('maxSize must be');
   });
 });

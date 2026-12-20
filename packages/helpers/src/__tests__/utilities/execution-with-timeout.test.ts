@@ -1,6 +1,7 @@
+import { DurationUnits } from '#src/common/constants/duration';
+import { ApplicationError } from '#src/modules/error/index';
+import { Execution } from '#src/modules/execution/index';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { ApplicationError } from '@/modules/error';
-import { Execution } from '@/modules/execution';
 
 /** Counts the timers `withTimeout` arms with the given delay and how many of them were cleared. */
 const trackTimers = (delay: number) => {
@@ -24,7 +25,9 @@ const trackTimers = (delay: number) => {
   }) as typeof clearTimeout;
 
   return {
-    pending: () => armed.size,
+    pending: () => {
+      return armed.size;
+    },
     restore: () => {
       globalThis.setTimeout = realSet;
       globalThis.clearTimeout = realClear;
@@ -60,8 +63,10 @@ describe('Execution.withTimeout', () => {
 
   test('the call wins: resolves with its result and leaves no timer behind', async () => {
     const result = await Execution.withTimeout({
-      call: async () => 'done',
-      timeoutMs: LIMIT_MS,
+      call: async () => {
+        return 'done';
+      },
+      timeout: { value: LIMIT_MS, unit: DurationUnits.MILLISECOND },
     });
 
     expect(result).toBe('done');
@@ -69,7 +74,12 @@ describe('Execution.withTimeout', () => {
   });
 
   test('a synchronous return value is accepted', async () => {
-    const result2 = await Execution.withTimeout({ call: () => 7, timeoutMs: LIMIT_MS });
+    const result2 = await Execution.withTimeout({
+      call: () => {
+        return 7;
+      },
+      timeout: { value: LIMIT_MS, unit: DurationUnits.MILLISECOND },
+    });
     expect(result2).toBe(7);
     expect(timers.pending()).toBe(0);
   });
@@ -79,8 +89,10 @@ describe('Execution.withTimeout', () => {
 
     const error = await rejectionOf(
       Execution.withTimeout({
-        call: () => new Promise<never>(() => {}),
-        timeoutMs: 5,
+        call: () => {
+          return new Promise<never>(() => {});
+        },
+        timeout: { value: 5, unit: DurationUnits.MILLISECOND },
         message: 'upstream too slow',
       }),
     );
@@ -91,13 +103,20 @@ describe('Execution.withTimeout', () => {
 
   test('the timeout error carries 504, the largest timer is accepted', async () => {
     const error = await rejectionOf(
-      Execution.withTimeout({ call: () => new Promise<never>(() => {}), timeoutMs: 5 }),
+      Execution.withTimeout({
+        call: () => {
+          return new Promise<never>(() => {});
+        },
+        timeout: { value: 5, unit: DurationUnits.MILLISECOND },
+      }),
     );
 
     expect((error as { statusCode?: number }).statusCode).toBe(504);
     const result4 = await Execution.withTimeout({
-      call: () => 'ok',
-      timeoutMs: 2_147_483_647,
+      call: () => {
+        return 'ok';
+      },
+      timeout: { value: 2_147_483_647, unit: DurationUnits.MILLISECOND },
     });
     expect(result4).toBe('ok');
   });
@@ -105,8 +124,10 @@ describe('Execution.withTimeout', () => {
   test('the default message names the limit', async () => {
     const error = await rejectionOf(
       Execution.withTimeout({
-        call: () => new Promise<never>(() => {}),
-        timeoutMs: 5,
+        call: () => {
+          return new Promise<never>(() => {});
+        },
+        timeout: { value: 5, unit: DurationUnits.MILLISECOND },
       }),
     );
 
@@ -122,7 +143,7 @@ describe('Execution.withTimeout', () => {
         call: async () => {
           throw failure;
         },
-        timeoutMs: LIMIT_MS,
+        timeout: { value: LIMIT_MS, unit: DurationUnits.MILLISECOND },
       }),
     );
 
@@ -138,7 +159,7 @@ describe('Execution.withTimeout', () => {
         call: () => {
           throw failure;
         },
-        timeoutMs: LIMIT_MS,
+        timeout: { value: LIMIT_MS, unit: DurationUnits.MILLISECOND },
       }),
     );
 
@@ -148,22 +169,28 @@ describe('Execution.withTimeout', () => {
 
   test('the losing call that rejects later raises no unhandled rejection', async () => {
     const unhandled: unknown[] = [];
-    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+
+    const onUnhandled = (reason: unknown) => {
+      return unhandled.push(reason);
+    };
 
     process.on('unhandledRejection', onUnhandled);
 
     try {
       const result3 = await rejectionOf(
         Execution.withTimeout({
-          call: () =>
-            new Promise<never>((_resolve, reject) =>
-              setTimeout(() => reject(new Error('late')), 20),
-            ),
-          timeoutMs: 5,
+          call: () => {
+            return new Promise<never>((_resolve, reject) => {
+              return setTimeout(() => {
+                return reject(new Error('late'));
+              }, 20);
+            });
+          },
+          timeout: { value: 5, unit: DurationUnits.MILLISECOND },
         }),
       );
       expect(ApplicationError.isApplicationError(result3)).toBe(true);
-      await Execution.sleep({ ms: 40 });
+      await Execution.sleep({ duration: { value: 40, unit: DurationUnits.MILLISECOND } });
     } finally {
       process.off('unhandledRejection', onUnhandled);
     }
@@ -171,16 +198,16 @@ describe('Execution.withTimeout', () => {
     expect(unhandled).toEqual([]);
   });
 
-  test('a non-positive or non-finite timeoutMs rejects with an ApplicationError and never runs the call', async () => {
+  test('a non-positive, non-finite or too large timeout rejects with an ApplicationError and never runs the call', async () => {
     let ran = false;
 
-    for (const timeoutMs of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31, 3_000_000_000]) {
+    for (const value of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31, 3_000_000_000]) {
       const error = await rejectionOf(
         Execution.withTimeout({
           call: () => {
             ran = true;
           },
-          timeoutMs,
+          timeout: { value, unit: DurationUnits.MILLISECOND },
         }),
       );
 
@@ -193,8 +220,16 @@ describe('Execution.withTimeout', () => {
 
 describe('Execution.sleep', () => {
   test('resolves with undefined', async () => {
-    const value: void = await Execution.sleep({ ms: 1 });
+    const value: void = await Execution.sleep({
+      duration: { value: 1, unit: DurationUnits.MILLISECOND },
+    });
 
     expect(value).toBeUndefined();
+  });
+
+  test('refuses a negative duration by name', () => {
+    expect(() => {
+      return Execution.sleep({ duration: { value: -1, unit: DurationUnits.SECOND } });
+    }).toThrow('Execution.sleep');
   });
 });

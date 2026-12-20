@@ -4,21 +4,26 @@
 // `describe` callback before collecting its tests, so the reachability probe can gate
 // `describe.skipIf` without a top-level await (this package stays CommonJS, like every other
 // example).
+
+import { z } from '@hono/zod-openapi';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { AppEnvs, LoggerFactory } from '@venizia/ignis-helpers';
-import { UuidV4Generator } from '@venizia/ignis-helpers/uuid';
+import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import postgres from 'postgres';
-import { z } from '@hono/zod-openapi';
-import { mintToken } from '../token';
 import { Application } from '../application';
+import { mintToken } from '../token';
 
 const HOST = '127.0.0.1';
+
 const DATABASE_URL = 'postgresql://postgres:postgres@localhost:15433/postgres';
+
 const JWT_SECRET = 'smoke-test-secret-not-for-production';
 
 const NoteSchema = z.object({ id: z.string(), ownerId: z.string(), title: z.string() });
+
 const NoteListResponse = z.object({ data: z.array(NoteSchema), count: z.number() });
+
 const CountResponse = z.object({ count: z.number() });
 
 /** A short-timeout probe, never the real driver: any failure means "not reachable", not "broken". */
@@ -47,17 +52,22 @@ describe('supabase-example', async () => {
 
   describe.skipIf(!reachable)('RLS scopes every row to its owner', () => {
     let application: Application;
-    let baseUrl = '';
+    let baseURL = '';
 
-    const userAId = UuidV4Generator.generate();
-    const userBId = UuidV4Generator.generate();
+    const userAId = UUIDV4Generator.generate();
+    const userBId = UUIDV4Generator.generate();
     let tokenA = '';
     let tokenB = '';
     let noteAId = '';
     let noteBId = '';
 
-    const authedFetch = (opts: { path: string; token?: string; method?: string; body?: object }) =>
-      fetch(`${baseUrl}${opts.path}`, {
+    const authedFetch = (opts: {
+      path: string;
+      token?: string;
+      method?: string;
+      body?: object;
+    }) => {
+      return fetch(`${baseURL}${opts.path}`, {
         method: opts.method ?? 'GET',
         headers: {
           'content-type': 'application/json',
@@ -65,6 +75,7 @@ describe('supabase-example', async () => {
         },
         body: opts.body ? JSON.stringify(opts.body) : undefined,
       });
+    };
 
     beforeAll(async () => {
       // `AppEnvs` snapshots `process.env` once at import time (it is a singleton
@@ -94,7 +105,7 @@ describe('supabase-example', async () => {
       application.init();
       await application.start();
 
-      baseUrl = `http://${HOST}:${application.getServerPort()}/api`;
+      baseURL = `http://${HOST}:${application.getServerPort()}/api`;
 
       const mintedTokenA = await mintToken({ subject: userAId });
       tokenA = mintedTokenA;
@@ -107,7 +118,7 @@ describe('supabase-example', async () => {
     });
 
     test('GET /health answers', async () => {
-      const response = await fetch(`${baseUrl}/health`);
+      const response = await fetch(`${baseURL}/health`);
       expect(response.status).toBe(200);
     });
 
@@ -141,16 +152,40 @@ describe('supabase-example', async () => {
       const responseA = await authedFetch({ path: '/notes', token: tokenA });
       const payloadA = await responseA.json();
       const { data: notesA } = NoteListResponse.parse(payloadA);
-      expect(notesA.every((note) => note.ownerId === userAId)).toBe(true);
-      expect(notesA.some((note) => note.id === noteAId)).toBe(true);
-      expect(notesA.some((note) => note.id === noteBId)).toBe(false);
+      expect(
+        notesA.every((note) => {
+          return note.ownerId === userAId;
+        }),
+      ).toBe(true);
+      expect(
+        notesA.some((note) => {
+          return note.id === noteAId;
+        }),
+      ).toBe(true);
+      expect(
+        notesA.some((note) => {
+          return note.id === noteBId;
+        }),
+      ).toBe(false);
 
       const responseB = await authedFetch({ path: '/notes', token: tokenB });
       const payloadB = await responseB.json();
       const { data: notesB } = NoteListResponse.parse(payloadB);
-      expect(notesB.every((note) => note.ownerId === userBId)).toBe(true);
-      expect(notesB.some((note) => note.id === noteBId)).toBe(true);
-      expect(notesB.some((note) => note.id === noteAId)).toBe(false);
+      expect(
+        notesB.every((note) => {
+          return note.ownerId === userBId;
+        }),
+      ).toBe(true);
+      expect(
+        notesB.some((note) => {
+          return note.id === noteBId;
+        }),
+      ).toBe(true);
+      expect(
+        notesB.some((note) => {
+          return note.id === noteAId;
+        }),
+      ).toBe(false);
     });
 
     test('GET /notes/unscoped sees every row - the control group with no auth context', async () => {
@@ -159,8 +194,16 @@ describe('supabase-example', async () => {
 
       const payload = await response.json();
       const { data } = NoteListResponse.parse(payload);
-      expect(data.some((note) => note.id === noteAId)).toBe(true);
-      expect(data.some((note) => note.id === noteBId)).toBe(true);
+      expect(
+        data.some((note) => {
+          return note.id === noteAId;
+        }),
+      ).toBe(true);
+      expect(
+        data.some((note) => {
+          return note.id === noteBId;
+        }),
+      ).toBe(true);
     });
 
     test("DELETE someone else's note matches nothing - RLS, not a permission error", async () => {
@@ -186,7 +229,7 @@ describe('supabase-example', async () => {
     });
 
     test('GET /doc/openapi.json serves the API description', async () => {
-      const response = await fetch(`${baseUrl}/doc/openapi.json`);
+      const response = await fetch(`${baseURL}/doc/openapi.json`);
       expect(response.status).toBe(200);
     });
   });

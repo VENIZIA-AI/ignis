@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 
+import { BindingKey } from '#src/modules/binding/common/constants';
 import { describe, expect, test } from 'bun:test';
-import { MetadataKeys } from '../modules/metadata/common/constants';
-import { Container } from '../modules/container/container';
-import { inject } from '../modules/metadata/injectors';
-import { metadataRegistry } from '../modules/registry';
-import { BindingKeys } from '@/modules/binding/common/constants';
+import { Container } from '../modules/container/container.ts';
+import { MetadataKeys } from '../modules/metadata/common/constants.ts';
+import { inject } from '../modules/metadata/injectors.ts';
+import { metadataRegistry } from '../modules/registry/index.ts';
 
 class Base {
   constructor(readonly dependency: string) {}
@@ -16,7 +16,7 @@ metadataRegistry.setInjectMetadata({
   target: Base,
   index: 0,
   metadata: {
-    key: BindingKeys.build<unknown>({ key: 'values.base' }),
+    key: BindingKey.build<unknown>({ key: 'values.base' }),
     index: 0,
     isOptional: false,
   },
@@ -24,7 +24,7 @@ metadataRegistry.setInjectMetadata({
 
 class ExplicitChild extends Base {
   constructor(
-    @inject({ key: BindingKeys.build<unknown>({ key: 'values.explicit' }) }) dependency: string,
+    @inject({ key: BindingKey.build<unknown>({ key: 'values.explicit' }) }) dependency: string,
   ) {
     super(dependency);
   }
@@ -34,9 +34,9 @@ class PlainChild extends Base {}
 
 const buildContainer = () => {
   const container = new Container({ scope: 'inherited-inject-test' });
-  container.bind({ key: BindingKeys.build<unknown>({ key: 'values.base' }) }).toValue('base');
+  container.bind({ key: BindingKey.build<unknown>({ key: 'values.base' }) }).toValue('base');
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: 'values.explicit' }) })
+    .bind({ key: BindingKey.build<unknown>({ key: 'values.explicit' }) })
     .toValue('explicit');
 
   return container;

@@ -75,7 +75,7 @@ Prefer `authenticate` for a long-lived stream. For a public one, raise `server.i
 - application port: at least 5, **and** more than 4 seconds above the longest quiet gap. See [Bun limits](/guides/core-concepts/grpc/bun-limits#quiet-server-streams-are-cut)
 
 ```typescript
-config: { server: { idleTimeout: 60 } }   // public stream with gaps well under 56 s
+config: { server: { idleTimeout: { value: 60, unit: DurationUnits.SECOND } } }   // public stream with gaps well under 56 s
 ```
 
 A public unary method that computes silently longer than the timeout is cut as well.

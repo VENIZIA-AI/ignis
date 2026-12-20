@@ -1,26 +1,34 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
-import { StaticAssetMetaLinkCodes, StaticAssetTokenStages } from '@/components/static-asset/common';
-import { StaticAssetCommitTokenUtility } from '@/components/static-asset/utilities';
+import { BaseApplication } from '#src/applications/index';
+import { StaticAssetCommitToken } from '#src/components/static-asset/commit/commit-token';
+import {
+  StaticAssetMetaLinkCodes,
+  StaticAssetTokenStages,
+} from '#src/components/static-asset/common/index';
 import type {
-  TStaticAssetRoutes,
   TMetaLinkConfig,
   TStaticAssetComponentOptions,
   TStaticAssetEntry,
-} from '@/components/static-asset/common';
-import type { IAuthorizationSpec } from '@/base';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { ControllerTransports } from '@venizia/ignis-kernel';
+  TStaticAssetRoutes,
+} from '#src/components/static-asset/common/index';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type {
+  IApplicationConfigs,
+  IApplicationInfo,
+  IAuthorizationSpec,
+} from '@venizia/ignis-kernel';
+import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { buildDirectUploadServices, type TDirectUploadOptions } from './direct-upload-services';
-import { FakeStorageHelper } from './fake-storage.helper';
+import { buildDirectUploadServices, type TDirectUploadOptions } from './direct-upload-services.ts';
+import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const SECRET = 'a-secret-nobody-else-has';
+
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',
   port: 0,
@@ -81,26 +89,34 @@ const mount = async (opts: {
 };
 
 const ALLOW: TDirectUploadOptions = {
-  authorize: () => true,
-  resolvers: { owner: () => 'user-a' },
+  authorize: () => {
+    return true;
+  },
+  resolvers: {
+    owner: () => {
+      return 'user-a';
+    },
+  },
   secretKey: SECRET,
-  maxBytes: 1024,
+  maxSize: { value: 1024, unit: SizeUnits.BYTE },
 };
 
-const askPolicy = (router: OpenAPIHono, files: unknown[]) =>
-  router.request('/assets/upload-policy', {
+const askPolicy = (router: OpenAPIHono, files: unknown[]) => {
+  return router.request('/assets/upload-policy', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ files }),
   });
+};
 
-const commit = (router: OpenAPIHono, commitToken: string, labels: Record<string, unknown> = {}) =>
-  router.request('/assets/upload-commit', {
+const commit = (router: OpenAPIHono, commitToken: string, labels: Record<string, unknown> = {}) => {
+  return router.request('/assets/upload-commit', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     // The labels sit beside the token in the body, not in the URL.
     body: JSON.stringify({ commitToken, ...labels }),
   });
+};
 
 describe('the upload-policy route', () => {
   test('it hands back one policy per file, each with the token its commit is claimed with', async () => {
@@ -120,7 +136,9 @@ describe('the upload-policy route', () => {
   test('a request that names more files than the limit is refused before the storage is asked', async () => {
     const helper = new FakeStorageHelper();
     const router = await mount({ helper, directUpload: ALLOW });
-    const files = Array.from({ length: 21 }, (_, index) => ({ fileName: `f${index}.png` }));
+    const files = Array.from({ length: 21 }, (_, index) => {
+      return { fileName: `f${index}.png` };
+    });
 
     const response = await askPolicy(router, files);
 
@@ -131,7 +149,9 @@ describe('the upload-policy route', () => {
   test('exactly the limit is accepted', async () => {
     const helper = new FakeStorageHelper();
     const router = await mount({ helper, directUpload: ALLOW });
-    const files = Array.from({ length: 20 }, (_, index) => ({ fileName: `f${index}.png` }));
+    const files = Array.from({ length: 20 }, (_, index) => {
+      return { fileName: `f${index}.png` };
+    });
 
     const response = await askPolicy(router, files);
 
@@ -147,10 +167,18 @@ describe('the upload-policy route', () => {
     const result = await response.json();
     const policies = result as Array<{ objectName: string; formData: Record<string, string> }>;
 
-    const signed = helper.calls.filter((call) => call.method === 'presignPost');
+    const signed = helper.calls.filter((call) => {
+      return call.method === 'presignPost';
+    });
 
-    expect(signed.map((call) => call.args['key'])).toEqual(
-      policies.map((policy) => policy.objectName),
+    expect(
+      signed.map((call) => {
+        return call.args['key'];
+      }),
+    ).toEqual(
+      policies.map((policy) => {
+        return policy.objectName;
+      }),
     );
     expect(policies[0].objectName).toStartWith('pending/files/');
     expect(policies[0].objectName).not.toBe(policies[1].objectName);
@@ -162,7 +190,12 @@ describe('the upload-policy route', () => {
     const helper = new FakeStorageHelper();
     const router = await mount({
       helper,
-      directUpload: { ...ALLOW, authorize: () => false },
+      directUpload: {
+        ...ALLOW,
+        authorize: () => {
+          return false;
+        },
+      },
     });
 
     const response = await askPolicy(router, [{ fileName: 'a.png' }]);
@@ -200,13 +233,19 @@ describe('the upload-commit route', () => {
     const response = await commit(router, policies[0].commitToken);
 
     expect(response.status).toBe(200);
-    const copy = helper.calls.find((call) => call.method === 'copyObject');
+    const copy = helper.calls.find((call) => {
+      return call.method === 'copyObject';
+    });
     expect(copy?.args).toMatchObject({
       bucket: 'uploads',
       source: policies[0].objectName,
       destination: policies[0].objectName.slice('pending/'.length),
     });
-    expect(helper.calls.find((call) => call.method === 'removeObject')?.args).toMatchObject({
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'removeObject';
+      })?.args,
+    ).toMatchObject({
       name: policies[0].objectName,
     });
   });
@@ -215,7 +254,7 @@ describe('the upload-commit route', () => {
   test('a forged token is refused without a single storage call', async () => {
     const helper = new FakeStorageHelper();
     const router = await mount({ helper, directUpload: ALLOW });
-    const forged = StaticAssetCommitTokenUtility.build({
+    const forged = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: 'pending/files/x/a.png' },
@@ -278,7 +317,12 @@ describe('who may commit', () => {
     let isOpen = true;
     const router = await mount({
       helper,
-      directUpload: { ...ALLOW, authorize: () => isOpen },
+      directUpload: {
+        ...ALLOW,
+        authorize: () => {
+          return isOpen;
+        },
+      },
     });
     const response = await askPolicy(router, [{ fileName: 'a.png' }]);
     const result = await response.json();
@@ -294,18 +338,23 @@ describe('who may commit', () => {
 
   const ownedByHeader: TDirectUploadOptions = {
     ...ALLOW,
-    resolvers: { owner: ({ context }) => context.req.header('x-user') ?? '' },
+    resolvers: {
+      owner: ({ context }) => {
+        return context.req.header('x-user') ?? '';
+      },
+    },
   };
 
-  const askPolicyAs = (router: OpenAPIHono, user: string) =>
-    router.request('/assets/upload-policy', {
+  const askPolicyAs = (router: OpenAPIHono, user: string) => {
+    return router.request('/assets/upload-policy', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-user': user },
       body: JSON.stringify({ files: [{ fileName: 'a.png' }] }),
     });
+  };
 
-  const commitAs = (router: OpenAPIHono, commitToken: string, user?: string) =>
-    router.request('/assets/upload-commit', {
+  const commitAs = (router: OpenAPIHono, commitToken: string, user?: string) => {
+    return router.request('/assets/upload-commit', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -313,6 +362,7 @@ describe('who may commit', () => {
       },
       body: JSON.stringify({ commitToken }),
     });
+  };
 
   test('resolvers.owner on both routes: the owner commits', async () => {
     const helper = new FakeStorageHelper();
@@ -351,9 +401,13 @@ describe('resolvers.metadata', () => {
   const withMetadata: TDirectUploadOptions = {
     ...ALLOW,
     resolvers: {
-      owner: () => 'user-a',
+      owner: () => {
+        return 'user-a';
+      },
       // The client's hint is an input: only what this returns is signed.
-      metadata: ({ file }) => ({ orderId: file.metadata?.orderId ?? 'none', source: 'server' }),
+      metadata: ({ file }) => {
+        return { orderId: file.metadata?.orderId ?? 'none', source: 'server' };
+      },
     },
   };
 
@@ -525,7 +579,11 @@ describe('a direct upload lands a MetaLink row, like every other upload', () => 
 
     expect(response.status).toBe(422);
     expect(created).toEqual([]);
-    expect(helper.calls.find((call) => call.method === 'copyObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      }),
+    ).toBeUndefined();
   });
 
   test('labels in the commit body reach the row, so a direct upload can be attributed too', async () => {
@@ -684,3 +742,88 @@ export const routeAuthorizeAssertions = () => {
 
   return options;
 };
+
+describe('directUpload limits that follow the request', () => {
+  const planOf = (context: { req: { header(name: string): string | undefined } }) => {
+    return context.req.header('x-plan');
+  };
+
+  const ask = (opts: { router: OpenAPIHono; plan: string; files: unknown[] }) => {
+    return opts.router.request('/assets/upload-policy', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-plan': opts.plan },
+      body: JSON.stringify({ files: opts.files }),
+    });
+  };
+
+  const limits: TDirectUploadOptions = {
+    ...ALLOW,
+    maxSize: ({ context }) => {
+      return planOf(context) === 'pro'
+        ? { value: 2048, unit: SizeUnits.BYTE }
+        : { value: 1024, unit: SizeUnits.BYTE };
+    },
+    maxFiles: async ({ context }) => {
+      return planOf(context) === 'pro' ? 3 : 1;
+    },
+  };
+
+  test('the size limit is the one of this caller, and it is the one the policy signs', async () => {
+    const helper = new FakeStorageHelper();
+    const router = await mount({ helper, directUpload: limits });
+    const file = [{ fileName: 'a.png', size: 1500 }];
+
+    const result = await ask({ router, plan: 'free', files: file });
+    expect(result.status).toBe(413);
+    const result2 = await ask({ router, plan: 'pro', files: file });
+    expect(result2.status).toBe(200);
+
+    const signed = helper.calls.find((call) => {
+      return call.method === 'presignPost';
+    });
+
+    expect(signed?.args).toMatchObject({ maxSize: { value: 2048, unit: SizeUnits.BYTE } });
+  });
+
+  test('the file count is the one of this caller, and the refusal is a 422', async () => {
+    const helper = new FakeStorageHelper();
+    const router = await mount({ helper, directUpload: limits });
+    const two = [{ fileName: 'a.png' }, { fileName: 'b.png' }];
+
+    const refused = await ask({ router, plan: 'free', files: two });
+
+    expect(refused.status).toBe(422);
+    const result3 = await refused.json();
+    expect(JSON.stringify(result3)).toContain('core.static_asset.upload_too_many_files');
+    const result4 = await ask({ router, plan: 'pro', files: two });
+    expect(result4.status).toBe(200);
+  });
+
+  test('a resolver that throws answers the client with its own error, and the storage is not asked', async () => {
+    const helper = new FakeStorageHelper();
+    const router = await mount({
+      helper,
+      directUpload: {
+        ...ALLOW,
+        maxSize: () => {
+          throw getError({ message: 'Plan is over its quota', statusCode: 403 });
+        },
+      },
+    });
+
+    const response = await ask({ router, plan: 'free', files: [{ fileName: 'a.png' }] });
+
+    expect(response.status).toBe(403);
+    expect(helper.calls).toHaveLength(0);
+  });
+
+  test('a promise of a size is read as a plain one', async () => {
+    const router = await mount({
+      helper: new FakeStorageHelper(),
+      directUpload: { ...ALLOW, maxSize: Promise.resolve({ value: 10, unit: SizeUnits.BYTE }) },
+    });
+
+    const result5 = await ask({ router, plan: 'x', files: [{ fileName: 'a.png', size: 11 }] });
+    expect(result5.status).toBe(413);
+  });
+});

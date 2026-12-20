@@ -1,13 +1,13 @@
-import { SchemaTypes } from '@venizia/ignis-kernel';
-import type { TTableInsert, TTableObject } from '@/relational/sqlite/models';
+import type { TTableInsert, TTableObject } from '#src/relational/sqlite/models/index';
 import {
   BaseSqliteEntity,
+  RelationalEntity,
   SqliteDataTypeEnricher,
   SqliteIdEnricher,
   SqlitePrincipalEnricher,
   SqliteTzEnricher,
-  RelationalEntityUtility,
-} from '@/relational/sqlite/models';
+} from '#src/relational/sqlite/models/index';
+import { SchemaTypes } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
@@ -66,13 +66,17 @@ const isSelectRowShaped: TAreEqual<
   TTableObject<typeof numberIdTable>,
   { id: number; createdAt: string; modifiedAt: string; body: string }
 > = true;
+
 const isStringIdSelectRowShaped: TAreEqual<
   TTableObject<typeof stringIdTable>,
   { id: string; title: string }
 > = true;
+
 const isInsertIdOptional: TAreEqual<TTableInsert<typeof numberIdTable>['id'], number | undefined> =
   true;
+
 const isInsertBodyRequired: TAreEqual<TTableInsert<typeof numberIdTable>['body'], string> = true;
+
 const isSoftDeleteColumnNullableText: TAreEqual<
   TTableObject<typeof softDeletableTable>['deletedAt'],
   string | null
@@ -93,8 +97,8 @@ describe('a sqliteTable round-trips through the SQLite model types', () => {
   });
 
   test('getIdType reports number for an integer primary key and string for a text one', () => {
-    expect(RelationalEntityUtility.getIdType({ entity: numberIdTable })).toBe('number');
-    expect(RelationalEntityUtility.getIdType({ entity: stringIdTable })).toBe('string');
+    expect(RelationalEntity.getIdType({ entity: numberIdTable })).toBe('number');
+    expect(RelationalEntity.getIdType({ entity: stringIdTable })).toBe('string');
 
     expect(new Note().getIdType()).toBe('number');
     expect(new SqliteDocument().getIdType()).toBe('string');
@@ -138,11 +142,13 @@ describe('a sqliteTable round-trips through the SQLite model types', () => {
   test('a zone-less driver value reads back as UTC, not shifted by the host offset', () => {
     const read = withTimeZone({
       timeZone: 'Asia/Bangkok',
-      handler: () => ({
-        spaceSeparated: numberIdTable.createdAt.mapFromDriverValue('2026-08-02 10:00:00'),
-        isoWithoutZone: numberIdTable.createdAt.mapFromDriverValue('2026-08-02T10:00:00'),
-        explicitOffset: numberIdTable.createdAt.mapFromDriverValue('2026-08-02T10:00:00+07:00'),
-      }),
+      handler: () => {
+        return {
+          spaceSeparated: numberIdTable.createdAt.mapFromDriverValue('2026-08-02 10:00:00'),
+          isoWithoutZone: numberIdTable.createdAt.mapFromDriverValue('2026-08-02T10:00:00'),
+          explicitOffset: numberIdTable.createdAt.mapFromDriverValue('2026-08-02T10:00:00+07:00'),
+        };
+      },
     });
 
     expect(read.spaceSeparated).toBe('2026-08-02T10:00:00.000Z');
@@ -151,9 +157,9 @@ describe('a sqliteTable round-trips through the SQLite model types', () => {
   });
 
   test('a value that is no timestamp at all still throws instead of reading back as NaN', () => {
-    expect(() => numberIdTable.createdAt.mapFromDriverValue('not-a-timestamp')).toThrowError(
-      /Invalid date string/,
-    );
+    expect(() => {
+      return numberIdTable.createdAt.mapFromDriverValue('not-a-timestamp');
+    }).toThrowError(/Invalid date string/);
   });
 
   test('the data-type enricher keeps falsy defaults - 0, empty string and false', () => {
@@ -186,8 +192,8 @@ describe('a sqliteTable round-trips through the SQLite model types', () => {
   });
 
   test('an unsupported id dataType throws NotSupported instead of emitting wrong DDL', () => {
-    expect(() =>
-      SqliteIdEnricher.generateColumnDefs({ id: { dataType: 'big-number' } } as never),
-    ).toThrowError(/not supported on SQLite/);
+    expect(() => {
+      return SqliteIdEnricher.generateColumnDefs({ id: { dataType: 'big-number' } } as never);
+    }).toThrowError(/not supported on SQLite/);
   });
 });

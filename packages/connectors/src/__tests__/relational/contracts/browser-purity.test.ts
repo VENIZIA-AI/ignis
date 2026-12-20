@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { getError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { builtinModules } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -63,17 +63,18 @@ const listBundledBuiltins = async (opts: { entry: string }): Promise<string[]> =
 
     const metafileInputsEntries = Object.entries(metafile.inputs);
 
-    for (const [inputPath, input] of metafileInputsEntries) {
-      if (isBuiltinSpecifier({ specifier: inputPath })) {
-        builtins.add(inputPath);
-      }
+    const specifiers = metafileInputsEntries.flatMap(([inputPath, input]) => {
+      return [
+        inputPath,
+        ...input.imports.map((dependency) => {
+          return dependency.original ?? dependency.path;
+        }),
+      ];
+    });
 
-      for (const dependency of input.imports) {
-        const specifier = dependency.original ?? dependency.path;
-
-        if (isBuiltinSpecifier({ specifier })) {
-          builtins.add(specifier);
-        }
+    for (const specifier of specifiers) {
+      if (isBuiltinSpecifier({ specifier })) {
+        builtins.add(specifier);
       }
     }
 

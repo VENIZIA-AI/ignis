@@ -1,4 +1,4 @@
-import { S3SignatureUtility } from '@/modules/storage/bun-s3/utility';
+import { S3Signature } from '#src/modules/storage/bun-s3/s3-signature';
 import { describe, expect, test } from 'bun:test';
 
 /** The credentials AWS publishes its signature examples with. They unlock nothing. */
@@ -9,7 +9,9 @@ const EXAMPLE = {
   now: new Date('2013-05-24T00:00:00Z'),
 };
 
-const parse = (url: string) => new URL(url);
+const parse = (url: string) => {
+  return new URL(url);
+};
 
 describe('a presigned URL carries its credential in the query', () => {
   /**
@@ -21,7 +23,7 @@ describe('a presigned URL carries its credential in the query', () => {
    * Single Chunk" - example presigned GET for `examplebucket/test.txt`, 86400s.
    */
   test('it reproduces the signature AWS publishes for the documented example', async () => {
-    const url = await S3SignatureUtility.buildPresignedUrl({
+    const url = await S3Signature.buildPresignedURL({
       method: 'GET',
       endpoint: 'https://examplebucket.s3.amazonaws.com',
       path: '/test.txt',
@@ -35,7 +37,7 @@ describe('a presigned URL carries its credential in the query', () => {
   });
 
   test('it names host, the credential scope and the expiry', async () => {
-    const url = await S3SignatureUtility.buildPresignedUrl({
+    const url = await S3Signature.buildPresignedURL({
       method: 'PUT',
       endpoint: 'http://minio:9000',
       path: '/uploads/a.png',
@@ -54,7 +56,7 @@ describe('a presigned URL carries its credential in the query', () => {
   });
 
   test('a session token is signed, not merely appended', async () => {
-    const withToken = await S3SignatureUtility.buildPresignedUrl({
+    const withToken = await S3Signature.buildPresignedURL({
       method: 'PUT',
       endpoint: 'http://minio:9000',
       path: '/uploads/a.png',
@@ -62,7 +64,7 @@ describe('a presigned URL carries its credential in the query', () => {
       sessionToken: 'a-temporary-token',
       ...EXAMPLE,
     });
-    const without = await S3SignatureUtility.buildPresignedUrl({
+    const without = await S3Signature.buildPresignedURL({
       method: 'PUT',
       endpoint: 'http://minio:9000',
       path: '/uploads/a.png',
@@ -80,7 +82,7 @@ describe('a presigned URL carries its credential in the query', () => {
 describe('extra headers go INSIDE the signature', () => {
   /** If they were merely sent, S3 would ignore them and the tag would silently not exist. */
   test('each one is listed in X-Amz-SignedHeaders, lowercased and sorted', async () => {
-    const url = await S3SignatureUtility.buildPresignedUrl({
+    const url = await S3Signature.buildPresignedURL({
       method: 'PUT',
       endpoint: 'http://minio:9000',
       path: '/uploads/a.png',
@@ -95,8 +97,8 @@ describe('extra headers go INSIDE the signature', () => {
   });
 
   test('changing a header value changes the signature', async () => {
-    const sign = (tagging: string) =>
-      S3SignatureUtility.buildPresignedUrl({
+    const sign = (tagging: string) => {
+      return S3Signature.buildPresignedURL({
         method: 'PUT',
         endpoint: 'http://minio:9000',
         path: '/uploads/a.png',
@@ -104,6 +106,7 @@ describe('extra headers go INSIDE the signature', () => {
         headers: { 'x-amz-tagging': tagging },
         ...EXAMPLE,
       });
+    };
 
     const [temporary, permanent] = await Promise.all([sign('temp=true'), sign('temp=false')]);
 
@@ -114,8 +117,8 @@ describe('extra headers go INSIDE the signature', () => {
 
   /** SigV4 compares trimmed values, so signing an untrimmed one answers 403 on a header that looks right. */
   test('a padded value signs the same as its trimmed form', async () => {
-    const sign = (tagging: string) =>
-      S3SignatureUtility.buildPresignedUrl({
+    const sign = (tagging: string) => {
+      return S3Signature.buildPresignedURL({
         method: 'PUT',
         endpoint: 'http://minio:9000',
         path: '/uploads/a.png',
@@ -123,6 +126,7 @@ describe('extra headers go INSIDE the signature', () => {
         headers: { 'x-amz-tagging': tagging },
         ...EXAMPLE,
       });
+    };
 
     const [padded, trimmed] = await Promise.all([sign('  temp=true  '), sign('temp=true')]);
 
@@ -132,7 +136,7 @@ describe('extra headers go INSIDE the signature', () => {
   });
 
   test('a key with a space is percent-encoded in the path, not left raw', async () => {
-    const url = await S3SignatureUtility.buildPresignedUrl({
+    const url = await S3Signature.buildPresignedURL({
       method: 'PUT',
       endpoint: 'http://minio:9000',
       path: '/uploads/my report.pdf',

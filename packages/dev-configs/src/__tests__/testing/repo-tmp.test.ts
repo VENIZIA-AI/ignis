@@ -1,19 +1,25 @@
-import { afterAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RepoTmp, REPO_TMP_DIRECTORY } from '../../testing/repo-tmp';
-import { SpawnUtility } from '../../testing/spawn.utility';
+import { REPO_TMP_DIRECTORY, RepoTmp } from '../../testing/repo-tmp';
+import { Spawn } from '../../testing/spawn';
 
 // Each test starts a real process, which can take more than the 5 s default on a loaded machine.
 setDefaultTimeout(30_000);
 
 const SCRATCH = join(__dirname, '../../../../../.agents/local/tmp');
+
 mkdirSync(SCRATCH, { recursive: true });
+
 const root = mkdtempSync(join(SCRATCH, 'repo-tmp-'));
+
 mkdirSync(join(root, '.git'));
+
 mkdirSync(join(root, 'packages/deep/src'), { recursive: true });
 
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+  return rmSync(root, { recursive: true, force: true });
+});
 
 describe('RepoTmp.findRoot', () => {
   test('walks up to the nearest folder holding .git', () => {
@@ -31,7 +37,7 @@ describe('RepoTmp.findRoot', () => {
 
 describe('RepoTmp.apply (in a child process: it replaces Bun.spawn)', () => {
   const run = (opts: { env?: Record<string, string> } = {}) => {
-    const result = SpawnUtility.spawnSyncBounded({
+    const result = Spawn.syncBounded({
       cmd: ['bun', join(__dirname, 'fixtures/repo-tmp.script.ts'), root],
       env: { ...process.env, TMPDIR: '/somewhere/else', ...opts.env },
     });

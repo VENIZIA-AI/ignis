@@ -4,13 +4,15 @@
  * (PGlite) rather than asserted as a string - a predicate that merely LOOKS right rejects nothing.
  */
 
+import { AuthModelColumn } from '#src/components/auth/models/entities/columns';
 import { PGlite } from '@electric-sql/pglite';
 import { AuthorizationDomainScopes, AuthorizationPolicyBuilder } from '@venizia/ignis-kernel';
-import { beforeAll, afterAll, describe, expect, test } from 'bun:test';
-import { AuthModelColumns } from '@/components/auth/models/entities/columns';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 const SUBJECT = { type: 'User', id: 'u1' };
+
 const PERMISSION = { type: 'Permission', id: 'p1' };
+
 const ROLE = { type: 'Role', id: 'r1' };
 
 describe('AuthorizationPolicyBuilder domain dual-write', () => {
@@ -75,7 +77,7 @@ describe('AuthorizationPolicyBuilder domain dual-write', () => {
   });
 });
 
-describe('AuthModelColumns.buildPolicyDefinitionDomainShapeCheck against a real Postgres', () => {
+describe('AuthModelColumn.buildPolicyDefinitionDomainShapeCheck against a real Postgres', () => {
   let db: PGlite;
 
   const insert = async (opts: { domainType: string | null; domainId: string | null }) => {
@@ -107,7 +109,7 @@ describe('AuthModelColumns.buildPolicyDefinitionDomainShapeCheck against a real 
         domain_type text,
         domain_id text,
         CONSTRAINT policy_definition_domain_shape CHECK (
-          ${AuthModelColumns.buildPolicyDefinitionDomainShapeCheck()}
+          ${AuthModelColumn.buildPolicyDefinitionDomainShapeCheck()}
         )
       )
     `);

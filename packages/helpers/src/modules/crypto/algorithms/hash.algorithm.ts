@@ -1,13 +1,12 @@
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
 import crypto from 'node:crypto';
-
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
 import {
   DEFAULT_HASH_OUTPUT_ENCODING,
   HashAlgorithms,
   type THashAlgorithm,
   type THashOutputEncoding,
-} from '../common';
+} from '../common/index.ts';
 
 interface IHashExtraOptions {
   outputEncoding?: THashOutputEncoding;
@@ -69,7 +68,9 @@ export class Hash extends BaseHelper {
     const { outputEncoding = DEFAULT_HASH_OUTPUT_ENCODING } = opts.opts ?? {};
     const hash = new Bun.CryptoHasher(this.algorithm);
 
-    for (const part of Array.isArray(message) ? message : [message]) {
+    const parts = Array.isArray(message) ? message : [message];
+
+    for (const part of parts) {
       hash.update(part);
     }
 

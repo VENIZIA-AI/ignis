@@ -11,20 +11,20 @@ Technical reference for the `Secrets` provider family. It covers how IGNIS loads
 > [!IMPORTANT] Dormant by default
 > An application that does not override `registerSecrets()` gets the `system-envs` provider, which reads `process.env` exactly as before. The whole subsystem is additive - existing apps behave identically until they opt in.
 
-**Files:** `packages/helpers/src/modules/secrets/*.ts` (provider family) and `packages/core-server/src/base/applications/base.ts` (`hydrateSecrets()` lifecycle, DI binding, rotation wiring)
+**Files:** `packages/helpers/src/modules/secret/*.ts` (provider family) and `packages/core-server/src/applications/base.ts` (`hydrateSecrets()` lifecycle, DI binding, rotation wiring)
 
 ## Quick Reference
 
 | Class / Interface | Purpose | Key Members |
 |-------------------|---------|-------------|
-| **ISecretsHelper** | Contract every provider implements | `get()`, `getBundle()`, `lease()`, `onRotate()`, `registerRotatable()`, `shutdown()`, `configure()` |
-| **AbstractSecretsHelper** | Provider-agnostic machinery | TTL cache, lease registry, renewal scheduler, `onRotate` dispatch; abstract `fetchRaw`/`renewRaw`/`revokeRaw` |
-| **SystemEnvsHelper** | Default, static, zero-dependency | Reads `process.env`; `lease()` throws NotSupported |
+| **ISecretHelper** | Contract every provider implements | `get()`, `getBundle()`, `lease()`, `onRotate()`, `registerRotatable()`, `shutdown()`, `configure()` |
+| **AbstractSecretHelper** | Provider-agnostic machinery | TTL cache, lease registry, renewal scheduler, `onRotate` dispatch; abstract `fetchRaw`/`renewRaw`/`revokeRaw` |
+| **SystemEnvHelper** | Default, static, zero-dependency | Reads `process.env`; `lease()` throws NotSupported |
 | **HashiCorpVaultHelper** | KV v2 + dynamic leases + rotation | Token / AppRole / Kubernetes auth; token self-renewal; `node-vault` optional peer |
 | **DotenvVaultHelper** | Static, encrypted `.env.vault` | Decrypts via `@dotenvx/dotenvx`; `lease()` throws NotSupported |
 | **SecretProviders** | Provider const-class | `SYSTEM_ENVS`, `HASHICORP_VAULT`, `DOTENV_VAULT`, `values()`, `isValid()` |
 | **VaultAuthMethods** | Auth const-class | `TOKEN`, `APP_ROLE`, `KUBERNETES`, `values()`, `isValid()` |
-| **TSecretsRegistration** | What `registerSecrets()` returns | `provider`, `config`, `hydrate[]`, `lease[]`, `renewBeforeRatio`, `cacheTtlSeconds` |
+| **TSecretRegistration** | What `registerSecrets()` returns | `provider`, `config`, `hydrate[]`, `lease[]`, `renewBeforeRatio`, `cacheTTL` |
 | **ISecretRotatable** | Opt-in consumer hook | `onSecretRotated({ key, secret })` |
 
 ## Two Paths: Hydrate and Provider
@@ -39,20 +39,20 @@ A single registration drives both. The hydrate path is a convenience over the pr
 ## Provider Tiers
 
 ```
-AbstractSecretsHelper (BaseHelper; TTL cache, lease registry, renewal scheduler, onRotate dispatch)
-  ├── SystemEnvsHelper       // 'system-envs'     - process.env / AppEnvs. Static, zero deps, default.
+AbstractSecretHelper (BaseHelper; TTL cache, lease registry, renewal scheduler, onRotate dispatch)
+  ├── SystemEnvHelper       // 'system-envs'     - process.env / AppEnvs. Static, zero deps, default.
   ├── HashiCorpVaultHelper   // 'hashicorp-vault' - full KV + dynamic + lease + rotation.
   └── DotenvVaultHelper      // 'dotenv-vault'    - encrypted .env.vault, static only.
 ```
 
-The renewal scheduler, TTL cache, lease registry, and `onRotate` dispatch all live in `AbstractSecretsHelper`. A concrete provider implements only the raw calls against its backend (`fetchRaw`, `renewRaw`, `revokeRaw`). That's why the two static providers are thin, and why only HashiCorp exercises the lease machinery.
+The renewal scheduler, TTL cache, lease registry, and `onRotate` dispatch all live in `AbstractSecretHelper`. A concrete provider implements only the raw calls against its backend (`fetchRaw`, `renewRaw`, `revokeRaw`). That's why the two static providers are thin, and why only HashiCorp exercises the lease machinery.
 
-## `ISecretsHelper` Interface
+## `ISecretHelper` Interface
 
-**File:** `packages/helpers/src/modules/secrets/common/types/helper.ts`
+**File:** `packages/helpers/src/modules/secret/common/types/helper.ts`
 
 ```typescript
-interface ISecretsHelper extends IConfigurable {
+interface ISecretHelper extends IConfigurable {
   // One-shot read of a static / KV value (TTL-cached).
   get(opts: { path: string; key: string; defaultValue?: undefined }): Promise<string | undefined>;
   get<TDefault>(opts: { path: string; key: string; defaultValue: TDefault }): Promise<string | TDefault>;
@@ -79,7 +79,7 @@ interface ISecretsHelper extends IConfigurable {
 interface ISecretLease {
   value: Record<string, string>; // e.g. { username, password }
   leaseId: string;
-  ttlSeconds: number;
+  ttl: IDuration; // e.g. { value: 60, unit: DurationUnits.SECOND }
   renewable: boolean;
 }
 
@@ -99,13 +99,13 @@ interface ISecretRotatable {
 
 ## Registration
 
-An application opts in by overriding `registerSecrets()` on its `BaseApplication` subclass. The method returns an `TSecretsRegistration` and runs before datasources are built.
+An application opts in by overriding `registerSecrets()` on its `BaseApplication` subclass. The method returns an `TSecretRegistration` and runs before datasources are built.
 
-**File:** `packages/helpers/src/modules/secrets/common/types/registration.ts`
+**File:** `packages/helpers/src/modules/secret/common/types/registration.ts`
 
 ```typescript
 // What every registration carries
-interface IBaseSecretsRegistration {
+interface IBaseSecretRegistration {
   hydrate?: Array<{                       // static KV -> merged into AppEnvs at boot
     path: string;
     prefix?: string;                      // prepend to every merged key
@@ -116,21 +116,21 @@ interface IBaseSecretsRegistration {
     path: string;
   }>;
   renewBeforeRatio?: number;              // renew a lease at ttl * ratio (default 0.66)
-  cacheTtlSeconds?: number;               // TTL for the get/getBundle cache (default 300)
+  cacheTTL?: IDuration;                   // TTL for the get/getBundle cache (default 5 minutes)
 }
 
 // The provider selects the shape of `config`
-type TSecretsRegistration =
-  | ISystemEnvsSecretsRegistration // provider 'system-envs', no config
-  | IHashiCorpSecretsRegistration  // provider 'hashicorp-vault', config: the helper options (endpoint, auth, client?)
-  | IDotenvSecretsRegistration;    // provider 'dotenv-vault', config?: the helper options (path, dotenvKey, decode?)
+type TSecretRegistration =
+  | ISystemEnvSecretRegistration // provider 'system-envs', no config
+  | IHashiCorpSecretRegistration  // provider 'hashicorp-vault', config: the helper options (endpoint, auth, client?)
+  | IDotenvSecretRegistration;    // provider 'dotenv-vault', config?: the helper options (path, dotenvKey, decode?)
 ```
 
 ### `registerSecrets()` default
 
 ```typescript
-// packages/core-server/src/base/applications/base.ts
-registerSecrets(): TValueOrPromise<TSecretsRegistration> {
+// packages/core-server/src/applications/base.ts
+registerSecrets(): TValueOrPromise<TSecretRegistration> {
   return { provider: SecretProviders.SYSTEM_ENVS };
 }
 ```
@@ -139,7 +139,7 @@ Because the default names `system-envs`, an app that never overrides it hydrates
 
 ## Const-classes
 
-**File:** `packages/helpers/src/modules/secrets/common/constants.ts`
+**File:** `packages/helpers/src/modules/secret/common/constants.ts`
 
 ```typescript
 export class SecretProviders extends ConstClass {
@@ -172,7 +172,7 @@ validateEnvs → staticConfigure → preConfigure
 
 `hydrateSecrets()` does four things:
 
-1. Calls `registerSecrets()` and builds the provider via `SecretsHelperFactory.create({ provider })`.
+1. Calls `registerSecrets()` and builds the provider via `SecretHelperFactory.create({ provider })`.
 2. Runs `provider.configure()` (authentication), then merges every `hydrate` entry into `AppEnvs` + `process.env`, and opens every `lease`.
 3. Binds the live provider at `CoreBindings.APPLICATION_CONFIG` (`@app/config`) as a singleton.
 4. Registers a post-stop hook (`secrets.shutdown`) so `provider.shutdown()` runs on teardown, revoking outstanding leases.
@@ -191,14 +191,14 @@ validateEnvs → staticConfigure → preConfigure
 | Development set | Log a warning, fall back to a `system-envs` provider, continue booting |
 | Everything else (prod, staging, and any unrecognized name) | Throw `ApplicationError`, crash the boot |
 
-The fallback in development builds a fresh `SystemEnvsHelper`. It shuts down the partially-built provider first, so a half-authenticated Vault client leaves no renewal timer or lease behind.
+The fallback in development builds a fresh `SystemEnvHelper`. It shuts down the partially-built provider first, so a half-authenticated Vault client leaves no renewal timer or lease behind.
 
-## `AbstractSecretsHelper` Machinery
+## `AbstractSecretHelper` Machinery
 
-**File:** `packages/helpers/src/modules/secrets/base/abstract.helper.ts`
+**File:** `packages/helpers/src/modules/secret/abstract.helper.ts`
 
-- **TTL cache** - `get()` / `getBundle()` cache each path for `cacheTtlSeconds` (default 300) and re-fetch on expiry.
-- **Renewal scheduler** - each lease schedules a renewal at `ttlSeconds × renewBeforeRatio` (default 0.66) through an injectable timer seam.
+- **TTL cache** - `get()` / `getBundle()` cache each path for `cacheTTL` (default 5 minutes) and re-fetch on expiry.
+- **Renewal scheduler** - each lease schedules a renewal at `ttl × renewBeforeRatio` (default 0.66) through an injectable timer seam.
 - **On renewal fire** - `renewRaw()` extends the same lease. On renew failure or max-TTL, `fetchRaw()` mints a fresh lease and a single rotation is dispatched instead.
 - **Rotation dispatch** - `onRotate` handlers run first. The registered rotatables for that key then run **in series**; a throwing consumer is logged and does not abort the others.
 - **Shutdown** - clears every timer and revokes every lease via `revokeRaw()`.
@@ -207,7 +207,7 @@ The scheduler, cache, and clock are injectable, so the machinery is tested deter
 
 ## HashiCorp Vault Provider
 
-**File:** `packages/helpers/src/modules/secrets/hashicorp/hashicorp.helper.ts`
+**File:** `packages/helpers/src/modules/secret/hashicorp/hashicorp.helper.ts`
 
 - **Auth** - a Zod discriminated union on `method`: `token` (`token`), `app-role` (`roleId` + `secretId`, optional `mountPath`), `kubernetes` (`role`, optional `jwtPath` and `mountPath`). `configure()` logs in and stores the Vault token. `mountPath` defaults to the method name - `approle` and `kubernetes`.
 - **KV v2** - `getBundle()` unwraps the KV-v2 `.data.data` envelope automatically.
@@ -215,13 +215,13 @@ The scheduler, cache, and clock are injectable, so the machinery is tested deter
 - **Token self-renewal** - the Vault auth token has its own TTL. The provider schedules the token for renewal in the same cadence as leases.
 - **Re-auth on expiry** - if the token can no longer be renewed, the provider re-runs the login flow, so AppRole / Kubernetes deployments survive past the token TTL without a restart.
 
-`node-vault` is an optional peer. It is reached only through the `@venizia/ignis-helpers/hashicorp-vault` sub-path and a bundler-invisible dynamic import (`ModuleUtility.load`), so importing the root package never requires it. `Bun.build`-compiled applications need no `external: ['node-vault']` workaround.
+`node-vault` is an optional peer. It is reached only through the `@venizia/ignis-helpers/hashicorp-vault` sub-path and a bundler-invisible dynamic import (`Modular.load`), so importing the root package never requires it. `Bun.build`-compiled applications need no `external: ['node-vault']` workaround.
 
-An application that does use this provider and compiles a binary must ship `node-vault` in `node_modules` next to the binary. Alternatively, inject a ready-made `client` through the helper options, or import `node-vault` statically and hand it over with `ModuleUtility.register({ modules: { 'node-vault': nodeVault } })` at startup.
+An application that does use this provider and compiles a binary must ship `node-vault` in `node_modules` next to the binary. Alternatively, inject a ready-made `client` through the helper options, or import `node-vault` statically and hand it over with `Modular.register({ modules: { 'node-vault': nodeVault } })` at startup.
 
 ## Dotenv Vault Provider
 
-**File:** `packages/helpers/src/modules/secrets/dotenv/dotenv.helper.ts`
+**File:** `packages/helpers/src/modules/secret/dotenv/dotenv.helper.ts`
 
 Decrypts a committed `.env.vault` file with a per-environment `DOTENV_KEY` (via `@dotenvx/dotenvx`) into a flat key-value map, which the hydrate path merges into `AppEnvs`. Static only - `lease()` throws NotSupported. `@dotenvx/dotenvx` is an optional peer reached through the `@venizia/ignis-helpers/dotenv-vault` sub-path.
 
@@ -247,13 +247,13 @@ A datasource that opens on first use and is not open yet has nothing to swap: on
 Any provider-fed code injects the singleton at `@app/config`.
 
 ```typescript
-import type { ISecretsHelper } from '@venizia/ignis-helpers';
-import { BindingKeys } from '@venizia/ignis';
+import type { ISecretHelper } from '@venizia/ignis-helpers';
+import { BindingKey } from '@venizia/ignis';
 
 @service()
 export class PaymentService {
   constructor(
-    @inject({ key: BindingKeys.build<ISecretsHelper>({ key: '@app/config' }) }) private secrets: ISecretsHelper,
+    @inject({ key: BindingKey.build<ISecretHelper>({ key: '@app/config' }) }) private secrets: ISecretHelper,
   ) {}
 
   async charge() {

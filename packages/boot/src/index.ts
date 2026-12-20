@@ -1,2 +1,2 @@
-export * from './build-info';
-export * from './generator';
+export * from './build-info/index.ts';
+export * from './generator/index.ts';

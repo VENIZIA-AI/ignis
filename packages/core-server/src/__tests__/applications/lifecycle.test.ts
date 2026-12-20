@@ -1,12 +1,11 @@
 import 'reflect-metadata';
 
-import { BaseApplication, ServerBootSteps } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
-import { BindingNamespaces } from '@venizia/ignis-kernel';
-import { RequestTrackerComponent } from '@/components';
-import { BindingKeys, BindingScopes } from '@venizia/ignis-kernel';
+import { BaseApplication, ServerBootSteps } from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
+import { RequestTrackerComponent } from '#src/components/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import { BindingKey, BindingNamespaces, BindingScopes } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 /** Records the invocation order of the seven traced lifecycle steps so their relative order is asserted as a whole rather than step by step. Does not cover the full 14-step `getBootSequence()` contract - see `BaseApplication - getBootSequence()` below for that. */
@@ -18,7 +17,7 @@ class TraceApplication extends BaseApplication {
     await super.registerDefaultMiddlewares();
 
     this.bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.COMPONENT,
         key: RequestTrackerComponent.name,
       }),
@@ -137,10 +136,16 @@ describe('BaseApplication - getBootSequence()', () => {
       config: buildConfigs(),
     });
 
-    const stepNames = application['getBootSequence']().map((step) => step.name);
+    const stepNames = application['getBootSequence']().map((step) => {
+      return step.name;
+    });
 
     expect(ServerBootSteps.values()).toHaveLength(16);
-    expect(stepNames.every((name) => ServerBootSteps.isValid(name))).toBe(true);
+    expect(
+      stepNames.every((name) => {
+        return ServerBootSteps.isValid(name);
+      }),
+    ).toBe(true);
     expect(ServerBootSteps.isValid('not-a-step')).toBe(false);
   });
 
@@ -150,7 +155,9 @@ describe('BaseApplication - getBootSequence()', () => {
       config: buildConfigs(),
     });
 
-    const stepNames = application['getBootSequence']().map((step) => step.name);
+    const stepNames = application['getBootSequence']().map((step) => {
+      return step.name;
+    });
 
     expect(stepNames).toEqual([
       'printStartUpInfo',
@@ -264,13 +271,14 @@ describe('BaseApplication - stop()', () => {
 
     let isStopped = false;
     const instance = {
-      stop: () =>
-        new Promise<void>((resolve) => {
+      stop: () => {
+        return new Promise<void>((resolve) => {
           setTimeout(() => {
             isStopped = true;
             resolve();
           }, 10);
-        }),
+        });
+      },
     };
 
     Reflect.set(application, 'serverInstance', instance);
@@ -288,7 +296,9 @@ describe('BaseApplication - stop()', () => {
     });
 
     Reflect.set(application, 'serverInstance', {
-      stop: () => Promise.reject(getError({ message: 'server was not running' })),
+      stop: () => {
+        return Promise.reject(getError({ message: 'server was not running' }));
+      },
     });
 
     let stopResult: unknown;

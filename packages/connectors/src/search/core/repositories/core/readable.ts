@@ -1,8 +1,17 @@
-import type { TNullable } from '@venizia/ignis-helpers/common';
+import type { AbstractSearchDataSource } from '#src/search/core/datasources/index';
+import type { ISearchFacetCount, ISearchResult } from '#src/search/core/index';
 import type {
+  TSearchInput,
+  TTranslatableSearchInput,
+} from '#src/search/core/repositories/common/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import type { TNullable } from '@venizia/ignis-helpers/common';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
+import type {
+  IdType,
   IExtraOptions,
-  TCount,
   TByIdFilter,
+  TCount,
   TDataWithRange,
   TFields,
   TFilter,
@@ -12,14 +21,8 @@ import type {
   TRow,
   TWhere,
 } from '@venizia/ignis-kernel';
-import { DataRangeUtility, DEFAULT_LIMIT } from '@venizia/ignis-kernel/repository';
-import type { IdType } from '@venizia/ignis-kernel';
-import { getError, Parser } from '@venizia/ignis-helpers/core';
-import type { ISearchFacetCount, ISearchResult } from '@/search/core';
-import type { TSearchInput, TTranslatableSearchInput } from '@/search/core/repositories/common';
-import { SearchModes } from '@/search/core/repositories/common';
-import type { AbstractSearchDataSource } from '@/search/core/datasources';
-import { SearchBaseRepository } from './base';
+import { DataRange, DEFAULT_LIMIT } from '@venizia/ignis-kernel/repository';
+import { SearchBaseRepository } from './base.ts';
 
 /** The match-everything term. `build()` already seeds `query` with it, so a filter-only listing reaches the engine as `q: '*'` - naming fields for a term that ignores fields would mean nothing. */
 const WILDCARD_QUERY = '*';
@@ -129,7 +132,9 @@ export class ReadableSearchRepository<
     // Hidden fields are stripped in JS too, not only engine-side: Typesense honours
     // `exclude_fields`, Meilisearch has no per-query exclusion at all.
     const data = this.shapeDocuments(
-      (hits ?? []).map((hit) => hit.document),
+      (hits ?? []).map((hit) => {
+        return hit.document;
+      }),
       { fields: filter?.fields },
     );
 
@@ -139,7 +144,7 @@ export class ReadableSearchRepository<
 
     return {
       data,
-      range: DataRangeUtility.buildDataRange({
+      range: DataRange.build({
         skip: effectiveFilter.skip,
         offset: effectiveFilter.offset,
         dataLength: data.length,
@@ -226,11 +231,15 @@ export class ReadableSearchRepository<
     });
 
     const fields = opts.filter?.fields;
-    const groupedHits = result.groupedHits?.map((group) => this.shapeGroup({ group, fields }));
+    const groupedHits = result.groupedHits?.map((group) => {
+      return this.shapeGroup({ group, fields });
+    });
 
     return {
       ...result,
-      hits: (result.hits ?? []).map((hit) => this.shapeHit({ hit, fields })),
+      hits: (result.hits ?? []).map((hit) => {
+        return this.shapeHit({ hit, fields });
+      }),
       ...(groupedHits === undefined ? {} : { groupedHits }),
     };
   }
@@ -267,9 +276,9 @@ export class ReadableSearchRepository<
       return group;
     }
 
-    const hits = group.hits.map((hit: unknown) =>
-      Parser.isRecord(hit) ? this.shapeHit({ hit, fields }) : hit,
-    );
+    const hits = group.hits.map((hit: unknown) => {
+      return Parser.isRecord(hit) ? this.shapeHit({ hit, fields }) : hit;
+    });
 
     return { ...group, hits };
   }
@@ -310,7 +319,12 @@ export class ReadableSearchRepository<
     const { facetBy, query, queryBy, where, maxFacetValues, facetQuery, engineParams, options } =
       opts;
 
-    if (facetBy.length === 0 || facetBy.some((name) => name.trim().length === 0)) {
+    if (
+      facetBy.length === 0 ||
+      facetBy.some((name) => {
+        return name.trim().length === 0;
+      })
+    ) {
       throw getError({
         message: `[${this.constructor.name}][facets] Invalid facetBy | Expected at least one non-empty field name | Got: ${JSON.stringify(facetBy)}`,
       });
@@ -384,7 +398,9 @@ export class ReadableSearchRepository<
       options,
     });
 
-    return (result.hits ?? []).map((hit) => hit.document);
+    return (result.hits ?? []).map((hit) => {
+      return hit.document;
+    });
   }
 
   /** Documents lose their hidden fields on the way out, but a facet count or a match on one would still tell the caller what the field holds; so they are refused as `facetBy`, in `facetQuery`, as `queryBy`, as `groupBy` and in the highlight fields (a group key and a highlight snippet carry the value too). */
@@ -401,7 +417,9 @@ export class ReadableSearchRepository<
     // A part may carry facet parameters after the name (`secret(sort_by:_alpha:asc)`): the name is what comes before the
     // parenthesis. A wildcard (`*`, `sec*`) names fields the check cannot list, hidden ones included, so it is refused.
     const addFields = (entry: { param: string; value: string }) => {
-      for (const part of entry.value.split(',')) {
+      const parts = entry.value.split(',');
+
+      for (const part of parts) {
         named.push({
           param: entry.param,
           field: (part.split('(')[0] ?? '').trim(),
@@ -431,7 +449,9 @@ export class ReadableSearchRepository<
       addFields({ param: 'vectorField', value: input.vectorField });
     }
 
-    const wildcard = named.find(({ isWildcard }) => isWildcard);
+    const wildcard = named.find(({ isWildcard }) => {
+      return isWildcard;
+    });
 
     if (wildcard) {
       throw getError({
@@ -441,7 +461,9 @@ export class ReadableSearchRepository<
 
     // The request guard's rule: the hidden name, a path under it, or a path above it.
     const judge = this.createRequestFilterJudge();
-    const hidden = named.find(({ field }) => judge.isHidden({ key: field }));
+    const hidden = named.find(({ field }) => {
+      return judge.isHidden({ key: field });
+    });
 
     if (hidden) {
       throw getError({

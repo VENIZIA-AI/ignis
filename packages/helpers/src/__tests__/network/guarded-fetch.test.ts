@@ -1,14 +1,15 @@
 /** The half `url-safety.test.ts` cannot reach: redirects, the timeout, and the body cap. */
 
+import { URLSchemes } from '#src/modules/network/url/safety/common/constants';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import { URLGuard } from '#src/modules/network/url/safety/guard';
+import { URLPolicy } from '#src/modules/network/url/safety/policy';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { UrlFetchError } from '@/modules/network/utilities/url-safety/common/errors';
-import { UrlGuard } from '@/modules/network/utilities/url-safety/guard';
-import { createFetchGuarded } from './fixtures/guarded';
-import { UrlSchemes } from '@/modules/network/utilities/url-safety/common/constants';
-import { UrlPolicy } from '@/modules/network/utilities/url-safety/policy';
+import { createFetchGuarded } from './fixtures/guarded.ts';
 
 const originalFetch = globalThis.fetch;
-const fetchGuarded = createFetchGuarded({ engine: UrlGuard });
+
+const fetchGuarded = createFetchGuarded({ engine: URLGuard });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
@@ -16,7 +17,7 @@ afterEach(() => {
 
 /** Only public hosts resolve here, so DNS never decides these cases - the redirect walk does. */
 const publicPolicy = {
-  allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS],
+  allowedSchemes: [URLSchemes.HTTP, URLSchemes.HTTPS],
   allowPrivateAddress: true,
 };
 
@@ -43,8 +44,9 @@ const stubResponses = (responses: Response[]): { calls: string[] } => {
   return { calls };
 };
 
-const redirectTo = (location: string): Response =>
-  new Response(null, { status: 302, headers: { location } });
+const redirectTo = (location: string): Response => {
+  return new Response(null, { status: 302, headers: { location } });
+};
 
 describe('NativeFetcher with a guard - the redirect walk', () => {
   test('follows a redirect and returns the final response', async () => {
@@ -67,7 +69,7 @@ describe('NativeFetcher with a guard - the redirect walk', () => {
       fetchGuarded({
         url: 'https://8.8.8.8/a.png',
         // Private addresses NOT allowed: this is the case the guard exists for.
-        policy: { allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS] },
+        policy: { allowedSchemes: [URLSchemes.HTTP, URLSchemes.HTTPS] },
       }),
     );
 
@@ -108,7 +110,7 @@ describe('NativeFetcher with a guard - the redirect walk', () => {
   });
 });
 
-describe('isUrlRefusedError - permanent versus worth retrying', () => {
+describe('isURLRefusedError - permanent versus worth retrying', () => {
   const refusedFrom = async (task: Promise<unknown>): Promise<unknown> => {
     try {
       await task;
@@ -125,7 +127,7 @@ describe('isUrlRefusedError - permanent versus worth retrying', () => {
     ['a malformed url', 'not a url'],
   ])('%s is permanent', async (_label, url) => {
     const error = await refusedFrom(fetchGuarded({ url }));
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
   });
 
   test('a redirect into a private address is permanent', async () => {
@@ -134,11 +136,11 @@ describe('isUrlRefusedError - permanent versus worth retrying', () => {
     const error = await refusedFrom(
       fetchGuarded({
         url: 'https://8.8.8.8/a.png',
-        policy: { allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS] },
+        policy: { allowedSchemes: [URLSchemes.HTTP, URLSchemes.HTTPS] },
       }),
     );
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
   });
 
   test('a 5xx is NOT permanent - the caller may retry it', async () => {
@@ -148,7 +150,7 @@ describe('isUrlRefusedError - permanent versus worth retrying', () => {
       fetchGuarded({ url: 'https://cdn.example.com/a.png', policy: publicPolicy }),
     );
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(false);
+    expect(URLPolicy.isRefusedError({ error })).toBe(false);
   });
 });
 
@@ -163,22 +165,22 @@ const rejectionOf = async (task: Promise<unknown>): Promise<unknown> => {
 };
 
 describe('NativeFetcher with a guard - a typed error for an answer it does not return', () => {
-  test('a non-ok answer is a UrlFetchError with the upstream status, the url and the response', async () => {
+  test('a non-ok answer is a URLFetchError with the upstream status, the url and the response', async () => {
     stubResponses([new Response('nope', { status: 503, headers: { 'retry-after': '7' } })]);
 
     const error = await rejectionOf(
       fetchGuarded({ url: 'https://cdn.example.com/a.png', policy: publicPolicy }),
     );
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    const typed = error as UrlFetchError;
+    expect(URLFetchError.is(error)).toBe(true);
+    const typed = error as URLFetchError;
     expect(typed.status).toBe(503);
     expect(typed.url).toBe('https://cdn.example.com/a.png');
     expect(typed.response?.headers.get('retry-after')).toBe('7');
     expect(typed.message).toContain('Request failed | status: 503');
     // Our own answer stays what it was, and a 5xx is still worth a retry.
     expect(typed.statusCode).toBe(400);
-    expect(UrlPolicy.isRefusedError({ error })).toBe(false);
+    expect(URLPolicy.isRefusedError({ error })).toBe(false);
   });
 
   test('maxRedirects: 0 returns the 3xx as a typed error with its status and location', async () => {
@@ -190,9 +192,9 @@ describe('NativeFetcher with a guard - a typed error for an answer it does not r
         policy: { ...publicPolicy, maxRedirects: 0 },
       }),
     );
-    const error = result as UrlFetchError;
+    const error = result as URLFetchError;
 
-    expect(UrlFetchError.is(error)).toBe(true);
+    expect(URLFetchError.is(error)).toBe(true);
     expect(error.status).toBe(302);
     expect(error.location).toBe('https://cdn.example.com/moved.png');
     expect(error.message).not.toContain('Too many redirects');
@@ -207,7 +209,7 @@ describe('NativeFetcher with a guard - a typed error for an answer it does not r
         policy: { ...publicPolicy, maxRedirects: 0 },
       }),
     );
-    const relative = result2 as UrlFetchError;
+    const relative = result2 as URLFetchError;
 
     expect(relative.status).toBe(301);
     expect(relative.location).toBe('/moved');
@@ -219,9 +221,9 @@ describe('NativeFetcher with a guard - a typed error for an answer it does not r
         policy: { ...publicPolicy, maxRedirects: 0 },
       }),
     );
-    const missing = result3 as UrlFetchError;
+    const missing = result3 as URLFetchError;
 
-    expect(UrlFetchError.is(missing)).toBe(true);
+    expect(URLFetchError.is(missing)).toBe(true);
     expect(missing.location).toBeUndefined();
   });
 
@@ -233,9 +235,9 @@ describe('NativeFetcher with a guard - a typed error for an answer it does not r
     );
 
     expect(error).not.toBeInstanceOf(TypeError);
-    expect(UrlFetchError.is(error)).toBe(true);
-    expect((error as UrlFetchError).status).toBe(302);
-    expect((error as UrlFetchError).location).toBe('http://[bad');
+    expect(URLFetchError.is(error)).toBe(true);
+    expect((error as URLFetchError).status).toBe(302);
+    expect((error as URLFetchError).location).toBe('http://[bad');
   });
 
   test('a positive budget that runs out is still the refusal it was', async () => {
@@ -248,16 +250,16 @@ describe('NativeFetcher with a guard - a typed error for an answer it does not r
       }),
     );
 
-    expect(UrlFetchError.is(error)).toBe(false);
+    expect(URLFetchError.is(error)).toBe(false);
     expect((error as Error).message).toContain('Too many redirects');
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
   });
 });
 
 describe('NativeFetcher with a guard - the caller signal', () => {
   const neverAnswering = () => {
-    globalThis.fetch = ((_input: unknown, init?: RequestInit) =>
-      new Promise((_resolve, reject) => {
+    globalThis.fetch = ((_input: unknown, init?: RequestInit) => {
+      return new Promise((_resolve, reject) => {
         const signal = init?.signal as AbortSignal;
 
         if (signal.aborted) {
@@ -266,8 +268,15 @@ describe('NativeFetcher with a guard - the caller signal', () => {
           return;
         }
 
-        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
-      })) as typeof fetch;
+        signal.addEventListener(
+          'abort',
+          () => {
+            return reject(signal.reason);
+          },
+          { once: true },
+        );
+      });
+    }) as typeof fetch;
   };
 
   test('a caller abort rejects with the caller reason, not a timeout', async () => {
@@ -330,7 +339,7 @@ describe('NativeFetcher with a guard - the caller signal', () => {
     const error = await rejectionOf(
       fetchGuarded({
         url: 'https://8.8.8.8/a.png',
-        policy: { allowedSchemes: [UrlSchemes.HTTPS] },
+        policy: { allowedSchemes: [URLSchemes.HTTPS] },
         signal: controller.signal,
       }),
     );
@@ -341,10 +350,12 @@ describe('NativeFetcher with a guard - the caller signal', () => {
 });
 
 describe('NativeFetcher with a guard - trusted origins', () => {
-  const trusted = (...origins: string[]) => ({
-    allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS],
-    hosts: { trusted: origins as never },
-  });
+  const trusted = (...origins: string[]) => {
+    return {
+      allowedSchemes: [URLSchemes.HTTP, URLSchemes.HTTPS],
+      hosts: { trusted: origins as never },
+    };
+  };
 
   test('a trusted private origin is reached, and its answer returned, whatever allowedSchemes says', async () => {
     const { calls } = stubResponses([new Response('secret-key')]);
@@ -381,7 +392,7 @@ describe('NativeFetcher with a guard - trusted origins', () => {
       }),
     );
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect((error as Error).message).toContain('non-public');
     expect(calls).toHaveLength(1);
   });
@@ -396,7 +407,7 @@ describe('NativeFetcher with a guard - trusted origins', () => {
       }),
     );
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
   });
 
   test('trust is not entered through an untrusted hop: a public url cannot redirect into a trusted private origin', async () => {
@@ -409,7 +420,7 @@ describe('NativeFetcher with a guard - trusted origins', () => {
       }),
     );
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect((error as Error).message).toContain('non-public');
     expect(calls).toHaveLength(1);
   });
@@ -427,7 +438,7 @@ describe('NativeFetcher with a guard - trusted origins', () => {
       }),
     );
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect(calls).toHaveLength(1);
   });
 
@@ -445,7 +456,7 @@ describe('NativeFetcher with a guard - trusted origins', () => {
       }),
     );
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect(calls).toHaveLength(2);
   });
 
@@ -475,7 +486,7 @@ describe('NativeFetcher with a guard - trusted origins', () => {
       }),
     );
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect((error as Error).message).toContain('not trusted');
     expect(calls).toHaveLength(0);
   });

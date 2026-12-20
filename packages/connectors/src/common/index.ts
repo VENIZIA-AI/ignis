@@ -1,1 +1,1 @@
-export * from './scope-filter';
+export * from './scope-filter.ts';

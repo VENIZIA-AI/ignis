@@ -1,31 +1,33 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
-import { StaticAssetComponent } from '@/components/static-asset';
+import { BaseApplication } from '#src/applications/index';
+import { StaticAssetCommitToken } from '#src/components/static-asset/commit/commit-token';
 import {
   StaticAssetBindingKeys,
   StaticAssetTokenStages,
   StaticAssetValidation,
   type TMetaLinkConfig,
   type TStaticAssetComponentOptions,
-} from '@/components/static-asset/common';
-import { StaticAssetCommitTokenUtility } from '@/components/static-asset/utilities';
+} from '#src/components/static-asset/common/index';
+import { StaticAssetComponent } from '#src/components/static-asset/index';
 import {
   StaticAssetUploadCommitService,
   StaticAssetUploadPolicyService,
-} from '@/components/static-asset/services';
+} from '#src/components/static-asset/services/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import type { TDirectUploadOptions } from './direct-upload-services';
-import { FakeStorageHelper } from './fake-storage.helper';
+import type { TDirectUploadOptions } from './direct-upload-services.ts';
+import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const SECRET = 'a-secret-nobody-else-has';
+
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',
   port: 0,
@@ -47,10 +49,16 @@ class ServiceApplication extends BaseApplication {
 const OWNER = 'user-a';
 
 const ALLOW: TDirectUploadOptions = {
-  authorize: () => true,
-  resolvers: { owner: () => OWNER },
+  authorize: () => {
+    return true;
+  },
+  resolvers: {
+    owner: () => {
+      return OWNER;
+    },
+  },
   secretKey: SECRET,
-  maxBytes: 1024,
+  maxSize: { value: 1024, unit: SizeUnits.BYTE },
 };
 
 /** One entry with direct upload and one without, so the key is shown to exist only where it should. */
@@ -202,7 +210,9 @@ describe('issuePolicies', () => {
     });
     const viaRoute = await response.json();
     const directShape = Object.fromEntries(
-      Object.keys(direct[0]).map((key) => [key, expect.anything()]),
+      Object.keys(direct[0]).map((key) => {
+        return [key, expect.anything()];
+      }),
     );
 
     expect(response.status).toBe(200);
@@ -215,9 +225,12 @@ describe('issuePolicies', () => {
     const helper = new FakeStorageHelper();
     const { policyService } = await boot({ helper });
 
-    const message = await messageOf(() =>
-      policyService.issuePolicies({ files: [{ fileName: 'big.bin', size: 1025 }], owner: OWNER }),
-    );
+    const message = await messageOf(() => {
+      return policyService.issuePolicies({
+        files: [{ fileName: 'big.bin', size: 1025 }],
+        owner: OWNER,
+      });
+    });
 
     expect(message).toMatch(/over the 1024/);
     expect(helper.calls).toHaveLength(0);
@@ -273,11 +286,19 @@ describe('commit', () => {
     expect(result.object).toEqual({ key: finalKey });
     expect(result.bucket).toEqual({ name: 'uploads' });
     expect(result.link).toStartWith('/photos/objects/');
-    expect(helper.calls.find((call) => call.method === 'copyObject')?.args).toMatchObject({
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      })?.args,
+    ).toMatchObject({
       source: policy.objectName,
       destination: finalKey,
     });
-    expect(helper.calls.find((call) => call.method === 'removeObject')?.args).toMatchObject({
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'removeObject';
+      })?.args,
+    ).toMatchObject({
       name: policy.objectName,
     });
     expect(created).toHaveLength(1);
@@ -294,9 +315,9 @@ describe('commit', () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper });
 
-    const message = await messageOf(() =>
-      commitService.commit({ token: 'forged.token', owner: OWNER }),
-    );
+    const message = await messageOf(() => {
+      return commitService.commit({ token: 'forged.token', owner: OWNER });
+    });
 
     expect(message).toMatch(/Invalid commit token/);
     expect(helper.calls).toHaveLength(0);
@@ -305,7 +326,7 @@ describe('commit', () => {
   test('an expired token is refused before any storage call', async () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper });
-    const commitToken = StaticAssetCommitTokenUtility.build({
+    const commitToken = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: 'pending/files/x/a.png' },
@@ -317,9 +338,9 @@ describe('commit', () => {
       secretKey: SECRET,
     });
 
-    const message = await messageOf(() =>
-      commitService.commit({ token: commitToken, owner: OWNER }),
-    );
+    const message = await messageOf(() => {
+      return commitService.commit({ token: commitToken, owner: OWNER });
+    });
 
     expect(message).toMatch(/expired/i);
     expect(helper.calls).toHaveLength(0);
@@ -329,7 +350,7 @@ describe('commit', () => {
   test('a key outside keyPrefix is refused, and nothing is copied', async () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper, keyPrefix: 'tenant-a' });
-    const commitToken = StaticAssetCommitTokenUtility.build({
+    const commitToken = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: 'pending/tenant-b/x/a.png' },
@@ -341,12 +362,16 @@ describe('commit', () => {
       secretKey: SECRET,
     });
 
-    const message = await messageOf(() =>
-      commitService.commit({ token: commitToken, owner: OWNER }),
-    );
+    const message = await messageOf(() => {
+      return commitService.commit({ token: commitToken, owner: OWNER });
+    });
 
     expect(message).toBe('Invalid commit token');
-    expect(helper.calls.find((call) => call.method === 'copyObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      }),
+    ).toBeUndefined();
   });
 
   /** The commit strips what the policy prefixed; both read it from one place, so they cannot drift. */
@@ -400,9 +425,9 @@ describe('a token issued to an owner', () => {
     });
     helper.calls.length = 0;
 
-    const message = await messageOf(() =>
-      commitService.commit({ token: policy.commitToken, owner }),
-    );
+    const message = await messageOf(() => {
+      return commitService.commit({ token: policy.commitToken, owner });
+    });
 
     expect(message).toBe('Invalid commit token');
     expect(helper.calls).toHaveLength(0);
@@ -434,16 +459,16 @@ describe('verify', () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper });
 
-    expect(() => commitService.verify({ token: 'forged.token', owner: OWNER })).toThrow(
-      'Invalid commit token',
-    );
+    expect(() => {
+      return commitService.verify({ token: 'forged.token', owner: OWNER });
+    }).toThrow('Invalid commit token');
     expect(helper.calls).toHaveLength(0);
   });
 
   test('refuses an expired token', async () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper });
-    const token = StaticAssetCommitTokenUtility.build({
+    const token = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: 'pending/files/x/a.png' },
@@ -455,7 +480,9 @@ describe('verify', () => {
       secretKey: SECRET,
     });
 
-    const message = await messageOf(() => commitService.verify({ token, owner: OWNER }));
+    const message = await messageOf(() => {
+      return commitService.verify({ token, owner: OWNER });
+    });
 
     expect(message).toMatch(/expired/i);
     expect(helper.calls).toHaveLength(0);
@@ -472,9 +499,9 @@ describe('verify', () => {
       owner: 'user-a',
     });
 
-    const message = await messageOf(() =>
-      commitService.verify({ token: policy.commitToken, owner }),
-    );
+    const message = await messageOf(() => {
+      return commitService.verify({ token: policy.commitToken, owner });
+    });
 
     expect(message).toBe('Invalid commit token');
   });
@@ -482,7 +509,7 @@ describe('verify', () => {
   test('refuses a key outside keyPrefix', async () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper, keyPrefix: 'tenant-a' });
-    const token = StaticAssetCommitTokenUtility.build({
+    const token = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: 'pending/tenant-b/x/a.png' },
@@ -494,7 +521,9 @@ describe('verify', () => {
       secretKey: SECRET,
     });
 
-    const message = await messageOf(() => commitService.verify({ token, owner: OWNER }));
+    const message = await messageOf(() => {
+      return commitService.verify({ token, owner: OWNER });
+    });
 
     expect(message).toBe('Invalid commit token');
     expect(helper.calls).toHaveLength(0);
@@ -513,9 +542,9 @@ describe('validate', () => {
 
     const answer = await commitService.validate({ token: policy.commitToken, owner: OWNER });
     helper.calls.length = 0;
-    const forged = await messageOf(() =>
-      commitService.validate({ token: 'forged.token', owner: OWNER }),
-    );
+    const forged = await messageOf(() => {
+      return commitService.validate({ token: 'forged.token', owner: OWNER });
+    });
 
     expect(answer).toEqual({ isValid: true, issues: [], commitToken: expect.any(String) });
     expect(forged).toBe('Invalid commit token');
@@ -532,14 +561,18 @@ describe('validate', () => {
     helper.seedObject({ bucket: 'uploads', key: policy.objectName });
 
     const answer = await commitService.validate({ token: policy.commitToken, owner: OWNER });
-    const payload = StaticAssetCommitTokenUtility.read({
+    const payload = StaticAssetCommitToken.read({
       token: answer.commitToken ?? '',
       secretKey: SECRET,
     });
     await commitService.commit({ token: answer.commitToken ?? '', owner: OWNER });
 
     expect(payload.stage).toBe(StaticAssetTokenStages.VALIDATED);
-    expect(helper.calls.find((call) => call.method === 'copyObject')?.args).toMatchObject({
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      })?.args,
+    ).toMatchObject({
       ifMatch: payload.pin?.etag,
     });
   });
@@ -553,9 +586,9 @@ describe('validate', () => {
     });
     helper.calls.length = 0;
 
-    const message = await messageOf(() =>
-      commitService.validate({ token: policy.commitToken, owner: 'user-b' }),
-    );
+    const message = await messageOf(() => {
+      return commitService.validate({ token: policy.commitToken, owner: 'user-b' });
+    });
 
     expect(message).toBe('Invalid commit token');
     expect(helper.calls).toHaveLength(0);
@@ -572,8 +605,8 @@ interface IHandlerCall {
 }
 
 /** A validation that records what it was handed and then reads the file, which is what a real one does. `beforeRead` runs between the two: the moment an overwrite would land. */
-const buildPinnedValidation = (opts: { calls: IHandlerCall[]; beforeRead?: () => void }) =>
-  StaticAssetValidation.define({
+const buildPinnedValidation = (opts: { calls: IHandlerCall[]; beforeRead?: () => void }) => {
+  return StaticAssetValidation.define({
     issueSchema: PendingIssueSchema,
     handler: async ({ file, owner, metadata }) => {
       opts.calls.push({
@@ -595,6 +628,7 @@ const buildPinnedValidation = (opts: { calls: IHandlerCall[]; beforeRead?: () =>
       return { isValid: true, issues: [] };
     },
   });
+};
 
 /** Asks for one policy, seeds what a browser would have posted, and boots with the validation on. */
 const bootValidated = async (opts: {
@@ -617,8 +651,9 @@ const bootValidated = async (opts: {
   return { ...booted, policy, destination: { key: policy.objectName.slice('pending/'.length) } };
 };
 
-const readToken = (token: string | undefined) =>
-  StaticAssetCommitTokenUtility.read({ token: token ?? '', secretKey: SECRET });
+const readToken = (token: string | undefined) => {
+  return StaticAssetCommitToken.read({ token: token ?? '', secretKey: SECRET });
+};
 
 describe('a validation that pins the content', () => {
   test('hands the handler the file as it is now, and answers a validated token bound to it', async () => {
@@ -678,9 +713,9 @@ describe('a validation that pins the content', () => {
     const { commitService, policy } = await bootValidated({ helper, calls });
     helper.omitEtag = true;
 
-    const failure = await failureOf(() =>
-      commitService.validate({ token: policy.commitToken, owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.validate({ token: policy.commitToken, owner: OWNER });
+    });
 
     expect(failure.message).toMatch(/no ETag/);
     expect(calls).toHaveLength(0);
@@ -709,9 +744,9 @@ describe('a validation that pins the content', () => {
     helper.calls.length = 0;
 
     for (const owner of ['user-b', '']) {
-      const message = await messageOf(() =>
-        commitService.commit({ token: answer.commitToken ?? '', owner }),
-      );
+      const message = await messageOf(() => {
+        return commitService.commit({ token: answer.commitToken ?? '', owner });
+      });
 
       expect(message).toBe('Invalid commit token');
     }
@@ -723,7 +758,7 @@ describe('a validation that pins the content', () => {
     const helper = new FakeStorageHelper();
     const calls: IHandlerCall[] = [];
     const { commitService, policy } = await bootValidated({ helper, calls });
-    const expired = StaticAssetCommitTokenUtility.build({
+    const expired = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: policy.objectName },
@@ -737,7 +772,9 @@ describe('a validation that pins the content', () => {
     });
     helper.calls.length = 0;
 
-    const failure = await failureOf(() => commitService.commit({ token: expired, owner: OWNER }));
+    const failure = await failureOf(() => {
+      return commitService.commit({ token: expired, owner: OWNER });
+    });
 
     expect(failure.code).toBe('core.static_asset.expired_commit_token');
     expect(helper.calls).toHaveLength(0);
@@ -754,9 +791,9 @@ describe('a validation that pins the content', () => {
       },
     });
 
-    const failure = await failureOf(() =>
-      commitService.validate({ token: policy.commitToken, owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.validate({ token: policy.commitToken, owner: OWNER });
+    });
 
     expect(failure.code).toBe('core.static_asset.upload_changed');
     expect(failure.statusCode).toBe(409);
@@ -773,9 +810,9 @@ describe('a validation that pins the content', () => {
       },
     });
 
-    const failure = await failureOf(() =>
-      commitService.validate({ token: policy.commitToken, owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.validate({ token: policy.commitToken, owner: OWNER });
+    });
 
     expect(failure.code).toBe('core.static_asset.upload_changed');
   });
@@ -786,9 +823,9 @@ describe('a validation that pins the content', () => {
     const { commitService, policy } = await bootValidated({ helper, calls });
     helper.failReadsWith = 'storage is down';
 
-    const failure = await failureOf(() =>
-      commitService.validate({ token: policy.commitToken, owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.validate({ token: policy.commitToken, owner: OWNER });
+    });
 
     expect(failure.message).toBe('storage is down');
     expect(failure.code).not.toBe('core.static_asset.upload_changed');
@@ -802,9 +839,9 @@ describe('commit with a validation on', () => {
     const { commitService, policy, destination } = await bootValidated({ helper, calls });
     helper.calls.length = 0;
 
-    const failure = await failureOf(() =>
-      commitService.commit({ token: policy.commitToken, owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.commit({ token: policy.commitToken, owner: OWNER });
+    });
 
     expect(failure.code).toBe('core.static_asset.upload_not_validated');
     expect(failure.statusCode).toBe(422);
@@ -825,7 +862,11 @@ describe('commit with a validation on', () => {
     expect(calls).toHaveLength(1);
     expect(result.object).toEqual(destination);
     expect(helper.hasObject({ bucket: { name: 'uploads' }, object: destination })).toBe(true);
-    expect(helper.calls.map((call) => call.method)).not.toContain('getObjectStream');
+    expect(
+      helper.calls.map((call) => {
+        return call.method;
+      }),
+    ).not.toContain('getObjectStream');
   });
 
   test('an overwrite between validate and commit is refused as changed, and nothing is copied or removed', async () => {
@@ -836,13 +877,17 @@ describe('commit with a validation on', () => {
     helper.overwriteObject({ bucket: 'uploads', key: policy.objectName });
     helper.calls.length = 0;
 
-    const failure = await failureOf(() =>
-      commitService.commit({ token: answer.commitToken ?? '', owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.commit({ token: answer.commitToken ?? '', owner: OWNER });
+    });
 
     expect(failure.code).toBe('core.static_asset.upload_changed');
     expect(failure.statusCode).toBe(409);
-    expect(helper.calls.find((call) => call.method === 'removeObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'removeObject';
+      }),
+    ).toBeUndefined();
     expect(helper.hasObject({ bucket: { name: 'uploads' }, object: destination })).toBe(false);
     expect(
       helper.hasObject({ bucket: { name: 'uploads' }, object: { key: policy.objectName } }),
@@ -857,9 +902,9 @@ describe('commit with a validation on', () => {
     const answer = await commitService.validate({ token: policy.commitToken, owner: OWNER });
     helper.discardObject({ bucket: 'uploads', key: policy.objectName });
 
-    const failure = await failureOf(() =>
-      commitService.commit({ token: answer.commitToken ?? '', owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.commit({ token: answer.commitToken ?? '', owner: OWNER });
+    });
 
     expect(failure.statusCode).toBe(409);
     expect(failure.code).toBe('core.static_asset.upload_changed');
@@ -875,8 +920,12 @@ describe('commit with a validation on', () => {
     const answer = await commitService.validate({ token: policy.commitToken, owner: OWNER });
     const payload = readToken(answer.commitToken);
     await commitService.commit({ token: answer.commitToken ?? '', owner: OWNER });
-    const read = helper.calls.find((call) => call.method === 'getObjectStream');
-    const copy = helper.calls.find((call) => call.method === 'copyObject');
+    const read = helper.calls.find((call) => {
+      return call.method === 'getObjectStream';
+    });
+    const copy = helper.calls.find((call) => {
+      return call.method === 'copyObject';
+    });
 
     expect(payload.pin?.versionId).toStartWith('fake-version-');
     expect(read?.args.versionId).toBe(payload.pin?.versionId);
@@ -893,9 +942,9 @@ describe('commit with a validation on', () => {
     const answer = await commitService.validate({ token: policy.commitToken, owner: OWNER });
     helper.overwriteObject({ bucket: 'uploads', key: policy.objectName });
 
-    const failure = await failureOf(() =>
-      commitService.commit({ token: answer.commitToken ?? '', owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.commit({ token: answer.commitToken ?? '', owner: OWNER });
+    });
 
     expect(failure.code).toBe('core.static_asset.upload_changed');
   });
@@ -914,8 +963,12 @@ describe('commit with a validation on', () => {
     const answer = await commitService.validate({ token: policy.commitToken, owner: OWNER });
     const payload = readToken(answer.commitToken);
     await commitService.commit({ token: answer.commitToken ?? '', owner: OWNER });
-    const read = helper.calls.find((call) => call.method === 'getObjectStream');
-    const copy = helper.calls.find((call) => call.method === 'copyObject');
+    const read = helper.calls.find((call) => {
+      return call.method === 'getObjectStream';
+    });
+    const copy = helper.calls.find((call) => {
+      return call.method === 'copyObject';
+    });
 
     expect(payload.pin?.versionId).toBeUndefined();
     expect(payload.pin?.etag).toStartWith('"fake-etag-');
@@ -950,7 +1003,9 @@ describe('commit with no validation', () => {
     helper.seedObject({ bucket: 'uploads', key: policy.objectName });
 
     await commitService.commit({ token: policy.commitToken, owner: OWNER });
-    const copy = helper.calls.find((call) => call.method === 'copyObject');
+    const copy = helper.calls.find((call) => {
+      return call.method === 'copyObject';
+    });
 
     expect(copy?.args.ifMatch).toBeUndefined();
     expect(copy?.args.sourceVersionId).toBeUndefined();
@@ -967,9 +1022,9 @@ describe('commit with no validation', () => {
     const answer = await commitService.validate({ token: policy.commitToken, owner: OWNER });
     helper.overwriteObject({ bucket: 'uploads', key: policy.objectName });
 
-    const failure = await failureOf(() =>
-      commitService.commit({ token: answer.commitToken ?? '', owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.commit({ token: answer.commitToken ?? '', owner: OWNER });
+    });
 
     expect(failure.code).toBe('core.static_asset.upload_changed');
   });
@@ -991,7 +1046,7 @@ describe('expires.commit', () => {
       files: [{ fileName: 'a.png' }],
       owner: OWNER,
     });
-    const payload = StaticAssetCommitTokenUtility.read({
+    const payload = StaticAssetCommitToken.read({
       token: policy.commitToken,
       secretKey: SECRET,
     });
@@ -1008,7 +1063,7 @@ describe('expires.commit', () => {
       files: [{ fileName: 'a.png' }],
       owner: OWNER,
     });
-    const payload = StaticAssetCommitTokenUtility.read({
+    const payload = StaticAssetCommitToken.read({
       token: policy.commitToken,
       secretKey: SECRET,
     });
@@ -1032,8 +1087,8 @@ describe('expires.commit', () => {
   });
 });
 
-const signToken = (opts: { key: string; bucket?: string; owner?: string }) =>
-  StaticAssetCommitTokenUtility.build({
+const signToken = (opts: { key: string; bucket?: string; owner?: string }) => {
+  return StaticAssetCommitToken.build({
     payload: {
       bucket: { name: opts.bucket ?? 'uploads' },
       object: { key: opts.key },
@@ -1044,6 +1099,7 @@ const signToken = (opts: { key: string; bucket?: string; owner?: string }) =>
     },
     secretKey: SECRET,
   });
+};
 
 describe('the token is read against this entry', () => {
   test.each([
@@ -1054,9 +1110,9 @@ describe('the token is read against this entry', () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper });
 
-    const message = await messageOf(() =>
-      commitService.commit({ token: signToken(opts), owner: OWNER }),
-    );
+    const message = await messageOf(() => {
+      return commitService.commit({ token: signToken(opts), owner: OWNER });
+    });
 
     expect(message).toBe('Invalid commit token');
     expect(helper.calls).toHaveLength(0);
@@ -1074,9 +1130,9 @@ describe('a policy file name is one valid key segment', () => {
     const helper = new FakeStorageHelper();
     const { policyService } = await boot({ helper });
 
-    const failure = await failureOf(() =>
-      policyService.issuePolicies({ files: [{ fileName }], owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return policyService.issuePolicies({ files: [{ fileName }], owner: OWNER });
+    });
 
     expect(failure.statusCode).toBe(400);
     expect(failure.code).toBe('core.static_asset.object_name_invalid');
@@ -1123,9 +1179,9 @@ describe('the metadata a token signs', () => {
       'base64url',
     );
 
-    const message = await messageOf(() =>
-      commitService.verify({ token: `${forged}.${signature}`, owner: OWNER }),
-    );
+    const message = await messageOf(() => {
+      return commitService.verify({ token: `${forged}.${signature}`, owner: OWNER });
+    });
 
     expect(message).toBe('Invalid commit token');
   });
@@ -1134,12 +1190,12 @@ describe('the metadata a token signs', () => {
     const helper = new FakeStorageHelper();
     const { policyService } = await boot({ helper });
 
-    const failure = await failureOf(() =>
-      policyService.issuePolicies({
+    const failure = await failureOf(() => {
+      return policyService.issuePolicies({
         files: [{ fileName: 'a.png', metadata: { note: 'x'.repeat(1100) } }],
         owner: OWNER,
-      }),
-    );
+      });
+    });
 
     expect(failure.statusCode).toBe(400);
     expect(failure.code).toBe('core.static_asset.upload_metadata_invalid');
@@ -1187,9 +1243,9 @@ describe('a commit is single-use', () => {
     // The POST policy is still valid until it expires: the client posts again to the same key.
     helper.seedObject({ bucket: 'uploads', key: policy.objectName, content: 'second' });
     helper.calls.length = 0;
-    const failure = await failureOf(() =>
-      commitService.commit({ token: policy.commitToken, owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.commit({ token: policy.commitToken, owner: OWNER });
+    });
 
     expect(failure.statusCode).toBe(409);
     expect(failure.code).toBe('core.static_asset.upload_already_committed');
@@ -1197,14 +1253,27 @@ describe('a commit is single-use', () => {
       object: { key: first.object.key },
       link: first.link,
     });
-    expect(helper.calls.find((call) => call.method === 'copyObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      }),
+    ).toBeUndefined();
   });
 });
 
 describe('resolvers.commit.destination', () => {
-  const destinationOf = (destination: (opts: { defaultKey: string }) => { key: string }) => ({
-    directUpload: { resolvers: { owner: () => OWNER, commit: { destination } } },
-  });
+  const destinationOf = (destination: (opts: { defaultKey: string }) => { key: string }) => {
+    return {
+      directUpload: {
+        resolvers: {
+          owner: () => {
+            return OWNER;
+          },
+          commit: { destination },
+        },
+      },
+    };
+  };
 
   test('decides the final key, handed the owner, the metadata, the file name and the default key', async () => {
     const helper = new FakeStorageHelper();
@@ -1213,7 +1282,9 @@ describe('resolvers.commit.destination', () => {
       helper,
       directUpload: {
         resolvers: {
-          owner: () => OWNER,
+          owner: () => {
+            return OWNER;
+          },
           commit: {
             destination: (opts) => {
               seen.push(opts);
@@ -1245,7 +1316,9 @@ describe('resolvers.commit.destination', () => {
     const helper = new FakeStorageHelper();
     const { policyService, commitService } = await boot({
       helper,
-      ...destinationOf(() => ({ key: 'other/a.png' })),
+      ...destinationOf(() => {
+        return { key: 'other/a.png' };
+      }),
     });
     const [policy] = await policyService.issuePolicies({
       files: [{ fileName: 'a.png' }],
@@ -1253,20 +1326,26 @@ describe('resolvers.commit.destination', () => {
     });
     helper.seedObject({ bucket: 'uploads', key: policy.objectName });
 
-    const failure = await failureOf(() =>
-      commitService.commit({ token: policy.commitToken, owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.commit({ token: policy.commitToken, owner: OWNER });
+    });
 
     expect(failure.statusCode).toBe(400);
     expect(failure.code).toBe('core.static_asset.object_key_out_of_scope');
-    expect(helper.calls.find((call) => call.method === 'copyObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      }),
+    ).toBeUndefined();
   });
 
   test('a key that is not a valid object key is refused with a 400', async () => {
     const helper = new FakeStorageHelper();
     const { policyService, commitService } = await boot({
       helper,
-      ...destinationOf(() => ({ key: 'files/../../x.png' })),
+      ...destinationOf(() => {
+        return { key: 'files/../../x.png' };
+      }),
     });
     const [policy] = await policyService.issuePolicies({
       files: [{ fileName: 'a.png' }],
@@ -1274,9 +1353,9 @@ describe('resolvers.commit.destination', () => {
     });
     helper.seedObject({ bucket: 'uploads', key: policy.objectName });
 
-    const failure = await failureOf(() =>
-      commitService.commit({ token: policy.commitToken, owner: OWNER }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.commit({ token: policy.commitToken, owner: OWNER });
+    });
 
     expect(failure.statusCode).toBe(400);
     expect(failure.code).toBe('core.static_asset.object_name_invalid');
@@ -1302,8 +1381,14 @@ describe('commit({ destination })', () => {
       helper,
       directUpload: {
         resolvers: {
-          owner: () => OWNER,
-          commit: { destination: () => ({ key: 'files/from-resolver.png' }) },
+          owner: () => {
+            return OWNER;
+          },
+          commit: {
+            destination: () => {
+              return { key: 'files/from-resolver.png' };
+            },
+          },
         },
       },
     });
@@ -1328,9 +1413,13 @@ describe('commit({ destination })', () => {
   ])('a given destination %s is refused with a 400', async (_label, key, code) => {
     const { commitService, policy } = await bootSeeded();
 
-    const failure = await failureOf(() =>
-      commitService.commit({ token: policy.commitToken, owner: OWNER, destination: { key } }),
-    );
+    const failure = await failureOf(() => {
+      return commitService.commit({
+        token: policy.commitToken,
+        owner: OWNER,
+        destination: { key },
+      });
+    });
 
     expect(failure.statusCode).toBe(400);
     expect(failure.code).toBe(code);
@@ -1340,13 +1429,13 @@ describe('commit({ destination })', () => {
     const { commitService, policy, helper } = await bootSeeded();
     helper.seedObject({ bucket: 'uploads', key: 'files/taken.png' });
 
-    const failure = await failureOf(() =>
-      commitService.commit({
+    const failure = await failureOf(() => {
+      return commitService.commit({
         token: policy.commitToken,
         owner: OWNER,
         destination: { key: 'files/taken.png' },
-      }),
-    );
+      });
+    });
 
     expect(failure.statusCode).toBe(409);
     expect(failure.extra).toMatchObject({ object: { key: 'files/taken.png' } });

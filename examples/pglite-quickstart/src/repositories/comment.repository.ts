@@ -1,5 +1,5 @@
-import { PGliteDataSource } from '@/datasources/pglite.datasource';
-import { Comment, type commentTable } from '@/models/note.model';
+import { PGliteDataSource } from '#src/datasources/pglite.datasource';
+import { Comment, type commentTable } from '#src/models/note.model';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 

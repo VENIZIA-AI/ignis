@@ -1,21 +1,21 @@
-import type { TScopeResolution } from './scope-resolution';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   model,
   ScopeFilters,
   ScopeOperations,
-  type TScopeOperation,
   type TAnyDataSourceSchema,
+  type TScopeOperation,
 } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteSoftDeletableRepository } from './pglite-repositories';
-import type { PGlite } from '@electric-sql/pglite';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteSoftDeletableRepository } from './pglite-repositories.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 
 /**
  * `access.resolve` receives `{ operation }`: one concrete operation per repository call, so one
@@ -35,10 +35,13 @@ const ME = 'm1';
 
 /** What the resolver under test was called with, one entry per call. */
 let calls: Array<unknown> = [];
+
 /** Swapped per test. */
-let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = () => ({
-  merchantId: ME,
-});
+let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = () => {
+  return {
+    merchantId: ME,
+  };
+};
 
 @model({
   name: TABLE_NAME,
@@ -63,7 +66,11 @@ class ReadWiderEntity extends BasePostgresEntity<typeof scopeTable> {
   name: `${TABLE_NAME}_ZeroArgEntity`,
   type: 'entity',
   settings: {
-    access: { resolve: () => ({ merchantId: ME }) },
+    access: {
+      resolve: () => {
+        return { merchantId: ME };
+      },
+    },
     query: { filter: { where: { deletedAt: null } } },
   },
 })
@@ -77,7 +84,9 @@ class ZeroArgEntity extends BasePostgresEntity<typeof scopeTable> {
   type: 'entity',
   settings: {
     access: {
-      resolve: (context) => resolver(context),
+      resolve: (context) => {
+        return resolver(context);
+      },
       write: { sharedRows: true },
     },
     query: { filter: { where: { deletedAt: null } } },
@@ -111,9 +120,13 @@ class OperationDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
 }
 
 let client: PGlite;
+
 let dataSource: OperationDataSource;
+
 let repository: PGliteSoftDeletableRepository<typeof scopeTable>;
+
 let zeroArgRepository: PGliteSoftDeletableRepository<typeof scopeTable>;
+
 let sharedRowsRepository: PGliteSoftDeletableRepository<typeof scopeTable>;
 
 beforeAll(async () => {
@@ -164,7 +177,9 @@ const rawNames = async (): Promise<Array<string>> => {
     `SELECT name FROM ${TABLE_NAME} ORDER BY id`,
   );
 
-  return rows.map((row) => row.name);
+  return rows.map((row) => {
+    return row.name;
+  });
 };
 
 /** The wide scope for a read, the narrow one for a write: the shape the issue describes. */
@@ -191,71 +206,136 @@ const METHODS: Array<{
   expected: TScopeOperation;
   run: (repo: PGliteSoftDeletableRepository<typeof scopeTable>) => Promise<unknown>;
 }> = [
-  { name: 'find', expected: 'read', run: (repo) => repo.find({ filter: {} }) },
-  { name: 'findOne', expected: 'read', run: (repo) => repo.findOne({ filter: {} }) },
-  { name: 'findById', expected: 'read', run: (repo) => repo.findById({ id: 1 }) },
-  { name: 'count', expected: 'read', run: (repo) => repo.count({ where: {} }) },
-  { name: 'existsWith', expected: 'read', run: (repo) => repo.existsWith({ where: {} }) },
+  {
+    name: 'find',
+    expected: 'read',
+    run: (repo) => {
+      return repo.find({ filter: {} });
+    },
+  },
+  {
+    name: 'findOne',
+    expected: 'read',
+    run: (repo) => {
+      return repo.findOne({ filter: {} });
+    },
+  },
+  {
+    name: 'findById',
+    expected: 'read',
+    run: (repo) => {
+      return repo.findById({ id: 1 });
+    },
+  },
+  {
+    name: 'count',
+    expected: 'read',
+    run: (repo) => {
+      return repo.count({ where: {} });
+    },
+  },
+  {
+    name: 'existsWith',
+    expected: 'read',
+    run: (repo) => {
+      return repo.existsWith({ where: {} });
+    },
+  },
   {
     name: 'create',
     expected: 'create',
-    run: (repo) => repo.create({ data: { merchantId: ME, name: 'new' } }),
+    run: (repo) => {
+      return repo.create({ data: { merchantId: ME, name: 'new' } });
+    },
   },
   {
     name: 'createAll',
     expected: 'create',
-    run: (repo) => repo.createAll({ data: [{ merchantId: ME, name: 'new-all' }] }),
+    run: (repo) => {
+      return repo.createAll({ data: [{ merchantId: ME, name: 'new-all' }] });
+    },
   },
   {
     name: 'updateById',
     expected: 'update',
-    run: (repo) => repo.updateById({ id: 1, data: { name: 'renamed' } }),
+    run: (repo) => {
+      return repo.updateById({ id: 1, data: { name: 'renamed' } });
+    },
   },
   {
     name: 'updateEach',
     expected: 'update',
-    run: (repo) => repo.updateEach({ rows: [{ id: 1, data: { name: 'renamed-each' } }] }),
+    run: (repo) => {
+      return repo.updateEach({ rows: [{ id: 1, data: { name: 'renamed-each' } }] });
+    },
   },
   {
     name: 'updateBy',
     expected: 'update',
-    run: (repo) =>
-      repo.updateBy({ where: {}, data: { name: 'renamed-all' }, options: { force: true } }),
+    run: (repo) => {
+      return repo.updateBy({ where: {}, data: { name: 'renamed-all' }, options: { force: true } });
+    },
   },
   {
     name: 'deleteById (hard)',
     expected: 'delete',
-    run: (repo) => repo.deleteById({ id: 1, options: { shouldHardDelete: true } }),
+    run: (repo) => {
+      return repo.deleteById({ id: 1, options: { shouldHardDelete: true } });
+    },
   },
   {
     name: 'deleteBy (hard)',
     expected: 'delete',
-    run: (repo) => repo.deleteBy({ where: {}, options: { force: true, shouldHardDelete: true } }),
+    run: (repo) => {
+      return repo.deleteBy({ where: {}, options: { force: true, shouldHardDelete: true } });
+    },
   },
   // A soft delete is stored as an update of the row but is a delete to the caller: it passes DELETE.
-  { name: 'deleteById (soft)', expected: 'delete', run: (repo) => repo.deleteById({ id: 1 }) },
   {
-    name: 'deleteBy (soft)',
+    name: 'deleteById (soft)',
     expected: 'delete',
-    run: (repo) => repo.deleteBy({ where: {}, options: { force: true } }),
+    run: (repo) => {
+      return repo.deleteById({ id: 1 });
+    },
   },
   {
     name: 'deleteBy (soft)',
     expected: 'delete',
-    run: (repo) => repo.deleteBy({ where: {}, options: { force: true } }),
+    run: (repo) => {
+      return repo.deleteBy({ where: {}, options: { force: true } });
+    },
+  },
+  {
+    name: 'deleteBy (soft)',
+    expected: 'delete',
+    run: (repo) => {
+      return repo.deleteBy({ where: {}, options: { force: true } });
+    },
   },
   // A restore brings a row back: it stays an update.
-  { name: 'restoreById', expected: 'update', run: (repo) => repo.restoreById({ id: 4 }) },
+  {
+    name: 'restoreById',
+    expected: 'update',
+    run: (repo) => {
+      return repo.restoreById({ id: 4 });
+    },
+  },
   {
     name: 'restoreBy',
     expected: 'update',
-    run: (repo) => repo.restoreBy({ where: {}, options: { force: true } }),
+    run: (repo) => {
+      return repo.restoreBy({ where: {}, options: { force: true } });
+    },
   },
 ];
 
 beforeEach(async () => {
   calls = [];
-  resolver = () => ({ merchantId: ME });
+
+  resolver = () => {
+    return { merchantId: ME };
+  };
+
   await seed();
 });
 
@@ -293,7 +373,11 @@ describe('access.resolve receives { operation }', () => {
 describe('a zero-argument resolver is unchanged on every operation', () => {
   test('every method scopes to merchantId exactly as before', async () => {
     const found = await zeroArgRepository.find({ filter: { order: ['id asc'] } });
-    expect(found.map((row) => row.name)).toEqual(['mine']);
+    expect(
+      found.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['mine']);
 
     await zeroArgRepository.create({ data: { merchantId: ME, name: 'created' } });
     await zeroArgRepository.updateBy({
@@ -325,7 +409,9 @@ describe('write.sharedRows keeps the refusal of a scope the guard cannot read', 
   const OR_OVER_TWO_COLUMNS = { or: [{ merchantId: ME }, { counterpartMerchantId: ME }] };
 
   test('a delete and an update selection under an or over two columns are refused', async () => {
-    resolver = () => OR_OVER_TWO_COLUMNS;
+    resolver = () => {
+      return OR_OVER_TWO_COLUMNS;
+    };
 
     const writes = [
       sharedRowsRepository.deleteBy({
@@ -347,7 +433,10 @@ describe('write.sharedRows keeps the refusal of a scope the guard cannot read', 
 
   test('positive control: the shared-rows shape, an or on one column with null, still selects', async () => {
     await client.exec(`UPDATE ${TABLE_NAME} SET merchant_id = '${ME}' WHERE id = 3`);
-    resolver = () => ({ or: [{ merchantId: ME }, { merchantId: 'm2' }] });
+
+    resolver = () => {
+      return { or: [{ merchantId: ME }, { merchantId: 'm2' }] };
+    };
 
     await sharedRowsRepository.deleteBy({
       where: {},
@@ -367,7 +456,11 @@ describe('one model reads wider than it writes', () => {
   test('a read sees my rows and the rows that name me as counterpart', async () => {
     const rows = await repository.find({ filter: { order: ['id asc'] } });
 
-    expect(rows.map((row) => row.name)).toEqual(['mine', 'theirs-with-me']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['mine', 'theirs-with-me']);
   });
 
   test('an update reaches only my rows, not the counterpart rows the read can see', async () => {
@@ -406,7 +499,9 @@ describe('one model reads wider than it writes', () => {
   });
 
   test('returning the or over two columns for a write is still refused, with the same message', async () => {
-    resolver = () => ({ or: [{ merchantId: ME }, { counterpartMerchantId: ME }] });
+    resolver = () => {
+      return { or: [{ merchantId: ME }, { counterpartMerchantId: ME }] };
+    };
 
     const writes = [
       repository.create({ data: { merchantId: ME, name: 'x' } }),
@@ -436,7 +531,11 @@ describe('one model reads wider than it writes', () => {
     const { rows: afterSoftDelete } = await client.query<{ name: string; deletedAt: Date | null }>(
       `SELECT name, deleted_at AS "deletedAt" FROM ${TABLE_NAME} ORDER BY id`,
     );
-    expect(afterSoftDelete.map((row) => [row.name, row.deletedAt !== null])).toEqual([
+    expect(
+      afterSoftDelete.map((row) => {
+        return [row.name, row.deletedAt !== null];
+      }),
+    ).toEqual([
       ['mine', true],
       ['theirs-with-me', false],
       ['unrelated', false],

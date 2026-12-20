@@ -1,8 +1,8 @@
 import { Toggle } from '@venizia/ignis-helpers/core';
 import type { HasDefault, NotNull } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import type { TColumnDefinitions, TTzEnricherOptions } from '../common/types';
-import { isoTimestamp } from '../columns';
+import { isoTimestamp } from '../columns.ts';
+import type { TColumnDefinitions, TTzEnricherOptions } from '../common/types/index.ts';
 
 type TIsoTimestampColumn = ReturnType<typeof isoTimestamp>;
 
@@ -66,7 +66,9 @@ export class PostgresTzEnricher {
         })
           .default(sql`NOW()`)
           .notNull()
-          .$onUpdate(() => new Date().toISOString()),
+          .$onUpdate(() => {
+            return new Date().toISOString();
+          }),
       };
     }
 

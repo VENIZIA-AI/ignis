@@ -1,30 +1,30 @@
-import type { TScopeResolution } from './scope-resolution';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { UniqueKeys } from '@/relational/core/models';
+import { UniqueKey } from '#src/relational/core/models/index';
 import {
   SoftDeletableRelationalRepository,
   type TSoftDeletableTableSchema,
-} from '@/relational/core/repositories/soft-deletable';
-import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
+} from '#src/relational/core/repositories/soft-deletable';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import {
   datasource,
   model,
-  type TScopeOperation,
   type TAnyDataSourceSchema,
+  type TScopeOperation,
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { pgTable, serial, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 import {
   defineSoftDeleteDataCases,
   type ISoftDeleteDataInsert,
   type ISoftDeleteDataRecord,
   type ISoftDeleteDataRow,
-} from './soft-delete-data-cases';
-import type { TSameShape } from './table-shape';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from './soft-delete-data-cases.ts';
+import type { TSameShape } from './table-shape.ts';
 
 /** `deletedAt` on a real Postgres engine (PGlite); the cases are shared with libsql. */
 const TABLE_NAME = 'soft_delete_data_pg';
@@ -38,7 +38,9 @@ const itemTable = pgTable(
     status: text('status').notNull().default('open'),
     deletedAt: timestamp('removed_at'),
   },
-  (table) => [uniqueIndex('soft_delete_data_pg_code').on(table.code)],
+  (table) => {
+    return [uniqueIndex('soft_delete_data_pg_code').on(table.code)];
+  },
 );
 
 /** The cases type rows and data on `ISoftDeleteDataRecord` and `ISoftDeleteDataInsert`; this fails to compile if the table drifts from them. */
@@ -56,13 +58,19 @@ interface IRawSoftDeleteRow {
   removedAt: Date | null;
 }
 
-let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = () => ({});
+let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = () => {
+  return {};
+};
 
 @model({
   name: TABLE_NAME,
   type: 'entity',
   settings: {
-    access: { resolve: (context) => resolver(context) },
+    access: {
+      resolve: (context) => {
+        return resolver(context);
+      },
+    },
     query: { filter: { where: { deletedAt: null } } },
   },
 })
@@ -96,6 +104,7 @@ class SoftDeleteDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSche
 }
 
 const client = EmptyPGlite.create();
+
 const dataSource = new SoftDeleteDataSource({ client });
 
 beforeAll(async () => {
@@ -118,46 +127,52 @@ afterAll(async () => {
 const items = new SoftDeletableRelationalRepository<TSoftDeletableTableSchema>(dataSource, {
   entityClass: ScopedItem,
 });
+
 const open = new PGliteSoftDeletableRepository<typeof itemTable>(dataSource, {
   entityClass: OpenItem,
 });
+
 const plain = new PGliteDefaultRepository<typeof itemTable>(dataSource, {
   entityClass: PlainItem,
 });
 
-defineSoftDeleteDataCases(() => ({
-  items,
-  plain,
-  open,
-  deletedAtColumn: 'removed_at',
-  codeKey: UniqueKeys.of<TSoftDeletableTableSchema>({
-    table: itemTable,
-    index: 'soft_delete_data_pg_code',
-  }),
-  executor: dataSource.getQueryExecutor(),
-  setResolver: (next) => {
-    resolver = next;
-  },
-  reset: async () => {
-    await client.exec(`TRUNCATE TABLE ${TABLE_NAME} RESTART IDENTITY;`);
-    await client.exec(`
+defineSoftDeleteDataCases(() => {
+  return {
+    items,
+    plain,
+    open,
+    deletedAtColumn: 'removed_at',
+    codeKey: UniqueKey.of<TSoftDeletableTableSchema>({
+      table: itemTable,
+      index: 'soft_delete_data_pg_code',
+    }),
+    executor: dataSource.getQueryExecutor(),
+    setResolver: (next) => {
+      resolver = next;
+    },
+    reset: async () => {
+      await client.exec(`TRUNCATE TABLE ${TABLE_NAME} RESTART IDENTITY;`);
+      await client.exec(`
       INSERT INTO ${TABLE_NAME} (merchant_id, code, status, removed_at) VALUES
         ('m1', 'A', 'open', NULL),
         ('m2', 'B', 'open', NULL),
         ('m1', 'C', 'open', NULL);
     `);
-  },
-  rawRows: async () => {
-    const { rows } = await client.query<IRawSoftDeleteRow>(
-      `SELECT id, merchant_id AS "merchantId", code, status, removed_at AS "removedAt" FROM ${TABLE_NAME} ORDER BY id`,
-    );
+    },
+    rawRows: async () => {
+      const { rows } = await client.query<IRawSoftDeleteRow>(
+        `SELECT id, merchant_id AS "merchantId", code, status, removed_at AS "removedAt" FROM ${TABLE_NAME} ORDER BY id`,
+      );
 
-    return rows.map((row): ISoftDeleteDataRow => ({
-      id: Number(row.id),
-      merchantId: row.merchantId,
-      code: row.code,
-      status: row.status,
-      isDeleted: row.removedAt !== null,
-    }));
-  },
-}));
+      return rows.map((row): ISoftDeleteDataRow => {
+        return {
+          id: Number(row.id),
+          merchantId: row.merchantId,
+          code: row.code,
+          status: row.status,
+          isDeleted: row.removedAt !== null,
+        };
+      });
+    },
+  };
+});

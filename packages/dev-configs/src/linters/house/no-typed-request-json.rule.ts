@@ -1,5 +1,6 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 /**
@@ -7,26 +8,31 @@ import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
  * the client never promised. Declare the body schema on the route and read `context.req.valid('json')`, or
  * validate what `req.json()` answers with zod. `req.json()` without a type argument is not reported.
  */
-export class NoTypedRequestJsonRule {
+export class NoTypedRequestJSONRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-typed-request-json`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       schema: [],
       messages: {
-        typedJson:
+        typedJSON:
           "`req.json<T>()` asserts the shape of a body nobody checked: use `context.req.valid('json')` with the body schema on the route, or validate the answer of `req.json()` with zod.",
       },
     },
     create: (context) => {
       /** `req` or `<anything>.req`: the request of a Hono context. */
-      const isRequest = (node: unknown): boolean =>
-        (AstNode.getType({ node }) === AstNodeTypes.IDENTIFIER &&
-          AstNode.readField({ node, key: 'name' }) === 'req') ||
-        (AstNode.getType({ node }) === AstNodeTypes.MEMBER_EXPRESSION &&
-          AstNode.readField({ node: AstNode.readField({ node, key: 'property' }), key: 'name' }) ===
-            'req');
+      const isRequest = (node: unknown): boolean => {
+        return (
+          (AstNode.getType({ node }) === AstNodeTypes.IDENTIFIER &&
+            AstNode.readField({ node, key: 'name' }) === 'req') ||
+          (AstNode.getType({ node }) === AstNodeTypes.MEMBER_EXPRESSION &&
+            AstNode.readField({
+              node: AstNode.readField({ node, key: 'property' }),
+              key: 'name',
+            }) === 'req')
+        );
+      };
 
       return {
         [AstNodeTypes.CALL_EXPRESSION]: (node: Rule.Node) => {
@@ -48,13 +54,13 @@ export class NoTypedRequestJsonRule {
             return;
           }
 
-          context.report({ node, messageId: 'typedJson' });
+          context.report({ node, messageId: 'typedJSON' });
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

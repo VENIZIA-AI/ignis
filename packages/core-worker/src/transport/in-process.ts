@@ -1,7 +1,7 @@
+import type { IBFFResponseEnvelope } from '#src/envelope/common/index';
+import { BFFEnvelope } from '#src/envelope/encode';
 import { BaseHelper, RequestIdGenerator } from '@venizia/ignis-helpers/core';
-import { BffEnvelope } from '@/envelope/encode';
-import type { IBffResponseEnvelope } from '@/envelope/common';
-import type { IBffTransport } from './common/types';
+import type { IBFFTransport } from './common/types.ts';
 
 /**
  * No worker, no browser - the seam that makes a BFF testable in-process. It still runs the full
@@ -13,14 +13,14 @@ import type { IBffTransport } from './common/types';
  * What it deliberately does NOT mirror is the timeout: in-process there is no message that can be
  * lost, so a handler either settles or the caller's own test timeout fires.
  */
-export class InProcessBffTransport extends BaseHelper implements IBffTransport {
+export class InProcessBFFTransport extends BaseHelper implements IBFFTransport {
   private readonly handler: (request: Request) => Promise<Response>;
   private readonly requestIdGenerator = new RequestIdGenerator({
-    scope: InProcessBffTransport.name,
+    scope: InProcessBFFTransport.name,
   });
 
   constructor(opts: { handler: (request: Request) => Promise<Response> }) {
-    super({ scope: InProcessBffTransport.name });
+    super({ scope: InProcessBFFTransport.name });
 
     this.handler = opts.handler;
   }
@@ -28,17 +28,17 @@ export class InProcessBffTransport extends BaseHelper implements IBffTransport {
   async fetch(opts: { request: Request }): Promise<Response> {
     const id = this.requestIdGenerator.nextId();
 
-    const requestEnvelope = await BffEnvelope.encodeRequest({
+    const requestEnvelope = await BFFEnvelope.encodeRequest({
       request: opts.request,
       id,
-      url: BffEnvelope.toSyntheticUrl({ url: opts.request.url }),
+      url: BFFEnvelope.toSyntheticURL({ url: opts.request.url }),
     });
 
-    let responseEnvelope: IBffResponseEnvelope;
+    let responseEnvelope: IBFFResponseEnvelope;
 
     try {
-      const response = await this.handler(BffEnvelope.decodeRequest({ envelope: requestEnvelope }));
-      const result = await BffEnvelope.encodeResponse({ response, id });
+      const response = await this.handler(BFFEnvelope.decodeRequest({ envelope: requestEnvelope }));
+      const result = await BFFEnvelope.encodeResponse({ response, id });
       responseEnvelope = result;
     } catch (error) {
       this.logger.for(this.fetch.name).error('Handler failed | id: %s | error: %s', id, error);
@@ -46,9 +46,9 @@ export class InProcessBffTransport extends BaseHelper implements IBffTransport {
       // Encoded and decoded rather than rethrown: what a UI receives over a real Worker is a
       // rebuilt `ApplicationError` carrying only the normalised shape - never the original object,
       // its stack or its `extra`.
-      throw BffEnvelope.decodeError({ envelope: BffEnvelope.encodeError({ id, error }) });
+      throw BFFEnvelope.decodeError({ envelope: BFFEnvelope.encodeError({ id, error }) });
     }
 
-    return BffEnvelope.decodeResponse({ envelope: responseEnvelope });
+    return BFFEnvelope.decodeResponse({ envelope: responseEnvelope });
   }
 }

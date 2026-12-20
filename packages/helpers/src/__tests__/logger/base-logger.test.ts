@@ -1,6 +1,6 @@
+import { LoggerDebugGate } from '#src/modules/logger/common/debug-gate';
+import { BaseLogger, type ILogger, type TLogLevel } from '#src/modules/logger/index';
 import { describe, expect, test } from 'bun:test';
-import { LoggerDebugGate } from '@/modules/logger/common/debug-gate';
-import { BaseLogger, type ILogger, type TLogLevel } from '@/modules/logger';
 
 /** Minimal recording sink - the same shape a future provider (pino) would implement. */
 class RecordingLogger extends BaseLogger {
@@ -29,7 +29,11 @@ describe('BaseLogger - level dispatch to the single write() sink', () => {
     logger.emerg('d');
     logger.log('warn', 'e', 1, 2);
 
-    expect(logger.writes.map((w) => w.level)).toEqual(['info', 'warn', 'error', 'emerg', 'warn']);
+    expect(
+      logger.writes.map((w) => {
+        return w.level;
+      }),
+    ).toEqual(['info', 'warn', 'error', 'emerg', 'warn']);
     expect(logger.writes[4]).toEqual({ level: 'warn', message: 'e', args: [1, 2] });
   });
 

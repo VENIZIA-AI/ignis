@@ -7,9 +7,11 @@
 #   POST_BUILD   a shell step only this package has, run after the emit
 #
 # Every tool comes from the package's node_modules/.bin, by absolute path: a recipe never depends on
-# PATH (`sh ./scripts/build.sh` once died at `tsc-alias: not found` with CJS emitted and ESM stale).
+# PATH (`sh ./scripts/build.sh` once died at a missing tool with CJS emitted and ESM stale).
 # The one exception is bun itself, which runs every recipe. Type checking is `bun check` (same
 # diagnostics as `tsc --noEmit`, a fraction of the time); tsc still emits the JS and the .d.ts.
+
+include $(dir $(lastword $(MAKEFILE_LIST)))lint-names.mk
 
 BIN := $(CURDIR)/node_modules/.bin
 # `--inlineSources` fills `sourcesContent` in every .js.map, so a bundler never looks for a `src/` the
@@ -17,7 +19,6 @@ BIN := $(CURDIR)/node_modules/.bin
 # source line through them, and no bundler loads them.
 TSC := $(BIN)/tsc --inlineSources
 TYPECHECK := bun check --no-pretty
-TSC_ALIAS := $(BIN)/tsc-alias
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
 
 FORMATS ?= esm
@@ -29,13 +30,14 @@ EMIT_TSCONFIGS := $(if $(filter esm,$(FORMATS)),$(ESM_TSCONFIG))
 
 # The code and every JSON, YAML, CSS, HTML and Vue file (package.json keys are sorted); not Markdown.
 FMT_GLOB := "**/*.{ts,mts,tsx,js,mjs,json,jsonc,yml,yaml,css,html,vue}"
-# bun fmt reads [fmt] from the root bunfig.toml; --no-script keeps a package.json "fmt" script from taking over.
-BUN_FMT_FLAGS := --no-script
+# Both tools read their settings from the files named in make/lint-names.mk; --no-script keeps a package.json
+# "lint" or "fmt" script from taking over (that script is what calls them).
+BUN_LINT := bun --config=$(LINT_CONFIG_FILE) lint --no-script
+BUN_FMT := bun --config=$(ROOT)/$(FMT_CONFIG_FILE) fmt --no-script
 
 # Paths this package must not lint or format, relative to the package - generated files, bundles:
 #   LINT_IGNORE := src/generated.ts dev-dist/** public/**
-# Set it in the package Makefile before the include. `ignorePatterns` inside .configs/ cannot do this:
-# they resolve against .configs/ and match nothing.
+# Set it in the package Makefile before the include.
 LINT_IGNORE ?=
 LINT_IGNORE_FLAGS = $(foreach glob,$(LINT_IGNORE),--ignore-pattern "$(glob)")
 
@@ -46,8 +48,9 @@ typecheck:
 	@$(TYPECHECK) -p tsconfig.json
 	@for config in $(filter-out tsconfig.json,$(EMIT_TSCONFIGS)); do $(TYPECHECK) -p $$config || exit 1; done
 
-# tsc-alias reads the ROOT tsconfig: pointed at a .configs/ file it resolves `paths` against
-# .configs/ and leaves every `@/` import unrewritten.
+# Sources import each other as `#src/...` (package.json `imports`) and with their `.ts` extension;
+# `rewriteRelativeImportExtensions` makes tsc emit `.js`, and esm-marker writes the `imports` that
+# resolve `#src/...` inside dist/esm. No post-emit rewrite step.
 build:
 	@echo "START | Building $(notdir $(CURDIR))..."
 	@$(TYPECHECK) -p tsconfig.json
@@ -57,7 +60,6 @@ endif
 ifneq ($(filter esm,$(FORMATS)),)
 	@echo ">>> Building ESM..."
 	@$(TSC) -p $(ESM_TSCONFIG) --extendedDiagnostics
-	@$(TSC_ALIAS) -p tsconfig.json --outDir dist/esm --resolve-full-paths
 	@bun $(ROOT)/scripts/build/esm-marker.ts
 endif
 	$(if $(POST_BUILD),@$(POST_BUILD))
@@ -74,11 +76,9 @@ rebuild: typecheck clean
 	@$(MAKE) --no-print-directory build TYPECHECK=true
 
 lint:
-	@$(BIN)/oxlint -c .configs/lints/oxlint.config.mts --deny-warnings $(LINT_IGNORE_FLAGS) .
-	@$(BIN)/eslint -c .configs/lints/eslint.config.mjs --max-warnings 0 $(LINT_IGNORE_FLAGS) .
-	@bun fmt $(BUN_FMT_FLAGS) --check $(FMT_GLOB) $(LINT_IGNORE_FLAGS)
+	@$(BUN_LINT) --max-warnings=0 $(LINT_IGNORE_FLAGS) .
+	@$(BUN_FMT) --check $(FMT_GLOB) $(LINT_IGNORE_FLAGS)
 
 lint-fix:
-	@$(BIN)/oxlint -c .configs/lints/oxlint.config.mts --fix $(LINT_IGNORE_FLAGS) .
-	@$(BIN)/eslint -c .configs/lints/eslint.config.mjs --fix $(LINT_IGNORE_FLAGS) .
-	@bun fmt $(BUN_FMT_FLAGS) $(FMT_GLOB) $(LINT_IGNORE_FLAGS)
+	@$(BUN_LINT) --fix --rule=arrow-body-style:off $(LINT_IGNORE_FLAGS) .
+	@$(BUN_FMT) $(FMT_GLOB) $(LINT_IGNORE_FLAGS)

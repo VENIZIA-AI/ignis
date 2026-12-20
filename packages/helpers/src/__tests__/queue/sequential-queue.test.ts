@@ -1,9 +1,9 @@
-import { getError } from '@/modules/error';
+import { getError } from '#src/modules/error/index';
 import {
   QueueStatuses,
   SequentialQueueHelper,
   type TQueueStatus,
-} from '@/modules/queue/internal/sequential';
+} from '#src/modules/queue/internal/sequential/index';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 interface IDeferred<T> {
@@ -282,10 +282,18 @@ describe('SequentialQueueHelper — state machine', () => {
       },
     });
 
-    expect(() => queue.lock()).not.toThrow();
-    expect(() => queue.unlock({ shouldProcessNextElement: false })).not.toThrow();
-    expect(() => queue.settle()).not.toThrow();
-    expect(() => queue.close()).not.toThrow();
+    expect(() => {
+      return queue.lock();
+    }).not.toThrow();
+    expect(() => {
+      return queue.unlock({ shouldProcessNextElement: false });
+    }).not.toThrow();
+    expect(() => {
+      return queue.settle();
+    }).not.toThrow();
+    expect(() => {
+      return queue.close();
+    }).not.toThrow();
 
     await flush();
     expect(unhandledRejections).toEqual([]);

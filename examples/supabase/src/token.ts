@@ -1,5 +1,5 @@
-import { EnvironmentKeys } from '@/common/environments';
-import { getJwtClaims } from '@/common/jwt-claims';
+import { EnvironmentKeys } from '#src/common/environments';
+import { getJWTClaims } from '#src/common/jwt-claims';
 import { JWSTokenService } from '@venizia/ignis';
 import type { IJWTTokenPayload } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
@@ -12,7 +12,7 @@ import { AppEnvs, Parser } from '@venizia/ignis-helpers';
  *
  * `IJWTTokenPayload` is IGNIS's own claim shape (`userId` + `roles`), not the `sub` + `role` shape
  * this example mints - `userId`/`roles: []` below are filler nothing reads. `auth.uid()` reads only
- * the registered `sub` claim (set via `claims.subject`); `SupabaseRls.withAuthContext` reads `role` off the
+ * the registered `sub` claim (set via `claims.subject`); `SupabaseRLS.withAuthContext` reads `role` off the
  * decoded payload directly, which the index signature on `IJWTTokenPayload` allows through untouched.
  */
 export const mintToken = async (opts: { subject: string; role?: string }): Promise<string> => {
@@ -20,14 +20,18 @@ export const mintToken = async (opts: { subject: string; role?: string }): Promi
 
   const jwtSecret = AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET);
   const expiresIn = AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
-    transform: (raw) => Parser.toNumber({ input: raw }),
+    transform: (raw) => {
+      return Parser.toNumber({ input: raw });
+    },
     defaultValue: 3600,
   });
 
   const service = new JWSTokenService({
     jwtSecret,
-    getTokenExpiresFn: () => expiresIn,
-    claims: getJwtClaims(),
+    getTokenExpiresFn: () => {
+      return expiresIn;
+    },
+    claims: getJWTClaims(),
   });
 
   const payload: IJWTTokenPayload = { userId: subject, roles: [], role };

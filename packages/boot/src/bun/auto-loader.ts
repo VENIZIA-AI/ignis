@@ -6,8 +6,8 @@ import {
   ArtifactTypes,
   type IScannedArtifact,
   type TGeneratedArtifactIndex,
-} from '../generator/common';
-import { ArtifactSources } from './sources';
+} from '../generator/common/index.ts';
+import { ArtifactSources } from './sources.ts';
 
 /** Loads the application's index for `@venizia/ignis-boot/auto` from source: registers the run-time plugin, then imports the virtual module. A binary never runs this - the build replaces the module. */
 export class AutoArtifactsLoader {
@@ -15,7 +15,7 @@ export class AutoArtifactsLoader {
     if (!opts.hasBun) {
       throw getError({
         message:
-          '[@venizia/ignis-boot/auto] Auto artifacts need Bun (a Bun plugin builds the index) | On Node, generate the index with `ignis-artifacts generate --root src --out src/_artifacts.ts` and pass it to configs.artifacts',
+          '[@venizia/ignis-boot/auto] Auto artifacts need Bun (a Bun plugin builds the index) | Run the application with Bun, or list the classes by hand in configs.artifacts',
       });
     }
   }
@@ -53,12 +53,15 @@ export class AutoArtifactsLoader {
     artifacts: IScannedArtifact[];
   }): Promise<TGeneratedArtifactIndex> {
     const emitted = opts.artifacts
-      .filter((artifact) => artifact.type !== ArtifactTypes.MODEL)
-      .sort(
-        (left, right) =>
+      .filter((artifact) => {
+        return artifact.type !== ArtifactTypes.MODEL;
+      })
+      .sort((left, right) => {
+        return (
           left.filePath.localeCompare(right.filePath) ||
-          left.className.localeCompare(right.className),
-      );
+          left.className.localeCompare(right.className)
+        );
+      });
 
     const loaded = new Map<IScannedArtifact, TClass<never>>();
 
@@ -71,9 +74,15 @@ export class AutoArtifactsLoader {
 
     for (const { type, field } of ArtifactStereotypes.EMIT_ORDER) {
       const classes = emitted
-        .filter((artifact) => artifact.type === type)
-        .sort((left, right) => left.className.localeCompare(right.className))
-        .flatMap((artifact) => loaded.get(artifact) ?? []);
+        .filter((artifact) => {
+          return artifact.type === type;
+        })
+        .sort((left, right) => {
+          return left.className.localeCompare(right.className);
+        })
+        .flatMap((artifact) => {
+          return loaded.get(artifact) ?? [];
+        });
 
       if (classes.length > 0) {
         index[field] = classes;
@@ -82,8 +91,12 @@ export class AutoArtifactsLoader {
 
     const custom: Record<string, Array<TClass<never>>> = {};
 
-    for (const group of ArtifactStereotypes.groupCustom({ artifacts: emitted })) {
-      custom[group.type] = group.artifacts.flatMap((artifact) => loaded.get(artifact) ?? []);
+    const customGroups = ArtifactStereotypes.groupCustom({ artifacts: emitted });
+
+    for (const group of customGroups) {
+      custom[group.type] = group.artifacts.flatMap((artifact) => {
+        return loaded.get(artifact) ?? [];
+      });
     }
 
     if (Object.keys(custom).length > 0) {

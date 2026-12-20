@@ -1,12 +1,17 @@
-import { inject } from '@/base/metadata';
-import { AuthenticateBindingKeys, BaseService, ServiceAssertion } from '@venizia/ignis-kernel';
+import { inject } from '#src/metadata/index';
+import { DurationMultipliers, HTTP } from '@venizia/ignis-helpers/common';
+import { getError, type IFetcherHooks, RequestIdGenerator } from '@venizia/ignis-helpers/core';
+import {
+  AuthenticateBindingKeys,
+  BaseService,
+  JWKSKeyDrivers,
+  JWKSKeyFormats,
+  ServiceAssertion,
+} from '@venizia/ignis-kernel';
 import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
-import { getError, RequestIdGenerator, type IFetcherHooks } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
 import type { CryptoKey, JWK } from 'jose';
 import { readFile } from 'node:fs/promises';
-import { JWKSKeyDrivers, JWKSKeyFormats } from '@venizia/ignis-kernel';
-import { JoseLoader } from '../jose-loader';
+import { JoseLoader } from '../jose-loader/index.ts';
 
 /**
  * Mints the outgoing assertion, and publishes the public half for callees to verify against.
@@ -22,11 +27,19 @@ export class ServiceAssertionSignerService extends BaseService {
   private privateKey?: CryptoKey;
   private jwks?: { keys: JWK[] };
 
+  /** `signLifetime` in the whole seconds `exp` counts, checked once at construction. */
+  private readonly lifetime: number;
+
   constructor(
     @inject({ key: AuthenticateBindingKeys.SERVICE_OPTIONS })
     private readonly options: IServiceAuthOptions,
   ) {
     super({ scope: ServiceAssertionSignerService.name });
+
+    this.lifetime = DurationMultipliers.requireSeconds({
+      duration: options.signLifetime ?? ServiceAssertion.DEFAULT_SIGN_LIFETIME,
+      name: 'signLifetime',
+    });
   }
 
   isEnabled(): boolean {
@@ -75,8 +88,6 @@ export class ServiceAssertionSignerService extends BaseService {
 
     const { SignJWT } = await JoseLoader.load();
     const now = Math.floor(Date.now() / 1000);
-    const lifetime =
-      this.options.signLifetimeSeconds ?? ServiceAssertion.DEFAULT_SIGN_LIFETIME_SECONDS;
 
     const assertion = new SignJWT({ htm: method.toUpperCase(), htu: path })
       .setProtectedHeader({
@@ -89,7 +100,7 @@ export class ServiceAssertionSignerService extends BaseService {
       .setAudience(audience)
       .setJti(this.requestIdGenerator.nextId())
       .setIssuedAt(now)
-      .setExpirationTime(now + lifetime);
+      .setExpirationTime(now + this.lifetime);
 
     const privateKey = await this.resolvePrivateKey();
 
@@ -111,8 +122,10 @@ export class ServiceAssertionSignerService extends BaseService {
 
     this.assertEnabled();
 
-    const { exportJWK, importSPKI } = await JoseLoader.load();
-    const raw = await this.readKey({ source: this.options.keys!.public });
+    const [{ exportJWK, importSPKI }, raw] = await Promise.all([
+      JoseLoader.load(),
+      this.readKey({ source: this.options.keys!.public }),
+    ]);
     const publicKey = await importSPKI(raw, ServiceAssertion.ALGORITHM);
     const jwk = await exportJWK(publicKey);
 
@@ -135,8 +148,10 @@ export class ServiceAssertionSignerService extends BaseService {
       return this.privateKey;
     }
 
-    const { importPKCS8 } = await JoseLoader.load();
-    const raw = await this.readKey({ source: this.options.keys!.private });
+    const [{ importPKCS8 }, raw] = await Promise.all([
+      JoseLoader.load(),
+      this.readKey({ source: this.options.keys!.private }),
+    ]);
     const result = await importPKCS8(raw, ServiceAssertion.ALGORITHM);
     this.privateKey = result;
 

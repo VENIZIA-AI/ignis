@@ -7,13 +7,15 @@ import { join } from 'node:path';
  * nobody measures is not one.
  */
 const HTTP_ENTRY = join(process.cwd(), 'src/http/index.ts');
+
 /**
- * The measured size is 64,339 bytes: the data source sends through `NativeFetcher`, whose pipeline (status check, retry,
- * hooks, the error classes) is browser-pure and ships with it; the guard's `UrlPolicy`, the duration units and the secret
- * key list stay out. The SQL stack was 140 KB more. A static of a class that ships is not tree-shaken, so a type guard
- * costs its bytes whether or not this entry calls it. The ceiling is the measured size rounded up to a multiple of 64.
+ * Measured 2026-12-18: 66,563 bytes (64,339 before the duration options: the data source sends through `NativeFetcher`,
+ * whose pipeline (status check, retry, hooks, the error classes) is browser-pure and ships with it, and every time option
+ * of it is now an `IDuration` read through `DurationMultipliers`). The SQL stack was 140 KB more. A static of a class that
+ * ships is not tree-shaken, so a type guard costs its bytes whether or not this entry calls it. The ceiling is the
+ * measured size plus 3%; raise it with the date and the new measure, never silently.
  */
-const CEILING_BYTES = 62 * 1024 + 896;
+const CEILING_BYTES = 68_600;
 
 const bundle = async () => {
   const built = await Bun.build({ entrypoints: [HTTP_ENTRY], target: 'browser', minify: true });

@@ -1,19 +1,29 @@
+import { PostgresJsDriver } from '#src/relational/postgres/drivers/postgres-js';
 import { describe, expect, test } from 'bun:test';
-import { PostgresJsDriver } from '@/relational/postgres/drivers/postgres-js';
-import { run } from './conformance/driver-conformance';
-import { createFakeSql } from './fake-postgres-js-client';
+import { run } from './conformance/driver-conformance.ts';
+import { createFakeSQL } from './fake-postgres-js-client.ts';
 
 type TSchema = Record<string, never>;
 
 const build = (failOn?: string) => {
-  const sql = createFakeSql({ failOn });
+  const sql = createFakeSQL({ failOn });
   const driver = new PostgresJsDriver<TSchema>({ client: sql });
 
   return {
     driver,
-    statements: () => sql.reserved.flatMap((connection) => connection.statements),
-    releases: () => sql.reserved.flatMap((connection) => connection.releases),
-    ended: () => sql.ended,
+    statements: () => {
+      return sql.reserved.flatMap((connection) => {
+        return connection.statements;
+      });
+    },
+    releases: () => {
+      return sql.reserved.flatMap((connection) => {
+        return connection.releases;
+      });
+    },
+    ended: () => {
+      return sql.ended;
+    },
   };
 };
 
@@ -21,7 +31,7 @@ run({ driver: 'postgres-js', buildDriverProbe: build });
 
 describe('PostgresJsDriver - postgres-js-specific behaviour', () => {
   test('acquire() reserves a dedicated connection per call', async () => {
-    const sql = createFakeSql();
+    const sql = createFakeSQL();
     const driver = new PostgresJsDriver<TSchema>({ client: sql });
 
     await driver.acquire({ schema: {} });
@@ -51,7 +61,7 @@ describe('PostgresJsDriver - postgres-js-specific behaviour', () => {
   });
 
   test('getClient() returns the sql client the driver was constructed with', () => {
-    const sql = createFakeSql();
+    const sql = createFakeSQL();
     const driver = new PostgresJsDriver<TSchema>({ client: sql });
 
     expect(driver.getClient()).toBe(sql);

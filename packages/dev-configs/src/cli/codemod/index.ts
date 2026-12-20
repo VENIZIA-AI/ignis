@@ -1,3 +1,4 @@
+import { CLIOutput } from '../../common/cli-output';
 import { AnyAliasesCommand } from './any-aliases';
 import { AsyncContextCommand } from './async-context';
 import { AsyncStyleCommand } from './async-style';
@@ -5,16 +6,17 @@ import { BindingKeysCommand } from './binding-keys';
 import { ClassRenamesCommand } from './class-renames';
 import { ConnectorImportsCommand } from './connector-imports';
 import { ConstClassesCommand } from './const-classes';
+import { DropRedundantCastsCommand } from './drop-redundant-casts';
 import { EnvGetCommand } from './env-get';
 import { ExecutionClassCommand } from './execution-class';
 import { ExecutionScopeCommand } from './execution-scope';
 import { FunctionToArrowCommand } from './function-to-arrow';
-import { DropRedundantCastsCommand } from './drop-redundant-casts';
+import { LintScriptsCommand } from './lint-scripts';
 import { NamespaceFunctionsCommand } from './namespace-functions';
 import { PublicNamesCommand } from './public-names';
+import { QuantityOptionsCommand } from './quantity-options';
 import { TypedRouteContextCommand } from './typed-route-context';
 import { ZodSchemaNamesCommand } from './zod-schema-names';
-import { CliOutput } from '../../common/cli-output';
 
 const USAGE = [
   DropRedundantCastsCommand.USAGE,
@@ -32,7 +34,9 @@ const USAGE = [
   TypedRouteContextCommand.USAGE,
   AsyncContextCommand.USAGE,
   PublicNamesCommand.USAGE,
+  QuantityOptionsCommand.USAGE,
   ZodSchemaNamesCommand.USAGE,
+  LintScriptsCommand.USAGE,
 ].join('\n\n');
 
 /** The codemods `devz codemod <name>` runs. */
@@ -52,8 +56,11 @@ const NAME_LIST = [
   'function-to-arrow',
   'typed-route-context',
   'public-names',
+  'quantity-options',
   'zod-schema-names',
+  'lint-scripts',
 ];
+
 const NAMES = NAME_LIST.join(', ');
 
 /** A usage error: nothing was read or written. */
@@ -70,23 +77,30 @@ const NOT_REVERSIBLE = new Set([
   'function-to-arrow',
   'typed-route-context',
   'public-names',
+  'quantity-options',
   'zod-schema-names',
+  'lint-scripts',
+  'execution-scope',
+  'async-context',
 ]);
 
 /** `devz codemod <name> [args]`: hands the arguments to the codemod called `name`. */
 export class CodemodCommand {
+  /** The codemods `devz codemod <name>` runs, in the order `--list` prints them. */
+  static readonly NAMES: readonly string[] = NAME_LIST;
+
   static async run(opts: { root: string; args: string[] }): Promise<number> {
     const { args } = opts;
     const [name, ...rest] = args;
 
     if (name === '--list') {
-      CliOutput.log(NAME_LIST.join('\n'));
+      CLIOutput.log(NAME_LIST.join('\n'));
 
       return 0;
     }
 
     if (name !== undefined && NOT_REVERSIBLE.has(name) && rest.includes('--reverse')) {
-      CliOutput.error(`devz codemod ${name}: not reversible`);
+      CLIOutput.error(`devz codemod ${name}: not reversible`);
 
       return USAGE_ERROR_CODE;
     }
@@ -147,8 +161,16 @@ export class CodemodCommand {
       return PublicNamesCommand.run({ root: opts.root, args: rest });
     }
 
+    if (name === 'quantity-options') {
+      return QuantityOptionsCommand.run({ root: opts.root, args: rest });
+    }
+
     if (name === 'zod-schema-names') {
       return ZodSchemaNamesCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'lint-scripts') {
+      return LintScriptsCommand.run({ root: opts.root, args: rest });
     }
 
     if (name === 'class-renames') {
@@ -156,12 +178,12 @@ export class CodemodCommand {
     }
 
     if (args.includes('--help') || args.includes('-h')) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
 
-    CliOutput.error(
+    CLIOutput.error(
       `devz codemod: unknown codemod "${name ?? ''}" | the codemods are: ${NAMES}\n\n${USAGE}`,
     );
 

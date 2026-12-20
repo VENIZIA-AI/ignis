@@ -1,7 +1,7 @@
-import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, Resolver } from '@venizia/ignis-helpers/common';
 import type { TClass, TValueOrResolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { IModelMetadata } from '../common/types/model';
+import type { IModelMetadata } from '../common/types/model.ts';
 
 /** The name a model is registered under, and the refusal of the two ways older code gave it. */
 export class ModelName {
@@ -41,13 +41,13 @@ export class ModelName {
     modelClass: { prototype: object };
     holder: TValueOrResolver<TClass<unknown>>;
   }): boolean {
-    const holder = ResolverUtility.resolveValue({ value: opts.holder });
+    const holder = Resolver.resolveValue({ value: opts.holder });
 
     return opts.modelClass.prototype instanceof holder;
   }
 
   /** The holder of a name, as a refusal names it. */
   static describe(opts: { holder: TValueOrResolver<{ name: string }> }): string {
-    return ResolverUtility.resolveValue({ value: opts.holder }).name;
+    return Resolver.resolveValue({ value: opts.holder }).name;
   }
 }

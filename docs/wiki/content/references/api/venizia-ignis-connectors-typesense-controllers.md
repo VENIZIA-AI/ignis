@@ -67,33 +67,33 @@ The declarations are on 3 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-1#isearchsourceoptions)
 
+## `SearchConfig`
+
+*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-1#searchconfig)
+
+## `SearchControllerConfig`
+
+*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-1#searchcontrollerconfig)
+
 ## `SearchControllerFactory`
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-2#searchcontrollerfactory)
 
-## `SearchControllerOptionsUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-2#searchcontrolleroptionsutility)
-
 ## `SearchEngineParams`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-3#searchengineparams)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-2#searchengineparams)
 
 ## `SearchModeAllowlist`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-3#searchmodeallowlist)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-2#searchmodeallowlist)
 
 ## `SearchRawAccess`
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-3#searchrawaccess)
 
-## `SearchResponseUtility`
+## `SearchResponse`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-3#searchresponseutility)
-
-## `SearchSettingsUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-3#searchsettingsutility)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-typesense-controllers--part-3#searchresponse)
 
 ## `TRepositoryTuning`
 

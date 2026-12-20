@@ -1,8 +1,12 @@
 /** AbstractRedisHelper.isRedisHelper - the brand check that replaced `instanceof AbstractRedisHelper` at the two component call sites. */
 
+import {
+  AbstractRedisHelper,
+  REDIS_HELPER_BRAND,
+  type TRedisClient,
+} from '#src/modules/redis/index';
 import { describe, expect, it } from 'bun:test';
 import { EventEmitter } from 'node:events';
-import { AbstractRedisHelper, REDIS_HELPER_BRAND, type TRedisClient } from '@/modules/redis';
 
 const isRedisClient = (value: unknown): value is TRedisClient => {
   return value instanceof EventEmitter;

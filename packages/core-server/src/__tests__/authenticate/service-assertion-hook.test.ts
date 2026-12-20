@@ -1,11 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+import { ServiceAssertionSignerService } from '#src/components/auth/authenticate/services/service/signer.service';
+import { ServiceAssertionVerifierService } from '#src/components/auth/authenticate/services/service/verifier.service';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { NativeFetcher, URLFetchError } from '@venizia/ignis-helpers/core';
 import { ServiceAssertion } from '@venizia/ignis-kernel';
 import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
-import { NativeFetcher, UrlFetchError } from '@venizia/ignis-helpers/core';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { ServiceAssertionSignerService } from '@/components/auth/authenticate/services/service/signer.service';
-import { ServiceAssertionVerifierService } from '@/components/auth/authenticate/services/service/verifier.service';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 
 /**
  * The signer's `onRequest` hook, end to end: a `NativeFetcher` calls a callee that verifies the assertion exactly as the
@@ -13,14 +14,21 @@ import { ServiceAssertionVerifierService } from '@/components/auth/authenticate/
  */
 
 const CALLER = 'commerce';
+
 const CALLEE = 'pricing';
 
 let signer: ServiceAssertionSignerService;
+
 let jwksServer: ReturnType<typeof Bun.serve>;
+
 let calleeServer: ReturnType<typeof Bun.serve>;
-let calleeUrl: string;
+
+let calleeURL: string;
+
 const seenTokens: string[] = [];
+
 let failFirst = false;
+
 let failures = 0;
 
 beforeAll(async () => {
@@ -38,7 +46,9 @@ beforeAll(async () => {
       private: result,
       public: result2,
     },
-    resolvePrincipal: async () => ({ userId: 1 }),
+    resolvePrincipal: async () => {
+      return { userId: 1 };
+    },
   });
 
   jwksServer = Bun.serve({
@@ -53,7 +63,9 @@ beforeAll(async () => {
   const options: IServiceAuthOptions = {
     name: CALLEE,
     callers: { [CALLER]: `http://localhost:${jwksServer.port}/svc-certs` },
-    resolvePrincipal: async () => ({ userId: 1 }),
+    resolvePrincipal: async () => {
+      return { userId: 1 };
+    },
   };
   const verifier = new ServiceAssertionVerifierService(options);
 
@@ -80,7 +92,7 @@ beforeAll(async () => {
       }
     },
   });
-  calleeUrl = `http://localhost:${calleeServer.port}`;
+  calleeURL = `http://localhost:${calleeServer.port}`;
 });
 
 afterAll(async () => {
@@ -88,11 +100,12 @@ afterAll(async () => {
   await calleeServer?.stop(true);
 });
 
-const fetcherFor = (audience: string) =>
-  new NativeFetcher({
+const fetcherFor = (audience: string) => {
+  return new NativeFetcher({
     name: 'to-pricing',
     hooks: { onRequest: signer.createRequestHook({ audience }) },
   });
+};
 
 const readJti = (token: string): string => {
   const payload: unknown = JSON.parse(atob(token.split('.')[1] ?? ''));
@@ -105,7 +118,7 @@ const readJti = (token: string): string => {
 describe('signer.createRequestHook', () => {
   test('the callee accepts a hook-signed call, and Authorization is left to the caller', async () => {
     const response = await fetcherFor(CALLEE).post({
-      url: `${calleeUrl}/v1/api/calc`,
+      url: `${calleeURL}/v1/api/calc`,
       headers: { authorization: 'Bearer user-token' },
       body: { a: 1 },
     });
@@ -116,7 +129,7 @@ describe('signer.createRequestHook', () => {
 
   test('a path with spaces and non-ASCII characters verifies: the hook signs the percent-encoded path', async () => {
     const response = await fetcherFor(CALLEE).get({
-      url: `${calleeUrl}/v1/api/sku/ABC 123/quốc`,
+      url: `${calleeURL}/v1/api/sku/ABC 123/quốc`,
     });
 
     const result2 = await response.json();
@@ -132,9 +145,17 @@ describe('signer.createRequestHook', () => {
       const fetcher = new NativeFetcher({
         name: 'retrying',
         hooks: { onRequest: signer.createRequestHook({ audience: CALLEE }) },
-        defaults: { retry: { maxAttempts: 2, backoff: { initialDelayMs: 1, maxDelayMs: 2 } } },
+        defaults: {
+          retry: {
+            maxAttempts: 2,
+            backoff: {
+              initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+              maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+            },
+          },
+        },
       });
-      const response = await fetcher.get({ url: `${calleeUrl}/v1/api/retried` });
+      const response = await fetcher.get({ url: `${calleeURL}/v1/api/retried` });
 
       expect(response.status).toBe(200);
       expect(seenTokens).toHaveLength(2);
@@ -146,26 +167,28 @@ describe('signer.createRequestHook', () => {
   });
 
   test('a call signed for another audience is refused by the callee', async () => {
-    const error = await RejectionUtility.rejectionOf({
-      task: fetcherFor('someone-else').get({ url: `${calleeUrl}/v1/api/calc` }),
+    const error = await Rejection.of({
+      task: fetcherFor('someone-else').get({ url: `${calleeURL}/v1/api/calc` }),
     });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    expect((error as UrlFetchError).status).toBe(401);
+    expect(URLFetchError.is(error)).toBe(true);
+    expect((error as URLFetchError).status).toBe(401);
   });
 
   test('a signer with no keys fails the call, and the request is never sent', async () => {
     const verifyOnly = new ServiceAssertionSignerService({
       name: CALLEE,
-      resolvePrincipal: async () => ({ userId: 1 }),
+      resolvePrincipal: async () => {
+        return { userId: 1 };
+      },
     });
     const before = seenTokens.length;
     const noKeysFetcher = new NativeFetcher({
       name: 'no-keys',
       hooks: { onRequest: verifyOnly.createRequestHook({ audience: CALLEE }) },
     });
-    const error = await RejectionUtility.rejectionOf({
-      task: noKeysFetcher.get({ url: `${calleeUrl}/v1/api/calc` }),
+    const error = await Rejection.of({
+      task: noKeysFetcher.get({ url: `${calleeURL}/v1/api/calc` }),
     });
 
     expect((error as Error).message).toMatch(/no signing keys/);

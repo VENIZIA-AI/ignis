@@ -1,8 +1,8 @@
-import { getError } from '../error';
-import { NumericAllocationTie, type TNumericAllocationTie } from './common/constants';
-import { NumericErrors } from './common/errors';
-import { NumericMath } from './common/math';
-import type { Numeric } from './numeric';
+import { getError } from '../error/index.ts';
+import { NumericAllocationTie, type TNumericAllocationTie } from './common/constants.ts';
+import { NumericErrors } from './common/errors.ts';
+import { NumericMath } from './common/math.ts';
+import type { Numeric } from './numeric.ts';
 
 /** Splits an amount into parts that add up to it exactly, unit for unit. */
 export class NumericAllocation {
@@ -27,7 +27,9 @@ export class NumericAllocation {
       });
     }
 
-    const scale = weights.reduce((widest, weight) => Math.max(widest, weight.digit), 0);
+    const scale = weights.reduce((widest, weight) => {
+      return Math.max(widest, weight.digit);
+    }, 0);
     const shares = weights.map((weight) => {
       if (weight.units < 0n) {
         throw getError({
@@ -38,7 +40,9 @@ export class NumericAllocation {
 
       return weight.units * NumericMath.pow10({ digit: scale - weight.digit });
     });
-    const weightSum = shares.reduce((sum, share) => sum + share, 0n);
+    const weightSum = shares.reduce((sum, share) => {
+      return sum + share;
+    }, 0n);
     const sign = total.units < 0n ? -1n : 1n;
     const amount = total.units * sign;
 
@@ -50,14 +54,26 @@ export class NumericAllocation {
     }
 
     if (weightSum === 0n) {
-      return shares.map(() => total.definition.fromUnits({ units: 0n }));
+      return shares.map(() => {
+        return total.definition.fromUnits({ units: 0n });
+      });
     }
 
-    const parts = shares.map((share) => (amount * share) / weightSum);
-    const rests = shares.map((share) => (amount * share) % weightSum);
-    let left = amount - parts.reduce((sum, part) => sum + part, 0n);
+    const parts = shares.map((share) => {
+      return (amount * share) / weightSum;
+    });
+    const rests = shares.map((share) => {
+      return (amount * share) % weightSum;
+    });
+    let left =
+      amount -
+      parts.reduce((sum, part) => {
+        return sum + part;
+      }, 0n);
     const order = rests
-      .map((_, index) => index)
+      .map((_, index) => {
+        return index;
+      })
       .sort((a, b) => {
         const restA = rests[a] ?? 0n;
         const restB = rests[b] ?? 0n;
@@ -79,7 +95,9 @@ export class NumericAllocation {
       left -= 1n;
     }
 
-    return parts.map((units) => total.definition.fromUnits({ units: units * sign }));
+    return parts.map((units) => {
+      return total.definition.fromUnits({ units: units * sign });
+    });
   }
 
   /**
@@ -110,7 +128,11 @@ export class NumericAllocation {
       });
     }
 
-    if (parts.some((part) => part.units < 0n)) {
+    if (
+      parts.some((part) => {
+        return part.units < 0n;
+      })
+    ) {
       throw getError({
         error: NumericErrors.AMOUNT_INVALID,
         message: '[NumericAllocation.settle] a part must not be negative',
@@ -118,24 +140,34 @@ export class NumericAllocation {
     }
 
     const floors = NumericAllocation.toFloors({ start, count: parts.length, step });
-    const counts = parts.map((part, index) =>
-      NumericAllocation.max({
+    const counts = parts.map((part, index) => {
+      return NumericAllocation.max({
         a: NumericAllocation.stepsIn({ units: part.units, digit: part.digit, step }),
         b: floors[index] ?? 0n,
-      }),
-    );
+      });
+    });
     const wanted =
       target === undefined
         ? NumericAllocation.stepsIn({ ...NumericAllocation.exactSum({ parts, step }), step })
         : NumericAllocation.targetSteps({ target, step });
     // Largest first by exact value, the later part first on a tie.
     const ranked = parts
-      .map((part, index) => ({ part, index }))
-      .sort((a, b) => b.part.compare({ other: a.part }) || b.index - a.index);
-    let difference = wanted - counts.reduce((sum, count) => sum + count, 0n);
+      .map((part, index) => {
+        return { part, index };
+      })
+      .sort((a, b) => {
+        return b.part.compare({ other: a.part }) || b.index - a.index;
+      });
+    let difference =
+      wanted -
+      counts.reduce((sum, count) => {
+        return sum + count;
+      }, 0n);
 
     if (difference > 0n) {
-      const receiver = ranked.find(({ part }) => part.units > 0n);
+      const receiver = ranked.find(({ part }) => {
+        return part.units > 0n;
+      });
 
       if (receiver !== undefined) {
         counts[receiver.index] = (counts[receiver.index] ?? 0n) + difference;
@@ -162,7 +194,9 @@ export class NumericAllocation {
       });
     }
 
-    return counts.map((count) => definition.fromUnits({ units: count * step.units }));
+    return counts.map((count) => {
+      return definition.fromUnits({ units: count * step.units });
+    });
   }
 
   /** How many steps `units` at `digit` is, rounded once with the step's rounding. */
@@ -192,11 +226,12 @@ export class NumericAllocation {
     digit: number;
   } {
     const { parts, step } = opts;
-    const digit = parts.reduce((widest, part) => Math.max(widest, part.digit), step.digit);
-    const units = parts.reduce(
-      (sum, part) => sum + part.units * NumericMath.pow10({ digit: digit - part.digit }),
-      0n,
-    );
+    const digit = parts.reduce((widest, part) => {
+      return Math.max(widest, part.digit);
+    }, step.digit);
+    const units = parts.reduce((sum, part) => {
+      return sum + part.units * NumericMath.pow10({ digit: digit - part.digit });
+    }, 0n);
 
     return { units, digit };
   }
@@ -222,7 +257,9 @@ export class NumericAllocation {
     const { start, count, step } = opts;
 
     if (start === undefined) {
-      return Array.from({ length: count }, () => 0n);
+      return Array.from({ length: count }, () => {
+        return 0n;
+      });
     }
 
     if (start.length !== count) {

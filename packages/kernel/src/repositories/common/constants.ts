@@ -1,0 +1,179 @@
+import type { TConstValue } from '@venizia/ignis-helpers/common';
+import { ConstClass } from '@venizia/ignis-helpers/common';
+import { MessageCode } from '@venizia/ignis-helpers/core';
+
+/** Default pagination limit for repository queries. */
+export const DEFAULT_LIMIT = 10;
+
+/**
+ * Largest `limit` a caller may ask for when a model declares no `query.limit.max`. POLICY, not capacity: it sits above any
+ * list screen and far below what an engine can serve, so reaching it means something unusual, and a model raises it by
+ * saying so explicitly.
+ */
+export const DEFAULT_MAX_LIMIT = 1000;
+
+/** Defines the operation scope for repository instances (READ_ONLY, WRITE_ONLY, READ_WRITE). */
+export class RepositoryOperationScopes extends ConstClass {
+  static readonly READ_ONLY = 'READ_ONLY';
+  static readonly WRITE_ONLY = 'WRITE_ONLY';
+  static readonly READ_WRITE = 'READ_WRITE';
+}
+
+/** Valid repository operation scope values. */
+export type TRepositoryOperationScope = TConstValue<typeof RepositoryOperationScopes>;
+
+/** What `@repository` binds: MODEL, a model this application declares; REMOTE, data behind another service's API, with no model; RAW, the datasource's own queries, with no model. */
+export class RepositoryTypes extends ConstClass {
+  static readonly MODEL = 'model';
+  static readonly REMOTE = 'remote';
+  static readonly RAW = 'raw';
+}
+
+/** Valid repository type values. */
+export type TRepositoryType = TConstValue<typeof RepositoryTypes>;
+
+/** What a row-scope filter (`@model` settings.access) does when `resolve()` returns null/undefined. */
+export class ScopeFilterMissingBehaviors extends ConstClass {
+  /** An unresolved scope matches ZERO rows - the safe reading of "caller's scope is unknown". */
+  static readonly DENY = 'deny';
+  /** Explicit opt-out: no scope is applied. For migrations and background jobs, never inferred from a request. */
+  static readonly ALLOW = 'allow';
+}
+
+/** Valid scope-filter missing-behavior values. */
+export type TScopeFilterMissingBehavior = TConstValue<typeof ScopeFilterMissingBehaviors>;
+
+/**
+ * What a scoped write does with a row whose scope column disagrees with the resolved scope
+ * (`@model` settings.access.write.mode). A scope that returns `ScopeFilters.UNRESTRICTED`
+ * passes either way.
+ */
+export class ScopeWriteGuards extends ConstClass {
+  /** A row whose scope column disagrees, or is absent on create, is refused and nothing is written. */
+  static readonly REJECT = 'reject';
+  /** An ABSENT scope column is filled from an equality scope; a value that disagrees is still refused. */
+  static readonly ASSIGN = 'assign';
+}
+
+/** Valid scope write-guard values. */
+export type TScopeWriteGuard = TConstValue<typeof ScopeWriteGuards>;
+
+/**
+ * The third `resolve()` state, beside a `where` and `deny`-by-default null/undefined: unrestricted
+ * for THIS call. `onMissing: 'allow'` cannot express it - `onMissing` lives on the model's static
+ * settings, so using it for a per-user bypass (an internal operator) would also unscope every
+ * ordinary user whose `resolve()` happens to return nothing.
+ */
+export class ScopeFilters {
+  /**
+   * Return from `resolve()` to apply NO scope for this request - a caller the application has
+   * decided sees everything. Deliberately a symbol: forgetting to return must land in deny, and no
+   * JSON body, query string, or header can ever produce this value. `Symbol.for` so two installed
+   * copies of this package agree on identity, same as `DATA_SOURCE_BRAND`.
+   */
+  static readonly UNRESTRICTED = Symbol.for('@venizia/ignis-kernel:scope-filter-unrestricted');
+}
+
+/** Machine-readable codes for repository-level failures, in the dotted namespace core already uses (`core.not_supported`, `core.search_engine.*`) - a client maps the code, never the message. */
+export class RepositoryErrorCodes {
+  /** A verb the repository's `operationScope` does not permit (e.g. `create()` on a READ_ONLY one). */
+  static readonly OPERATION_NOT_ALLOWED = MessageCode.build({
+    parts: ['core', 'repository', 'operation_not_allowed'],
+  });
+
+  /** A write whose scope column disagrees with the resolved scope, or whose scope cannot be verified (`access` write guard). */
+  static readonly SCOPE_WRITE_DENIED = MessageCode.build({
+    parts: ['core', 'repository', 'scope_write_denied'],
+  });
+}
+
+/** Valid repository error code values. */
+export type TRepositoryErrorCode = TConstValue<typeof RepositoryErrorCodes>;
+
+/** Entity relation types (one-to-one/many-to-one, one-to-many). */
+export class RelationTypes extends ConstClass {
+  static readonly ONE = 'one';
+  static readonly MANY = 'many';
+}
+
+/** Valid relation type values. */
+export type TRelationType = TConstValue<typeof RelationTypes>;
+
+/** PostgreSQL row-level lock strengths for SELECT ... FOR <strength>. */
+export class LockStrengths extends ConstClass {
+  static readonly UPDATE = 'update';
+  static readonly NO_KEY_UPDATE = 'no key update';
+  static readonly SHARE = 'share';
+  static readonly KEY_SHARE = 'key share';
+}
+
+/** Valid lock strength values. */
+export type TLockStrength = TConstValue<typeof LockStrengths>;
+
+/**
+ * What a repository call does to rows, as the row scope (`@model` settings.access) sees it.
+ * `access.resolve` receives one CONCRETE operation (READ, CREATE, UPDATE or DELETE), never a group,
+ * so one function can answer a wide scope for a read and a narrow one for a write. WRITE and ALL
+ * are groups of concrete operations, for application code that asks "is this a write?".
+ */
+export class ScopeOperations {
+  // concrete: what a repository call is
+  static readonly READ = 'read';
+  static readonly CREATE = 'create';
+  static readonly UPDATE = 'update';
+  static readonly DELETE = 'delete';
+
+  // groups: sets of concrete operations
+  /** CREATE, UPDATE and DELETE. */
+  static readonly WRITE = 'write';
+  /** Every concrete operation. */
+  static readonly ALL = 'all';
+
+  /** All six values: the four concrete operations and the two groups. */
+  static readonly SCHEME_SET = new Set<string>([
+    this.READ,
+    this.CREATE,
+    this.UPDATE,
+    this.DELETE,
+    this.WRITE,
+    this.ALL,
+  ]);
+
+  /** The concrete operations: what `access.resolve` can receive. */
+  static readonly OPERATION_SET = new Set<string>([
+    this.READ,
+    this.CREATE,
+    this.UPDATE,
+    this.DELETE,
+  ]);
+
+  /** Which concrete operations each group holds. */
+  static readonly GROUP_MAP: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+    [this.WRITE, new Set<string>([this.CREATE, this.UPDATE, this.DELETE])],
+    [this.ALL, this.OPERATION_SET],
+  ]);
+
+  static isValid(value: string): boolean {
+    return this.SCHEME_SET.has(value);
+  }
+
+  /**
+   * Whether `operation` belongs to `group`. A concrete operation includes itself and nothing else;
+   * WRITE includes CREATE, UPDATE and DELETE; ALL includes all four.
+   */
+  static includes(opts: { group: TScopeOperationGroup; operation: TScopeOperation }): boolean {
+    const { group, operation } = opts;
+
+    return group === operation || (this.GROUP_MAP.get(group)?.has(operation) ?? false);
+  }
+}
+
+/** The four concrete operations: what `access.resolve` receives. Never WRITE or ALL. */
+export type TScopeOperation =
+  | typeof ScopeOperations.READ
+  | typeof ScopeOperations.CREATE
+  | typeof ScopeOperations.UPDATE
+  | typeof ScopeOperations.DELETE;
+
+/** All six values: a concrete operation or a group. What `ScopeOperations.includes` takes as its group. */
+export type TScopeOperationGroup = TConstValue<typeof ScopeOperations>;

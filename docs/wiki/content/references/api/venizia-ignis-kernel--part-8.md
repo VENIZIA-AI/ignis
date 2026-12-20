@@ -54,7 +54,7 @@ interface IEntityWithRelations {
 }
 ````
 
-Source: `packages/kernel/src/base/repositories/common/scope-through.ts`
+Source: `packages/kernel/src/repositories/common/scope-through.ts`
 
 ## `ScopeWriteGuards`
 
@@ -73,19 +73,7 @@ export declare class ScopeWriteGuards extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
-
-## `SecFetchSiteValues`
-
-*const*
-
-The values of the `Sec-Fetch-Site` request header, the vocabulary of `TSecFetchSite`.
-
-```ts
-export declare const SecFetchSiteValues: readonly ["same-origin", "same-site", "none", "cross-site"];
-```
-
-Source: `packages/kernel/src/base/applications/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `serverStream`
 
@@ -94,12 +82,12 @@ Source: `packages/kernel/src/base/applications/common/constants.ts`
 Server streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'server_streaming'.
 
 ```ts
-export declare const serverStream: <RpcRouteConfigType extends Omit<IRpcMetadata, "method">>(opts: {
-    configs: RpcRouteConfigType;
+export declare const serverStream: <RPCRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
+    configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rpc.ts`
+Source: `packages/kernel/src/decorators/routes/rpc.ts`
 
 ## `ServiceAssertion`
 
@@ -117,21 +105,21 @@ export declare class ServiceAssertion {
     static readonly ALGORITHM = "EdDSA";
     static readonly DEFAULT_REST_PATH = "/svc-certs";
     /** How long a minted assertion stays valid. */
-    static readonly DEFAULT_SIGN_LIFETIME_SECONDS = 60;
+    static readonly DEFAULT_SIGN_LIFETIME: IDuration;
     /** The oldest assertion a callee accepts, measured from `iat`. Its own decision, not the caller's. */
-    static readonly DEFAULT_ACCEPT_MAX_AGE_SECONDS = 60;
-    static readonly DEFAULT_CLOCK_TOLERANCE_SECONDS = 5;
+    static readonly DEFAULT_ACCEPT_MAX_AGE: IDuration;
+    static readonly DEFAULT_CLOCK_TOLERANCE: IDuration;
     /** Resolves the accepted age for one caller: its own override, then the service default. */
     static resolveAcceptMaxAge(opts: {
-        callerOverride?: number;
-        serviceDefault?: number;
-    }): number;
-    static readonly DEFAULT_JWKS_CACHE_MAX_AGE_MS: number;
-    static readonly DEFAULT_JWKS_COOLDOWN_MS: number;
+        callerOverride?: IDuration;
+        serviceDefault?: IDuration;
+    }): IDuration;
+    static readonly DEFAULT_JWKS_CACHE_MAX_AGE: IDuration;
+    static readonly DEFAULT_JWKS_COOLDOWN: IDuration;
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/service-assertion.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/service-assertion.ts`
 
 ## `SignInRequestSchema`
 
@@ -153,7 +141,7 @@ export declare const SignInRequestSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/auth/models/requests/sign-in.schema.ts`
+Source: `packages/kernel/src/auth/models/requests/sign-in.schema.ts`
 
 ## `SignUpRequestSchema`
 
@@ -168,7 +156,7 @@ export declare const SignUpRequestSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/auth/models/requests/sign-up.schema.ts`
+Source: `packages/kernel/src/auth/models/requests/sign-up.schema.ts`
 
 ## `SkipSchema`
 
@@ -180,7 +168,7 @@ Number of rows to skip; a non-negative integer.
 export declare const SkipSchema: z.ZodOptional<z.ZodNumber>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `StringIdType`
 
@@ -192,7 +180,7 @@ String entity id.
 export type StringIdType = string;
 ```
 
-Source: `packages/kernel/src/base/models/common/types/id.ts`
+Source: `packages/kernel/src/models/common/types/id.ts`
 
 ## `TAnyDataSourceSchema`
 
@@ -204,7 +192,7 @@ Loose schema record of a datasource; the default `Schema` type argument of `IDat
 export type TAnyDataSourceSchema = Record<string, any>;
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `TAnyObjectSchema`
 
@@ -216,7 +204,7 @@ Zod object type of a plain raw shape, used to type request and response schemas.
 export type TAnyObjectSchema = z.ZodObject<z.ZodRawShape>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/schema-builders.ts`
+Source: `packages/kernel/src/controllers/common/schema-builders.ts`
 
 ## `TArtifactCondition`
 
@@ -242,7 +230,7 @@ Union of the `ArtifactIndexFields` values.
 export type TArtifactIndexField = TConstValue<typeof ArtifactIndexFields>;
 ```
 
-Source: `packages/kernel/src/base/applications/common/constants.ts`
+Source: `packages/kernel/src/applications/common/constants.ts`
 
 ## `TArtifactIndexInput`
 
@@ -254,7 +242,7 @@ One index, a conditional entry, a group, or any nesting of arrays of them - a li
 export type TArtifactIndexInput = IArtifactIndex | IConditionalArtifactIndex | IArtifactGroup | TArtifactIndexInput[];
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/artifacts.ts`
+Source: `packages/kernel/src/applications/common/types/artifacts.ts`
 
 ## `TArtifactType`
 
@@ -282,24 +270,24 @@ export type TAuthenticateFn<RouteEnv extends Env = Env> = (opts: {
 }) => MiddlewareHandler<RouteEnv>;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/strategy.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/strategy.ts`
 
-## `TAuthenticationRestOptions`
+## `TAuthenticationRESTOptions`
 
 *type*
 
 REST options of the authenticate component: `controllerOpts` is required when `useAuthController` is `true`.
 
 ```ts
-export type TAuthenticationRestOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest> = {} & ({
+export type TAuthenticationRESTOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest> = {
     useAuthController?: false | undefined;
 } | {
     useAuthController: true;
     controllerOpts: TDefineAuthControllerOpts<SIRQ, SURQ, CPRQ>;
-});
+};
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/rest.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/rest.ts`
 
 ## `TAuthMode`
 
@@ -311,7 +299,7 @@ A valid value of `AuthenticationModes`.
 export type TAuthMode = TConstValue<typeof AuthenticationModes>;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/authentication.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/authentication.ts`
 
 ## `TAuthorizationAction`
 
@@ -323,7 +311,7 @@ Union of the `AuthorizationActions` values.
 export type TAuthorizationAction = TConstValue<typeof AuthorizationActions>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `TAuthorizationConditions`
 
@@ -335,7 +323,7 @@ Key-value conditions for attribute-based access control. Values compared with st
 export type TAuthorizationConditions<KeyType extends string | symbol = string | symbol, ValueType = string | number | boolean | null> = Record<KeyType, ValueType>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
 
 ## `TAuthorizationDecision`
 
@@ -347,7 +335,7 @@ Union of the `AuthorizationDecisions` values.
 export type TAuthorizationDecision = TConstValue<typeof AuthorizationDecisions>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `TAuthorizationDomainResolver`
 
@@ -364,7 +352,7 @@ export type TAuthorizationDomainResolver<E extends Env = Env> = (opts: {
 }>>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
 
 ## `TAuthorizationDomainScope`
 
@@ -376,7 +364,7 @@ Union of the `AuthorizationDomainScopes` values.
 export type TAuthorizationDomainScope = TConstValue<typeof AuthorizationDomainScopes>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `TAuthorizationDomainSource`
 
@@ -388,7 +376,7 @@ Valid authorization domain source values.
 export type TAuthorizationDomainSource = TConstValue<typeof AuthorizationDomainSources>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `TAuthorizationEnforcerType`
 
@@ -400,7 +388,7 @@ Union of the `AuthorizationEnforcerTypes` values.
 export type TAuthorizationEnforcerType = TConstValue<typeof AuthorizationEnforcerTypes>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `TAuthorizationPolicyVariant`
 
@@ -478,7 +466,7 @@ export declare class AuthorizationPolicyVariants {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `TAuthorizationVoter`
 
@@ -495,7 +483,7 @@ export type TAuthorizationVoter<E extends Env = Env, TAction = string, TResource
 }) => TValueOrPromise<TAuthorizationDecision>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
 
 ## `TAuthorizeFn`
 
@@ -510,7 +498,7 @@ export type TAuthorizeFn<E extends Env = Env, TAction = string, TResource = stri
 }) => MiddlewareHandler;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
 
 ## `TAuthorizeModelFormat`
 
@@ -534,7 +522,7 @@ A strategy name: a built-in from `AuthenticateStrategy` or any name an applicati
 export type TAuthStrategy = TConstValue<typeof AuthenticateStrategy> | (string & {});
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/authentication.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/authentication.ts`
 
 ## `TBasicTokenServiceOptions`
 
@@ -555,7 +543,7 @@ export type TBasicTokenServiceOptions<E extends Env = Env> = {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/basic.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/basic.ts`
 
 ## `TBootStep`
 
@@ -567,7 +555,7 @@ Union of the step names in `BootSteps`.
 export type TBootStep = TConstValue<typeof BootSteps>;
 ```
 
-Source: `packages/kernel/src/base/applications/boot-sequence.ts`
+Source: `packages/kernel/src/applications/boot-sequence.ts`
 
 ## `TCasbinDomainMatchingFunction`
 
@@ -579,7 +567,7 @@ Union of the `CasbinDomainMatchingFunctions` values.
 export type TCasbinDomainMatchingFunction = TConstValue<typeof CasbinDomainMatchingFunctions>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `TCasbinEnforcerCachedDriver`
 
@@ -591,7 +579,7 @@ Union of the `CasbinEnforcerCachedDrivers` values.
 export type TCasbinEnforcerCachedDriver = TConstValue<typeof CasbinEnforcerCachedDrivers>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `TCasbinEnforcerModelDriver`
 
@@ -603,7 +591,7 @@ Union of the `CasbinEnforcerModelDrivers` values.
 export type TCasbinEnforcerModelDriver = TConstValue<typeof CasbinEnforcerModelDrivers>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `TCasbinRuleVariant`
 
@@ -615,7 +603,7 @@ Union of the `CasbinRuleVariants` values.
 export type TCasbinRuleVariant = TConstValue<typeof CasbinRuleVariants>;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `TChangePasswordRequest`
 
@@ -627,19 +615,7 @@ Parsed body of `ChangePasswordRequestSchema`.
 export type TChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;
 ```
 
-Source: `packages/kernel/src/base/auth/models/requests/change-password.schema.ts`
-
-## `TCompressEncoding`
-
-*type*
-
-Valid compress encoding values.
-
-```ts
-export type TCompressEncoding = TConstValue<typeof CompressEncodings>;
-```
-
-Source: `packages/kernel/src/base/applications/common/constants.ts`
+Source: `packages/kernel/src/auth/models/requests/change-password.schema.ts`
 
 ## `TContext`
 
@@ -652,11 +628,11 @@ export type TContext<RouteEnv extends Env = Env, ValidTargetKey extends string =
     req: Omit<Context<RouteEnv>['req'], 'valid'> & {
         valid<T = unknown>(target: ValidTargetKey): T;
     };
-    json<TStatusCode extends ContentfulStatusCode = 200>(body: ResponseBody, status?: TStatusCode): TJsonResponse<ResponseBody, TStatusCode>;
+    json<TStatusCode extends ContentfulStatusCode = 200>(body: ResponseBody, status?: TStatusCode): TJSONResponse<ResponseBody, TStatusCode>;
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/context.ts`
+Source: `packages/kernel/src/controllers/common/types/context.ts`
 
 ## `TContextOf`
 
@@ -670,31 +646,7 @@ as on a decorated method: `context: TContextOf<typeof Routes.CREATE>`.
 export type TContextOf<RouteConfig extends object, RouteEnv extends Env = Env> = IRouteContext<RouteConfig, RouteEnv>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/context.ts`
-
-## `TControllerMetadata`
-
-*type*
-
-Metadata accepted by `@controller`, discriminated on `transport`.
-
-```ts
-export type TControllerMetadata = IRestControllerMetadata | IGrpcControllerMetadata;
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/controller.ts`
-
-## `TControllerTransport`
-
-*type*
-
-Union of the `ControllerTransports` values.
-
-```ts
-export type TControllerTransport = TConstValue<typeof ControllerTransports>;
-```
-
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/types/context.ts`
 
 ## `TCountResponse`
 
@@ -709,21 +661,21 @@ export type TCountResponse<TData = unknown> = TData | {
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/context.ts`
+Source: `packages/kernel/src/controllers/common/types/context.ts`
 
-## `TCrudRepositoryClass`
+## `TCRUDRepositoryClass`
 
 *type*
 
 The repository classes a CRUD controller can be built over.
 
 ```ts
-export type TCrudRepositoryClass = TClass<IRepository>;
+export type TCRUDRepositoryClass = TClass<IRepository>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
+Source: `packages/kernel/src/controllers/common/types/controller.ts`
 
-## `TCrudRoutes`
+## `TCRUDRoutes`
 
 *type*
 
@@ -731,7 +683,7 @@ The routes of a CRUD controller: only a listed route exists, as `true` (on, with
 (on, with overrides). `restoreById` and `restoreBy` are listed only for a repository that has both methods.
 
 ```ts
-export type TCrudRoutes<Repository extends object = TRestorableMethods> = {
+export type TCRUDRoutes<Repository extends object = TRestorableMethods> = {
     [Key in keyof ICustomizableRoutes]?: Key extends keyof TRestorableMethods ? Repository extends TRestorableMethods ? true | TCustomizableRouteConfig : never : true | TCustomizableRouteConfig;
 };
 
@@ -742,7 +694,7 @@ type TRestorableMethods = {
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `TCustomGrantMetadata`
 
@@ -756,7 +708,7 @@ export type TCustomGrantMetadata = {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/grant.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/grant.ts`
 
 ## `TCustomizableRouteConfig`
 
@@ -779,7 +731,7 @@ export type TCustomizableRouteConfig = TRouteAuthConfig & {
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `TDatabaseErrorCode`
 
@@ -791,7 +743,7 @@ Valid `DatabaseErrorCodes` values.
 export type TDatabaseErrorCode = TConstValue<typeof DatabaseErrorCodes>;
 ```
 
-Source: `packages/kernel/src/base/middlewares/app-error/definition.ts`
+Source: `packages/kernel/src/middlewares/app-error/definition.ts`
 
 ## `TDataSourceDriver`
 
@@ -803,7 +755,7 @@ A driver name: one of `DataSourceDrivers`, or any other string for an unlisted e
 export type TDataSourceDriver = TConstValue<typeof DataSourceDrivers> | (string & {});
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `TDataSourceDriverClass`
 
@@ -811,13 +763,13 @@ Source: `packages/kernel/src/base/datasources/common/types.ts`
 
 A driver CLASS, named by `@datasource({ driver })`. The class reference is what pulls the peer
 package into a bundle - a name string pulls nothing, and a bare side-effect import may be
-dropped. Untyped because `IRelationalDriver` lives under `connectors/`, off-limits to `base/`.
+dropped. Untyped because `IRelationalDriver` lives in `@venizia/ignis-connectors`, which depends on this package.
 
 ```ts
 export type TDataSourceDriverClass = TClass<unknown>;
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `TDataSourceOpenMode`
 
@@ -829,7 +781,7 @@ One of the {@link DataSourceOpenModes} values.
 export type TDataSourceOpenMode = TConstValue<typeof DataSourceOpenModes>;
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `TDataSourceRef`
 
@@ -918,7 +870,7 @@ export type TDefineAuthControllerOpts<SIRQ = TSignInRequest, SURQ = TSignUpReque
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/rest.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/rest.ts`
 
 ## `TDrizzleQueryOptions`
 
@@ -939,7 +891,7 @@ export type TDrizzleQueryOptions = Partial<{
 }>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `TEntityDataObject`
 
@@ -953,7 +905,7 @@ export type TEntityDataObject<TEntity> = TEntity extends {
 } ? TData extends object ? TData : object : object;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
+Source: `packages/kernel/src/controllers/common/types/controller.ts`
 
 ## `TEntityId`
 
@@ -962,7 +914,7 @@ Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
 A string id a plain `string` cannot be assigned to, so passing a name, code or email where an id
 belongs is a compile error. Opt a column in with `.$type<TEntityId>()`.
 
-IT VALIDATES NOTHING. `toEntityId` is a cast with a non-empty check; the value is making the
+IT VALIDATES NOTHING. `EntityId.from` is a cast with a non-empty check; the value is making the
 laundering VISIBLE at each boundary, not proving the string is a real id.
 
 The cost is not optional: Drizzle derives `$inferInsert` and `$inferSelect` from the same field,
@@ -978,7 +930,7 @@ export type TEntityId = string & {
 declare const entityIdBrand: unique symbol;
 ```
 
-Source: `packages/kernel/src/base/models/common/types/id.ts`
+Source: `packages/kernel/src/models/common/types/id.ts`
 
 ## `TEntityPersistObject`
 
@@ -992,7 +944,7 @@ export type TEntityPersistObject<TEntity> = TEntity extends {
 } ? TPersist extends object ? TPersist : object : object;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
+Source: `packages/kernel/src/controllers/common/types/controller.ts`
 
 ## `TErrorLogFormatter`
 
@@ -1010,7 +962,7 @@ export type TErrorLogFormatter = (opts: {
 }) => string;
 ```
 
-Source: `packages/kernel/src/base/middlewares/app-error/app-error.middleware.ts`
+Source: `packages/kernel/src/middlewares/app-error/app-error.middleware.ts`
 
 ## `TErrorOutput`
 
@@ -1022,7 +974,7 @@ The error response body type inferred from `ErrorSchema`.
 export type TErrorOutput = z.infer<typeof ErrorSchema>;
 ```
 
-Source: `packages/kernel/src/base/models/common/schemas.ts`
+Source: `packages/kernel/src/models/common/schemas.ts`
 
 ## `TEventHandlerFunction`
 
@@ -1036,7 +988,7 @@ export type TEventHandlerFunction<TPayload = unknown> = (opts: {
 }) => TValueOrPromise<void>;
 ```
 
-Source: `packages/kernel/src/base/events/common/types.ts`
+Source: `packages/kernel/src/events/common/types.ts`
 
 ## `TEventHandlerReference`
 
@@ -1050,7 +1002,7 @@ which rather than the bus inferring it from whichever field is present. Only `BI
 export type TEventHandlerReference<TPayload = unknown> = IEventHandlerBindingKeyReference | IEventHandlerFunctionReference<TPayload>;
 ```
 
-Source: `packages/kernel/src/base/events/common/types.ts`
+Source: `packages/kernel/src/events/common/types.ts`
 
 ## `TEventHandlerType`
 
@@ -1062,7 +1014,7 @@ Union of the `EventHandlerTypes` values.
 export type TEventHandlerType = TConstValue<typeof EventHandlerTypes>;
 ```
 
-Source: `packages/kernel/src/base/events/common/constants.ts`
+Source: `packages/kernel/src/events/common/constants.ts`
 
 ## `TFindOneOptions`
 
@@ -1074,7 +1026,7 @@ Options for `findOne`/`findById` - the retry predicate sees `TNullable<R>`.
 export type TFindOneOptions<TOptions extends IExtraOptions, R> = TOptions & IWithReadRetry<TNullable<R>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `TFindOptions`
 
@@ -1088,7 +1040,7 @@ export type TFindOptions<TOptions extends IExtraOptions, R> = TOptions & {
 } & IWithReadRetry<Array<R>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `TFindRangeOptions`
 
@@ -1102,7 +1054,7 @@ export type TFindRangeOptions<TOptions extends IExtraOptions, R> = TOptions & {
 } & IWithReadRetry<TDataWithRange<R>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `TGetTokenExpiresFn`
 
@@ -1114,7 +1066,7 @@ Returns the lifetime of a token to issue, in seconds from now.
 export type TGetTokenExpiresFn = () => TValueOrPromise<number>;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `TGrantIntent`
 
@@ -1130,7 +1082,7 @@ export type TGrantIntent = {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/grant.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/grant.ts`
 
 ## `TInferSchema`
 
@@ -1142,7 +1094,7 @@ The output type of a Zod schema `T`.
 export type TInferSchema<T extends z.ZodType> = z.infer<T>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/schema-builders.ts`
+Source: `packages/kernel/src/controllers/common/schema-builders.ts`
 
 ## `TInjected`
 
@@ -1156,7 +1108,7 @@ export type TInjected<Inject extends TInjectMap> = {
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/injection.ts`
+Source: `packages/kernel/src/controllers/factory/injection.ts`
 
 ## `TInjectMap`
 
@@ -1168,7 +1120,7 @@ What an options object declares: a name for each class its callbacks need. Class
 export type TInjectMap = Record<string, TClass<object>>;
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/injection.ts`
+Source: `packages/kernel/src/controllers/factory/injection.ts`
 
 ## `TInjectOptions`
 
@@ -1184,31 +1136,7 @@ export type TInjectOptions = TWithoutRegistry<TCoreInjectOptions>;
 type TWithoutRegistry<T> = T extends unknown ? Omit<T, 'registry'> : never;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectors.ts`
-
-## `TIsAllowedOriginHandler`
-
-*type*
-
-Decides whether the request `Origin` is allowed for the CSRF check.
-
-```ts
-export type TIsAllowedOriginHandler = (origin: string, context: Context) => boolean;
-```
-
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
-
-## `TIsAllowedSecFetchSiteHandler`
-
-*type*
-
-Decides whether the request `Sec-Fetch-Site` value is allowed for the CSRF check.
-
-```ts
-export type TIsAllowedSecFetchSiteHandler = (secFetchSite: TSecFetchSite, context: Context) => boolean;
-```
-
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
+Source: `packages/kernel/src/decorators/injectors.ts`
 
 ## `TJOSEStandard`
 
@@ -1220,19 +1148,19 @@ A valid value of `JOSEStandards`.
 export type TJOSEStandard = TConstValue<typeof JOSEStandards>;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
-## `TJsonResponse`
+## `TJSONResponse`
 
 *type*
 
 A Hono JSON `Response` typed with its body and status code.
 
 ```ts
-export type TJsonResponse<ResponseBody = unknown, ResponseStatusCode extends StatusCode = StatusCode> = Response & TypedResponse<ResponseBody, ResponseStatusCode, 'json'>;
+export type TJSONResponse<ResponseBody = unknown, ResponseStatusCode extends StatusCode = StatusCode> = Response & TypedResponse<ResponseBody, ResponseStatusCode, 'json'>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/context.ts`
+Source: `packages/kernel/src/controllers/common/types/context.ts`
 
 ## `TJWKSAlgorithm`
 
@@ -1244,7 +1172,7 @@ Valid JWKS algorithm values.
 export type TJWKSAlgorithm = TConstValue<typeof JWKSAlgorithms>;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `TJWKSKeyDriver`
 
@@ -1256,7 +1184,7 @@ A valid value of `JWKSKeyDrivers`.
 export type TJWKSKeyDriver = TConstValue<typeof JWKSKeyDrivers>;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `TJWKSKeyFormat`
 
@@ -1268,7 +1196,7 @@ A valid value of `JWKSKeyFormats`.
 export type TJWKSKeyFormat = TConstValue<typeof JWKSKeyFormats>;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `TJWKSMode`
 
@@ -1280,7 +1208,7 @@ A valid value of `JWKSModes`.
 export type TJWKSMode = TConstValue<typeof JWKSModes>;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `TJWKSTokenServiceOptions`
 
@@ -1292,7 +1220,7 @@ Options of the JWKS token service, selected by `mode`.
 export type TJWKSTokenServiceOptions = IJWKSIssuerOptions | IJWKSVerifierOptions;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `TJWTTokenRole`
 
@@ -1308,7 +1236,7 @@ export type TJWTTokenRole = {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `TJWTTokenServiceOptions`
 
@@ -1326,7 +1254,7 @@ export type TJWTTokenServiceOptions = {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `TLockConfig`
 
@@ -1347,7 +1275,7 @@ export type TLockConfig = {
 };
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `TLockOptions`
 
@@ -1362,7 +1290,7 @@ export type TLockOptions = {
 };
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `TLockStrength`
 
@@ -1374,7 +1302,7 @@ Valid lock strength values.
 export type TLockStrength = TConstValue<typeof LockStrengths>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `TMixinOpts`
 
@@ -1400,7 +1328,7 @@ export type TMixinOpts<Options extends object = {}> = {
 };
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/options.ts`
 
 ## `TModelAccessSettings`
 
@@ -1436,7 +1364,7 @@ Valid model type values.
 export type TModelType = TConstValue<typeof ModelTypes>;
 ```
 
-Source: `packages/kernel/src/base/models/common/constants.ts`
+Source: `packages/kernel/src/models/common/constants.ts`
 
 ## `TOneRelationNameOf`
 
@@ -1461,7 +1389,19 @@ interface IEntityWithRelations {
 type TDefinitionsOf<Entity extends IEntityWithRelations> = NonNullable<Entity['relationDefinitions']>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/scope-through.ts`
+Source: `packages/kernel/src/repositories/common/scope-through.ts`
+
+## `TOptionsOf`
+
+*type*
+
+The options a class declares, read from its `IConfigurable`; `component()` and `dataSource()` check an inline `options` literal against it.
+
+```ts
+export type TOptionsOf<Base> = Base extends IConfigurable<infer Options> ? Options : never;
+```
+
+Source: `packages/kernel/src/mixins/common/options.ts`
 
 ## `TOrigin`
 
@@ -1473,7 +1413,7 @@ Allowed origin for CORS: one origin, a list of origins, or a function that retur
 export type TOrigin = string | string[] | ((origin: string, c: Context) => TNullable<Promise<TNullable<string>> | string>);
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
+Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `TPlannedGrantRow`
 
@@ -1489,7 +1429,7 @@ export type TPlannedGrantRow = ReturnType<typeof AuthorizationPolicyBuilder.gran
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/grant.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/grant.ts`
 
 ## `TPolicyDomainInput`
 
@@ -1504,7 +1444,7 @@ export type TPolicyDomainInput = string | {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/builders/policy.builder.ts`
+Source: `packages/kernel/src/auth/authorize/builders/policy.builder.ts`
 
 ## `TQueryOperatorHandlers`
 
@@ -1516,7 +1456,7 @@ Operator-name to SQL-handler table a relational dialect translates with, so a se
 export type TQueryOperatorHandlers = Record<string, (opts: IQueryHandlerOptions) => SQL | undefined>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/query.ts`
+Source: `packages/kernel/src/repositories/common/types/query.ts`
 
 ## `TrackableHeadersSchema`
 
@@ -1535,7 +1475,7 @@ export declare const TrackableHeadersSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/schemas.ts`
+Source: `packages/kernel/src/controllers/common/schemas.ts`
 
 ## `TRegistryDescriptor`
 
@@ -1550,7 +1490,7 @@ export type TRegistryDescriptor<TItem> = {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/base/abstract-auth-registry.ts`
+Source: `packages/kernel/src/auth/registry.ts`
 
 ## `TRelationBuilder`
 
@@ -1579,7 +1519,7 @@ Valid relation type values.
 export type TRelationType = TConstValue<typeof RelationTypes>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `TRepositoryDataObject`
 
@@ -1593,7 +1533,7 @@ export type TRepositoryDataObject<Repository> = Repository extends {
 } ? TData extends object ? TData : object : object;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
+Source: `packages/kernel/src/controllers/common/types/controller.ts`
 
 ## `TRepositoryErrorCode`
 
@@ -1605,7 +1545,7 @@ Valid repository error code values.
 export type TRepositoryErrorCode = TConstValue<typeof RepositoryErrorCodes>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `TRepositoryLogOptions`
 
@@ -1620,7 +1560,7 @@ export type TRepositoryLogOptions = {
 };
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `TRepositoryMetadata`
 
@@ -1644,4 +1584,57 @@ Valid repository operation scope values.
 export type TRepositoryOperationScope = TConstValue<typeof RepositoryOperationScopes>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
+
+## `TRepositoryPersistObject`
+
+*type*
+
+Persist object of a repository, from its `$inferPersist` phantom marker; same contract and `object` fallback as {@link TRepositoryDataObject}.
+
+```ts
+export type TRepositoryPersistObject<Repository> = Repository extends {
+    $inferPersist?: infer TPersist;
+} ? TPersist extends object ? TPersist : object : object;
+```
+
+Source: `packages/kernel/src/controllers/common/types/controller.ts`
+
+## `TRequestContextResolver`
+
+*type*
+
+Reads the host's ambient request context, synchronously. `undefined` means THERE IS NO REQUEST
+CONTEXT - a distinct state from a context that carries no user, and callers act on the difference.
+
+```ts
+export type TRequestContextResolver = () => Context | undefined;
+```
+
+Source: `packages/kernel/src/request-context/common/types.ts`
+
+## `TResponseExtra`
+
+*type*
+
+A figure a list route offers beside its rows:
+- a function runs when the client names it;
+- `{ isDefault: true, compute }` always runs, unless the client switches it off with `-name`;
+- `{ keys, compute }` is a group - the client names the keys it wants (`facets(status,tag)`), and
+  `compute` receives exactly those, so one aggregate pass serves them all.
+
+```ts
+export type TResponseExtra = (() => TValueOrPromise<unknown>) | {
+    isDefault: boolean;
+    compute: () => TValueOrPromise<unknown>;
+    keys?: never;
+} | {
+    keys: ReadonlyArray<string>;
+    compute: (opts: {
+        keys: Array<string>;
+    }) => TValueOrPromise<unknown>;
+    isDefault?: never;
+};
+```
+
+Source: `packages/kernel/src/controllers/rest/extras.ts`

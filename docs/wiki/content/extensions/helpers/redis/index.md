@@ -94,13 +94,13 @@ See [Full reference](/extensions/helpers/redis/reference) for the cluster (`node
 
 ### Cache a value with a TTL
 
-`options.expiresIn` on `set` is in **milliseconds**. `ttl()` reports remaining time in **seconds**. Mixing the two up is the most common bug with this helper.
+`options.expiresIn` on `set` is an `IDuration` (`{ value, unit }`), so the unit is written where the number is. `ttl()` reports remaining time in **seconds**, as a plain number.
 
 ```typescript
 await redis.set({
   key: 'session:42',
   value: { userId: 42 },
-  options: { expiresIn: 60_000 }, // 60 seconds
+  options: { expiresIn: { value: 60, unit: DurationUnits.SECOND } },
 });
 
 const remaining = await redis.ttl({ key: 'session:42' }); // seconds; -1 = no expiry, -2 = missing
@@ -147,7 +147,7 @@ const [cursor, matched] = z.tuple([z.string(), z.array(z.string())]).parse(reply
 
 ### Run in a compiled binary
 
-A `bun build --compile` binary ships without `node_modules`, so the helper cannot load `ioredis` by name. The constructor then throws `[ModuleUtility.loadSync] ioredis is required`. Import `ioredis` statically and pass it as `module`:
+A `bun build --compile` binary ships without `node_modules`, so the helper cannot load `ioredis` by name. The constructor then throws `[Modular.loadSync] ioredis is required`. Import `ioredis` statically and pass it as `module`:
 
 ```typescript
 import * as ioredis from 'ioredis';
@@ -162,7 +162,7 @@ const redis = new RedisSingleHelper({
 });
 ```
 
-The static import is what puts `ioredis` inside the binary; `module` is how the helper finds it. The cluster and Sentinel helpers, and every `RedisHelperFactory` method, take the same option. To cover every helper at once, register it at the entrypoint instead: `ModuleUtility.register({ modules: { ioredis } })`.
+The static import is what puts `ioredis` inside the binary; `module` is how the helper finds it. The cluster and Sentinel helpers, and every `RedisHelperFactory` method, take the same option. To cover every helper at once, register it at the entrypoint instead: `Modular.register({ modules: { ioredis } })`.
 
 ## See also
 
@@ -174,7 +174,7 @@ The static import is what puts `ioredis` inside the binary; `module` is how the 
 
 **Files:**
 
-- [`packages/helpers/src/modules/redis/base/abstract.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/base/abstract.helper.ts) - `AbstractRedisHelper`, the shared data API
+- [`packages/helpers/src/modules/redis/abstract.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/abstract.helper.ts) - `AbstractRedisHelper`, the shared data API
 - [`packages/helpers/src/modules/redis/single/single.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/single/single.helper.ts) - `RedisSingleHelper`
 - [`packages/helpers/src/modules/redis/cluster/cluster.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/cluster/cluster.helper.ts) - `RedisClusterHelper`
 - [`packages/helpers/src/modules/redis/sentinel/sentinel.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/sentinel/sentinel.helper.ts) - `RedisSentinelHelper`

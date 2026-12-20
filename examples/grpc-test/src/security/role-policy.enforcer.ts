@@ -1,4 +1,4 @@
-import { Permissions, Roles } from '@/common/roles';
+import { Permissions, Roles } from '#src/common/roles';
 import { z } from '@hono/zod-openapi';
 import {
   AuthorizationDecisions,
@@ -44,7 +44,9 @@ export class RolePolicyEnforcer
       return [];
     }
 
-    return roles.data.flatMap((role) => POLICY.get(role.identifier) ?? []);
+    return roles.data.flatMap((role) => {
+      return POLICY.get(role.identifier) ?? [];
+    });
   }
 
   evaluate(opts: {
@@ -53,9 +55,9 @@ export class RolePolicyEnforcer
     context: TContext<Env, string>;
   }): TAuthorizationDecision {
     const { rules, request } = opts;
-    const isGranted = rules.some(
-      (rule) => rule.resource === request.resource && rule.action === request.action,
-    );
+    const isGranted = rules.some((rule) => {
+      return rule.resource === request.resource && rule.action === request.action;
+    });
 
     return isGranted ? AuthorizationDecisions.ALLOW : AuthorizationDecisions.DENY;
   }

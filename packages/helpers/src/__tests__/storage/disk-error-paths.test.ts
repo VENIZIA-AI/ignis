@@ -1,3 +1,4 @@
+import { DiskHelper } from '#src/modules/storage/disk/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 import {
   chmodSync,
@@ -10,7 +11,6 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DiskHelper } from '@/modules/storage/disk';
 
 /** A refusal or a failure of the disk helper never carries an absolute path of the server: the caller of a storage API may be a client. */
 const roots: string[] = [];
@@ -37,7 +37,9 @@ const refusal = async (task: Promise<unknown>): Promise<Error> => {
 };
 
 afterEach(() => {
-  for (const base of roots.splice(0)) {
+  const drainedBases = roots.splice(0);
+
+  for (const base of drainedBases) {
     const locked = join(base, 'root', 'docs', 'locked');
 
     if (existsSync(locked)) {

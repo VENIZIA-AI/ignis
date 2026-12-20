@@ -1,7 +1,7 @@
+import type { IRelationalQueryExecutor } from '#src/relational/core/query/common/index';
+import { PostgresQueryExecutor } from '#src/relational/postgres/query/executor';
+import { SqliteQueryExecutor } from '#src/relational/sqlite/query/executor';
 import { describe, expect, test } from 'bun:test';
-import type { IRelationalQueryExecutor } from '@/relational/core/query/common';
-import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
-import { SqliteQueryExecutor } from '@/relational/sqlite/query/executor';
 
 /** The port's own verb set, read off the interface rather than kept by hand. */
 type TExecutorVerb = Exclude<keyof IRelationalQueryExecutor<unknown>, 'supportsRowLock'>;
@@ -90,7 +90,9 @@ describe('IRelationalQueryExecutor', () => {
     ]);
 
     const implementedVerbs = Object.keys(createFakeExecutor())
-      .filter((key) => key !== 'calls' && key !== 'supportsRowLock')
+      .filter((key) => {
+        return key !== 'calls' && key !== 'supportsRowLock';
+      })
       .sort();
     expect(implementedVerbs).toEqual(declaredVerbs);
   });

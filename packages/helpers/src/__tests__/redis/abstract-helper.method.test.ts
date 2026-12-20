@@ -1,8 +1,10 @@
 /** AbstractRedisHelper - arg-mapping, empty-array guards, boolean mapping, camelCase cleanup, against a mock ioredis client substituted into RedisSingleHelper via bracket access. */
 
-import { describe, expect, it, mock, beforeEach } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
+import { RedisSingleHelper } from '#src/modules/redis/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { EventEmitter } from 'node:events';
-import { RedisSingleHelper } from '@/modules/redis';
 
 // --- Minimal mock ioredis client ---
 
@@ -11,60 +13,173 @@ type TMockFn = ReturnType<typeof mock>;
 class MockRedisClient extends EventEmitter {
   status: string = 'ready';
 
-  duplicate: TMockFn = mock(() => new MockRedisClient());
-  connect: TMockFn = mock(() => Promise.resolve());
-  quit: TMockFn = mock(() => Promise.resolve('OK'));
+  duplicate: TMockFn = mock(() => {
+    return new MockRedisClient();
+  });
+
+  connect: TMockFn = mock(() => {
+    return Promise.resolve();
+  });
+
+  quit: TMockFn = mock(() => {
+    return Promise.resolve('OK');
+  });
 
   // Key lifecycle
-  exists: TMockFn = mock((..._keys: string[]) => Promise.resolve(0));
-  expire: TMockFn = mock(() => Promise.resolve(0));
-  expireat: TMockFn = mock(() => Promise.resolve(0));
-  ttl: TMockFn = mock(() => Promise.resolve(-1));
-  persist: TMockFn = mock(() => Promise.resolve(0));
-  incr: TMockFn = mock(() => Promise.resolve(1));
-  decr: TMockFn = mock(() => Promise.resolve(0));
-  incrby: TMockFn = mock(() => Promise.resolve(1));
-  decrby: TMockFn = mock(() => Promise.resolve(0));
+  exists: TMockFn = mock((..._keys: string[]) => {
+    return Promise.resolve(0);
+  });
+
+  expire: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  expireat: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  ttl: TMockFn = mock(() => {
+    return Promise.resolve(-1);
+  });
+
+  persist: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  incr: TMockFn = mock(() => {
+    return Promise.resolve(1);
+  });
+
+  decr: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  incrby: TMockFn = mock(() => {
+    return Promise.resolve(1);
+  });
+
+  decrby: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
 
   // Key-value
-  set: TMockFn = mock(() => Promise.resolve('OK'));
-  get: TMockFn = mock(() => Promise.resolve(null));
-  del: TMockFn = mock(() => Promise.resolve(0));
-  mset: TMockFn = mock(() => Promise.resolve('OK'));
-  mget: TMockFn = mock(() => Promise.resolve([]));
-  keys: TMockFn = mock(() => Promise.resolve([]));
+  set: TMockFn = mock(() => {
+    return Promise.resolve('OK');
+  });
+
+  get: TMockFn = mock(() => {
+    return Promise.resolve(null);
+  });
+
+  del: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  mset: TMockFn = mock(() => {
+    return Promise.resolve('OK');
+  });
+
+  mget: TMockFn = mock(() => {
+    return Promise.resolve([]);
+  });
+
+  keys: TMockFn = mock(() => {
+    return Promise.resolve([]);
+  });
 
   // Hash
-  hset: TMockFn = mock(() => Promise.resolve(0));
-  hgetall: TMockFn = mock(() => Promise.resolve(null));
-  hget: TMockFn = mock(() => Promise.resolve(null));
-  hdel: TMockFn = mock(() => Promise.resolve(0));
-  hexists: TMockFn = mock(() => Promise.resolve(0));
-  hkeys: TMockFn = mock(() => Promise.resolve([]));
-  hvals: TMockFn = mock(() => Promise.resolve([]));
-  hincrby: TMockFn = mock(() => Promise.resolve(0));
-  hlen: TMockFn = mock(() => Promise.resolve(0));
+  hset: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  hgetall: TMockFn = mock(() => {
+    return Promise.resolve(null);
+  });
+
+  hget: TMockFn = mock(() => {
+    return Promise.resolve(null);
+  });
+
+  hdel: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  hexists: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  hkeys: TMockFn = mock(() => {
+    return Promise.resolve([]);
+  });
+
+  hvals: TMockFn = mock(() => {
+    return Promise.resolve([]);
+  });
+
+  hincrby: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  hlen: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
 
   // Set
-  sadd: TMockFn = mock(() => Promise.resolve(0));
-  srem: TMockFn = mock(() => Promise.resolve(0));
-  smembers: TMockFn = mock(() => Promise.resolve([]));
-  sismember: TMockFn = mock(() => Promise.resolve(0));
-  scard: TMockFn = mock(() => Promise.resolve(0));
+  sadd: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  srem: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  smembers: TMockFn = mock(() => {
+    return Promise.resolve([]);
+  });
+
+  sismember: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  scard: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
 
   // List
-  lpush: TMockFn = mock(() => Promise.resolve(0));
-  rpush: TMockFn = mock(() => Promise.resolve(0));
-  lpop: TMockFn = mock(() => Promise.resolve(null));
-  rpop: TMockFn = mock(() => Promise.resolve(null));
-  lrange: TMockFn = mock(() => Promise.resolve([]));
-  llen: TMockFn = mock(() => Promise.resolve(0));
+  lpush: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  rpush: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
+  lpop: TMockFn = mock(() => {
+    return Promise.resolve(null);
+  });
+
+  rpop: TMockFn = mock(() => {
+    return Promise.resolve(null);
+  });
+
+  lrange: TMockFn = mock(() => {
+    return Promise.resolve([]);
+  });
+
+  llen: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
 
   // Pub/Sub + raw
-  publish: TMockFn = mock(() => Promise.resolve(0));
+  publish: TMockFn = mock(() => {
+    return Promise.resolve(0);
+  });
+
   subscribe: TMockFn = mock(() => {});
   unsubscribe: TMockFn = mock(() => {});
-  call: TMockFn = mock(() => Promise.resolve(null));
+  call: TMockFn = mock(() => {
+    return Promise.resolve(null);
+  });
 }
 
 // --- Helpers ---
@@ -209,8 +324,13 @@ describe('arg-mapping', () => {
   });
 
   it('expire calls expire with seconds', async () => {
-    await helper.expire({ key: 'k', seconds: 60 });
+    await helper.expire({ key: 'k', expiresIn: { value: 60, unit: DurationUnits.SECOND } });
     expect(mockClient.expire).toHaveBeenCalledWith('k', 60);
+  });
+
+  it('expire converts the duration to whole seconds', async () => {
+    await helper.expire({ key: 'k', expiresIn: { value: 2, unit: DurationUnits.MINUTE } });
+    expect(mockClient.expire).toHaveBeenCalledWith('k', 120);
   });
 
   it('incrBy calls incrby(key, value)', async () => {
@@ -254,63 +374,87 @@ describe('arg-mapping', () => {
 describe('boolean mapping', () => {
   it('expire returns true when client returns 1', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.expire = mock(() => Promise.resolve(1));
-    const rs = await helper.expire({ key: 'k', seconds: 10 });
+    mockClient.expire = mock(() => {
+      return Promise.resolve(1);
+    });
+    const rs = await helper.expire({
+      key: 'k',
+      expiresIn: { value: 10, unit: DurationUnits.SECOND },
+    });
     expect(rs).toBe(true);
   });
 
   it('expire returns false when client returns 0', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.expire = mock(() => Promise.resolve(0));
-    const rs = await helper.expire({ key: 'k', seconds: 10 });
+    mockClient.expire = mock(() => {
+      return Promise.resolve(0);
+    });
+    const rs = await helper.expire({
+      key: 'k',
+      expiresIn: { value: 10, unit: DurationUnits.SECOND },
+    });
     expect(rs).toBe(false);
   });
 
   it('expireAt returns true when client returns 1', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.expireat = mock(() => Promise.resolve(1));
+    mockClient.expireat = mock(() => {
+      return Promise.resolve(1);
+    });
     const rs = await helper.expireAt({ key: 'k', atEpochSeconds: 1000 });
     expect(rs).toBe(true);
   });
 
   it('persist returns true when client returns 1', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.persist = mock(() => Promise.resolve(1));
+    mockClient.persist = mock(() => {
+      return Promise.resolve(1);
+    });
     const rs = await helper.persist({ key: 'k' });
     expect(rs).toBe(true);
   });
 
   it('persist returns false when client returns 0', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.persist = mock(() => Promise.resolve(0));
+    mockClient.persist = mock(() => {
+      return Promise.resolve(0);
+    });
     const rs = await helper.persist({ key: 'k' });
     expect(rs).toBe(false);
   });
 
   it('hExists returns true when client returns 1', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.hexists = mock(() => Promise.resolve(1));
+    mockClient.hexists = mock(() => {
+      return Promise.resolve(1);
+    });
     const rs = await helper.hExists({ key: 'h', field: 'f' });
     expect(rs).toBe(true);
   });
 
   it('hExists returns false when client returns 0', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.hexists = mock(() => Promise.resolve(0));
+    mockClient.hexists = mock(() => {
+      return Promise.resolve(0);
+    });
     const rs = await helper.hExists({ key: 'h', field: 'f' });
     expect(rs).toBe(false);
   });
 
   it('sIsMember returns true when client returns 1', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.sismember = mock(() => Promise.resolve(1));
+    mockClient.sismember = mock(() => {
+      return Promise.resolve(1);
+    });
     const rs = await helper.sIsMember({ key: 's', member: 'x' });
     expect(rs).toBe(true);
   });
 
   it('sIsMember returns false when client returns 0', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.sismember = mock(() => Promise.resolve(0));
+    mockClient.sismember = mock(() => {
+      return Promise.resolve(0);
+    });
     const rs = await helper.sIsMember({ key: 's', member: 'x' });
     expect(rs).toBe(false);
   });
@@ -327,7 +471,11 @@ describe('set with expiresIn', () => {
 
   it('set with expiresIn calls client.set(key, json, "PX", ms)', async () => {
     const { helper, mockClient } = buildHelper();
-    await helper.set({ key: 'mykey', value: { name: 'Alice' }, options: { expiresIn: 5000 } });
+    await helper.set({
+      key: 'mykey',
+      value: { name: 'Alice' },
+      options: { expiresIn: { value: 5000, unit: DurationUnits.MILLISECOND } },
+    });
     expect(mockClient.set).toHaveBeenCalledWith(
       'mykey',
       JSON.stringify({ name: 'Alice' }),
@@ -338,14 +486,36 @@ describe('set with expiresIn', () => {
 
   it('set with expiresIn = 0 does NOT use PX (zero is not positive)', async () => {
     const { helper, mockClient } = buildHelper();
-    await helper.set({ key: 'mykey', value: 'v', options: { expiresIn: 0 } });
+    await helper.set({
+      key: 'mykey',
+      value: 'v',
+      options: { expiresIn: { value: 0, unit: DurationUnits.MILLISECOND } },
+    });
     expect(mockClient.set).toHaveBeenCalledWith('mykey', JSON.stringify('v'));
   });
 
-  it('set with negative expiresIn does NOT use PX', async () => {
+  it('set with a negative expiresIn is refused and writes nothing', async () => {
     const { helper, mockClient } = buildHelper();
-    await helper.set({ key: 'mykey', value: 'v', options: { expiresIn: -1 } });
-    expect(mockClient.set).toHaveBeenCalledWith('mykey', JSON.stringify('v'));
+
+    await Rejection.expect({
+      task: helper.set({
+        key: 'mykey',
+        value: 'v',
+        options: { expiresIn: { value: -1, unit: DurationUnits.MILLISECOND } },
+      }),
+      message: /options\.expiresIn/,
+    });
+    expect(mockClient.set).not.toHaveBeenCalled();
+  });
+
+  it('set converts expiresIn to the milliseconds PX takes', async () => {
+    const { helper, mockClient } = buildHelper();
+    await helper.set({
+      key: 'mykey',
+      value: 'v',
+      options: { expiresIn: { value: 5, unit: DurationUnits.SECOND } },
+    });
+    expect(mockClient.set).toHaveBeenCalledWith('mykey', JSON.stringify('v'), 'PX', 5000);
   });
 });
 
@@ -383,7 +553,9 @@ describe('pub/sub callback error handling', () => {
         cb(new Error('boom'), 0);
       },
     );
-    expect(() => helper.subscribe({ topic: 'events' })).not.toThrow();
+    expect(() => {
+      return helper.subscribe({ topic: 'events' });
+    }).not.toThrow();
   });
 
   it('unsubscribe logs and does not throw when ioredis reports an error', () => {
@@ -393,7 +565,9 @@ describe('pub/sub callback error handling', () => {
         cb(new Error('boom'), 0);
       },
     );
-    expect(() => helper.unsubscribe({ topic: 'events' })).not.toThrow();
+    expect(() => {
+      return helper.unsubscribe({ topic: 'events' });
+    }).not.toThrow();
   });
 
   it('subscribe with an empty topic does NOT call client.subscribe', () => {
@@ -418,15 +592,26 @@ describe('del arg-mapping', () => {
 describe('get transform and getObject', () => {
   it('get applies the transform to a non-null value', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.get = mock(() => Promise.resolve('raw'));
-    const result = await helper.get({ key: 'k', transform: (v: string) => v.toUpperCase() });
+    mockClient.get = mock(() => {
+      return Promise.resolve('raw');
+    });
+    const result = await helper.get({
+      key: 'k',
+      transform: (v: string) => {
+        return v.toUpperCase();
+      },
+    });
     expect(result).toBe('RAW');
   });
 
   it('get returns null (no transform call) when the value is missing', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.get = mock(() => Promise.resolve(null));
-    const transform = mock((v: string) => v);
+    mockClient.get = mock(() => {
+      return Promise.resolve(null);
+    });
+    const transform = mock((v: string) => {
+      return v;
+    });
     const result = await helper.get({ key: 'k', transform });
     expect(result).toBeNull();
     expect(transform).not.toHaveBeenCalled();
@@ -434,7 +619,9 @@ describe('get transform and getObject', () => {
 
   it('getObject JSON-parses the stored value', async () => {
     const { helper, mockClient } = buildHelper();
-    mockClient.get = mock(() => Promise.resolve('{"a":1}'));
+    mockClient.get = mock(() => {
+      return Promise.resolve('{"a":1}');
+    });
     const result = await helper.getObject({ key: 'k' });
     expect(result).toEqual({ a: 1 });
   });

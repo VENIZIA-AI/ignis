@@ -1,5 +1,5 @@
-import { describe, test, expect } from 'bun:test';
-import { makeHelper } from './fake-client';
+import { describe, expect, test } from 'bun:test';
+import { makeHelper } from './fake-client.ts';
 
 describe('TypesenseConnector synonym sets', () => {
   test('upsertSynonymSet upserts items (multi-way, no root) via synonymSets(name).upsert', async () => {
@@ -10,7 +10,9 @@ describe('TypesenseConnector synonym sets', () => {
       items: [{ id: 'shoe', synonyms: ['shoe', 'sneaker', 'footwear'] }],
     });
 
-    const call = fake.calls.find((c) => c.op === 'synonymSets.upsert');
+    const call = fake.calls.find((c) => {
+      return c.op === 'synonymSets.upsert';
+    });
     expect(call?.args).toEqual([
       'products_synonyms',
       { items: [{ id: 'shoe', synonyms: ['shoe', 'sneaker', 'footwear'] }] },
@@ -25,7 +27,9 @@ describe('TypesenseConnector synonym sets', () => {
       items: [{ id: 'shoe-oneway', synonyms: ['sneaker'], root: 'shoe' }],
     });
 
-    const call = fake.calls.find((c) => c.op === 'synonymSets.upsert');
+    const call = fake.calls.find((c) => {
+      return c.op === 'synonymSets.upsert';
+    });
     expect(call?.args).toEqual([
       'products_synonyms',
       { items: [{ id: 'shoe-oneway', synonyms: ['sneaker'], root: 'shoe' }] },
@@ -62,7 +66,11 @@ describe('TypesenseConnector synonym sets', () => {
 
     const result = await helper.listSynonymSets();
 
-    expect(fake.calls.some((c) => c.op === 'synonymSets.retrieve')).toBe(true);
+    expect(
+      fake.calls.some((c) => {
+        return c.op === 'synonymSets.retrieve';
+      }),
+    ).toBe(true);
     expect(result).toEqual(['products_synonyms', 'brands_synonyms']);
   });
 
@@ -87,7 +95,9 @@ describe('TypesenseConnector synonym sets', () => {
 
     await helper.linkSynonymSets({ collection: 'products', synonymSets: ['products_synonyms'] });
 
-    const call = fake.calls.find((c) => c.op === 'collections.update');
+    const call = fake.calls.find((c) => {
+      return c.op === 'collections.update';
+    });
     expect(call?.args).toEqual(['products', { ['synonym_sets']: ['products_synonyms'] }]);
   });
 });

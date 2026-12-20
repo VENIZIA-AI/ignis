@@ -1,7 +1,7 @@
-import { Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import type { IHttpLikeError } from './guards';
-import { EntryOutcomes, type TEntryClassification } from './outcomes';
+import { Parser } from '@venizia/ignis-helpers/core';
+import type { IHTTPLikeError } from './guards.ts';
+import { EntryOutcomes, type TEntryClassification } from './outcomes.ts';
 
 // Typesense-specific error classification only; engine-agnostic plumbing lives in SearchConnectorInternal.
 export class TypesenseInternal {
@@ -13,7 +13,9 @@ export class TypesenseInternal {
     const common: Record<string, unknown> = {};
     const body: Record<string, unknown> = {};
 
-    for (const [key, value] of Object.entries(opts.params)) {
+    const paramEntries = Object.entries(opts.params);
+
+    for (const [key, value] of paramEntries) {
       if (TypesenseInternal.CACHE_PARAMS.has(key)) {
         common[key] = value;
         continue;
@@ -25,7 +27,7 @@ export class TypesenseInternal {
     return { common, body };
   }
 
-  private static asHttpLike(opts: { error: unknown }): IHttpLikeError {
+  private static asHTTPLike(opts: { error: unknown }): IHTTPLikeError {
     const { error } = opts;
 
     if (error && typeof error === 'object') {
@@ -38,7 +40,7 @@ export class TypesenseInternal {
   private static messageOf(opts: { error: unknown }): string {
     const { error } = opts;
 
-    const candidate = this.asHttpLike({ error });
+    const candidate = this.asHTTPLike({ error });
 
     if (typeof candidate.message === 'string') {
       return candidate.message.toLowerCase();
@@ -55,7 +57,7 @@ export class TypesenseInternal {
   private static classify(opts: { error: unknown; status: number; phrase: string }): boolean {
     const { error, status, phrase } = opts;
 
-    const httpStatus = this.asHttpLike({ error }).httpStatus;
+    const httpStatus = this.asHTTPLike({ error }).httpStatus;
 
     if (typeof httpStatus === 'number') {
       return httpStatus === status;

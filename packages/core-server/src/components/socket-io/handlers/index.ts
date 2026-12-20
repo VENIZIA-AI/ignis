@@ -1,1 +1,1 @@
-export * from './bun.handler';
+export * from './bun.handler.ts';

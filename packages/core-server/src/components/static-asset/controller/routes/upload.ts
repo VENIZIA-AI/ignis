@@ -1,33 +1,34 @@
-import type { TRouteContext } from '@/base/controllers';
+import type { TRouteContext } from '#src/controllers/index';
 import { z } from '@hono/zod-openapi';
 import {
   BaseStorageHelper,
-  RequestUtility,
   type IUploadFile,
   type IUploadResult,
+  Multipart,
   type TUploadNaming,
 } from '@venizia/ignis-helpers';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, UuidHelper } from '@venizia/ignis-helpers/core';
+import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
+import { getError, UUIDHelper } from '@venizia/ignis-helpers/core';
 import {
   StaticAssetErrors,
   StaticAssetMetaLinkCodes,
   StaticAssetRouteKeys,
   type TStaticAssetObjectKeyResolver,
   type TStaticAssetUploadLabels,
-} from '../../common';
-import { StaticAssetKeyScopeUtility } from '../../utilities/key-scope.utility';
-import { StaticAssetMetaLinkUtility } from '../../utilities/meta-link.utility';
-import { StaticAssetRouteOptionsUtility } from '../../utilities/route-options.utility';
+} from '../../common/index.ts';
+import { StaticAssetLimit } from '../../common/limits.ts';
+import { StaticAssetKeyScope } from '../../objects/key-scope.ts';
+import { StaticAssetMetaLink } from '../../objects/meta-link.ts';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
-  StaticAssetRouteUtility,
-} from './context';
-import { StaticAssetDefinition } from './definition';
-import { StaticAssetLabelsUtility, UploadLabelsSchema } from './labels';
-import { MetaLinkRowSchema } from './objects';
+  StaticAssetRoute,
+} from './context.ts';
+import { StaticAssetDefinition } from './definition.ts';
+import { StaticAssetLabel, UploadLabelsSchema } from './labels.ts';
+import { MetaLinkRowSchema } from './objects.ts';
+import { StaticAssetRouteOptions } from './options.ts';
 
 const MultipartBodySchema = z.object({
   files: z.union([z.instanceof(File), z.array(z.instanceof(File))]).openapi({
@@ -69,12 +70,12 @@ class StaticAssetUploadHandler {
       // A uuid folder right before the name, as the direct upload has: two uploads of one name never overwrite each other, and the caller's folder still groups the keys.
       const normalized = BaseStorageHelper.normalizeObjectName(naming);
       const nameStart = normalized.lastIndexOf('/') + 1;
-      const defaultKey = `${keyPrefix ?? ''}${normalized.slice(0, nameStart)}${UuidHelper.getInstance().v4()}/${normalized.slice(nameStart)}`;
+      const defaultKey = `${keyPrefix ?? ''}${normalized.slice(0, nameStart)}${UUIDHelper.getInstance().v4()}/${normalized.slice(nameStart)}`;
       const key = objectKey
         ? objectKey({ bucket: { name: bucketName }, file: naming.file, defaultKey })
         : defaultKey;
 
-      if (!StaticAssetKeyScopeUtility.isInScope({ key, keyPrefix })) {
+      if (!StaticAssetKeyScope.isInScope({ key, keyPrefix })) {
         throw getError({
           error: StaticAssetErrors.OBJECT_KEY_OUT_OF_SCOPE,
           message: `Object key is outside the key prefix of this entry | key: ${key} | keyPrefix: ${keyPrefix}`,
@@ -105,7 +106,7 @@ class StaticAssetUploadHandler {
           bucket: uploadResult.bucket,
           object: uploadResult.object,
         });
-        const data = await StaticAssetMetaLinkUtility.createRow({
+        const data = await StaticAssetMetaLink.createRow({
           metaLink,
           helper,
           storage: env.storage,
@@ -137,17 +138,22 @@ class StaticAssetUploadHandler {
 
   static async handle(opts: { ctx: TRouteContext; env: IStaticAssetRouteEnv }) {
     const { ctx, env } = opts;
-    const serverUpload = StaticAssetRouteUtility.requireFeature({
+    const serverUpload = StaticAssetRoute.requireFeature({
       value: env.serverUpload,
       feature: StaticAssetFeatures.SERVER_UPLOAD,
     });
-    const { bucket } = await StaticAssetRouteUtility.resolveTarget({ ctx, env });
+    // The route's body limit already resolved the limits for this request: the same answer is read back.
+    const [{ bucket }, limits] = await Promise.all([
+      StaticAssetRoute.resolveTarget({ ctx, env }),
+      StaticAssetLimit.serverUpload({ context: ctx, serverUpload }),
+    ]);
 
-    const { files, fields } = await RequestUtility.parseMultipartBody({
+    // eslint-disable-next-line @venizia/prefer-promise-all -- the target is validated before the request body is read: an upload for a rejected target is never buffered
+    const { files, fields } = await Multipart.read({
       context: ctx,
-      maxFiles: serverUpload.maxFiles,
+      maxFiles: limits.maxFiles,
     });
-    const labels = StaticAssetLabelsUtility.parse({ fields });
+    const labels = StaticAssetLabel.parse({ fields });
     const folderPath = fields.folderPath || undefined;
 
     const uploadFiles: IUploadFile[] = files.map((file) => {
@@ -161,10 +167,10 @@ class StaticAssetUploadHandler {
       }
 
       // Authoritative: `buffer.length`, not the client-declared `size`.
-      if (serverUpload.maxBytes !== undefined && buffer.length > serverUpload.maxBytes) {
+      if (limits.maxBytes !== undefined && buffer.length > limits.maxBytes) {
         throw getError({
           error: StaticAssetErrors.UPLOAD_TOO_LARGE,
-          message: `File ${file.originalname} of ${buffer.length} bytes exceeds the maximum of ${serverUpload.maxBytes}`,
+          message: `File ${file.originalname} of ${buffer.length} bytes exceeds the maximum of ${limits.maxBytes}`,
         });
       }
 
@@ -200,29 +206,45 @@ class StaticAssetUploadHandler {
 export const uploadRoute: IStaticAssetRoute = {
   key: StaticAssetRouteKeys.UPLOAD,
   feature: StaticAssetFeatures.SERVER_UPLOAD,
-  build: (env) => ({
-    config: StaticAssetDefinition.multipart({
-      method: HTTP.Methods.POST,
-      path: '/objects',
-      body: MultipartBodySchema,
-      response: z.array(
-        z.object({
-          bucket: z.object({ name: z.string() }),
-          object: z.object({ key: z.string(), size: z.number(), contentType: z.string() }),
-          link: z.string(),
-          metaLink: MetaLinkOutcomeSchema,
-        }),
-      ),
-    }),
-    handler: (ctx) => StaticAssetUploadHandler.handle({ ctx, env }),
-  }),
+  build: (env) => {
+    return {
+      config: StaticAssetDefinition.multipart({
+        method: HTTP.Methods.POST,
+        path: '/objects',
+        body: MultipartBodySchema,
+        response: z.array(
+          z.object({
+            bucket: z.object({ name: z.string() }),
+            object: z.object({ key: z.string(), size: z.number(), contentType: z.string() }),
+            link: z.string(),
+            metaLink: MetaLinkOutcomeSchema,
+          }),
+        ),
+      }),
+      handler: (ctx) => {
+        return StaticAssetUploadHandler.handle({ ctx, env });
+      },
+    };
+  },
   // The route's body validator reads the whole multipart body, so the body limit has to run before it.
-  middleware: ({ env, own }) =>
-    env.serverUpload?.maxBytes === undefined
+  middleware: ({ env, own }) => {
+    const { serverUpload } = env;
+
+    return serverUpload?.maxSize === undefined
       ? own
-      : StaticAssetRouteOptionsUtility.appendBodyLimit({
+      : StaticAssetRouteOptions.appendBodyLimit({
           middleware: own,
-          maxBytes: env.serverUpload.maxBytes,
-          maxFiles: env.serverUpload.maxFiles,
-        }),
+          resolve: async (context) => {
+            const { maxBytes, maxFiles } = await StaticAssetLimit.serverUpload({
+              context,
+              serverUpload,
+            });
+
+            return StaticAssetRouteOptions.ceiling({
+              maxSize: { value: maxBytes ?? 0, unit: SizeUnits.BYTE },
+              maxFiles,
+            });
+          },
+        });
+  },
 };

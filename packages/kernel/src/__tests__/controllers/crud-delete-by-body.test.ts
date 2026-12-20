@@ -1,14 +1,14 @@
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import { BaseAppErrorMiddleware } from '@/base/middlewares';
-import { controller, repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container } from '@/helpers/inversion';
+import { BindingNamespaces } from '#src/common/bindings';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import { controller, repository } from '#src/decorators/index';
+import { BindingKey, Container } from '#src/helpers/inversion/index';
+import { BaseAppErrorMiddleware } from '#src/middlewares/index';
+import { AbstractEntity } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { answer, StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { answer, StubRepository } from './stub-repository.ts';
 
 const itemSchema = z.object({ id: z.string(), title: z.string() });
 
@@ -34,19 +34,19 @@ class RecordingRepository extends StubRepository {
 }
 
 const open = async () => {
-  const CrudController = CrudControllerFactory.build({
+  const CRUDController = CRUDControllerFactory.build({
     repository: RecordingRepository,
     routes: { deleteBy: true },
   });
 
   @controller({ path: '/items' })
-  class DeleteByController extends CrudController {}
+  class DeleteByController extends CRUDController {}
 
   const repositoryInstance = new RecordingRepository('x');
   const container = new Container();
   container
     .bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.REPOSITORY,
         key: 'RecordingRepository',
       }),

@@ -799,7 +799,10 @@ export interface ISearchResult<DocumentType extends object = object, HighlightTy
     found: number;
     isFoundExact: boolean;
     outOf?: number;
-    searchTimeMs?: number;
+    /** How long the engine took to run the search. */
+    searchTime?: IDuration;
+    /** Renamed to `searchTime`; refused only at compile time. */
+    searchTimeMs?: never;
     hits?: Array<{
         document: DocumentType;
         highlight?: HighlightType;
@@ -907,12 +910,14 @@ What a call can say about itself.
 ```ts
 export interface ITypesenseCallOptions {
     /**
-     * Overrides the client's `connectionTimeoutSeconds` for this call: a positive integer of milliseconds.
+     * Overrides the client's `connectionTimeout` for this call: a positive whole number of milliseconds once converted.
      * It is how long to wait for the engine's answer and, once a body is arriving, the longest silence before the call fails;
      * it is not a deadline for the whole transfer. A call that answers late (an import, a schema change) needs it; a stream
      * whose reader pauses (an import of each batch, a slow disk) needs it larger than the longest pause.
      */
-    timeoutMs?: number;
+    timeout?: IDuration;
+    /** Renamed `timeout`: the old key is refused at compile time only. */
+    timeoutMs?: never;
 }
 ```
 
@@ -926,12 +931,12 @@ Narrow structural view of the Typesense client the connector needs, so a test fa
 
 ```ts
 export interface ITypesenseClientLike {
-    collections(): ITypesenseCollectionsApi;
-    collections(collectionName: string): ITypesenseCollectionApi;
-    aliases(): ITypesenseAliasesApi;
-    aliases(aliasName: string): ITypesenseAliasApi;
-    synonymSets(): ITypesenseSynonymSetsApi;
-    synonymSets(synonymSetName: string): ITypesenseSynonymSetApi;
+    collections(): ITypesenseCollectionsAPI;
+    collections(collectionName: string): ITypesenseCollectionAPI;
+    aliases(): ITypesenseAliasesAPI;
+    aliases(aliasName: string): ITypesenseAliasAPI;
+    synonymSets(): ITypesenseSynonymSetsAPI;
+    synonymSets(synonymSetName: string): ITypesenseSynonymSetAPI;
     health: {
         retrieve(): Promise<unknown>;
     };
@@ -940,21 +945,21 @@ export interface ITypesenseClientLike {
     };
 }
 
-interface ITypesenseCollectionsApi {
+interface ITypesenseCollectionsAPI {
     create(schema: CollectionCreateSchema): Promise<CollectionSchema>;
     retrieve(options?: unknown): Promise<CollectionSchema[]>;
 }
 
-interface ITypesenseCollectionApi {
-    documents(): ITypesenseDocumentsApi;
-    documents(documentId: string): ITypesenseDocumentApi;
+interface ITypesenseCollectionAPI {
+    documents(): ITypesenseDocumentsAPI;
+    documents(documentId: string): ITypesenseDocumentAPI;
     retrieve(): Promise<CollectionSchema>;
     update(schema: unknown): Promise<unknown>;
     delete(options?: unknown): Promise<unknown>;
     exists(): Promise<boolean>;
 }
 
-interface ITypesenseDocumentsApi {
+interface ITypesenseDocumentsAPI {
     create(document: unknown, options?: unknown): Promise<unknown>;
     upsert(document: unknown, options?: unknown): Promise<unknown>;
     update(document: unknown, options: unknown): Promise<unknown>;
@@ -966,25 +971,25 @@ interface ITypesenseDocumentsApi {
     exportStream(options?: unknown): Promise<AsyncIterable<string | Uint8Array>>;
 }
 
-interface ITypesenseDocumentApi {
+interface ITypesenseDocumentAPI {
     retrieve(): Promise<unknown>;
     update(partialDocument: unknown, options?: unknown): Promise<unknown>;
     delete(options?: unknown): Promise<unknown>;
 }
 
-interface ITypesenseAliasesApi {
+interface ITypesenseAliasesAPI {
     upsert(name: string, mapping: unknown): Promise<unknown>;
 }
 
-interface ITypesenseAliasApi {
+interface ITypesenseAliasAPI {
     retrieve(): Promise<unknown>;
 }
 
-interface ITypesenseSynonymSetsApi {
+interface ITypesenseSynonymSetsAPI {
     retrieve(): Promise<unknown>;
 }
 
-interface ITypesenseSynonymSetApi {
+interface ITypesenseSynonymSetAPI {
     upsert(params: unknown): Promise<unknown>;
     retrieve(): Promise<unknown>;
     delete(): Promise<unknown>;
@@ -1005,21 +1010,23 @@ export interface ITypesenseConnectorOptions extends ISearchConnectorCallbacks {
     nodes: ITypesenseNode[];
     apiKey: string;
     /**
-     * Timeout of the whole client, in seconds.
+     * Timeout of the whole client.
      *
-     * @default 5
+     * @default { value: 5, unit: DurationUnits.SECOND }
      */
-    connectionTimeoutSeconds?: number;
+    connectionTimeout?: IDuration;
+    /** Renamed `connectionTimeout`: the old key is refused at compile time only. */
+    connectionTimeoutSeconds?: never;
     numRetries?: number;
     scope?: string;
     identifier?: string;
     /**
-     * Builds the client of one call that sets `timeoutMs`: `typesense-js` has one timeout per client, so a per-call
-     * timeout runs on its own client with `connectionTimeoutSeconds` set. The default builds a `Client` from `nodes`,
+     * Builds the client of one call that sets `timeout`: `typesense-js` has one timeout per client, so a per-call
+     * timeout runs on its own client with `connectionTimeout` set. The default builds a `Client` from `nodes`,
      * `apiKey` and `numRetries`; pass it when you inject your own `client` (a test fake, a wrapped client).
      */
     createClient?: (opts: {
-        connectionTimeoutSeconds: number;
+        connectionTimeout: IDuration;
     }) => ITypesenseClientLike;
 }
 ```
@@ -1040,7 +1047,9 @@ export interface ITypesenseDataSourceSettings {
         protocol?: string;
     }>;
     apiKey: string;
-    connectionTimeoutSeconds?: number;
+    connectionTimeout?: IDuration;
+    /** Renamed `connectionTimeout`: the old key is refused at compile time only. */
+    connectionTimeoutSeconds?: never;
     numRetries?: number;
 }
 ```
@@ -1073,7 +1082,9 @@ The remote-embedding parameters of an import, each a positive integer; a field l
 export interface ITypesenseRemoteEmbeddingOptions {
     batchSize?: number;
     /** How long Typesense waits for the provider; not this client's request timeout. */
-    timeoutMs?: number;
+    timeout?: IDuration;
+    /** Renamed `timeout`: the old key is refused at compile time only. */
+    timeoutMs?: never;
     numTries?: number;
 }
 ```
@@ -1126,8 +1137,10 @@ export interface ITypesenseTuning {
     textMatchType?: TTypesenseTextMatchType;
     rerankHybridMatches?: boolean;
     useCache?: boolean;
-    /** Seconds a cached result is served. */
-    cacheTtl?: number;
+    /** How long a cached result is served; Typesense reads whole seconds, so it is rounded to the nearest second. */
+    cacheTTL?: IDuration;
+    /** Renamed to `cacheTTL` in 0.5.1. */
+    cacheTtl?: never;
     /** How many candidate documents Typesense considers for a typo or prefix match; a positive integer. */
     maxCandidates?: number;
     /**

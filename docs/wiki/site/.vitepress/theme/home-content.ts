@@ -50,12 +50,15 @@ export const HOME: THomeContent = {
   id: 'ignis',
   name: 'IGNIS',
   version: VERSION,
-  eyebrow: `IGNIS ${VERSION} · MIT · Hono · Drizzle · Bun 1.4+`,
+  eyebrow: `IGNIS ${VERSION} · MIT · Hono · Drizzle · Bun 1.5+`,
   title: [['Focus on business value.'], 'IGNIS holds the\u00A0discipline.'],
   lede: 'Controllers, services and repositories, connected by dependency injection. Validation and API docs come from the same code.',
   install: {
     label: 'Create a project',
-    lines: ['bun x @venizia/vulcan@next project init --preset ignis', 'cd my-product && make dev'],
+    lines: [
+      'bun x @venizia/vulcan@next project init --preset ignis@next',
+      'cd my-product && make dev',
+    ],
   },
   cta: [
     ['5-Minute Quickstart', '/guides/get-started/5-minute-quickstart'],
@@ -146,7 +149,7 @@ export const HOME: THomeContent = {
       title: 'Create',
       text: 'One command writes a monorepo with a first controller, tests and the files of your coding agents.',
       lines: [
-        ['cmd', 'bun x @venizia/vulcan@next project init --preset ignis'],
+        ['cmd', 'bun x @venizia/vulcan project init --preset ignis'],
         ['c', '# it asks four names: the project, the backend folder,'],
         ['c', '# the app and the shared code folder'],
       ],

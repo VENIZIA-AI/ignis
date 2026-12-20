@@ -3,9 +3,9 @@ import { ZodNameDetector } from './detector';
 import { ZodNameExports } from './exports';
 import { ZodNameLocator } from './locator';
 import { ZodNamesProject } from './project';
-import { ZodNameRefusals } from './refusals';
+import { ZodNameRefusal } from './refusals';
 import type { IZodNameCollision } from './refusals';
-import { ZodNameRewrites } from './rewrites';
+import { ZodNameRewrite } from './rewrites';
 import type { IZodListedName, IZodPlannedUnit, TTypeScript } from './types';
 import { ZodNameVerifier } from './verifier';
 
@@ -49,11 +49,14 @@ export class ZodNamePlanner {
       root,
       files: targets,
       ignore,
-      read: (file) => project.read(file),
+      read: (file) => {
+        return project.read(file);
+      },
     });
 
-    const lineOf = (place: { file: string; position: number }) =>
-      (project.read(place.file) ?? '').slice(0, place.position).split('\n').length;
+    const lineOf = (place: { file: string; position: number }) => {
+      return (project.read(place.file) ?? '').slice(0, place.position).split('\n').length;
+    };
 
     const { units: declared, unresolved } = ZodNameLocator.units({
       typescript,
@@ -101,7 +104,7 @@ export class ZodNamePlanner {
       }
 
       const reason =
-        ZodNameRefusals.ofPlaces({ unit: found, files, shown }) ??
+        ZodNameRefusal.ofPlaces({ unit: found, files, shown }) ??
         exports.refusalOf({ unit: found });
 
       if (reason !== undefined) {
@@ -113,8 +116,10 @@ export class ZodNamePlanner {
       return [found];
     });
 
-    const findCollisions = () =>
-      ZodNameRefusals.collisions({ typescript, project, units: located, shown });
+    const findCollisions = () => {
+      return ZodNameRefusal.collisions({ typescript, project, units: located, shown });
+    };
+
     let collisions = findCollisions();
     const verifier = new ZodNameVerifier({ typescript, project, files });
     let accepted = new Set(located);
@@ -122,7 +127,11 @@ export class ZodNamePlanner {
 
     if (accepted.size > 0) {
       verifier.record({
-        files: located.flatMap(({ locations }) => locations.map(({ file }) => file)),
+        files: located.flatMap(({ locations }) => {
+          return locations.map(({ file }) => {
+            return file;
+          });
+        }),
       });
     }
 
@@ -133,9 +142,11 @@ export class ZodNamePlanner {
       let next = new Map<string, { text: string; places: number }>();
 
       if (failed.size === 0) {
-        next = ZodNameRewrites.apply({
+        next = ZodNameRewrite.apply({
           units: [...accepted],
-          read: (file) => project.read(file) ?? '',
+          read: (file) => {
+            return project.read(file) ?? '';
+          },
         });
         failed = ZodNamePlanner.broken({
           project,
@@ -146,9 +157,9 @@ export class ZodNamePlanner {
         });
       }
 
-      const respelled = [...failed].filter(
-        ([unit, failure]) => failure.isRespellable && ZodNamePlanner.respell({ unit }),
-      );
+      const respelled = [...failed].filter(([unit, failure]) => {
+        return failure.isRespellable && ZodNamePlanner.respell({ unit });
+      });
 
       if (respelled.length > 0) {
         collisions = findCollisions();
@@ -156,16 +167,20 @@ export class ZodNamePlanner {
       }
 
       if (failed.size === 0) {
-        for (const unit of accepted) {
-          const dirty = unit.locations.find(({ file }) => blocked.has(file));
+        const dirtyUnits = [...accepted].flatMap((unit) => {
+          const dirty = unit.locations.find(({ file }) => {
+            return blocked.has(file);
+          });
 
-          if (dirty) {
-            isBlocked = true;
-            failed.set(unit, {
-              reason: `refused: ${shown(dirty.file)} has local changes (commit, stash or "git add" them, then run again)`,
-              isRespellable: false,
-            });
-          }
+          return dirty ? [{ unit, dirty }] : [];
+        });
+
+        for (const { unit, dirty } of dirtyUnits) {
+          isBlocked = true;
+          failed.set(unit, {
+            reason: `refused: ${shown(dirty.file)} has local changes (commit, stash or "git add" them, then run again)`,
+            isRespellable: false,
+          });
         }
       }
 
@@ -178,7 +193,11 @@ export class ZodNamePlanner {
         refuse(unit, reason);
       }
 
-      accepted = new Set([...accepted].filter((unit) => !failed.has(unit)));
+      accepted = new Set(
+        [...accepted].filter((unit) => {
+          return !failed.has(unit);
+        }),
+      );
     }
 
     return { units: [...accepted], changes, listed, isBlocked };
@@ -193,17 +212,22 @@ export class ZodNamePlanner {
     const failed = new Map<IZodPlannedUnit, IZodNameFailure>();
 
     for (const unit of accepted) {
-      const held = (collisions.get(unit) ?? []).filter((each) =>
-        each.while
+      const held = (collisions.get(unit) ?? []).filter((each) => {
+        return each.while
           ? accepted.has(each.while)
-          : each.unless.length === 0 || each.unless.some((other) => !accepted.has(other)),
-      );
+          : each.unless.length === 0 ||
+              each.unless.some((other) => {
+                return !accepted.has(other);
+              });
+      });
       const [first] = held;
 
       if (first) {
         failed.set(unit, {
           reason: first.reason,
-          isRespellable: held.every((each) => !each.isSibling && each.name === unit.typeName),
+          isRespellable: held.every((each) => {
+            return !each.isSibling && each.name === unit.typeName;
+          }),
         });
       }
     }
@@ -227,18 +251,26 @@ export class ZodNamePlanner {
 
     const errors = verifier.added();
 
-    for (const file of changes.keys()) {
+    const changedFiles = changes.keys();
+
+    for (const file of changedFiles) {
       project.write({ file, text: undefined });
     }
 
     const blamed = ZodNameVerifier.blame({ errors, units });
 
     // Of the types blamed for one name, the one declared first keeps it.
-    const types = [...blamed.keys()].filter(({ isTypeOnly }) => isTypeOnly);
+    const types = [...blamed.keys()].filter(({ isTypeOnly }) => {
+      return isTypeOnly;
+    });
 
     for (const unit of types) {
-      const rivals = types.filter((other) => other !== unit && other.typeName === unit.typeName);
-      const isFirst = rivals.every((other) => ZodNameRefusals.isBefore({ unit, other }));
+      const rivals = types.filter((other) => {
+        return other !== unit && other.typeName === unit.typeName;
+      });
+      const isFirst = rivals.every((other) => {
+        return ZodNameRefusal.isBefore({ unit, other });
+      });
 
       if (rivals.length > 0 && isFirst) {
         blamed.delete(unit);
@@ -246,13 +278,15 @@ export class ZodNamePlanner {
     }
 
     return new Map(
-      [...blamed].map(([unit, error]) => [
-        unit,
-        {
-          reason: `does not type-check after the rename: ${shown(error.file)}:${error.line} TS${error.code} ${error.message}`,
-          isRespellable: true,
-        },
-      ]),
+      [...blamed].map(([unit, error]) => {
+        return [
+          unit,
+          {
+            reason: `does not type-check after the rename: ${shown(error.file)}:${error.line} TS${error.code} ${error.message}`,
+            isRespellable: true,
+          },
+        ];
+      }),
     );
   }
 

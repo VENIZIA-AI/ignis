@@ -1,17 +1,19 @@
-import { SqlitePrincipalEnricher } from '@/relational/sqlite/models';
+import { SqlitePrincipalEnricher } from '#src/relational/sqlite/models/index';
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
+import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { getTableConfig, sqliteTable } from 'drizzle-orm/sqlite-core';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
-import { drizzle } from 'drizzle-orm/bun-sqlite';
 
 type TEquals<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
-const assertType = <Check extends true>(): Check | undefined => undefined;
+const assertType = <Check extends true>(): Check | undefined => {
+  return undefined;
+};
 
 // Emits the DDL the table definition implies, so a real insert exercises the column modifiers.
-const createTableSql = (table: SQLiteTable) => {
+const createTableSQL = (table: SQLiteTable) => {
   const config = getTableConfig(table);
   const columns = config.columns.map((column) => {
     const notNull = column.notNull ? ' NOT NULL' : '';
@@ -25,7 +27,7 @@ const createTableSql = (table: SQLiteTable) => {
 
 const open = (table: SQLiteTable) => {
   const sqlite = new Database(':memory:');
-  sqlite.run(createTableSql(table));
+  sqlite.run(createTableSQL(table));
 
   return { sqlite, db: drizzle(sqlite) };
 };
@@ -126,8 +128,10 @@ describe('the SQLite principal enricher discriminator column', () => {
     });
     const { sqlite, db } = open(table);
 
-    // @ts-expect-error principalType is required
-    const insertWithoutType = () => db.insert(table).values({ principalId: 'u1' }).run();
+    const insertWithoutType = () => {
+      // @ts-expect-error principalType is required
+      return db.insert(table).values({ principalId: 'u1' }).run();
+    };
 
     expect(insertWithoutType).toThrow(/NOT NULL constraint failed/);
 
@@ -185,11 +189,13 @@ describe('the SQLite principal enricher discriminator column', () => {
   });
 
   test('a widened boolean flag takes the NOT NULL branch as one type, not a union', () => {
-    const widened = (flag: boolean) =>
-      SqlitePrincipalEnricher.generateColumnDefs({
+    const widened = (flag: boolean) => {
+      return SqlitePrincipalEnricher.generateColumnDefs({
         polymorphicIdType: 'string',
         isNullableDiscriminator: flag,
       });
+    };
+
     const strict = SqlitePrincipalEnricher.generateColumnDefs({
       polymorphicIdType: 'string',
       isNullableDiscriminator: false,
@@ -201,11 +207,13 @@ describe('the SQLite principal enricher discriminator column', () => {
   });
 
   test('a widened boolean isNullableId takes the NOT NULL branch as one type, not a union', () => {
-    const widened = (flag: boolean) =>
-      SqlitePrincipalEnricher.generateColumnDefs({
+    const widened = (flag: boolean) => {
+      return SqlitePrincipalEnricher.generateColumnDefs({
         polymorphicIdType: 'string',
         isNullableId: flag,
       });
+    };
+
     const strict = SqlitePrincipalEnricher.generateColumnDefs({ polymorphicIdType: 'string' });
 
     assertType<TEquals<ReturnType<typeof widened>['principalId'], typeof strict.principalId>>();

@@ -1,8 +1,8 @@
+import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/driver';
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers/driver';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
-export type { IStatementResult } from '@/relational/core/drivers/driver';
+export type { IStatementResult } from '#src/relational/core/drivers/driver';
 
 /**
  * Drizzle connector for any async SQLite driver. Result kind is pinned to `'async'` - a `'sync'`

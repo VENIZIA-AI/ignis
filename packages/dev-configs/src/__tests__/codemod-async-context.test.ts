@@ -1,14 +1,15 @@
 import { describe, expect, spyOn, test } from 'bun:test';
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { AsyncContextCommand, AsyncContextRemoval } from '../cli/codemod/async-context';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
-const rewrite = (source: string) =>
-  AsyncContextRemoval.rewrite({ typescript: ts, fileName: 'file.ts', source });
+const rewrite = (source: string) => {
+  return AsyncContextRemoval.rewrite({ typescript: ts, fileName: 'file.ts', source });
+};
 
 describe('devz codemod async-context', () => {
   test('the key goes with its line, whatever its value', () => {
@@ -54,7 +55,11 @@ describe('devz codemod async-context', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([2, 3]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([2, 3]);
   });
 
   test('the comment above the key goes with it', () => {
@@ -85,15 +90,19 @@ describe('devz codemod async-context', () => {
       const result = rewrite(source);
 
       expect(result.output).toBe(source);
-      expect(result.manual.map((entry) => entry.line)).toEqual([1]);
+      expect(
+        result.manual.map((entry) => {
+          return entry.line;
+        }),
+      ).toEqual([1]);
     });
   }
 
   test('--check exits 1 while only a line for a person remains', async () => {
     const root = mkdtempSync(join(tmpdir(), 'async-context-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     writeFileSync(join(root, 'a.ts'), 'export const a = { port: 1, asyncContext: store };\n');
-    const log = spyOn(CliOutput, 'log').mockImplementation(() => {});
+    const log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
     const code = await AsyncContextCommand.run({ root, args: ['--check'] });
     log.mockRestore();
     rmSync(root, { recursive: true, force: true });

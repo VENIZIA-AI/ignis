@@ -1,16 +1,19 @@
-import { describe, expect, test } from 'bun:test';
+import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '#src/components/auth/index';
+import { JWSTokenService } from '#src/components/auth/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
 import { decodeJwt } from 'jose';
-import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '@/components/auth';
-import { JWSTokenService } from '@/components/auth';
 
 const JWT_SECRET = 'jwt-secret-that-is-long-enough-for-hs256';
+
 const APPLICATION_SECRET = '0123456789abcdef0123456789abcdef';
 
 const buildService = (overrides: Partial<IJWSTokenServiceOptions> = {}) => {
   return new JWSTokenService({
     jwtSecret: JWT_SECRET,
-    getTokenExpiresFn: () => 3600,
+    getTokenExpiresFn: () => {
+      return 3600;
+    },
     claims: { issuer: 'test-issuer', audience: 'test-audience' },
     ...overrides,
   } as IJWSTokenServiceOptions);
@@ -24,7 +27,9 @@ const buildPayload = (): IJWTTokenPayload => {
 };
 
 /** Reads a token's claims WITHOUT verifying it - the wire truth, not what the service claims. */
-const readClaims = (token: string) => decodeJwt(token) as Record<string, unknown>;
+const readClaims = (token: string) => {
+  return decodeJwt(token) as Record<string, unknown>;
+};
 
 describe('JWSTokenService - construction guards', () => {
   test('a missing jwtSecret is refused at construction, not at first use', () => {
@@ -66,7 +71,11 @@ describe('JWSTokenService - generate', () => {
   });
 
   test('the token carries iat/nbf/exp, and exp honours getTokenExpiresFn', async () => {
-    const service = buildService({ getTokenExpiresFn: () => 60 });
+    const service = buildService({
+      getTokenExpiresFn: () => {
+        return 60;
+      },
+    });
 
     const token = await service.generate({ payload: buildPayload() });
     const claims = readClaims(token);
@@ -77,9 +86,18 @@ describe('JWSTokenService - generate', () => {
   });
 
   test('a per-call getTokenExpiresFn overrides the constructor default', async () => {
-    const service = buildService({ getTokenExpiresFn: () => 3600 });
+    const service = buildService({
+      getTokenExpiresFn: () => {
+        return 3600;
+      },
+    });
 
-    const token = await service.generate({ payload: buildPayload(), getTokenExpiresFn: () => 10 });
+    const token = await service.generate({
+      payload: buildPayload(),
+      getTokenExpiresFn: () => {
+        return 10;
+      },
+    });
     const claims = readClaims(token);
 
     expect(claims['exp']).toBe((claims['iat'] as number) + 10);
@@ -155,7 +173,11 @@ describe('JWSTokenService - verify rejects every bad token', () => {
 
   test('an expired token is rejected', async () => {
     // A negative lifetime puts `exp` in the past the moment the token is signed.
-    const service = buildService({ getTokenExpiresFn: () => -10 });
+    const service = buildService({
+      getTokenExpiresFn: () => {
+        return -10;
+      },
+    });
     const token = await service.generate({ payload: buildPayload() });
 
     let caught: unknown;
@@ -253,10 +275,9 @@ describe('JWSTokenService - payload encryption', () => {
 
 describe('JWSTokenService - a payload without roles', () => {
   test('generate signs a token with no roles claim, in the clear and encrypted', async () => {
-    for (const service of [
-      buildService(),
-      buildService({ applicationSecret: APPLICATION_SECRET }),
-    ]) {
+    const services = [buildService(), buildService({ applicationSecret: APPLICATION_SECRET })];
+
+    for (const service of services) {
       const token = await service.generate({ payload: { userId: 42 } });
       const verified = await service.verify({ type: 'Bearer', token });
 

@@ -1,16 +1,20 @@
-import { fromError, getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import type { IBffErrorEnvelope, IBffRequestEnvelope, IBffResponseEnvelope } from './common';
+import { ApplicationError, fromError, getError, Parser } from '@venizia/ignis-helpers/core';
+import type {
+  IBFFErrorEnvelope,
+  IBFFRequestEnvelope,
+  IBFFResponseEnvelope,
+} from './common/index.ts';
 
 /**
  * Every request built inside the Worker uses this origin. Never `self.location.href`: a `blob:`
- * worker origin is opaque and `new URL(path, blobUrl)` throws, and Hono's `getPath()` mis-parses
+ * worker origin is opaque and `new URL(path, blobURL)` throws, and Hono's `getPath()` mis-parses
  * `file://`. Hono never resolves the host - it string-scans from `indexOf(':') + 4`.
  */
 export const BFF_SYNTHETIC_ORIGIN = 'http://ignis.internal';
 
 /** Turns `Request`/`Response`/`Error` into plain structured-cloneable shapes and back - none of the three survives `postMessage` as itself. */
-export class BffEnvelope {
+export class BFFEnvelope {
   /**
    * Statuses the Fetch spec forbids a body on - `new Response(body, { status })` throws if `body`
    * is anything but `null` for one of these, even an empty `ArrayBuffer`.
@@ -22,7 +26,7 @@ export class BffEnvelope {
    * against the page's real origin (or a relative path resolved against it); `decodeRequest` on the
    * far side always reconstructs on `BFF_SYNTHETIC_ORIGIN`.
    */
-  static toSyntheticUrl(opts: { url: string }): string {
+  static toSyntheticURL(opts: { url: string }): string {
     const url = new URL(opts.url);
 
     return `${BFF_SYNTHETIC_ORIGIN}${url.pathname}${url.search}${url.hash}`;
@@ -38,7 +42,7 @@ export class BffEnvelope {
     request: Request;
     id: string;
     url?: string;
-  }): Promise<IBffRequestEnvelope> {
+  }): Promise<IBFFRequestEnvelope> {
     const { request, id, url } = opts;
     const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
 
@@ -58,7 +62,7 @@ export class BffEnvelope {
     };
   }
 
-  static decodeRequest(opts: { envelope: IBffRequestEnvelope }): Request {
+  static decodeRequest(opts: { envelope: IBFFRequestEnvelope }): Request {
     const { envelope } = opts;
 
     return new Request(envelope.url, {
@@ -71,9 +75,9 @@ export class BffEnvelope {
   static async encodeResponse(opts: {
     response: Response;
     id: string;
-  }): Promise<IBffResponseEnvelope> {
+  }): Promise<IBFFResponseEnvelope> {
     const { response, id } = opts;
-    const hasBody = !BffEnvelope.NULL_BODY_STATUSES.has(response.status);
+    const hasBody = !BFFEnvelope.NULL_BODY_STATUSES.has(response.status);
 
     let body: ArrayBuffer | undefined;
 
@@ -91,9 +95,9 @@ export class BffEnvelope {
     };
   }
 
-  static decodeResponse(opts: { envelope: IBffResponseEnvelope }): Response {
+  static decodeResponse(opts: { envelope: IBFFResponseEnvelope }): Response {
     const { envelope } = opts;
-    const body = BffEnvelope.NULL_BODY_STATUSES.has(envelope.status)
+    const body = BFFEnvelope.NULL_BODY_STATUSES.has(envelope.status)
       ? null
       : (envelope.body ?? null);
 
@@ -112,7 +116,7 @@ export class BffEnvelope {
    * A foreign error gets `500`, matching what the framework's error middleware gives an UNEXPECTED
    * one on the server. Anything reaching here already escaped the whole HTTP layer.
    */
-  static encodeError(opts: { id: string; error: unknown }): IBffErrorEnvelope {
+  static encodeError(opts: { id: string; error: unknown }): IBFFErrorEnvelope {
     const { id, error } = opts;
     const applicationError = ApplicationError.isApplicationError(error)
       ? error
@@ -132,7 +136,7 @@ export class BffEnvelope {
     };
   }
 
-  static decodeError(opts: { envelope: IBffErrorEnvelope }): ApplicationError {
+  static decodeError(opts: { envelope: IBFFErrorEnvelope }): ApplicationError {
     const { envelope } = opts;
     const { args } = envelope.error;
 

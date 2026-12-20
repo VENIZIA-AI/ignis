@@ -1,18 +1,18 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
-import { controller } from '@/base/metadata';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
-import { RequestTrackerComponent } from '@/components/request-tracker';
+import { BaseApplication } from '#src/applications/index';
+import { RequestTrackerComponent } from '#src/components/request-tracker/index';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
+import type { TRouteContext } from '#src/controllers/index';
+import { BaseRESTController } from '#src/controllers/index';
+import { controller } from '#src/metadata/index';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { RequestUtility } from '@venizia/ignis-helpers';
+import { Multipart } from '@venizia/ignis-helpers';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { ControllerTransports, OpenApiResponses, MetadataRegistry } from '@venizia/ignis-kernel';
+import { ControllerTransports, MetadataRegistry, OpenAPIResponse } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { FakeStorageHelper } from '../components/static-asset/fake-storage.helper';
+import { FakeStorageHelper } from '../components/static-asset/fake-storage.helper.ts';
 
 /**
  * A malformed form body is the caller's fault in every environment. The request spy used to parse
@@ -20,6 +20,7 @@ import { FakeStorageHelper } from '../components/static-asset/fake-storage.helpe
  * form readers must give the same answer wherever the parse happens.
  */
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
+
 const BODY_MALFORMED_CODE = 'core.request.body_malformed';
 
 const TEST_CONFIGS: IApplicationConfigs = {
@@ -30,7 +31,7 @@ const TEST_CONFIGS: IApplicationConfigs = {
 };
 
 @controller({ path: '/hand' })
-class HandParsedController extends BaseRestController {
+class HandParsedController extends BaseRESTController {
   constructor() {
     super({ scope: HandParsedController.name, path: '/hand', isStrict: false });
   }
@@ -41,14 +42,14 @@ class HandParsedController extends BaseRestController {
       configs: {
         method: HTTP.Methods.POST,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           schema: z.object({ count: z.number() }),
           description: 'Files',
         }),
       },
     }).to({
       handler: async (context: TRouteContext) => {
-        const { files } = await RequestUtility.parseMultipartBody({ context });
+        const { files } = await Multipart.read({ context });
 
         return context.json({ count: files.length }, 200);
       },
@@ -103,8 +104,8 @@ const boot = async (opts: { environment: string; helper: FakeStorageHelper }) =>
   return server;
 };
 
-const postMalformed = (opts: { server: OpenAPIHono; path: string }) =>
-  opts.server.request(opts.path, {
+const postMalformed = (opts: { server: OpenAPIHono; path: string }) => {
+  return opts.server.request(opts.path, {
     method: 'POST',
     headers: {
       'content-type': 'multipart/form-data; boundary=missing',
@@ -112,6 +113,7 @@ const postMalformed = (opts: { server: OpenAPIHono; path: string }) =>
     },
     body: 'not a multipart body',
   });
+};
 
 describe('a malformed multipart body is a 400 in every environment', () => {
   afterEach(() => {

@@ -1,5 +1,5 @@
+import { ApplicationError, getError, MessageTemplate } from '#src/modules/error/index';
 import { describe, expect, test } from 'bun:test';
-import { getError, ApplicationError, MessageTemplate } from '@/modules/error';
 
 describe('ApplicationError.toFilledText', () => {
   test('fills the args into the template, and leaves message and normalized.text as the template', () => {

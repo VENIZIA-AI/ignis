@@ -1,5 +1,5 @@
+import { NetworkTCPClient, NetworkTCPServer } from '#src/modules/network/index';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { NetworkTcpClient, NetworkTcpServer } from '@/modules/network';
 import { type AddressInfo } from 'node:net';
 
 interface IDeferred<T> {
@@ -17,16 +17,17 @@ const createDeferred = <T>(): IDeferred<T> => {
   return { promise, resolve };
 };
 
-const openServers: Array<NetworkTcpServer> = [];
-const openClients: Array<NetworkTcpClient> = [];
+const openServers: Array<NetworkTCPServer> = [];
+
+const openClients: Array<NetworkTCPClient> = [];
 
 let serverCounter = 0;
 
 const startServer = (opts: {
   onClientData?: (options: { id: string; data: Buffer | string }) => void;
-}): Promise<{ server: NetworkTcpServer; port: number }> => {
+}): Promise<{ server: NetworkTCPServer; port: number }> => {
   return new Promise((resolve) => {
-    const server = NetworkTcpServer.newInstance({
+    const server = NetworkTCPServer.newInstance({
       identifier: `tcp-client-test-server-${serverCounter++}`,
       serverOptions: {},
       listenOptions: { port: 0, host: '127.0.0.1' },
@@ -64,7 +65,7 @@ afterEach(() => {
   }
 });
 
-describe('NetworkTcpClient - connection round trip', () => {
+describe('NetworkTCPClient - connection round trip', () => {
   test('connect() reaches the server, emit() writes and onData receives the reply', async () => {
     const serverReceived = createDeferred<string>();
     const { server, port } = await startServer({
@@ -77,7 +78,7 @@ describe('NetworkTcpClient - connection round trip', () => {
     const connected = createDeferred<void>();
     const clientReceived = createDeferred<string>();
 
-    const client = NetworkTcpClient.newInstance({
+    const client = NetworkTCPClient.newInstance({
       identifier: 'tcp-client-round-trip',
       options: { port, host: '127.0.0.1' },
       onConnected: () => {
@@ -111,7 +112,7 @@ describe('NetworkTcpClient - connection round trip', () => {
     });
 
     const received = createDeferred<string | Buffer>();
-    const client = NetworkTcpClient.newInstance({
+    const client = NetworkTCPClient.newInstance({
       identifier: 'tcp-client-encoding',
       options: { port, host: '127.0.0.1' },
       encoding: 'utf-8',
@@ -135,7 +136,7 @@ describe('NetworkTcpClient - connection round trip', () => {
     const connected = createDeferred<void>();
     const closed = createDeferred<void>();
 
-    const client = NetworkTcpClient.newInstance({
+    const client = NetworkTCPClient.newInstance({
       identifier: 'tcp-client-disconnect',
       options: { port, host: '127.0.0.1' },
       onConnected: () => {
@@ -162,7 +163,7 @@ describe('NetworkTcpClient - connection round trip', () => {
   test('disconnect() clears any pending reconnect timer and is safe to call twice', async () => {
     const { port } = await startServer({});
 
-    const client = NetworkTcpClient.newInstance({
+    const client = NetworkTCPClient.newInstance({
       identifier: 'tcp-client-idempotent-disconnect',
       options: { port, host: '127.0.0.1' },
       reconnect: true,
@@ -181,9 +182,9 @@ describe('NetworkTcpClient - connection round trip', () => {
   });
 });
 
-describe('NetworkTcpClient - guards', () => {
+describe('NetworkTCPClient - guards', () => {
   test('connect() with EMPTY options creates no socket', () => {
-    const client = NetworkTcpClient.newInstance({
+    const client = NetworkTCPClient.newInstance({
       identifier: 'tcp-client-empty-options',
       // An empty options object on purpose; the option type requires a port or a path.
       // @ts-expect-error - neither a port nor a path
@@ -197,7 +198,7 @@ describe('NetworkTcpClient - guards', () => {
   });
 
   test('emit() before connect() writes nothing and does not throw', () => {
-    const client = NetworkTcpClient.newInstance({
+    const client = NetworkTCPClient.newInstance({
       identifier: 'tcp-client-emit-before-connect',
       options: { port: 1, host: '127.0.0.1' },
     });
@@ -211,7 +212,7 @@ describe('NetworkTcpClient - guards', () => {
     const { port } = await startServer({});
 
     const connected = createDeferred<void>();
-    const client = NetworkTcpClient.newInstance({
+    const client = NetworkTCPClient.newInstance({
       identifier: 'tcp-client-double-connect',
       options: { port, host: '127.0.0.1' },
       onConnected: () => {

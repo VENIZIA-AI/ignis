@@ -30,7 +30,7 @@ tags: [process, test, bun]
    type-check BEFORE `clean`, so a failure leaves `dist/` stale, never emptied - the next `bun test`
    silently runs sibling packages against the PREVIOUS build instead of the code you just changed.
    `dist/` is gitignored, so nothing in the working tree hints that the build never landed.
-6. `make lint` / `make lint-all` are separate from testing - they run oxlint, ESLint (naming convention only) and `bun fmt`, not
+6. `make lint` / `make lint-all` are separate from testing - they run `bun lint` and `bun fmt`, not
    `bun test`. The pre-commit hook (`.githooks/pre-commit`) runs `make lint-all`, and nothing else.
    `make purity` / `make purity-<package>` is not a `bun test` run either - it is a standalone Bun
    script (`devz check purity`, from `@venizia/dev-configs`) that bundles each manifest entry with `bun build
@@ -40,10 +40,10 @@ tags: [process, test, bun]
    still on you, because a red pull request check costs a round trip.
 7. A test never writes outside the repository. The root `Makefile` exports `TMPDIR` as the gitignored
    `.agents/local/tmp`, so `os.tmpdir()` and `mkdtemp` land there under every `make` target; remove
-   what the test makes in `afterEach`/`afterAll`. Never write a literal `/tmp/...` path. A bare
-   `bun test` outside `make` is covered too: a `[test] preload` in the root and every package
-   `bunfig.toml` loads `scripts/test-setup/tmpdir.ts`, which sets `TMPDIR` (and `NODE_COMPILE_CACHE`,
-   which Node would otherwise write to the system temp; `make` exports it as `.agents/local/cache/node-compile`).
+   what the test makes in `afterEach`/`afterAll`. Never write a literal `/tmp/...` path. `make`
+   also exports `NODE_COMPILE_CACHE` as `.agents/local/cache/node-compile` (Node would otherwise write it to the
+   system temp). No `bunfig.toml` is tracked: in a package, `bun run test <file>` carries
+   `--preload @venizia/dev-configs/testing/tmpdir-preload`; a bare `bun test <file>` writes to the caller's `TMPDIR`.
    `make tmp-leak-check` runs
    `test-all` and `test-scripts` between a snapshot and a verify (`scripts/checks/tmp-leak/`) and fails
    when the run added anything to the system temp or left anything in `.agents/local/tmp`; only names
@@ -65,9 +65,12 @@ tags: [process, test, bun]
    `install()` calls `ExecutionRunner.install()`; `mount({ app })` also mounts `RequestFrameMiddleware`, and covers only
    the routes added after it.
 
+## Positive controls
+
+A positive control is a test that proves a gate can fail: a fixture that must be refused, a broken subject the check must catch. Deleting one makes the gate pass for the wrong reason. `scripts/checks/controls.json` lists them as `{ gate, file, titlePattern, min }`, where `titlePattern` is a regular expression over the suite and case titles of that file and `min` is how many must match. `make controls-check` (`devz check test-controls scripts/checks/controls.json`) fails when one is gone or renamed; it reads the files and runs nothing. An entry has `type: 'test'` by default, with `min: 1`. A `type: 'file'` entry names a negative fixture: a file a test needs to be absent from a result (a class the scanner must ignore), so it only has to exist; without it the test's "not found" assertion passes for the wrong reason. A change that adds a control to a gate adds its line. Before you delete a test, check it is not listed there.
+
 ## Related
 
 - [Build system](/process/build-system.md)
-- [Trimming tests](/process/trimming-tests.md)
 - [Debugging](/process/debugging.md)
 - [Git workflow](/process/git-workflow.md)

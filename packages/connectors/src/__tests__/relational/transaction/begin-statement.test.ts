@@ -1,5 +1,5 @@
+import { IsolationLevels } from '#src/relational/postgres/datasources/index';
 import { describe, expect, test } from 'bun:test';
-import { IsolationLevels } from '@/relational/postgres/datasources';
 
 describe('BEGIN statement is engine-supplied', () => {
   test('postgres defaults to READ COMMITTED', async () => {

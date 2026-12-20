@@ -1,9 +1,9 @@
-import { describe, test, expect } from 'bun:test';
-import { SearchConnectorInternal } from '@/search/core/internal';
-import { TypesenseInternal } from '@/search/typesense/internal/connector-internal';
+import { SearchConnectorInternal } from '#src/search/core/internal/index';
+import { TypesenseInternal } from '#src/search/typesense/internal/connector-internal';
+import { LoggerFactory } from '@venizia/ignis-helpers';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { LoggerFactory } from '@venizia/ignis-helpers';
+import { describe, expect, test } from 'bun:test';
 
 const logger = LoggerFactory.getLogger(['SearchDriverInternalTest']);
 
@@ -78,11 +78,13 @@ describe('SearchConnectorInternal.wrapDependencyError', () => {
     const captured: string[] = [];
     // Logger is a concrete class with a private constructor and private fields, so no hand-rolled fake can be structurally assignable to it - this boundary cast is unavoidable.
     const mockLogger = {
-      for: (_method: string) => ({
-        error: (_msg: string, ...args: unknown[]) => {
-          captured.push(String(args[0]));
-        },
-      }),
+      for: (_method: string) => {
+        return {
+          error: (_msg: string, ...args: unknown[]) => {
+            captured.push(String(args[0]));
+          },
+        };
+      },
     } as ILogger;
     const raw = new Error('connection refused at typesense-internal-host:8108 secret-api-key');
 

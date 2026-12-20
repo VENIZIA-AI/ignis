@@ -177,7 +177,7 @@
         </div>
         <p class="note">
           <code>POST {base}/upload-policy</code> - IGNIS goi <code>authorize()</code>, tu choi neu
-          qua <code>maxBytes</code>, sinh khoa <code>pending/&lt;uuid&gt;/&lt;ten&gt;</code>, roi ky
+          qua <code>maxSize</code>, sinh khoa <code>pending/&lt;uuid&gt;/&lt;ten&gt;</code>, roi ky
           policy va commitToken.
         </p>
         <pre id="o1"></pre>
@@ -324,7 +324,7 @@
           setState(2, 'failed');
           write(
             2,
-            `${error}\n\n403 o day thuong la: qua maxBytes, khoa khong khop tien to, policy het han, hoac CORS cua bucket chua cho phep POST.`,
+            `${error}\n\n403 o day thuong la: qua maxSize, khoa khong khop tien to, policy het han, hoac CORS cua bucket chua cho phep POST.`,
           );
           $('go').disabled = false;
           return;

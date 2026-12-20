@@ -1,10 +1,10 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { ApplicationError, MessageCode } from '../index';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { ApplicationError, MessageCode } from '../index.ts';
 
 /** `MessageCode.build` must throw `ApplicationError`, not the module-private fallback `Error` -
  * the shape a bundler silently keeps only when the registration lives in the package entry. */
@@ -27,14 +27,15 @@ const expectApplicationError = (fn: () => unknown, pattern: RegExp): void => {
 
 describe('MessageCode.build throws ApplicationError, unbundled', () => {
   test('too few segments', () => {
-    expectApplicationError(() => MessageCode.build({ parts: ['x'] }), /at least 2 segments/);
+    expectApplicationError(() => {
+      return MessageCode.build({ parts: ['x'] });
+    }, /at least 2 segments/);
   });
 
   test('invalid segment format', () => {
-    expectApplicationError(
-      () => MessageCode.build({ parts: ['Bad-Segment', 'x'] }),
-      /Invalid segment/,
-    );
+    expectApplicationError(() => {
+      return MessageCode.build({ parts: ['Bad-Segment', 'x'] });
+    }, /Invalid segment/);
   });
 });
 
@@ -63,7 +64,7 @@ describe('MessageCode.build throws ApplicationError, bundled for the browser', (
           `}\n`,
       );
 
-      const build = SpawnUtility.spawnSyncBounded({
+      const build = Spawn.syncBounded({
         cmd: ['bun', 'build', probePath, '--target=browser', `--outfile=${outPath}`],
         stdout: 'pipe',
         stderr: 'pipe',
@@ -73,7 +74,7 @@ describe('MessageCode.build throws ApplicationError, bundled for the browser', (
         throw new Error(`[error-factory] bundle failed: ${build.stderr.toString()}`);
       }
 
-      const run = SpawnUtility.spawnSyncBounded({
+      const run = Spawn.syncBounded({
         cmd: ['bun', outPath],
         stdout: 'pipe',
         stderr: 'pipe',

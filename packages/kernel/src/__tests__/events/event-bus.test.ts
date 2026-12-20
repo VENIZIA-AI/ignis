@@ -1,10 +1,12 @@
-import { EventBus, EventDispatchRetry, EventHandlerTypes } from '@/base/events';
-import type { IDomainEvent, IEventHandler, TEventHandlerReference } from '@/base/events';
-import { Container } from '@/helpers/inversion/container';
+import { EventBus, EventDispatchRetry, EventHandlerTypes } from '#src/events/index';
+import type { IDomainEvent, IEventHandler, TEventHandlerReference } from '#src/events/index';
+import { Container } from '#src/helpers/inversion/container';
+import { BindingKey } from '#src/helpers/inversion/index';
+import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
-import { RecordingLogger } from '../support/recording-logger';
-import { BindingKeys } from '@/helpers/inversion';
+import { RecordingLogger } from '../support/recording-logger.ts';
 
 /** A stand-in handler: records every `handle` call, and throws `getError` for the first `failuresBeforeSuccess` calls. */
 class RecordingHandler implements IEventHandler {
@@ -57,7 +59,7 @@ interface ITestEventPayloadMap {
   otherEvent: { flag: boolean };
 }
 
-const HANDLER_KEY = BindingKeys.build<unknown>({ key: 'events.test-handler' });
+const HANDLER_KEY = BindingKey.build<unknown>({ key: 'events.test-handler' });
 
 // The retry backoffs sleep with the global setTimeout. The clock is faked for every test of this file and
 // `flush` moves it, so a case that waits out an 8 s backoff costs milliseconds, not 8 s.
@@ -130,15 +132,21 @@ describe('EventBus - publish never blocks and never throws', () => {
       handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
     });
 
-    expect(() => bus.publish({ name: 'testEvent', payload: { value: 1 } })).not.toThrow();
+    expect(() => {
+      return bus.publish({ name: 'testEvent', payload: { value: 1 } });
+    }).not.toThrow();
   });
 
   test('publishing an unregistered name does not throw and logs at debug level', () => {
     const { bus, logger } = buildBus();
 
-    expect(() => bus.publish({ name: 'otherEvent', payload: { flag: true } })).not.toThrow();
+    expect(() => {
+      return bus.publish({ name: 'otherEvent', payload: { flag: true } });
+    }).not.toThrow();
 
-    const debugCalls = logger.calls.filter((call) => call.level === 'debug');
+    const debugCalls = logger.calls.filter((call) => {
+      return call.level === 'debug';
+    });
     expect(debugCalls).toHaveLength(1);
     expect(debugCalls[0].message).toContain('No handler registered');
   });
@@ -159,7 +167,11 @@ describe('EventBus - default retry (no `retry` given) is unchanged from before j
 
     expect(handler.handleCalls).toHaveLength(3);
     expect(handler.handleCalls[2].event.payload).toEqual({ value: 42 });
-    expect(logger.calls.filter((call) => call.level === 'error')).toHaveLength(0);
+    expect(
+      logger.calls.filter((call) => {
+        return call.level === 'error';
+      }),
+    ).toHaveLength(0);
   });
 
   test('a handler failing every time is attempted exactly 3 times, then gives up with one log line', async () => {
@@ -176,7 +188,9 @@ describe('EventBus - default retry (no `retry` given) is unchanged from before j
 
     expect(handler.handleCalls).toHaveLength(3);
 
-    const errorCalls = logger.calls.filter((call) => call.level === 'error');
+    const errorCalls = logger.calls.filter((call) => {
+      return call.level === 'error';
+    });
     expect(errorCalls).toHaveLength(1);
 
     const [errorCall] = errorCalls;
@@ -213,8 +227,8 @@ describe('EventBus - handlers resolve through DI by binding key, not by referenc
 describe('EventBus - multiple handlers per event name', () => {
   test('register appends - a second registration does not drop the first', async () => {
     const { bus, container } = buildBus();
-    const firstKey = BindingKeys.build<unknown>({ key: 'events.first-handler' });
-    const secondKey = BindingKeys.build<unknown>({ key: 'events.second-handler' });
+    const firstKey = BindingKey.build<unknown>({ key: 'events.first-handler' });
+    const secondKey = BindingKey.build<unknown>({ key: 'events.second-handler' });
     const first = new RecordingHandler({ identifier: 'first' });
     const second = new RecordingHandler({ identifier: 'second' });
 
@@ -298,15 +312,45 @@ describe('EventBus - type safety', () => {
   });
 });
 
+const ms = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
+
 describe('EventBus - per-registration retry override', () => {
-  test('retry: { maxAttempts: 5, baseDelayMs: 300 } really makes 5 attempts', async () => {
+  test('the default first delay is still 100 ms, and baseDelay converts through its unit', () => {
+    const { bus } = buildBus();
+
+    expect(DurationMultipliers.toMilliseconds(EventDispatchRetry.BASE_DELAY)).toBe(100);
+    expect(() => {
+      return bus.register({
+        name: 'testEvent',
+        handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
+        retry: { maxAttempts: 6, baseDelay: { value: 2, unit: DurationUnits.SECOND } },
+      });
+    }).toThrow(/retry window exceeds the ceiling/);
+  });
+
+  test('the old baseDelayMs key is refused by the types', () => {
+    const { bus } = buildBus();
+
+    expect(() => {
+      return bus.register({
+        name: 'testEvent',
+        handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
+        // @ts-expect-error baseDelayMs was renamed baseDelay
+        retry: { baseDelayMs: 50 },
+      });
+    }).not.toThrow();
+  });
+
+  test('retry: { maxAttempts: 5, baseDelay: ms(300) } really makes 5 attempts', async () => {
     const { bus, container } = buildBus();
     const handler = new RecordingHandler({ identifier: 'A', failuresBeforeSuccess: 4 });
     container.bind({ key: HANDLER_KEY }).toValue(handler);
     bus.register({
       name: 'testEvent',
       handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
-      retry: { maxAttempts: 5, baseDelayMs: 300 },
+      retry: { maxAttempts: 5, baseDelay: ms(300) },
     });
 
     bus.publish({ name: 'testEvent', payload: { value: 1 } });
@@ -317,8 +361,8 @@ describe('EventBus - per-registration retry override', () => {
 
   test('two registrations on the same event name each honour their own retry settings', async () => {
     const { bus, container } = buildBus();
-    const defaultKey = BindingKeys.build<unknown>({ key: 'events.default-retry-handler' });
-    const customKey = BindingKeys.build<unknown>({ key: 'events.custom-retry-handler' });
+    const defaultKey = BindingKey.build<unknown>({ key: 'events.default-retry-handler' });
+    const customKey = BindingKey.build<unknown>({ key: 'events.custom-retry-handler' });
     // Fails one more time than the default 3-attempt budget allows - proves it is NOT
     // borrowing the other registration's 5-attempt budget.
     const defaultHandler = new RecordingHandler({
@@ -337,7 +381,7 @@ describe('EventBus - per-registration retry override', () => {
     bus.register({
       name: 'testEvent',
       handler: { type: EventHandlerTypes.BINDING_KEY, key: customKey },
-      retry: { maxAttempts: 5, baseDelayMs: 50 },
+      retry: { maxAttempts: 5, baseDelay: ms(50) },
     });
 
     bus.publish({ name: 'testEvent', payload: { value: 1 } });
@@ -354,13 +398,13 @@ describe('EventBus - retry is bounded: register() rejects loudly rather than cla
   test('maxAttempts above the ceiling throws at register(), naming the ceiling', () => {
     const { bus } = buildBus();
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
         retry: { maxAttempts: EventDispatchRetry.MAX_ATTEMPTS_CEILING + 1 },
-      }),
-    ).toThrow(
+      });
+    }).toThrow(
       new RegExp(
         `retry\\.maxAttempts exceeds the ceiling.*Ceiling: ${EventDispatchRetry.MAX_ATTEMPTS_CEILING}`,
       ),
@@ -371,74 +415,71 @@ describe('EventBus - retry is bounded: register() rejects loudly rather than cla
     const { bus } = buildBus();
 
     // maxAttempts: 6 is well under the ceiling (10), but exponential backoff from a 2000ms base
-    // sums past MAX_TOTAL_WINDOW_MS (2000 + 4000 + 8000 + 16000 + 30000-capped = 60000ms).
-    expect(() =>
-      bus.register({
+    // sums past MAX_TOTAL_WINDOW (2000 + 4000 + 8000 + 16000 + 30000-capped = 60000ms).
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
-        retry: { maxAttempts: 6, baseDelayMs: 2000 },
-      }),
-    ).toThrow(
-      new RegExp(
-        `retry window exceeds the ceiling.*Ceiling: ${EventDispatchRetry.MAX_TOTAL_WINDOW_MS}ms`,
-      ),
-    );
+        retry: { maxAttempts: 6, baseDelay: ms(2000) },
+      });
+    }).toThrow(new RegExp(`retry window exceeds the ceiling.*Ceiling: 30000ms`));
   });
 
   test('zero, negative, and non-integer maxAttempts all throw at register()', () => {
     const { bus } = buildBus();
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
         retry: { maxAttempts: 0 },
-      }),
-    ).toThrow(/retry\.maxAttempts must be a positive integer/);
+      });
+    }).toThrow(/retry\.maxAttempts must be a positive integer/);
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
         retry: { maxAttempts: -1 },
-      }),
-    ).toThrow(/retry\.maxAttempts must be a positive integer/);
+      });
+    }).toThrow(/retry\.maxAttempts must be a positive integer/);
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
         retry: { maxAttempts: 1.5 },
-      }),
-    ).toThrow(/retry\.maxAttempts must be a positive integer/);
+      });
+    }).toThrow(/retry\.maxAttempts must be a positive integer/);
   });
 
-  test('zero, negative, and non-integer baseDelayMs all throw at register()', () => {
+  test('a zero, negative, or unknown-unit baseDelay throws at register()', () => {
     const { bus } = buildBus();
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
-        retry: { baseDelayMs: 0 },
-      }),
-    ).toThrow(/retry\.baseDelayMs must be a positive integer/);
+        retry: { baseDelay: ms(0) },
+      });
+    }).toThrow(/retry\.baseDelay must be a positive whole number of milliseconds/);
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
-        retry: { baseDelayMs: -10 },
-      }),
-    ).toThrow(/retry\.baseDelayMs must be a positive integer/);
+        retry: { baseDelay: ms(-10) },
+      });
+    }).toThrow(/retry\.baseDelay must be \{ value/);
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
-        retry: { baseDelayMs: 2.5 },
-      }),
-    ).toThrow(/retry\.baseDelayMs must be a positive integer/);
+        // @ts-expect-error a unit outside DurationUnits
+        retry: { baseDelay: { value: 1, unit: 'fortnight' } },
+      });
+    }).toThrow(/retry\.baseDelay must be \{ value/);
   });
 });
 
@@ -458,7 +499,10 @@ describe('EventBus - jitter is always applied, never a knob', () => {
 
     // Pinned so FULL jitter's `Math.floor(Math.random() * delay)` is deterministic: bare exponential
     // delays are 100ms then 200ms (default EventDispatchRetry); jittered they become 50ms then 100ms.
-    Math.random = () => 0.5;
+    Math.random = () => {
+      return 0.5;
+    };
+
     // `Object.assign` carries the original's own members (`__promisify__`), so the wrapper keeps the full `setTimeout` type.
     globalThis.setTimeout = Object.assign(
       (callback: Parameters<typeof originalSetTimeout>[0], delay?: number, ...args: unknown[]) => {
@@ -529,7 +573,7 @@ describe('EventBus - handler shapes: binding key vs function', () => {
     const { bus, container } = buildBus();
     const originalHandlerCalls: Array<{ event: IDomainEvent }> = [];
     const reboundHandler = new RecordingHandler({ identifier: 'rebound' });
-    const rebindKey = BindingKeys.build<unknown>({ key: 'events.rebind-between-attempts' });
+    const rebindKey = BindingKey.build<unknown>({ key: 'events.rebind-between-attempts' });
 
     container.bind({ key: rebindKey }).toValue({
       async handle(handleOpts: { event: IDomainEvent }): Promise<void> {
@@ -544,7 +588,7 @@ describe('EventBus - handler shapes: binding key vs function', () => {
     bus.register({
       name: 'testEvent',
       handler: { type: EventHandlerTypes.BINDING_KEY, key: rebindKey },
-      retry: { maxAttempts: 2, baseDelayMs: 20 },
+      retry: { maxAttempts: 2, baseDelay: ms(20) },
     });
 
     bus.publish({ name: 'testEvent', payload: { value: 1 } });
@@ -572,7 +616,7 @@ describe('EventBus - handler shapes: binding key vs function', () => {
     bus.register({
       name: 'testEvent',
       handler: { type: EventHandlerTypes.FUNCTION, fn: inlineHandler },
-      retry: { maxAttempts: 2, baseDelayMs: 20 },
+      retry: { maxAttempts: 2, baseDelay: ms(20) },
     });
 
     bus.publish({ name: 'testEvent', payload: { value: 1 } });
@@ -606,49 +650,51 @@ describe('EventBus - invalid handler shapes throw at register()', () => {
   test('an unknown handler.type throws, naming what arrived', () => {
     const { bus } = buildBus();
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         // @ts-expect-error - 'not-a-real-type' is not a valid EventHandlerTypes value
         handler: { type: 'not-a-real-type', key: HANDLER_KEY },
-      }),
-    ).toThrow(/Unknown handler\.type/);
+      });
+    }).toThrow(/Unknown handler\.type/);
   });
 
   test('an empty handler.key cannot be built: the key builder refuses it before the bus is asked', () => {
-    expect(() => BindingKeys.build<IEventHandler>({ key: '' })).toThrow('Invalid key to build');
+    expect(() => {
+      return BindingKey.build<IEventHandler>({ key: '' });
+    }).toThrow('Invalid key to build');
   });
 
   test('a non-function handler.fn throws', () => {
     const { bus } = buildBus();
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         // @ts-expect-error - fn must be a function, not a string
         handler: { type: EventHandlerTypes.FUNCTION, fn: 'not-a-function' },
-      }),
-    ).toThrow(/Invalid handler\.fn/);
+      });
+    }).toThrow(/Invalid handler\.fn/);
   });
 
   test('null or an empty handler object throws', () => {
     const { bus } = buildBus();
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         // @ts-expect-error - null is not a valid TEventHandlerReference
         handler: null,
-      }),
-    ).toThrow(/Invalid handler/);
+      });
+    }).toThrow(/Invalid handler/);
 
-    expect(() =>
-      bus.register({
+    expect(() => {
+      return bus.register({
         name: 'testEvent',
         // @ts-expect-error - {} is not a valid TEventHandlerReference
         handler: {},
-      }),
-    ).toThrow(/Invalid handler/);
+      });
+    }).toThrow(/Invalid handler/);
   });
 });
 
@@ -667,7 +713,9 @@ describe('EventBus - synchronous handlers', () => {
 
     expect(handler.handleCalls).toHaveLength(3);
 
-    const errorCalls = logger.calls.filter((call) => call.level === 'error');
+    const errorCalls = logger.calls.filter((call) => {
+      return call.level === 'error';
+    });
     expect(errorCalls).toHaveLength(1);
     expect(errorCalls[0].message).toContain('Handler exhausted retries');
     expect(errorCalls[0].args).toContain('trace-sync');

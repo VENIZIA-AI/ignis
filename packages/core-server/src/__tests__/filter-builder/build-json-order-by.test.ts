@@ -1,11 +1,10 @@
-import { describe, test, expect } from 'bun:test';
+import { PostgresFilterBuilder } from '@venizia/ignis-connectors/postgres';
+import type { TConstValue } from '@venizia/ignis-helpers/common';
+import { Sorts } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
 import { getTableColumns } from 'drizzle-orm';
 import { jsonb, PgDialect, pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-import type { TConstValue } from '@venizia/ignis-helpers/common';
-
-import { Sorts } from '@venizia/ignis-kernel';
-import { PostgresFilterBuilder } from '@venizia/ignis-connectors/postgres';
 
 const testTable = pgTable('test_table', {
   id: serial('id').primaryKey(),
@@ -15,16 +14,16 @@ const testTable = pgTable('test_table', {
 });
 
 class TestableFilterBuilder extends PostgresFilterBuilder {
-  public testBuildJsonOrderBy(opts: {
+  public testBuildJSONOrderBy(opts: {
     key: string;
     direction: TConstValue<typeof Sorts>;
     tableName: string;
   }): SQL {
     const columns = getTableColumns(testTable);
 
-    // Element access reaches the protected `buildJsonOrderBy` without a cast - TS does not enforce
+    // Element access reaches the protected `buildJSONOrderBy` without a cast - TS does not enforce
     // private/protected access through it.
-    return this['buildJsonOrderBy']({
+    return this['buildJSONOrderBy']({
       ...opts,
       columns,
     });
@@ -34,7 +33,9 @@ class TestableFilterBuilder extends PostgresFilterBuilder {
 const dialect = new PgDialect();
 
 /** Compiled by the dialect, so a Drizzle column chunk renders as its qualified name. */
-const toRawSql = (value: SQL): string => dialect.sqlToQuery(value).sql;
+const toRawSQL = (value: SQL): string => {
+  return dialect.sqlToQuery(value).sql;
+};
 
 interface IBaseTestCase {
   input: string;
@@ -45,7 +46,7 @@ interface IBaseTestCase {
 // An allowed key must emit the exact SQL, and a blocked key must be rejected for the stated reason:
 // a key blocked by accident is not a passing case.
 type TTestCase =
-  | (IBaseTestCase & { shouldPass: true; expectedSql: string })
+  | (IBaseTestCase & { shouldPass: true; expectedSQL: string })
   | (IBaseTestCase & { shouldPass: false; expectedError: RegExp });
 
 const testCases: TTestCase[] = [
@@ -54,49 +55,49 @@ const testCases: TTestCase[] = [
     direction: Sorts.ASC,
     shouldPass: true,
     description: 'Simple field path',
-    expectedSql: `"test_table"."metadata" #> '{"field"}' ASC`,
+    expectedSQL: `"test_table"."metadata" #> '{"field"}' ASC`,
   },
   {
     input: 'metadata.nested_field',
     direction: Sorts.DESC,
     shouldPass: true,
     description: 'Underscore in field name',
-    expectedSql: `"test_table"."metadata" #> '{"nested_field"}' DESC`,
+    expectedSQL: `"test_table"."metadata" #> '{"nested_field"}' DESC`,
   },
   {
     input: 'data.items[0]',
     direction: Sorts.ASC,
     shouldPass: true,
     description: 'Array index',
-    expectedSql: `"test_table"."data" #> '{"items","0"}' ASC`,
+    expectedSQL: `"test_table"."data" #> '{"items","0"}' ASC`,
   },
   {
     input: 'metadata.items[0].name',
     direction: Sorts.ASC,
     shouldPass: true,
     description: 'Array index with nested field',
-    expectedSql: `"test_table"."metadata" #> '{"items","0","name"}' ASC`,
+    expectedSQL: `"test_table"."metadata" #> '{"items","0","name"}' ASC`,
   },
   {
     input: 'data.a.b.c.d',
     direction: Sorts.ASC,
     shouldPass: true,
     description: 'Deep nesting',
-    expectedSql: `"test_table"."data" #> '{"a","b","c","d"}' ASC`,
+    expectedSQL: `"test_table"."data" #> '{"a","b","c","d"}' ASC`,
   },
   {
     input: 'metadata._private',
     direction: Sorts.ASC,
     shouldPass: true,
     description: 'Starts with underscore',
-    expectedSql: `"test_table"."metadata" #> '{"_private"}' ASC`,
+    expectedSQL: `"test_table"."metadata" #> '{"_private"}' ASC`,
   },
   {
     input: 'data.field123',
     direction: Sorts.ASC,
     shouldPass: true,
     description: 'Field with numbers',
-    expectedSql: `"test_table"."data" #> '{"field123"}' ASC`,
+    expectedSQL: `"test_table"."data" #> '{"field123"}' ASC`,
   },
 
   {
@@ -127,7 +128,7 @@ const testCases: TTestCase[] = [
     // Kebab-case is a legal JSON key, allowed on purpose: the component is interpolated inside a
     // quoted `'{...}'` array literal it cannot escape.
     description: 'Hyphen in field name (kebab-case)',
-    expectedSql: `"test_table"."metadata" #> '{"field-name"}' ASC`,
+    expectedSQL: `"test_table"."metadata" #> '{"field-name"}' ASC`,
   },
   {
     input: 'metadata.field name',
@@ -203,19 +204,20 @@ const testCases: TTestCase[] = [
   },
 ];
 
-describe('FilterBuilder.buildJsonOrderBy - SQL injection prevention', () => {
+describe('FilterBuilder.buildJSONOrderBy - SQL injection prevention', () => {
   const filterBuilder = new TestableFilterBuilder();
 
   for (const testCase of testCases) {
     const action = testCase.shouldPass ? 'allows' : 'blocks';
 
     test(`${action} ${testCase.description}: ${JSON.stringify(testCase.input)}`, () => {
-      const build = () =>
-        filterBuilder.testBuildJsonOrderBy({
+      const build = () => {
+        return filterBuilder.testBuildJSONOrderBy({
           key: testCase.input,
           direction: testCase.direction,
           tableName: 'test_table',
         });
+      };
 
       if (!testCase.shouldPass) {
         let caught: unknown;
@@ -232,7 +234,7 @@ describe('FilterBuilder.buildJsonOrderBy - SQL injection prevention', () => {
         return;
       }
 
-      expect(toRawSql(build())).toBe(testCase.expectedSql);
+      expect(toRawSQL(build())).toBe(testCase.expectedSQL);
     });
   }
 });

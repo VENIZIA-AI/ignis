@@ -1,7 +1,7 @@
+import { LoggerFactory } from '#src/modules/logger/index';
+import { PinoBackingLogger, PinoLogger } from '#src/modules/logger/pino/index';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import pino from 'pino';
-import { LoggerFactory } from '@/modules/logger';
-import { PinoBackingLogger, PinoLogger } from '@/modules/logger/pino';
 
 interface IParsedLine {
   level: number;
@@ -96,7 +96,9 @@ describe('pino level floor parity with npm ordering', () => {
     process.env[ENV_KEY] = savedLevel;
   });
 
-  const buildInstance = () => pino(PinoBackingLogger.buildOptions(), { write: () => {} } as never);
+  const buildInstance = () => {
+    return pino(PinoBackingLogger.buildOptions(), { write: () => {} } as never);
+  };
 
   test('default floor (no APP_ENV_LOGGER_LEVEL) admits every level incl. the custom emerg', () => {
     delete process.env[ENV_KEY];

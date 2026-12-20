@@ -1,8 +1,8 @@
-import { ClassRenames, ClassRenamesCommand } from './class-renames';
+import { ClassRename, ClassRenamesCommand } from './class-renames';
 import type { IClassRename, ICodemodRewrite, IFileCodemod } from './class-renames';
-import { MemberMoves, MemberMoveTable } from './member-moves';
+import { MemberMove, MemberMoveTable } from './member-moves';
 import { GUARD_MAPPINGS } from './namespace-functions/mappings/guards';
-import { NamespaceFunctions } from './namespace-functions/rewriter';
+import { NamespaceFunction } from './namespace-functions/rewriter';
 
 const USAGE = `Usage: devz codemod public-names [paths...] [--write [--all] | --check]
 
@@ -24,7 +24,7 @@ A name your file declares itself, or imports from another package, is left alone
 typeof), a re-export or a type-only import of it, a type whose name is declared again further down the file, an
 "import x = require('...')" that reaches an old name through x, and, for the classes above, a member that did not
 move (ParseUtility.toInt, toFloat, toCamel...), a re-export, a subclass, any other use of the class itself and an
-import nothing uses (the file keeps its import of the class), and ModelUtility.snakeToCamel. It lists too a member
+import nothing uses (the file keeps its import of the class), and EntityId.snakeToCamel. It lists too a member
 assigned or deleted (a member of Parser is read-only) and a class or a removed member taken out by destructuring.
 It does not list, so run your typecheck and tests afterwards: .js files, import('pkg').Name, require() and mock.module(), a guard read
 from a namespace import of a package that does not export its class, and a name that reaches a file through a
@@ -54,23 +54,26 @@ export class PublicNamesTable {
   ];
 }
 
-export class PublicNames {
+export class PublicName {
   /** Whether `specifier` exports `name` as one of the old names this codemod moves. */
   private static isOldName(opts: { specifier: string; name: string }): boolean {
     const { specifier, name } = opts;
 
     return (
-      GUARD_MAPPINGS.some(
-        (mapping) => mapping.oldName === name && mapping.modules.includes(specifier),
-      ) ||
-      PublicNamesTable.TYPE_ROWS.some(
-        (row) =>
+      GUARD_MAPPINGS.some((mapping) => {
+        return mapping.oldName === name && mapping.modules.includes(specifier);
+      }) ||
+      PublicNamesTable.TYPE_ROWS.some((row) => {
+        return (
           row.oldName === name &&
-          row.packages.some((owner) => specifier === owner || specifier.startsWith(`${owner}/`)),
-      ) ||
-      MemberMoveTable.ROWS.some(
-        (row) => row.target && row.className === name && row.modules.includes(specifier),
-      )
+          row.packages.some((owner) => {
+            return specifier === owner || specifier.startsWith(`${owner}/`);
+          })
+        );
+      }) ||
+      MemberMoveTable.ROWS.some((row) => {
+        return row.target && row.className === name && row.modules.includes(specifier);
+      })
     );
   }
 
@@ -111,16 +114,20 @@ export class PublicNames {
       }
 
       const specifier = statement.moduleReference.expression.text;
-      const names = [...(reached.get(statement.name.text) ?? [])].filter((name) =>
-        PublicNames.isOldName({ specifier, name }),
-      );
+      const names = [...(reached.get(statement.name.text) ?? [])].filter((name) => {
+        return PublicName.isOldName({ specifier, name });
+      });
 
       if (names.length === 0) {
         return [];
       }
 
       const { line } = file.getLineAndCharacterOfPosition(statement.getStart(file));
-      const uses = names.map((name) => `\`${statement.name.text}.${name}\``).join(', ');
+      const uses = names
+        .map((name) => {
+          return `\`${statement.name.text}.${name}\``;
+        })
+        .join(', ');
 
       return [
         {
@@ -138,19 +145,19 @@ export class PublicNames {
     source: string;
   }): ICodemodRewrite {
     const { typescript, fileName, source } = opts;
-    const guards = NamespaceFunctions.rewrite({
+    const guards = NamespaceFunction.rewrite({
       typescript,
       fileName,
       source,
       mappings: GUARD_MAPPINGS,
     });
-    const types = ClassRenames.rewrite({
+    const types = ClassRename.rewrite({
       typescript,
       fileName,
       source: guards.output,
       rows: PublicNamesTable.TYPE_ROWS,
     });
-    const members = MemberMoves.rewrite({
+    const members = MemberMove.rewrite({
       typescript,
       fileName,
       source: types.output,
@@ -162,8 +169,10 @@ export class PublicNames {
       changed: members.output !== source,
       rewritten: guards.rewritten + types.rewritten + members.rewritten,
       manual: [
-        ...PublicNames.findRequireImports(opts),
-        ...guards.reports.map((report) => ({ line: report.line, note: report.reason })),
+        ...PublicName.findRequireImports(opts),
+        ...guards.reports.map((report) => {
+          return { line: report.line, note: report.reason };
+        }),
         ...types.manual,
         ...members.manual,
       ],
@@ -175,12 +184,22 @@ const CODEMOD: IFileCodemod = {
   name: 'public-names',
   usage: USAGE,
   isReversible: false,
-  marks: () => [
-    ...PublicNamesTable.TYPE_ROWS.map((row) => row.oldName),
-    ...GUARD_MAPPINGS.map((mapping) => mapping.oldName),
-    ...MemberMoveTable.ROWS.map((row) => row.className),
-  ],
-  rewrite: (input) => PublicNames.rewrite(input),
+  marks: () => {
+    return [
+      ...PublicNamesTable.TYPE_ROWS.map((row) => {
+        return row.oldName;
+      }),
+      ...GUARD_MAPPINGS.map((mapping) => {
+        return mapping.oldName;
+      }),
+      ...MemberMoveTable.ROWS.map((row) => {
+        return row.className;
+      }),
+    ];
+  },
+  rewrite: (input) => {
+    return PublicName.rewrite(input);
+  },
 };
 
 /** `devz codemod public-names [paths...]`: the type, type guard and member renames, with the file handling of `class-renames`. */

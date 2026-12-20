@@ -62,9 +62,9 @@ const URL_USER_ONLY_PATTERN = /:\/\/[^\s/:@]{1,256}@/g;
 /** `Bearer abc...` and `Basic abc...` credentials, as an `Authorization` header or a message quotes them. */
 const AUTH_SCHEME_PATTERN = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi;
 
-/** A credential-like `name=value` after a query, fragment, list or space: `?access_token=...`, `#id_token=...`, `, password=...`. */
+/** A credential-like `name=value` at the start of a string or after a query, fragment, list or space: `?access_token=...`, `#id_token=...`, `, password=...`. */
 const QUERY_CREDENTIAL_PATTERN =
-  /([?&;,#\s])(access_token|refresh_token|id_token|token|api_key|apikey|x-api-key|key|auth|password|passwd|pwd|secret|client_secret|signature|sig|x-amz-signature|x-amz-security-token|jwt|session_id|sessionid|code)=([^&\s#,)]*)/gi;
+  /(^|[?&;,#\s])(access_token|refresh_token|id_token|token|api_key|apikey|x-api-key|key|auth|password|passwd|pwd|secret|client_secret|signature|sig|x-amz-signature|x-amz-security-token|jwt|session_id|sessionid|code)=([^&\s#,)]*)/gi;
 
 /** A string with the credentials it carries masked: a connection url's password, a bearer token, a credential query parameter. */
 const scrubString = (value: string): string => {
@@ -80,8 +80,9 @@ const scrubString = (value: string): string => {
 };
 
 /** Kill-switch for local debugging: only the literal `false` disables redaction. It deliberately does not read the other false words (fail-closed). Read per call so it can be flipped at runtime. Never disable in production. `force` is the caller opting out of the switch: it always masks. */
-const isRedactionEnabled = (force?: boolean): boolean =>
-  force === true || globalThis.process?.env?.APP_ENV_LOGGER_DO_REDACT !== 'false';
+const isRedactionEnabled = (force?: boolean): boolean => {
+  return force === true || globalThis.process?.env?.APP_ENV_LOGGER_DO_REDACT !== 'false';
+};
 
 /** Longest string a log line carries whole. `APP_ENV_LOGGER_MAX_STRING_LENGTH=0` turns capping off. */
 const DEFAULT_MAX_STRING_LENGTH = 2048;
@@ -179,7 +180,9 @@ const deepSanitize = (value: unknown, context: TSanitizeContext): unknown => {
       stack: doRedact && value.stack ? scrubString(value.stack) : value.stack,
     };
 
-    for (const [key, entry] of Object.entries(source)) {
+    const sourceEntries = Object.entries(source);
+
+    for (const [key, entry] of sourceEntries) {
       result[key] =
         doRedact && SECRET_KEY_PATTERN.test(key)
           ? REDACTED
@@ -190,13 +193,17 @@ const deepSanitize = (value: unknown, context: TSanitizeContext): unknown => {
   }
 
   if (Array.isArray(value)) {
-    return value.map((entry) => deepSanitize(entry, nested));
+    return value.map((entry) => {
+      return deepSanitize(entry, nested);
+    });
   }
 
   const source = value;
   const result: Record<string, unknown> = {};
 
-  for (const [key, entry] of Object.entries(source)) {
+  const fieldEntries = Object.entries(source);
+
+  for (const [key, entry] of fieldEntries) {
     if (doRedact && SECRET_KEY_PATTERN.test(key)) {
       result[key] = REDACTED;
       continue;
@@ -209,12 +216,12 @@ const deepSanitize = (value: unknown, context: TSanitizeContext): unknown => {
 };
 
 /** Makes a log argument safe to print: masks secret-looking keys, breaks cycles, caps long strings and strips URL credentials. `APP_ENV_LOGGER_DO_REDACT=false` turns off the key masking only. */
-export class RedactUtility {
+export class Redact {
   /**
    * Redacts every secret-looking KEY (not value shape - buffers/typed arrays are summarized, not
    * serialized). `APP_ENV_LOGGER_DO_REDACT=false` makes this the identity function.
    *
-   * `depth` bounds the walk, exactly as {@link RedactUtility.toJsonSafe} already does. It defaults to
+   * `depth` bounds the walk, exactly as {@link Redact.toJSONSafe} already does. It defaults to
    * `Infinity` for callers that really do want the whole graph, but the logger passes its own bound:
    * rendering only inspects a handful of levels, so walking to `Infinity` did work whose result was
    * thrown away - 12x on a deep graph, and a `RangeError` on a very deep chain.
@@ -224,7 +231,7 @@ export class RedactUtility {
    * summarized, and a key is masked by name only (a card number under `number` is not). It is not a faithful
    * redacted document. The logger never sets it.
    */
-  static redactSecrets(opts: {
+  static secrets(opts: {
     value: unknown;
     seen?: WeakSet<object>;
     depth?: number;
@@ -244,13 +251,13 @@ export class RedactUtility {
     });
   }
 
-  /** Masks the credentials a plain string carries (a url's password, a bearer token, credential query parameters). For a log line's string argument; objects go through {@link RedactUtility.redactSecrets}. `force: true` scrubs even when `APP_ENV_LOGGER_DO_REDACT=false`. */
+  /** Masks the credentials a plain string carries (a url's password, a bearer token, credential query parameters). For a log line's string argument; objects go through {@link Redact.secrets}. `force: true` scrubs even when `APP_ENV_LOGGER_DO_REDACT=false`. */
   static scrubText(opts: { value: string; force?: boolean }): string {
     return isRedactionEnabled(opts.force) ? scrubString(opts.value) : opts.value;
   }
 
-  /** Projects a value into something `JSON.stringify` can render: it answers `[Circular]` for the WHOLE payload when one cycle sits anywhere inside it, so cycles must be broken per-branch first. `depth` bounds the walk the way `util.inspect` does - a log argument may hold a live connector or request context, whose graph is effectively unbounded. The projection itself is unconditional: `APP_ENV_LOGGER_DO_REDACT=false` turns off the key masking, never the structural pass. `force: true` keeps the key masking on whatever the switch says; the projection stays lossy, as in {@link RedactUtility.redactSecrets}. */
-  static toJsonSafe(opts: { value: unknown; depth?: number; force?: boolean }): unknown {
+  /** Projects a value into something `JSON.stringify` can render: it answers `[Circular]` for the WHOLE payload when one cycle sits anywhere inside it, so cycles must be broken per-branch first. `depth` bounds the walk the way `util.inspect` does - a log argument may hold a live connector or request context, whose graph is effectively unbounded. The projection itself is unconditional: `APP_ENV_LOGGER_DO_REDACT=false` turns off the key masking, never the structural pass. `force: true` keeps the key masking on whatever the switch says; the projection stays lossy, as in {@link Redact.secrets}. */
+  static toJSONSafe(opts: { value: unknown; depth?: number; force?: boolean }): unknown {
     return deepSanitize(opts.value, {
       seen: new WeakSet<object>(),
       doRedact: isRedactionEnabled(opts.force),
@@ -261,8 +268,8 @@ export class RedactUtility {
     });
   }
 
-  /** Strips credentials from a connection URL's authority section (`user:hunter2@host` -> `user:[REDACTED]@host`) - {@link RedactUtility.redactSecrets} matches on KEY names and can't see them there. A value that fails to parse as a URL is returned unchanged. `force: true` strips even when `APP_ENV_LOGGER_DO_REDACT=false`. */
-  static redactUrlCredentials(opts: { url: string; force?: boolean }): string {
+  /** Strips credentials from a connection URL's authority section (`user:hunter2@host` -> `user:[REDACTED]@host`) - {@link Redact.secrets} matches on KEY names and can't see them there. A value that fails to parse as a URL is returned unchanged. `force: true` strips even when `APP_ENV_LOGGER_DO_REDACT=false`. */
+  static urlCredentials(opts: { url: string; force?: boolean }): string {
     const { url, force } = opts;
 
     if (!isRedactionEnabled(force)) {
@@ -283,6 +290,7 @@ export class RedactUtility {
 
     parsed.password = REDACTED;
 
-    return decodeURIComponent(parsed.toString());
+    // The URL class writes the marker's brackets as escapes; only those are undone, so the rest of the URL is never decoded (a stray `%` would throw).
+    return parsed.toString().replace(`:${encodeURIComponent(REDACTED)}@`, `:${REDACTED}@`);
   }
 }

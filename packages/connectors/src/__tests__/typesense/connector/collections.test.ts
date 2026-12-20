@@ -1,7 +1,7 @@
-import { describe, test, expect } from 'bun:test';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { makeHelper } from './fake-client';
+import { describe, expect, test } from 'bun:test';
+import { makeHelper } from './fake-client.ts';
 
 const schema = { name: 'products', fields: [{ name: 'title', type: 'string' as const }] };
 
@@ -9,7 +9,11 @@ describe('TypesenseConnector collections', () => {
   test('createCollection calls collections().create', async () => {
     const { helper, fake } = makeHelper();
     await helper.createCollection({ schema });
-    expect(fake.calls.some((c) => c.op === 'collections.create')).toBe(true);
+    expect(
+      fake.calls.some((c) => {
+        return c.op === 'collections.create';
+      }),
+    ).toBe(true);
   });
 
   test('createCollection is idempotent (swallows 409)', async () => {
@@ -49,13 +53,17 @@ describe('TypesenseConnector collections', () => {
       collectionByName: { products: { name: 'products', fields: [] } },
     });
     const result = await helper.ensureCollection({ schema });
-    expect(fake.calls.some((c) => c.op === 'collections.create')).toBe(true);
+    expect(
+      fake.calls.some((c) => {
+        return c.op === 'collections.create';
+      }),
+    ).toBe(true);
     expect(result.name).toBe('products');
   });
 
   test('collectionExists surfaces an infrastructure failure instead of reporting absence', async () => {
     const { helper } = makeHelper({ throwOn: { 'collections.exists': new Error('network') } });
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: helper.collectionExists({ name: 'products' }),
       message: /temporarily unavailable/i,
     });
@@ -67,7 +75,9 @@ describe('TypesenseConnector collections', () => {
       name: 'products',
       fields: [{ name: 'sku', type: 'string', optional: true }],
     });
-    const call = fake.calls.find((c) => c.op === 'collections.update');
+    const call = fake.calls.find((c) => {
+      return c.op === 'collections.update';
+    });
     expect(call).toBeTruthy();
     expect(call?.args[1]).toEqual({ fields: [{ name: 'sku', type: 'string', optional: true }] });
   });
@@ -84,7 +94,9 @@ describe('TypesenseConnector collections', () => {
   test('upsertAlias calls aliases().upsert with collection_name', async () => {
     const { helper, fake } = makeHelper();
     await helper.upsertAlias({ name: 'products', collection: 'products_v2' });
-    const call = fake.calls.find((c) => c.op === 'aliases.upsert');
+    const call = fake.calls.find((c) => {
+      return c.op === 'aliases.upsert';
+    });
     const expectedMapping: Record<string, unknown> = {};
     expectedMapping['collection_name'] = 'products_v2';
     expect(call?.args).toEqual(['products', expectedMapping]);

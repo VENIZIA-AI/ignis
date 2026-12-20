@@ -1,5 +1,5 @@
-import { SearchDataSource } from '@/datasources/search.datasource';
-import { ArticleDocument, type TArticleDocument } from '@/models/article.model';
+import { SearchDataSource } from '#src/datasources/search.datasource';
+import { ArticleDocument, type TArticleDocument } from '#src/models/article.model';
 import { repository } from '@venizia/ignis';
 import { DefaultSearchRepository } from '@venizia/ignis-connectors/typesense';
 

@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
 import { ScopeOperations } from '@venizia/ignis-kernel';
-import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * `ScopeWriteGuard` reads a scope with `Parser.isPlainRecord`, which refuses an array, where the search
@@ -8,7 +8,11 @@ import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
  */
 const narrow = (scopeWhere: Record<string, unknown>) => {
   return ScopeWriteGuard.mutationWhere({
-    settings: { resolve: () => scopeWhere },
+    settings: {
+      resolve: () => {
+        return scopeWhere;
+      },
+    },
     model: 'items',
     operation: ScopeOperations.UPDATE,
     scopeWhere,

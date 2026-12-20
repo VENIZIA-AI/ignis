@@ -1,12 +1,12 @@
-import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { BaseRelationalDataSource } from '@/relational/core/datasources';
-import type { TRelationalTransactionOptions } from '@/relational/core/datasources';
-import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
+import { BaseRelationalDataSource } from '#src/relational/core/datasources/index';
+import type { TRelationalTransactionOptions } from '#src/relational/core/datasources/index';
+import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/index';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/query/common';
+} from '#src/relational/core/query/common/index';
 import { getError } from '@venizia/ignis-helpers/core';
+import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
 /**
@@ -157,7 +157,9 @@ describe('Relational onSecretRotated - draining a client that has no end()', () 
       });
     }
 
-    const live = dataSource.builds.filter((client) => !client.closed);
+    const live = dataSource.builds.filter((client) => {
+      return !client.closed;
+    });
     expect(live).toEqual([dataSource.getClient()]);
   });
 
@@ -213,7 +215,9 @@ describe('Relational onSecretRotated - draining a client that has no end()', () 
     const dataSource = new RotatingCloseOnlyDataSource();
     Reflect.set(dataSource, 'connector', {});
 
-    expect(() => dataSource['resolveDriver']()).toThrow(/\[resolveDriver\] No driver/);
+    expect(() => {
+      return dataSource['resolveDriver']();
+    }).toThrow(/\[resolveDriver\] No driver/);
   });
 
   test('drains the half-built client when configure() throws mid-rotation', async () => {

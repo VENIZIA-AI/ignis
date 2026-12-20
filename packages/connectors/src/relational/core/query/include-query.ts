@@ -1,12 +1,12 @@
+import type { TTableSchemaWithId } from '#src/relational/core/models/common/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { getTableColumns, getTableUniqueName } from 'drizzle-orm';
 import type { IModelRegistryEntry, TDrizzleQueryOptions } from '@venizia/ignis-kernel';
-import type { TTableSchemaWithId } from '@/relational/core/models/common';
-import { VirtualColumns } from './virtual-columns';
-import { ScopeThroughLink } from '../scope/through';
-import type { IRelationalQueryDialect } from './common';
-import type { IBuildIncludeOptions } from './include-statement';
+import { getTableColumns, getTableUniqueName } from 'drizzle-orm';
+import { ScopeThroughLink } from '../scope/through.ts';
+import type { IRelationalQueryDialect } from './common/index.ts';
+import type { IBuildIncludeOptions } from './include-statement.ts';
+import { VirtualColumns } from './virtual-columns.ts';
 
 interface ILevel {
   query: TDrizzleQueryOptions;
@@ -49,7 +49,9 @@ export class IncludeQuery {
     }
 
     const columns = IncludeQuery.columnsOf({ query, schema, hidden });
-    const nested = Object.entries(query.with ?? {}).filter(([, value]) => value);
+    const nested = Object.entries(query.with ?? {}).filter(([, value]) => {
+      return value;
+    });
 
     if (!relational.schema || nested.length === 0) {
       return { ...query, ...columns };
@@ -128,17 +130,34 @@ export class IncludeQuery {
     }
 
     const all = Object.keys(getTableColumns(schema));
-    const listed = Object.entries(requested ?? {}).filter(
-      ([key, value]) => value !== undefined && all.includes(key),
-    );
+    const listed = Object.entries(requested ?? {}).filter(([key, value]) => {
+      return value !== undefined && all.includes(key);
+    });
 
-    if (listed.some(([, value]) => value === true) || (requested && listed.length === 0)) {
+    if (
+      listed.some(([, value]) => {
+        return value === true;
+      }) ||
+      (requested && listed.length === 0)
+    ) {
       return {};
     }
 
-    const named = new Set(listed.map(([key]) => key));
-    const visible = all.filter((key) => !hidden.has(key) && !named.has(key));
+    const named = new Set(
+      listed.map(([key]) => {
+        return key;
+      }),
+    );
+    const visible = all.filter((key) => {
+      return !hidden.has(key) && !named.has(key);
+    });
 
-    return { columns: Object.fromEntries(visible.map((key) => [key, true])) };
+    return {
+      columns: Object.fromEntries(
+        visible.map((key) => {
+          return [key, true];
+        }),
+      ),
+    };
   }
 }

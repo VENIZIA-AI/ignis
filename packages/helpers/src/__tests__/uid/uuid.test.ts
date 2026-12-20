@@ -1,15 +1,21 @@
+import { UUIDHelper, UUIDNamespaces, UUIDV7Generator } from '#src/modules/uid/index';
+import { Sha1Digest } from '#src/modules/uid/uuid/sha1';
+import { UUIDV5Generator } from '#src/modules/uid/uuid/v5';
 import { describe, expect, test } from 'bun:test';
-import { UuidV7Generator, UuidHelper, UuidNamespaces } from '@/modules/uid';
-import { Sha1Digest } from '@/modules/uid/uuid/sha1';
-import { UuidV5Generator } from '@/modules/uid/uuid/v5';
 
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const toHex = (opts: { bytes: Uint8Array }): string =>
-  [...opts.bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+const toHex = (opts: { bytes: Uint8Array }): string => {
+  return [...opts.bytes]
+    .map((byte) => {
+      return byte.toString(16).padStart(2, '0');
+    })
+    .join('');
+};
 
-const nativeSha1 = (opts: { bytes: Uint8Array }): string =>
-  new Bun.CryptoHasher('sha1').update(opts.bytes).digest('hex');
+const nativeSha1 = (opts: { bytes: Uint8Array }): string => {
+  return new Bun.CryptoHasher('sha1').update(opts.bytes).digest('hex');
+};
 
 describe('Sha1Digest', () => {
   test('matches the platform hash on the empty input', () => {
@@ -54,27 +60,27 @@ describe('Sha1Digest', () => {
   });
 });
 
-describe('UuidNamespaces', () => {
+describe('UUIDNamespaces', () => {
   test('carry the RFC 9562 values', () => {
-    expect(UuidNamespaces.DNS).toBe('6ba7b810-9dad-11d1-80b4-00c04fd430c8');
-    expect(UuidNamespaces.URL).toBe('6ba7b811-9dad-11d1-80b4-00c04fd430c8');
-    expect(UuidNamespaces.OID).toBe('6ba7b812-9dad-11d1-80b4-00c04fd430c8');
-    expect(UuidNamespaces.X500).toBe('6ba7b814-9dad-11d1-80b4-00c04fd430c8');
+    expect(UUIDNamespaces.DNS).toBe('6ba7b810-9dad-11d1-80b4-00c04fd430c8');
+    expect(UUIDNamespaces.URL).toBe('6ba7b811-9dad-11d1-80b4-00c04fd430c8');
+    expect(UUIDNamespaces.OID).toBe('6ba7b812-9dad-11d1-80b4-00c04fd430c8');
+    expect(UUIDNamespaces.X500).toBe('6ba7b814-9dad-11d1-80b4-00c04fd430c8');
   });
 });
 
-describe('UuidHelper.v5', () => {
-  const uuid = UuidHelper.getInstance();
+describe('UUIDHelper.v5', () => {
+  const uuid = UUIDHelper.getInstance();
 
   test('reproduces the published vector', () => {
-    const id = uuid.v5({ namespace: UuidNamespaces.DNS, name: 'www.example.com' });
+    const id = uuid.v5({ namespace: UUIDNamespaces.DNS, name: 'www.example.com' });
     expect(id).toBe('2ed6657d-e927-568b-95e1-2665a8aea6a2');
   });
 
   test('is deterministic - the same inputs answer the same id', () => {
     const name = 'order-4711:2026-09-18';
-    const first = uuid.v5({ namespace: UuidNamespaces.URL, name });
-    const second = uuid.v5({ namespace: UuidNamespaces.URL, name });
+    const first = uuid.v5({ namespace: UUIDNamespaces.URL, name });
+    const second = uuid.v5({ namespace: UUIDNamespaces.URL, name });
 
     expect(first).toBe(second);
     expect(first).toMatch(UUID_SHAPE);
@@ -82,31 +88,31 @@ describe('UuidHelper.v5', () => {
 
   test('the namespace partitions the space', () => {
     const name = 'www.example.com';
-    expect(uuid.v5({ namespace: UuidNamespaces.DNS, name })).not.toBe(
-      uuid.v5({ namespace: UuidNamespaces.URL, name }),
+    expect(uuid.v5({ namespace: UUIDNamespaces.DNS, name })).not.toBe(
+      uuid.v5({ namespace: UUIDNamespaces.URL, name }),
     );
   });
 
   test('carries version 5 and the RFC variant', () => {
-    const id = uuid.v5({ namespace: UuidNamespaces.OID, name: 'anything' });
+    const id = uuid.v5({ namespace: UUIDNamespaces.OID, name: 'anything' });
     expect(id[14]).toBe('5');
     expect('89ab').toContain(id[19]);
   });
 
   test('reads a name as UTF-8, not as code units', () => {
-    const id = uuid.v5({ namespace: UuidNamespaces.DNS, name: 'nguyễn-phát' });
+    const id = uuid.v5({ namespace: UUIDNamespaces.DNS, name: 'nguyễn-phát' });
     expect(id).toMatch(UUID_SHAPE);
-    expect(id).toBe(uuid.v5({ namespace: UuidNamespaces.DNS, name: 'nguyễn-phát' }));
+    expect(id).toBe(uuid.v5({ namespace: UUIDNamespaces.DNS, name: 'nguyễn-phát' }));
   });
 
   test('an empty name is still an id, not a throw', () => {
-    expect(uuid.v5({ namespace: UuidNamespaces.DNS, name: '' })).toMatch(UUID_SHAPE);
+    expect(uuid.v5({ namespace: UUIDNamespaces.DNS, name: '' })).toMatch(UUID_SHAPE);
   });
 
   // RFC 9562: hex is case-insensitive on input, so an uppercase namespace is the same namespace.
   test('reads a namespace case-insensitively', () => {
     const name = 'www.example.com';
-    expect(uuid.v5({ namespace: UuidNamespaces.DNS.toUpperCase(), name })).toBe(
+    expect(uuid.v5({ namespace: UUIDNamespaces.DNS.toUpperCase(), name })).toBe(
       '2ed6657d-e927-568b-95e1-2665a8aea6a2',
     );
   });
@@ -119,9 +125,9 @@ describe('UuidHelper.v5', () => {
   // Encoding replaces a lone surrogate with U+FFFD, so two different malformed names would
   // silently share one id - a collision on an idempotency key.
   test('refuses a name carrying a lone surrogate', () => {
-    expect(() => uuid.v5({ namespace: UuidNamespaces.DNS, name: 'order-\uD800' })).toThrow(
-      /lone surrogate/,
-    );
+    expect(() => {
+      return uuid.v5({ namespace: UUIDNamespaces.DNS, name: 'order-\uD800' });
+    }).toThrow(/lone surrogate/);
   });
 
   /** RFC 9562 v5 from the platform SHA-1: an oracle that shares no code with the generator. */
@@ -130,7 +136,9 @@ describe('UuidHelper.v5', () => {
       opts.namespace
         .replaceAll('-', '')
         .match(/../g)
-        ?.map((pair) => Number.parseInt(pair, 16)) ?? [],
+        ?.map((pair) => {
+          return Number.parseInt(pair, 16);
+        }) ?? [],
     );
     const hash = new Bun.CryptoHasher('sha1')
       .update(namespaceBytes)
@@ -149,8 +157,8 @@ describe('UuidHelper.v5', () => {
     ['multi-byte', 'đơn hàng 🧾 #42'],
     ['very long', 'y'.repeat(5_000_000)],
   ])('a %s name matches the reference SHA-1 digest', (_label, name) => {
-    expect(uuid.v5({ namespace: UuidNamespaces.DNS, name })).toBe(
-      referenceV5({ namespace: UuidNamespaces.DNS, name }),
+    expect(uuid.v5({ namespace: UUIDNamespaces.DNS, name })).toBe(
+      referenceV5({ namespace: UUIDNamespaces.DNS, name }),
     );
   });
 
@@ -160,14 +168,14 @@ describe('UuidHelper.v5', () => {
   // number fall, so the bound still fails it - after the wait.
   test('a very long name does not keep its buffer afterwards', async () => {
     // Bun reports ArrayBuffer memory under `external`; `arrayBuffers` stays 0 there.
-    const generate = UuidV5Generator.create();
+    const generate = UUIDV5Generator.create();
     const name = 'x'.repeat(5_000_000);
-    generate({ namespace: UuidNamespaces.DNS, name: 'warm' });
+    generate({ namespace: UUIDNamespaces.DNS, name: 'warm' });
     Bun.gc(true);
     const before = process.memoryUsage().external;
 
-    generate({ namespace: UuidNamespaces.DNS, name });
-    generate({ namespace: UuidNamespaces.DNS, name: 'short' });
+    generate({ namespace: UUIDNamespaces.DNS, name });
+    generate({ namespace: UUIDNamespaces.DNS, name: 'short' });
 
     const bound = 5_000_000;
     let growth = Number.POSITIVE_INFINITY;
@@ -185,7 +193,9 @@ describe('UuidHelper.v5', () => {
   });
 
   test('a namespace that is not a UUID is refused', () => {
-    expect(() => uuid.v5({ namespace: 'not-a-uuid', name: 'x' })).toThrow(/namespace/i);
+    expect(() => {
+      return uuid.v5({ namespace: 'not-a-uuid', name: 'x' });
+    }).toThrow(/namespace/i);
   });
 
   test('accepts a namespace a caller minted themselves', () => {
@@ -194,8 +204,8 @@ describe('UuidHelper.v5', () => {
   });
 });
 
-describe('UuidHelper.v4', () => {
-  const uuid = UuidHelper.getInstance();
+describe('UUIDHelper.v4', () => {
+  const uuid = UUIDHelper.getInstance();
 
   test('carries version 4 and the RFC variant', () => {
     const id = uuid.v4();
@@ -205,16 +215,22 @@ describe('UuidHelper.v4', () => {
   });
 
   test('does not repeat across 20k draws', () => {
-    const ids = new Set(Array.from({ length: 20_000 }, () => uuid.v4()));
+    const ids = new Set(
+      Array.from({ length: 20_000 }, () => {
+        return uuid.v4();
+      }),
+    );
     expect(ids.size).toBe(20_000);
   });
 });
 
-describe('UuidHelper.v7', () => {
-  const uuid = UuidHelper.getInstance();
+describe('UUIDHelper.v7', () => {
+  const uuid = UUIDHelper.getInstance();
 
   test('carries version 7 and climbs', () => {
-    const ids = Array.from({ length: 5_000 }, () => uuid.v7());
+    const ids = Array.from({ length: 5_000 }, () => {
+      return uuid.v7();
+    });
     const sorted = [...ids].sort();
 
     expect(ids[0][14]).toBe('7');
@@ -222,20 +238,20 @@ describe('UuidHelper.v7', () => {
   });
 });
 
-describe('UuidHelper.inspect', () => {
-  const uuid = UuidHelper.getInstance();
+describe('UUIDHelper.inspect', () => {
+  const uuid = UUIDHelper.getInstance();
 
   test('names the version of each kind', () => {
     expect(uuid.inspect({ value: uuid.v4() })?.version).toBe(4);
     expect(uuid.inspect({ value: uuid.v7() })?.version).toBe(7);
     expect(
-      uuid.inspect({ value: uuid.v5({ namespace: UuidNamespaces.DNS, name: 'x' }) })?.version,
+      uuid.inspect({ value: uuid.v5({ namespace: UUIDNamespaces.DNS, name: 'x' }) })?.version,
     ).toBe(5);
   });
 
   // A private sequence: the shared one carries whatever an earlier burst in this process borrowed.
   test('reads the creation time out of a v7 id', () => {
-    const generate = UuidV7Generator.create();
+    const generate = UUIDV7Generator.create();
     const before = Date.now();
     const inspected = uuid.inspect({ value: generate() });
     const after = Date.now();
@@ -246,9 +262,11 @@ describe('UuidHelper.inspect', () => {
   });
 
   test('a burst leads the clock by the milliseconds it borrowed, and no more', () => {
-    const generate = UuidV7Generator.create();
+    const generate = UUIDV7Generator.create();
     const count = 20_000;
-    const ids = Array.from({ length: count }, () => generate());
+    const ids = Array.from({ length: count }, () => {
+      return generate();
+    });
     const last = uuid.inspect({ value: ids[count - 1] })?.createdAt?.getTime() ?? 0;
 
     // The counter seeds below 0x800, so a millisecond holds at least 2048 ids before it borrows.
@@ -269,24 +287,24 @@ describe('UuidHelper.inspect', () => {
   });
 });
 
-describe('UuidHelper.isValid', () => {
+describe('UUIDHelper.isValid', () => {
   test('accepts every version this helper mints', () => {
-    const uuid = UuidHelper.getInstance();
+    const uuid = UUIDHelper.getInstance();
 
-    expect(UuidHelper.isValid(uuid.v4())).toBe(true);
-    expect(UuidHelper.isValid(uuid.v7())).toBe(true);
-    expect(UuidHelper.isValid(uuid.v5({ namespace: UuidNamespaces.DNS, name: 'x' }))).toBe(true);
+    expect(UUIDHelper.isValid(uuid.v4())).toBe(true);
+    expect(UUIDHelper.isValid(uuid.v7())).toBe(true);
+    expect(UUIDHelper.isValid(uuid.v5({ namespace: UUIDNamespaces.DNS, name: 'x' }))).toBe(true);
   });
 
   test('refuses what is not a UUID', () => {
-    expect(UuidHelper.isValid('not-a-uuid')).toBe(false);
-    expect(UuidHelper.isValid('2ed6657d-e927-568b-95e1-2665a8aea6a2 ')).toBe(false);
-    expect(UuidHelper.isValid(UuidNamespaces.DNS.toUpperCase())).toBe(false);
+    expect(UUIDHelper.isValid('not-a-uuid')).toBe(false);
+    expect(UUIDHelper.isValid('2ed6657d-e927-568b-95e1-2665a8aea6a2 ')).toBe(false);
+    expect(UUIDHelper.isValid(UUIDNamespaces.DNS.toUpperCase())).toBe(false);
   });
 });
 
-describe('UuidHelper.getInstance', () => {
+describe('UUIDHelper.getInstance', () => {
   test('answers one instance per realm', () => {
-    expect(UuidHelper.getInstance()).toBe(UuidHelper.getInstance());
+    expect(UUIDHelper.getInstance()).toBe(UUIDHelper.getInstance());
   });
 });

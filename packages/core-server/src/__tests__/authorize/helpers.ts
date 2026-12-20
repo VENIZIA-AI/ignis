@@ -1,20 +1,20 @@
-import type { TContext } from '@venizia/ignis-kernel';
-import { Authentication } from '@venizia/ignis-kernel';
-import type { IAuthUser } from '@venizia/ignis-kernel';
-import {
-  Authorization,
-  AuthorizationDecisions,
-  AuthorizeBindingKeys,
-  type TAuthorizationDecision,
-} from '@venizia/ignis-kernel';
+import { BaseHelper } from '@venizia/ignis-helpers/core';
 import type {
   IAuthorizationEnforcer,
   IAuthorizationRequest,
   IAuthorizeOptions,
+  IAuthUser,
+  TContext,
 } from '@venizia/ignis-kernel';
-import { AuthorizationEnforcerRegistry } from '@venizia/ignis-kernel';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
-import { BaseHelper } from '@venizia/ignis-helpers/core';
+import {
+  Authentication,
+  Authorization,
+  AuthorizationDecisions,
+  AuthorizationEnforcerRegistry,
+  AuthorizeBindingKeys,
+  MetadataRegistry,
+  type TAuthorizationDecision,
+} from '@venizia/ignis-kernel';
 import type { Env } from 'hono';
 
 export type TTestRule = {
@@ -78,9 +78,9 @@ export class TestAuthorizationEnforcer
           return false;
         }
 
-        return Object.entries(rule.conditions).every(
-          ([key, value]) => request.conditions![key] === value,
-        );
+        return Object.entries(rule.conditions).every(([key, value]) => {
+          return request.conditions![key] === value;
+        });
       }
 
       return true;
@@ -90,11 +90,17 @@ export class TestAuthorizationEnforcer
       return this.options.defaultDecision;
     }
 
-    if (matching.some((r) => r.effect === 'deny')) {
+    if (
+      matching.some((r) => {
+        return r.effect === 'deny';
+      })
+    ) {
       return AuthorizationDecisions.DENY;
     }
 
-    return matching.some((r) => r.effect === 'allow')
+    return matching.some((r) => {
+      return r.effect === 'allow';
+    })
       ? AuthorizationDecisions.ALLOW
       : this.options.defaultDecision;
   }
@@ -144,8 +150,12 @@ export const createMockContext = (overrides?: {
   }
 
   return {
-    get: (key: string) => store.get(key),
-    set: (key: string, value: unknown) => store.set(key, value),
+    get: (key: string) => {
+      return store.get(key);
+    },
+    set: (key: string, value: unknown) => {
+      return store.set(key, value);
+    },
     req: {
       path: overrides?.path ?? '/test',
     },

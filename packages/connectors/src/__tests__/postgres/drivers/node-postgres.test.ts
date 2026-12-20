@@ -1,7 +1,7 @@
+import { NodePostgresDriver } from '#src/relational/postgres/drivers/node-postgres';
 import { describe, expect, test } from 'bun:test';
-import { NodePostgresDriver } from '@/relational/postgres/drivers/node-postgres';
-import { run } from './conformance/driver-conformance';
-import { createFakePool } from './fake-pg-client';
+import { run } from './conformance/driver-conformance.ts';
+import { createFakePool } from './fake-pg-client.ts';
 
 type TSchema = Record<string, never>;
 
@@ -11,9 +11,19 @@ const build = (failOn?: string) => {
 
   return {
     driver,
-    statements: () => pool.clients.flatMap((client) => client.statements),
-    releases: () => pool.clients.flatMap((client) => client.releases),
-    ended: () => pool.ended,
+    statements: () => {
+      return pool.clients.flatMap((client) => {
+        return client.statements;
+      });
+    },
+    releases: () => {
+      return pool.clients.flatMap((client) => {
+        return client.releases;
+      });
+    },
+    ended: () => {
+      return pool.ended;
+    },
   };
 };
 

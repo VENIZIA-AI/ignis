@@ -1,16 +1,20 @@
-import { describe, test, expect } from 'bun:test';
 import {
   BasePostgresEntity,
   PersistableRepository,
   PostgresQueryDialect,
   PostgresQueryExecutor,
 } from '@venizia/ignis-connectors/postgres';
+import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 /** The query dialect lives on the datasource, so a repository needs one to translate a where. */
 const stubDataSource = {
-  getQueryDialect: () => new PostgresQueryDialect(),
-  getQueryExecutor: () => new PostgresQueryExecutor(),
+  getQueryDialect: () => {
+    return new PostgresQueryDialect();
+  },
+  getQueryExecutor: () => {
+    return new PostgresQueryExecutor();
+  },
 } as any;
 
 const table = pgTable('test_entity', {
@@ -48,19 +52,27 @@ describe('PersistableRepository.validateWhereCondition (resolved-SQL emptiness)'
   const repo = new TestRepository();
 
   test('throws on empty object where', () => {
-    expect(() => repo.callValidateWhere({})).toThrow(/Empty where condition/);
+    expect(() => {
+      return repo.callValidateWhere({});
+    }).toThrow(/Empty where condition/);
   });
 
   test('throws on all-undefined where (the gap isEmpty missed)', () => {
-    expect(() => repo.callValidateWhere({ status: undefined })).toThrow(/Empty where condition/);
+    expect(() => {
+      return repo.callValidateWhere({ status: undefined });
+    }).toThrow(/Empty where condition/);
   });
 
   test('throws on a where that resolves to no condition (empty and-group)', () => {
-    expect(() => repo.callValidateWhere({ and: [] })).toThrow(/Empty where condition/);
+    expect(() => {
+      return repo.callValidateWhere({ and: [] });
+    }).toThrow(/Empty where condition/);
   });
 
   test('does NOT throw for a real condition; reports isEmptyWhere false', () => {
-    expect(() => repo.callValidateWhere({ status: 'active' })).not.toThrow();
+    expect(() => {
+      return repo.callValidateWhere({ status: 'active' });
+    }).not.toThrow();
     expect(repo.callValidateWhere({ status: 'active' }).isEmptyWhere).toBe(false);
   });
 
@@ -69,7 +81,9 @@ describe('PersistableRepository.validateWhereCondition (resolved-SQL emptiness)'
   });
 
   test('force bypasses the guard and reports empty (isEmptyWhere true)', () => {
-    expect(() => repo.callValidateWhere({}, true)).not.toThrow();
+    expect(() => {
+      return repo.callValidateWhere({}, true);
+    }).not.toThrow();
     expect(repo.callValidateWhere({ status: undefined }, true).isEmptyWhere).toBe(true);
   });
 });

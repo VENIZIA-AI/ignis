@@ -1,15 +1,46 @@
-import { describe, expect, test } from 'bun:test';
+import { VirtualSchema } from '#src/controllers/factory/virtual-schema';
 import { z } from '@hono/zod-openapi';
-import { VirtualSchema } from '@/base/controllers/factory/virtual-schema';
+import { describe, expect, test } from 'bun:test';
 
 const select = z.object({ id: z.number(), name: z.string() });
+
 const virtual = {
-  fullName: { sql: () => 1, type: 'text' as const },
-  count: { sql: () => 1, type: 'integer' as const },
-  ratio: { sql: () => 1, type: 'real' as const },
-  flag: { sql: () => 1, type: 'boolean' as const },
-  tags: { sql: () => 1, type: 'json' as const },
-  secret: { sql: () => 1, type: 'text' as const },
+  fullName: {
+    sql: () => {
+      return 1;
+    },
+    type: 'text' as const,
+  },
+  count: {
+    sql: () => {
+      return 1;
+    },
+    type: 'integer' as const,
+  },
+  ratio: {
+    sql: () => {
+      return 1;
+    },
+    type: 'real' as const,
+  },
+  flag: {
+    sql: () => {
+      return 1;
+    },
+    type: 'boolean' as const,
+  },
+  tags: {
+    sql: () => {
+      return 1;
+    },
+    type: 'json' as const,
+  },
+  secret: {
+    sql: () => {
+      return 1;
+    },
+    type: 'text' as const,
+  },
 };
 
 describe('VirtualSchema', () => {
@@ -29,7 +60,9 @@ describe('VirtualSchema', () => {
       count: 2,
       flag: true,
     });
-    expect(() => extended.parse({ id: 1, name: 'a', count: 'x' })).toThrow();
+    expect(() => {
+      return extended.parse({ id: 1, name: 'a', count: 'x' });
+    }).toThrow();
   });
 
   test('a hidden virtual column stays out of the documented schema', () => {

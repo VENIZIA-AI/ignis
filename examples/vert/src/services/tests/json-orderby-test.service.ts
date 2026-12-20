@@ -1,31 +1,31 @@
 import { service } from '@venizia/ignis';
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestService } from './base-test.service';
 
 // ----------------------------------------------------------------
 // JSON OrderBy Test Service - JSON/JSONB ordering tests
 // ----------------------------------------------------------------
 @service()
-export class JsonOrderByTestService extends BaseTestService {
+export class JSONOrderByTestService extends BaseTestService {
   // ----------------------------------------------------------------
   async run(): Promise<void> {
-    this.logSection('[JsonOrderByTestService] Starting JSON order by test cases');
+    this.logSection('[JSONOrderByTestService] Starting JSON order by test cases');
 
-    await this.case1CreateWithNestedJson();
-    await this.case2OrderBySimpleJsonField();
-    await this.case3OrderByNestedJsonField();
+    await this.case1CreateWithNestedJSON();
+    await this.case2OrderBySimpleJSONField();
+    await this.case3OrderByNestedJSONField();
     await this.case4OrderByArrayIndex();
     await this.case5OrderByNonExistentField();
     await this.case6OrderByNonExistentNestedField();
     await this.case7Cleanup();
 
-    this.logSection('[JsonOrderByTestService] All JSON order by test cases completed');
+    this.logSection('[JSONOrderByTestService] All JSON order by test cases completed');
   }
 
   // ----------------------------------------------------------------
   // CASE 1: Create records with nested JSON data
   // ----------------------------------------------------------------
-  private async case1CreateWithNestedJson(): Promise<void> {
+  private async case1CreateWithNestedJSON(): Promise<void> {
     const repo = this.configurationRepository;
     this.logCase('[CASE 1] Create records with nested JSON data');
 
@@ -35,7 +35,7 @@ export class JsonOrderByTestService extends BaseTestService {
       await repo.createAll({
         data: [
           {
-            code: `JSON_TEST_A_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_TEST_A_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -46,7 +46,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_B_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_TEST_B_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -57,7 +57,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_C_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_TEST_C_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -68,7 +68,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_D_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_TEST_D_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -79,7 +79,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_E_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_TEST_E_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -101,7 +101,7 @@ export class JsonOrderByTestService extends BaseTestService {
   // ----------------------------------------------------------------
   // CASE 2: Order by simple JSON field (jValue.priority)
   // ----------------------------------------------------------------
-  private async case2OrderBySimpleJsonField(): Promise<void> {
+  private async case2OrderBySimpleJSONField(): Promise<void> {
     const repo = this.configurationRepository;
     this.logCase('[CASE 2] Order by jValue.priority');
 
@@ -116,8 +116,10 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const ascPriorities = ascResult.map((r) => (r.jValue as any)?.priority);
+      const ascPriorities = ascResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.priority;
+      });
       this.logger.info('[CASE 2] ASC priorities: %j', ascPriorities);
 
       // Priorities should be: 1, 2, 3, 4, 5
@@ -142,8 +144,10 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const descPriorities = descResult.map((r) => (r.jValue as any)?.priority);
+      const descPriorities = descResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.priority;
+      });
       this.logger.info('[CASE 2] DESC priorities: %j', descPriorities);
 
       // Priorities should be: 5, 4, 3, 2, 1
@@ -167,7 +171,7 @@ export class JsonOrderByTestService extends BaseTestService {
   // ----------------------------------------------------------------
   // CASE 3: Order by nested JSON field (jValue.metadata.score)
   // ----------------------------------------------------------------
-  private async case3OrderByNestedJsonField(): Promise<void> {
+  private async case3OrderByNestedJSONField(): Promise<void> {
     const repo = this.configurationRepository;
     this.logCase('[CASE 3] Order by jValue.metadata.score');
 
@@ -182,8 +186,10 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const ascScores = ascResult.map((r) => (r.jValue as any)?.metadata?.score);
+      const ascScores = ascResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.metadata?.score;
+      });
       this.logger.info('[CASE 3] ASC scores: %j', ascScores);
 
       // Scores should be: 45, 70, 85, 95, 100
@@ -208,8 +214,10 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const descScores = descResult.map((r) => (r.jValue as any)?.metadata?.score);
+      const descScores = descResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.metadata?.score;
+      });
       this.logger.info('[CASE 3] DESC scores: %j', descScores);
 
       const isDescCorrect =
@@ -247,13 +255,17 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const ascTags = ascResult.map((r) => (r.jValue as any)?.tags?.[0]);
+      const ascTags = ascResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.tags?.[0];
+      });
       this.logger.info('[CASE 4] ASC tags[0]: %j', ascTags);
 
       // Check alphabetical order
       const sortedTags = [...ascTags].sort();
-      const isAscCorrect = ascTags.every((tag: string, i: number) => tag === sortedTags[i]);
+      const isAscCorrect = ascTags.every((tag: string, i: number) => {
+        return tag === sortedTags[i];
+      });
 
       if (isAscCorrect) {
         this.logger.info('[CASE 4] PASSED | Array index ASC order correct');
@@ -269,12 +281,16 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const descTags = descResult.map((r) => (r.jValue as any)?.tags?.[0]);
+      const descTags = descResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.tags?.[0];
+      });
       this.logger.info('[CASE 4] DESC tags[0]: %j', descTags);
 
       const sortedTagsDesc = [...descTags].sort().reverse();
-      const isDescCorrect = descTags.every((tag: string, i: number) => tag === sortedTagsDesc[i]);
+      const isDescCorrect = descTags.every((tag: string, i: number) => {
+        return tag === sortedTagsDesc[i];
+      });
 
       if (isDescCorrect) {
         this.logger.info('[CASE 4] PASSED | Array index DESC order correct');

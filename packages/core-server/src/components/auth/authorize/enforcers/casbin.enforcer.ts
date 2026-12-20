@@ -1,33 +1,38 @@
-import { type TContext } from '@venizia/ignis-kernel';
-import { inject } from '@venizia/ignis-kernel';
+import {
+  DurationMultipliers,
+  DurationUnits,
+  type IDuration,
+  type TNullable,
+} from '@venizia/ignis-helpers/common';
 import { BaseHelper, BasePoolHelper, getError, Toggle } from '@venizia/ignis-helpers/core';
-import { type TNullable } from '@venizia/ignis-helpers/common';
-import type { Enforcer as CasbinEnforcerType, Helper as CasbinHelperType } from 'casbin';
-import { type Env } from 'hono';
-import { AuthorizationPermissionBuilder } from '@venizia/ignis-kernel';
 import {
   AuthorizationDecisions,
   AuthorizationDomainScopes,
   AuthorizationEnforcerTypes,
+  AuthorizationPermissionBuilder,
   AuthorizationPolicyVariants,
   AuthorizeBindingKeys,
   CasbinDomainMatchingFunctions,
   CasbinEnforcerModelDrivers,
   CasbinRuleVariants,
   type IAuthorizationEnforcer,
+  type IAuthorizationRequest,
   type IAuthorizationUser,
   type ICasbinEnforcerOptions,
   type ICasbinRules,
-  type IAuthorizationRequest,
+  inject,
   type TAuthorizationDecision,
   type TCasbinDomainMatchingFunction,
+  type TContext,
 } from '@venizia/ignis-kernel';
-import { DomainHierarchyRoleManager } from '../role-managers/domain-hierarchy';
-import { CasbinModule } from './casbin-module';
-import { MembershipRoleManager } from '../role-managers/membership';
-import { ResourceRoleManager } from '../role-managers/resource';
-import { PolicyLineCodec } from './policy-line-codec';
-import { UserPolicyLineCache } from './user-policy-line-cache';
+import type { Enforcer as CasbinEnforcerType, Helper as CasbinHelperType } from 'casbin';
+import { type Env } from 'hono';
+import { DomainHierarchyRoleManager } from '../role-managers/domain-hierarchy.ts';
+import { MembershipRoleManager } from '../role-managers/membership.ts';
+import { ResourceRoleManager } from '../role-managers/resource.ts';
+import { CasbinModule } from './casbin-module.ts';
+import { PolicyLineCodec } from './policy-line-codec.ts';
+import { UserPolicyLineCache } from './user-policy-line-cache.ts';
 
 /** Payload shape for the scoped/custom path, matching defaultScopedPayloadFn(). */
 type TNormalizePayloadFn<E extends Env, TAction, TResource> = (opts: {
@@ -51,7 +56,11 @@ export class CasbinAuthorizationEnforcer<
   implements IAuthorizationEnforcer<E, TAction, TResource, ICasbinRules>
 {
   name = CasbinAuthorizationEnforcer.name;
-  private readonly MIN_EXPIRES_IN = 10_000;
+  private readonly MIN_EXPIRES_IN_MS = 10_000;
+  private readonly DEFAULT_POOL_ACQUIRE_TIMEOUT: IDuration = {
+    value: 5,
+    unit: DurationUnits.SECOND,
+  };
 
   private pool: TNullable<BasePoolHelper<CasbinEnforcerType>> = null;
   private helper: TNullable<typeof CasbinHelperType> = null;
@@ -99,7 +108,7 @@ export class CasbinAuthorizationEnforcer<
     this.pool = new BasePoolHelper<CasbinEnforcerType>({
       scope: `${CasbinAuthorizationEnforcer.name}.Pool`,
       size: this.options.poolSize ?? 16,
-      acquireTimeoutMs: this.options.poolAcquireTimeoutMs ?? 5000,
+      acquireTimeout: this.options.poolAcquireTimeout ?? this.DEFAULT_POOL_ACQUIRE_TIMEOUT,
       create: async () => {
         const model = this.resolveModel({ casbin, model: this.options.model });
 
@@ -293,7 +302,9 @@ export class CasbinAuthorizationEnforcer<
 
     return (this.userPolicyLineCache ??= new UserPolicyLineCache({
       cached,
-      loadLines: (opts) => this.extractUserLines(opts),
+      loadLines: (opts) => {
+        return this.extractUserLines(opts);
+      },
     }));
   }
 
@@ -443,13 +454,15 @@ export class CasbinAuthorizationEnforcer<
     }
   }
 
-  protected validateExpiresIn(opts: { expiresIn: number }): void {
-    if (opts.expiresIn >= this.MIN_EXPIRES_IN) {
+  protected validateExpiresIn(opts: { expiresIn: IDuration }): void {
+    const expiresInMs = DurationMultipliers.toMilliseconds(opts.expiresIn);
+
+    if (expiresInMs !== null && expiresInMs >= this.MIN_EXPIRES_IN_MS) {
       return;
     }
 
     throw getError({
-      message: `[CasbinAuthorizationEnforcer] cached.options.expiresIn must be >= ${this.MIN_EXPIRES_IN} (ms) | Received: ${opts.expiresIn}`,
+      message: `[CasbinAuthorizationEnforcer] cached.options.expiresIn must be at least ${this.MIN_EXPIRES_IN_MS} milliseconds | Received: ${JSON.stringify(opts.expiresIn)}`,
     });
   }
 

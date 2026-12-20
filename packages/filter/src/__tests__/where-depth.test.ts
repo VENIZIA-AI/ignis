@@ -1,5 +1,5 @@
+import { FilterSchema, QuerySchemaFactory, WhereSchema } from '#src/schemas/index';
 import { describe, expect, test } from 'bun:test';
-import { FilterSchema, QuerySchemaFactory, WhereSchema } from '@/schemas';
 
 /** A `where` nested `depth` levels deep: depth 1 is a flat condition. */
 const nested = (depth: number, key: 'and' | 'or' = 'and'): Record<string, unknown> => {
@@ -37,7 +37,11 @@ describe('the where schema bounds the nesting of and / or', () => {
   });
 
   test('wide is not deep: many siblings at one level parse', () => {
-    const wide = { and: Array.from({ length: 500 }, (_unused, index) => ({ id: index })) };
+    const wide = {
+      and: Array.from({ length: 500 }, (_unused, index) => {
+        return { id: index };
+      }),
+    };
 
     expect(WhereSchema.safeParse(wide).success).toBe(true);
   });

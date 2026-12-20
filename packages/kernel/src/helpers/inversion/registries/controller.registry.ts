@@ -1,28 +1,32 @@
 import 'reflect-metadata';
 
-import type { IAuthRouteConfig } from '@/base/controllers/common/types';
-import { ControllerTransports } from '@/base/controllers/common/constants';
-import { MetadataKeys } from '../common/keys';
+import { ControllerTransports } from '#src/controllers/common/constants';
+import type { IAuthRouteConfig } from '#src/controllers/common/types/index';
+import { MetadataKeys } from '../common/keys.ts';
 import type {
-  IGrpcControllerMetadata,
-  IRestControllerMetadata,
-  IRpcMetadata,
+  IGRPCControllerMetadata,
+  IRESTControllerMetadata,
+  IRPCMetadata,
   TControllerMetadata,
-} from '../common/types';
+} from '../common/types/index.ts';
 
 /** The REST side of the controllers: what a REST controller declared and its routes. */
-export class RestControllerRegistry {
+export class RESTControllerRegistry {
   private readonly controllers: ControllerRegistry;
 
   constructor(opts: { controllers: ControllerRegistry }) {
     this.controllers = opts.controllers;
   }
 
-  /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC controller. */
-  metadata(opts: { target: object }): IRestControllerMetadata | undefined {
+  /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC or an IPC controller. */
+  metadata(opts: { target: object }): IRESTControllerMetadata | undefined {
     const metadata = this.controllers.metadata(opts);
 
-    if (!metadata || metadata.transport === ControllerTransports.GRPC) {
+    if (
+      !metadata ||
+      metadata.transport === ControllerTransports.GRPC ||
+      metadata.transport === ControllerTransports.IPC
+    ) {
       return undefined;
     }
 
@@ -57,7 +61,7 @@ export class RestControllerRegistry {
 }
 
 /** The gRPC side of the controllers: what a gRPC controller declared and its rpcs. */
-export class GrpcControllerRegistry {
+export class GRPCControllerRegistry {
   private readonly controllers: ControllerRegistry;
 
   constructor(opts: { controllers: ControllerRegistry }) {
@@ -65,7 +69,7 @@ export class GrpcControllerRegistry {
   }
 
   /** The metadata of a gRPC controller; `undefined` for any other. */
-  metadata(opts: { target: object }): IGrpcControllerMetadata | undefined {
+  metadata(opts: { target: object }): IGRPCControllerMetadata | undefined {
     const metadata = this.controllers.metadata(opts);
 
     if (metadata?.transport !== ControllerTransports.GRPC) {
@@ -75,11 +79,11 @@ export class GrpcControllerRegistry {
     return metadata;
   }
 
-  rpcs(opts: { target: object }): Map<string | symbol, IRpcMetadata> | undefined {
+  rpcs(opts: { target: object }): Map<string | symbol, IRPCMetadata> | undefined {
     return Reflect.getMetadata(MetadataKeys.CONTROLLER_GRPC_ROUTE, opts.target);
   }
 
-  rpc(opts: { target: object; methodName: string | symbol }): IRpcMetadata | undefined {
+  rpc(opts: { target: object; methodName: string | symbol }): IRPCMetadata | undefined {
     return this.rpcs(opts)?.get(opts.methodName);
   }
 
@@ -89,11 +93,11 @@ export class GrpcControllerRegistry {
     return rpcs !== undefined && rpcs.size > 0;
   }
 
-  addRpc(opts: { target: object; methodName: string | symbol; configs: IRpcMetadata }): void {
+  addRPC(opts: { target: object; methodName: string | symbol; configs: IRPCMetadata }): void {
     const { target, methodName, configs } = opts;
 
-    // Copy-on-write, same reason as RestControllerRegistry.addRoute: rpcs() walks the prototype chain, so mutating the Map it returns would leak a subclass's rpcs onto its base.
-    const rpcs: Map<string | symbol, IRpcMetadata> =
+    // Copy-on-write, same reason as RESTControllerRegistry.addRoute: rpcs() walks the prototype chain, so mutating the Map it returns would leak a subclass's rpcs onto its base.
+    const rpcs: Map<string | symbol, IRPCMetadata> =
       Reflect.getOwnMetadata(MetadataKeys.CONTROLLER_GRPC_ROUTE, target) ??
       new Map(this.rpcs({ target }) ?? []);
 
@@ -104,8 +108,8 @@ export class GrpcControllerRegistry {
 
 /** The controllers: what `@controller` declared, and the routes and rpcs of each transport. */
 export class ControllerRegistry {
-  readonly rest = new RestControllerRegistry({ controllers: this });
-  readonly grpc = new GrpcControllerRegistry({ controllers: this });
+  readonly rest = new RESTControllerRegistry({ controllers: this });
+  readonly grpc = new GRPCControllerRegistry({ controllers: this });
 
   /** Merged over what the class already reads, so a subclass keeps what its parent declared. */
   setMetadata(opts: { target: object; metadata: TControllerMetadata }): void {

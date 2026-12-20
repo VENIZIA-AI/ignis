@@ -3,9 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GLOBAL_PATTERNS, PurityProbe } from '../../../checks/purity/probe';
 
-const PROCESS_PATTERN = GLOBAL_PATTERNS.find((g) => g.name === 'process')!;
+const PROCESS_PATTERN = GLOBAL_PATTERNS.find((g) => {
+  return g.name === 'process';
+})!;
 
 const FIXTURES = join(__dirname, 'fixtures');
+
 const REPOSITORY_ROOT = join(__dirname, '../../../../../..');
 
 describe('PurityProbe.probeEntry', () => {
@@ -18,7 +21,8 @@ describe('PurityProbe.probeEntry', () => {
     expect(result.ok).toBe(true);
     expect(result.builtins).toEqual([]);
     expect(result.globals).toEqual([]);
-    expect(result.sizeBytes).toBeGreaterThan(0);
+    expect(result.size.unit).toBe('byte');
+    expect(result.size.value).toBeGreaterThan(0);
   }, 60_000);
 
   // Asserts `builtins`, never `buildError` alone: a `buildError` of
@@ -173,7 +177,9 @@ describe('PurityProbe.probeEntry and a metafile it cannot read', () => {
 
     writeFileSync(written, metafile);
     const replacement = Bun.file(written);
-    const spy = spyOn(Bun, 'file').mockImplementation(() => replacement);
+    const spy = spyOn(Bun, 'file').mockImplementation(() => {
+      return replacement;
+    });
 
     try {
       const result = await PurityProbe.probeEntry({

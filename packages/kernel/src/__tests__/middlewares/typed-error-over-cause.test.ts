@@ -1,8 +1,8 @@
-import { BaseAppErrorMiddleware } from '@/base/middlewares';
+import { BaseAppErrorMiddleware } from '#src/middlewares/index';
 import { getError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
-import { describe, expect, test } from 'bun:test';
 
 /** A typed application error wins over the Postgres error in its `cause`; a Postgres error that is not wrapped in one still maps. */
 
@@ -13,7 +13,14 @@ const UNIQUE = Object.assign(new Error('duplicate key value violates unique cons
 const answer = async (opts: { thrown: unknown }) => {
   const application = new Hono();
 
-  application.use('*', requestId({ generator: () => 'req-typed' }));
+  application.use(
+    '*',
+    requestId({
+      generator: () => {
+        return 'req-typed';
+      },
+    }),
+  );
   application.get('/x', () => {
     throw opts.thrown;
   });

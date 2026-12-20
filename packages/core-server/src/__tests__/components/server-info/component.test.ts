@@ -1,19 +1,19 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { ControllerTransports } from '@venizia/ignis-kernel';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { BaseApplication } from '#src/applications/index';
 import {
+  type IServerInfoOptions,
+  type IServerTime,
   ServerInfoBindingKeys,
   ServerInfoComponent,
   ServerInfoReporter,
-  type IServerInfoOptions,
-  type IServerTime,
-} from '@/components/server-info';
+} from '#src/components/server-info/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
+import { ControllerTransports } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { readJson, wrongShape } from '../../helpers/json-shape';
+import { readJSON, wrongShape } from '../../helpers/json-shape.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',
@@ -74,7 +74,7 @@ describe('ServerInfoComponent — GET /server/info/time', () => {
     const after = Date.now();
 
     expect(response.status).toBe(200);
-    const body = await readJson<IServerTime>(response);
+    const body = await readJSON<IServerTime>(response);
 
     expect(Object.keys(body).sort()).toEqual(['server', 'tz', 'utc']);
     expect(Object.keys(body.server).sort()).toEqual(['date', 'epoch', 'iso', 'time']);
@@ -97,7 +97,7 @@ describe('ServerInfoComponent — GET /server/info/time', () => {
     const router = await bootServerInfoApplication();
 
     const response = await router.request('/server/info/time');
-    const body = await readJson<IServerTime>(response);
+    const body = await readJSON<IServerTime>(response);
 
     expect(Date.parse(body.server.iso)).toBe(body.server.epoch);
     expect(body.utc.iso).toBe(new Date(body.server.epoch).toISOString());
@@ -112,7 +112,7 @@ describe('ServerInfoComponent — GET /server/info/time', () => {
     try {
       process.env.TZ = 'America/New_York';
       const response = await router.request('/server/info/time');
-      const body = await readJson<IServerTime>(response);
+      const body = await readJSON<IServerTime>(response);
 
       expect(body.tz).toBe('America/New_York');
       // EST or EDT depending on the day the suite runs; never positive.

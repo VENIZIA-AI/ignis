@@ -1,30 +1,30 @@
 // Import order guard: see controllers/route-registration.test.ts.
-import '@/base/applications';
+import '#src/applications/index';
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { repository } from '#src/metadata/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import { PGlite } from '@electric-sql/pglite';
-import { Hono } from 'hono';
-import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import {
-  controller,
-  CrudControllerFactory,
-  CrudRoutes,
-  datasource,
-  model,
-} from '@venizia/ignis-kernel';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ignis-connectors/http';
 import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
 import { DefaultRelationalRepository } from '@venizia/ignis-connectors/relational';
-import { HttpDataSource, HttpRepository } from '@venizia/ignis-connectors/http';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { repository } from '@/base/metadata';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import {
+  controller,
+  CRUDControllerFactory,
+  CRUDRoutes,
+  datasource,
+  model,
+} from '@venizia/ignis-kernel';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { Hono } from 'hono';
 
 /**
  * The http connector against a real IGNIS server: a generated CRUD controller over PGlite, served on
- * a real port, read and written through `HttpRepository`. Every write lands in the database the
+ * a real port, read and written through `HTTPRepository`. Every write lands in the database the
  * server owns, and a server error comes back as the server's own status and message.
  */
 
@@ -39,14 +39,14 @@ const table = pgTable(TABLE_NAME, {
 type TNote = { id: number; title: string; status: string };
 
 @model({ name: TABLE_NAME, type: 'entity' })
-class HttpRoundTripNote extends BasePostgresEntity<typeof table> {
+class HTTPRoundTripNote extends BasePostgresEntity<typeof table> {
   static override schema = table;
 }
 
 @datasource({ driver: PGliteDriver, autoDiscovery: false })
-class HttpRoundTripDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
+class HTTPRoundTripDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
   constructor(opts: { client: PGlite }) {
-    super({ name: HttpRoundTripDataSource.name, config: {}, schema: { [TABLE_NAME]: table } });
+    super({ name: HTTPRoundTripDataSource.name, config: {}, schema: { [TABLE_NAME]: table } });
     this.client = opts.client;
   }
 
@@ -61,18 +61,28 @@ class HttpRoundTripDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite>
   }
 }
 
-@repository({ model: HttpRoundTripNote, dataSource: HttpRoundTripDataSource })
-class HttpRoundTripNoteRepository extends DefaultRelationalRepository<typeof table> {}
+@repository({ model: HTTPRoundTripNote, dataSource: HTTPRoundTripDataSource })
+class HTTPRoundTripNoteRepository extends DefaultRelationalRepository<typeof table> {}
 
 const logger = Logger.get('http-round-trip-test');
-logger.error = () => undefined;
-logger.log = () => undefined;
 
-let dataSource: HttpRoundTripDataSource;
+logger.error = () => {
+  return undefined;
+};
+
+logger.log = () => {
+  return undefined;
+};
+
+let dataSource: HTTPRoundTripDataSource;
+
 let server: Bun.Server<undefined>;
+
 let wrappedServer: Bun.Server<undefined>;
-let notes: HttpRepository<TNote>;
-let wrappedNotes: HttpRepository<TNote>;
+
+let notes: HTTPRepository<TNote>;
+
+let wrappedNotes: HTTPRepository<TNote>;
 
 beforeAll(async () => {
   const client = new PGlite();
@@ -81,15 +91,15 @@ beforeAll(async () => {
     `CREATE TABLE ${TABLE_NAME} (id serial primary key, title text not null, status text not null default 'open');`,
   );
 
-  dataSource = new HttpRoundTripDataSource({ client });
-  const noteRepository = new HttpRoundTripNoteRepository(dataSource, {
-    entityClass: HttpRoundTripNote,
+  dataSource = new HTTPRoundTripDataSource({ client });
+  const noteRepository = new HTTPRoundTripNoteRepository(dataSource, {
+    entityClass: HTTPRoundTripNote,
   });
 
-  const NoteCrudController = CrudControllerFactory.build({
-    repository: HttpRoundTripNoteRepository,
+  const NoteCRUDController = CRUDControllerFactory.build({
+    repository: HTTPRoundTripNoteRepository,
     routes: {
-      ...CrudRoutes.READ,
+      ...CRUDRoutes.READ,
       create: true,
       updateById: true,
       updateBy: true,
@@ -99,7 +109,7 @@ beforeAll(async () => {
   });
 
   @controller({ path: '/notes' })
-  class NoteController extends NoteCrudController {}
+  class NoteController extends NoteCRUDController {}
 
   const noteController = new NoteController(noteRepository);
   await noteController.configure();
@@ -116,14 +126,14 @@ beforeAll(async () => {
   wrappedApp.onError(new AppErrorMiddleware({ logger, rootKey: 'error' }).value());
   wrappedServer = Bun.serve({ port: 0, fetch: wrappedApp.fetch });
 
-  notes = new HttpRepository<TNote>({
-    dataSource: new HttpDataSource({ baseUrl: `http://127.0.0.1:${server.port}` }),
+  notes = new HTTPRepository<TNote>({
+    dataSource: new HTTPDataSource({ baseURL: `http://127.0.0.1:${server.port}` }),
     resource: 'notes',
   });
 
-  wrappedNotes = new HttpRepository<TNote>({
-    dataSource: new HttpDataSource({
-      baseUrl: `http://127.0.0.1:${wrappedServer.port}`,
+  wrappedNotes = new HTTPRepository<TNote>({
+    dataSource: new HTTPDataSource({
+      baseURL: `http://127.0.0.1:${wrappedServer.port}`,
       errorRootKey: 'error',
     }),
     resource: 'notes',
@@ -136,7 +146,7 @@ afterAll(async () => {
   await dataSource.endDriver();
 });
 
-describe('HttpRepository writes through a real IGNIS CRUD controller', () => {
+describe('HTTPRepository writes through a real IGNIS CRUD controller', () => {
   test('create, update, bulk update, delete and bulk delete all land on the server', async () => {
     const first = await notes.create({ data: { title: 'first' } });
     const second = await notes.create({ data: { title: 'second' } });
@@ -206,7 +216,11 @@ describe('HttpRepository writes through a real IGNIS CRUD controller', () => {
     }
 
     const issues = caught.cause as Array<{ path: string }> | undefined;
-    expect(issues?.map((entry) => entry.path)).toContain('title');
+    expect(
+      issues?.map((entry) => {
+        return entry.path;
+      }),
+    ).toContain('title');
   });
 
   test("an envelope under the server's rootKey keeps the server's code and text", async () => {
@@ -228,18 +242,26 @@ describe('HttpRepository writes through a real IGNIS CRUD controller', () => {
   });
 });
 
-describe('HttpRepository reads through a real IGNIS CRUD controller', () => {
+describe('HTTPRepository reads through a real IGNIS CRUD controller', () => {
   test('a ranged find, findOne and existsWith read what the server holds', async () => {
     const created = await Promise.all(
-      ['r1', 'r2', 'r3'].map((title) => notes.create({ data: { title } })),
+      ['r1', 'r2', 'r3'].map((title) => {
+        return notes.create({ data: { title } });
+      }),
     );
-    const ids = created.map((entry) => entry.data.id);
+    const ids = created.map((entry) => {
+      return entry.data.id;
+    });
 
     const page = await notes.find({
       filter: { where: { id: { inq: ids } }, order: ['id ASC'], limit: 2, skip: 1 },
       options: { shouldQueryRange: true },
     });
-    expect(page.data.map((row) => row.title)).toEqual(['r2', 'r3']);
+    expect(
+      page.data.map((row) => {
+        return row.title;
+      }),
+    ).toEqual(['r2', 'r3']);
     expect(page.range).toMatchObject({ start: 1, end: 2, total: 3 });
 
     const result = await notes.findOne({ filter: { where: { title: 'r2' } } });

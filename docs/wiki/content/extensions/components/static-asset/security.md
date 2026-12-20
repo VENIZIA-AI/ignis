@@ -185,8 +185,8 @@ Abandoned uploads, files a user replaced and objects whose commit never came all
 
 **Files:**
 
-- [`packages/core-server/src/components/static-asset/utilities/route-options.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/route-options.utility.ts) - the auth resolution
-- [`packages/core-server/src/components/static-asset/utilities/key-scope.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/key-scope.utility.ts) - `keyPrefix` and `pendingPrefix` rules
-- [`packages/kernel/src/base/controllers/factory/definition.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/factory/definition.ts) - `RouteConfigResolver`
-- [`packages/core-server/src/components/static-asset/utilities/commit-token.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/commit-token.utility.ts) - the token
-- [`packages/core-server/src/components/static-asset/utilities/pinned-file.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/pinned-file.ts) - the pin and the pinned read
+- [`packages/core-server/src/components/static-asset/controller/routes/options.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/controller/routes/options.ts) - the auth resolution
+- [`packages/core-server/src/components/static-asset/objects/key-scope.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/key-scope.ts) - `keyPrefix` and `pendingPrefix` rules
+- [`packages/kernel/src/controllers/factory/definition.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/factory/definition.ts) - `RouteConfigResolver`
+- [`packages/core-server/src/components/static-asset/commit/commit-token.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/commit/commit-token.ts) - the token
+- [`packages/core-server/src/components/static-asset/commit/pinned-file.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/commit/pinned-file.ts) - the pin and the pinned read

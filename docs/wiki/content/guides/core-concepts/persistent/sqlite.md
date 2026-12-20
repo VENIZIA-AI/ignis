@@ -46,10 +46,10 @@ import { datasource } from '@venizia/ignis';
 import type { TAnyDataSourceSchema, TValueOrPromise } from '@venizia/ignis';
 import { BaseSqliteDataSource } from '@venizia/ignis-connectors/sqlite';
 import type { ISqliteDataSourceSettings } from '@venizia/ignis-connectors/sqlite';
-import { LibSqlDriver } from '@venizia/ignis-connectors/sqlite/libsql';
+import { LibSQLDriver } from '@venizia/ignis-connectors/sqlite/libsql';
 import { AppEnvs } from '@venizia/ignis-helpers';
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 export class SqliteDataSource extends BaseSqliteDataSource<
   ISqliteDataSourceSettings,
   TAnyDataSourceSchema,
@@ -207,17 +207,17 @@ A transaction that never commits holds the one slot forever. Without a bound, ev
 
 | Option | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
-| `acquireTimeoutMs` | `number` | `LibSqlDriver.DEFAULT_ACQUIRE_TIMEOUT_MS` (30000) | Max ms to wait for the connection before rejecting |
+| `acquireTimeout` | `IDuration` | `LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT` (`{ value: 30, unit: DurationUnits.SECOND }`) | Max time to wait for the connection before rejecting |
 | `maxWaitingClients` | `number` | unlimited | Max queued waiters; over the limit, `acquire()` rejects immediately |
-| `scope` | `string` | `'LibSqlDriver'` | Logger scope |
+| `scope` | `string` | `'LibSQLDriver'` | Logger scope |
 | `client` | `Client` | required | The libsql client the driver borrows |
 
 The timeout bounds the **wait for the connection**, never the transaction itself. It fires only under contention, so a migration or a bulk seed running alone never trips it. When it does fire you get a named error, not a dead process:
 
 ```
-[LibSqlDriver][acquire] Could not borrow the single libsql connection
+[LibSQLDriver][acquire] Could not borrow the single libsql connection
 | [acquire] Acquire timed out after 30000ms.
-| An unreleased transaction still holds it - commit/rollback it, or raise `acquireTimeoutMs`
+| An unreleased transaction still holds it - commit/rollback it, or raise `acquireTimeout`
 ```
 
 To change any of these, construct the driver yourself with `useDriver()`. That assigns the driver and builds the connector in one step, and bypasses `@datasource({ driver })`:
@@ -227,7 +227,7 @@ override configure(): void {
   const client = createClient(this.settings);
 
   this.useDriver({
-    driver: new LibSqlDriver({ client, acquireTimeoutMs: 120_000 }),
+    driver: new LibSQLDriver({ client, acquireTimeout: { value: 2, unit: DurationUnits.MINUTE } }),
     schema: this.getSchema(),
   });
 }

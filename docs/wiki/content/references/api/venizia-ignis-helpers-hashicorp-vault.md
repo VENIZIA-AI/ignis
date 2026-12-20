@@ -16,7 +16,7 @@ description: "Every export of @venizia/ignis-helpers/hashicorp-vault, from the b
 Secrets provider backed by HashiCorp Vault via `node-vault`. `configure()` must run before use; it logs in and schedules renewal of the Vault token when the token is renewable.
 
 ```ts
-export declare class HashiCorpVaultHelper extends AbstractSecretsHelper {
+export declare class HashiCorpVaultHelper extends AbstractSecretHelper {
     private static readonly TOKEN_RENEWAL_RETRY_BASE_MS;
     private static readonly TOKEN_RENEWAL_RETRY_CAP_MS;
     private readonly endpoint;
@@ -42,7 +42,7 @@ export declare class HashiCorpVaultHelper extends AbstractSecretsHelper {
         value: Record<string, string>;
         lease: {
             leaseId: string;
-            ttlSeconds: number;
+            ttl: IDuration;
             renewable: boolean;
         };
     } | {
@@ -51,9 +51,9 @@ export declare class HashiCorpVaultHelper extends AbstractSecretsHelper {
     }>;
     protected renewRaw(opts: {
         leaseId: string;
-        ttlSeconds: number;
+        ttl: IDuration;
     }): Promise<{
-        ttlSeconds: number;
+        ttl: IDuration;
     } | null>;
     protected revokeRaw(opts: {
         leaseId: string;
@@ -61,7 +61,7 @@ export declare class HashiCorpVaultHelper extends AbstractSecretsHelper {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/hashicorp/hashicorp.helper.ts`
+Source: `packages/helpers/src/modules/secret/hashicorp/hashicorp.helper.ts`
 
 ## `IHashiCorpVaultHelperOptions`
 
@@ -74,7 +74,11 @@ export interface IHashiCorpVaultHelperOptions {
     endpoint: string;
     auth: TVaultAuth;
     identifier?: string;
-    cacheTtlSeconds?: number;
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
+    cacheTtlSeconds?: never;
     renewBeforeRatio?: number;
     clock?: IClock;
     timers?: ITimerAdapter;
@@ -94,7 +98,7 @@ interface IVaultClient {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/hashicorp/hashicorp.helper.ts`
+Source: `packages/helpers/src/modules/secret/hashicorp/hashicorp.helper.ts`
 
 ## `TVaultAuth`
 
@@ -106,7 +110,7 @@ A validated Vault login config, discriminated by `method`.
 export type TVaultAuth = z.infer<typeof VaultAuthSchema>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/hashicorp/auth.ts`
+Source: `packages/helpers/src/modules/secret/hashicorp/auth.ts`
 
 ## `VaultAuthSchema`
 
@@ -131,4 +135,4 @@ export declare const VaultAuthSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
 }, z.core.$strip>], "method">;
 ```
 
-Source: `packages/helpers/src/modules/secrets/hashicorp/auth.ts`
+Source: `packages/helpers/src/modules/secret/hashicorp/auth.ts`

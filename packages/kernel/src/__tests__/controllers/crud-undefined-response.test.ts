@@ -1,12 +1,12 @@
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import { controller, repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container } from '@/helpers/inversion';
+import { BindingNamespaces } from '#src/common/bindings';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import { controller, repository } from '#src/decorators/index';
+import { BindingKey, Container } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { answer, RestorableStubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { answer, RestorableStubRepository } from './stub-repository.ts';
 
 const itemSchema = z.object({ id: z.string(), title: z.string() });
 
@@ -45,7 +45,7 @@ class EmptyProbeRepository extends RestorableStubRepository {
 }
 
 const open = async () => {
-  const CrudController = CrudControllerFactory.build({
+  const CRUDController = CRUDControllerFactory.build({
     repository: EmptyProbeRepository,
     routes: {
       findById: true,
@@ -57,12 +57,12 @@ const open = async () => {
   });
 
   @controller({ path: '/items' })
-  class EmptyProbeController extends CrudController {}
+  class EmptyProbeController extends CRUDController {}
 
   const container = new Container();
   container
     .bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.REPOSITORY,
         key: 'EmptyProbeRepository',
       }),

@@ -1,17 +1,17 @@
-import { getError } from '@/modules/error';
+import { getError } from '#src/modules/error/index';
 import type { BunPlugin } from 'bun';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import {
   KafkaBundlerPluginNames,
   PlatformaticRequireSpecifiers,
-  PlatformaticWasmSpecifiers,
-} from './common';
+  PlatformaticWASMSpecifiers,
+} from './common/index.ts';
 
 /** Every `@platformatic/kafka` fix needed by `bun build --compile`: a service compile script registers `build()` instead of tracking the individual plugins. */
-export class PlatformaticKafkaPlugins {
+export class PlatformaticKafkaPlugin {
   /** `@platformatic/kafka` resolves some dependencies through `createRequire(import.meta.url)` at module scope (2.8-2.9, and 2.17 and later); `bun build --compile` cannot see through that, so the binary dies with "Cannot find module" before boot - this plugin hoists those calls to static imports of the file each `require` would load. A version with no such call is left as it is. */
-  static buildRequirePlugin(): BunPlugin {
+  static buildRequire(): BunPlugin {
     return {
       name: KafkaBundlerPluginNames.PLATFORMATIC_REQUIRE,
       setup(build) {
@@ -51,22 +51,22 @@ export class PlatformaticKafkaPlugins {
   }
 
   /** `@platformatic/wasm-utils`'s default entrypoint reads `native.wasm` from disk at module load and `bun build --compile` embeds JS only, so it resolves against `/$bunfs` and the binary dies with ENOENT - this plugin redirects the import to the `/bundled` entrypoint (wasm inlined). */
-  static buildWasmPlugin(): BunPlugin {
+  static buildWASM(): BunPlugin {
     return {
       name: KafkaBundlerPluginNames.PLATFORMATIC_WASM,
       setup(build) {
-        build.onResolve({ filter: PlatformaticWasmSpecifiers.ENTRYPOINT_FILTER }, (args) => {
+        build.onResolve({ filter: PlatformaticWASMSpecifiers.ENTRYPOINT_FILTER }, (args) => {
           try {
             return {
               path: Bun.resolveSync(
-                PlatformaticWasmSpecifiers.BUNDLED_ENTRYPOINT,
+                PlatformaticWASMSpecifiers.BUNDLED_ENTRYPOINT,
                 dirname(args.importer),
               ),
             };
           } catch (error) {
             throw getError({
               message: [
-                `[platformaticWasmPlugin] Failed to resolve ${PlatformaticWasmSpecifiers.BUNDLED_ENTRYPOINT}`,
+                `[platformaticWASMPlugin] Failed to resolve ${PlatformaticWASMSpecifiers.BUNDLED_ENTRYPOINT}`,
                 `from ${args.importer}`,
                 `| Error: ${error instanceof Error ? error.message : String(error)}`,
               ].join(' '),
@@ -78,9 +78,6 @@ export class PlatformaticKafkaPlugins {
   }
 
   static build(): BunPlugin[] {
-    return [
-      PlatformaticKafkaPlugins.buildWasmPlugin(),
-      PlatformaticKafkaPlugins.buildRequirePlugin(),
-    ];
+    return [PlatformaticKafkaPlugin.buildWASM(), PlatformaticKafkaPlugin.buildRequire()];
   }
 }

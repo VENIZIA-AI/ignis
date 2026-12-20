@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import { AuthenticationFieldCodecs } from '#src/auth/authenticate/common/codecs';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { AuthenticationFieldCodecs } from '@/base/auth/authenticate/common/codecs';
+import { describe, expect, test } from 'bun:test';
 
 describe('ROLES_CODEC - a field that is no role list', () => {
   for (const raw of ['{}', '[1]', '["a"]', '"a|b|1"']) {
@@ -56,9 +56,9 @@ describe('ROLES_CODEC - the priority of a role', () => {
 
   for (const priority of [undefined, null, '', '1.9', 'abc', '1', 1.5, Number.NaN]) {
     test(`serialize refuses ${JSON.stringify(priority)} as a server error naming the role`, () => {
-      const failure = failureOf(() =>
-        AuthenticationFieldCodecs.ROLES_CODEC.serialize({ value: [roleWith(priority)] }),
-      );
+      const failure = failureOf(() => {
+        return AuthenticationFieldCodecs.ROLES_CODEC.serialize({ value: [roleWith(priority)] });
+      });
 
       expect(failure?.status).toBe(500);
       expect(failure?.message).toContain('admin');
@@ -67,11 +67,11 @@ describe('ROLES_CODEC - the priority of a role', () => {
 
   for (const priority of ['', 'undefined', 'null', '1.9', 'abc', '1.5', 'NaN', '0x1']) {
     test(`deserialize refuses "${priority}" as unauthorized`, () => {
-      const failure = failureOf(() =>
-        AuthenticationFieldCodecs.ROLES_CODEC.deserialize({
+      const failure = failureOf(() => {
+        return AuthenticationFieldCodecs.ROLES_CODEC.deserialize({
           raw: JSON.stringify([`r1|admin|${priority}`]),
-        }),
-      );
+        });
+      });
 
       expect(failure?.status).toBe(401);
     });
@@ -79,18 +79,22 @@ describe('ROLES_CODEC - the priority of a role', () => {
 });
 
 /** A role as it can be stored: nothing here keeps a separator out of its names. */
-const named = (id: string | number, identifier: string) => ({ id, identifier, priority: 7 });
+const named = (id: string | number, identifier: string) => {
+  return { id, identifier, priority: 7 };
+};
 
 describe('ROLES_CODEC - the separator', () => {
-  for (const { title, field, role } of [
+  const separatorCases = [
     { title: 'in an id', field: 'id', role: named('zq|7', 'zzz-name') },
     { title: 'in an identifier', field: 'identifier', role: named('zzz-id', 'zq|name') },
     { title: 'before digits', field: 'identifier', role: named('zzz-id', 'zq|999') },
-  ]) {
+  ];
+
+  for (const { title, field, role } of separatorCases) {
     test(`serialize refuses it ${title}, naming the field and no value`, () => {
-      const failure = failureOf(() =>
-        AuthenticationFieldCodecs.ROLES_CODEC.serialize({ value: [role] }),
-      );
+      const failure = failureOf(() => {
+        return AuthenticationFieldCodecs.ROLES_CODEC.serialize({ value: [role] });
+      });
 
       expect(failure?.status).toBe(500);
       expect(failure?.message).toContain(`The ${field} of a role cannot hold the separator`);
@@ -100,9 +104,9 @@ describe('ROLES_CODEC - the separator', () => {
 
   for (const raw of ['r1|admin|1|2', 'r1|zq|999|7', 'r1|admin|7|', 'r1|admin']) {
     test(`deserialize refuses a role that is not three parts: "${raw}"`, () => {
-      const failure = failureOf(() =>
-        AuthenticationFieldCodecs.ROLES_CODEC.deserialize({ raw: JSON.stringify([raw]) }),
-      );
+      const failure = failureOf(() => {
+        return AuthenticationFieldCodecs.ROLES_CODEC.deserialize({ raw: JSON.stringify([raw]) });
+      });
 
       expect(failure?.status).toBe(401);
     });
@@ -135,9 +139,9 @@ describe('ROLES_CODEC - the separator', () => {
   });
 
   test('a refused priority names the role and not the priority', () => {
-    const failure = failureOf(() =>
-      AuthenticationFieldCodecs.ROLES_CODEC.serialize({ value: [roleWith('zq999')] }),
-    );
+    const failure = failureOf(() => {
+      return AuthenticationFieldCodecs.ROLES_CODEC.serialize({ value: [roleWith('zq999')] });
+    });
 
     expect(failure?.message).toContain('admin');
     expect(failure?.message).not.toMatch(/zq|999|r1/);

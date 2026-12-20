@@ -1,4 +1,4 @@
-import { type TLogLevel } from '../../common';
+import { type TLogLevel } from '../../common/index.ts';
 
 /** BYTES per ring entry. Every entry occupies exactly this many bytes, used or not. */
 export const ENTRY_SIZE = 256;
@@ -14,9 +14,13 @@ export const HF_MESSAGE_MAX_BYTES = 213;
 
 /** Field offsets inside one 256-byte entry. The two length bytes are what make reads exact. */
 export const OFFSET_LEVEL = 8;
+
 export const OFFSET_SCOPE_LENGTH = 9;
+
 export const OFFSET_SCOPE = 10;
+
 export const OFFSET_MESSAGE_LENGTH = 42;
+
 export const OFFSET_MESSAGE = 43;
 
 /** One byte code per TLogLevel, stable since the original implementation. */
@@ -31,5 +35,7 @@ export const HF_LEVEL_CODES: Record<TLogLevel, number> = {
 export const HF_LEVEL_NAMES: Array<TLogLevel> = ['debug', 'info', 'warn', 'error', 'emerg'];
 
 export const MESSAGE_CACHE_CAP = 4096;
+
 export const HF_DEFAULT_BATCH_SIZE = 1024;
+
 export const HF_DEFAULT_FLUSH_INTERVAL_MS = 100;

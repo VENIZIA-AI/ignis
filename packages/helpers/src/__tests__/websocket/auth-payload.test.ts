@@ -1,45 +1,64 @@
 // What the server hands to `authenticate.fn` and `handshake.fn`: an object, checked by `authenticate.schema` when one is given.
+
+import { AbstractRedisHelper, REDIS_HELPER_BRAND } from '#src/modules/redis/index';
+import { WebSocketEvents } from '#src/modules/socket/websocket/common/index';
+import { WebSocketServerHelper } from '#src/modules/socket/websocket/index';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { z } from 'zod';
-import { AbstractRedisHelper, REDIS_HELPER_BRAND } from '@/modules/redis';
-import { WebSocketServerHelper } from '@/modules/socket/websocket';
-import { WebSocketEvents } from '@/modules/socket/websocket/common';
 
 class FakeRedisClient extends EventEmitter {
   status = 'ready';
-  duplicate = () => new FakeRedisClient();
+  duplicate = () => {
+    return new FakeRedisClient();
+  };
+
   connect = async () => {};
   subscribe = async () => {};
   psubscribe = async () => {};
   unsubscribe = async () => {};
   punsubscribe = async () => {};
   disconnect = () => {};
-  publish = async () => 1;
-  quit = async () => 'OK';
+  publish = async () => {
+    return 1;
+  };
+
+  quit = async () => {
+    return 'OK';
+  };
 }
 
 const redisConnection: object = {
   [REDIS_HELPER_BRAND]: true,
-  duplicateClient: () => new FakeRedisClient(),
+  duplicateClient: () => {
+    return new FakeRedisClient();
+  },
 };
 
-const socket = () => ({
-  data: { clientId: 'c1' },
-  remoteAddress: '127.0.0.1',
-  readyState: 1,
-  send: mock(() => 1),
-  subscribe: () => {},
-  unsubscribe: () => {},
-  isSubscribed: () => false,
-  close: mock((_code?: number, _reason?: string) => {}),
-  cork: () => {},
-});
+const socket = () => {
+  return {
+    data: { clientId: 'c1' },
+    remoteAddress: '127.0.0.1',
+    readyState: 1,
+    send: mock(() => {
+      return 1;
+    }),
+    subscribe: () => {},
+    unsubscribe: () => {},
+    isSubscribed: () => {
+      return false;
+    },
+    close: mock((_code?: number, _reason?: string) => {}),
+    cork: () => {},
+  };
+};
 
 const helpers: Array<{ shutdown(): Promise<void> }> = [];
 
 afterEach(async () => {
-  for (const helper of helpers.splice(0)) {
+  const drainedHelpers = helpers.splice(0);
+
+  for (const helper of drainedHelpers) {
     await helper.shutdown();
   }
 });
@@ -71,7 +90,12 @@ const base = () => {
   return {
     identifier: 'auth',
     redisConnection,
-    server: { pendingWebSockets: 0, publish: () => 1 },
+    server: {
+      pendingWebSockets: 0,
+      publish: () => {
+        return 1;
+      },
+    },
   };
 };
 
@@ -83,7 +107,9 @@ describe('WebSocketServerHelper, the authentication payload', () => {
     ['null', null],
     ['nothing', undefined],
   ])('refuses %s without calling authenticateFn', async (_, payload) => {
-    const authenticateFn = mock(() => ({ userId: 'u' }));
+    const authenticateFn = mock(() => {
+      return { userId: 'u' };
+    });
     const helper = new WebSocketServerHelper({ ...base(), authenticate: { fn: authenticateFn } });
 
     const client = await authenticate({ helper, payload });
@@ -93,7 +119,9 @@ describe('WebSocketServerHelper, the authentication payload', () => {
   });
 
   test('hands an object to authenticateFn as it came', async () => {
-    const authenticateFn = mock((_data: Record<string, unknown>) => ({ userId: 'u' }));
+    const authenticateFn = mock((_data: Record<string, unknown>) => {
+      return { userId: 'u' };
+    });
     const helper = new WebSocketServerHelper({ ...base(), authenticate: { fn: authenticateFn } });
 
     const client = await authenticate({ helper, payload: { token: 't', extra: 1 } });
@@ -103,11 +131,15 @@ describe('WebSocketServerHelper, the authentication payload', () => {
   });
 
   test('with a schema, hands over what the schema answers', async () => {
-    const authenticateFn = mock((data: { token: string }) => ({ userId: data.token }));
-    const handshakeFn = mock((_opts: { data: { token: string } }) => ({
-      serverPublicKey: 'k',
-      salt: 's',
-    }));
+    const authenticateFn = mock((data: { token: string }) => {
+      return { userId: data.token };
+    });
+    const handshakeFn = mock((_opts: { data: { token: string } }) => {
+      return {
+        serverPublicKey: 'k',
+        salt: 's',
+      };
+    });
     const helper = new WebSocketServerHelper({
       ...base(),
       requireEncryption: true,
@@ -122,7 +154,9 @@ describe('WebSocketServerHelper, the authentication payload', () => {
   });
 
   test('with a schema, refuses what the schema refuses', async () => {
-    const authenticateFn = mock((_data: { token: string }) => ({ userId: 'u' }));
+    const authenticateFn = mock((_data: { token: string }) => {
+      return { userId: 'u' };
+    });
     const helper = new WebSocketServerHelper({
       ...base(),
       authenticate: { schema: z.object({ token: z.string() }), fn: authenticateFn },
@@ -147,7 +181,11 @@ describe('WebSocketServerHelper, the authentication payload', () => {
           return { userId: data.token, metadata: { role: 'admin' } };
         },
       },
-      handshake: { fn: (opts) => ({ serverPublicKey: opts.data.token.trim(), salt: 's' }) },
+      handshake: {
+        fn: (opts) => {
+          return { serverPublicKey: opts.data.token.trim(), salt: 's' };
+        },
+      },
       clientConnectedFn: (opts) => {
         seen.push(opts.metadata?.role ?? 'none');
       },
@@ -179,7 +217,14 @@ describe('WebSocketServerHelper, the authentication payload', () => {
   });
 
   test('the socket handler takes a socket that carries its client id', () => {
-    const helper = new WebSocketServerHelper({ ...base(), authenticate: { fn: () => null } });
+    const helper = new WebSocketServerHelper({
+      ...base(),
+      authenticate: {
+        fn: () => {
+          return null;
+        },
+      },
+    });
     const handler = helper.getBunWebSocketHandler();
 
     helpers.push(helper);

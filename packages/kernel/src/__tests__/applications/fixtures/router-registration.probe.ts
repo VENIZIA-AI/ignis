@@ -1,13 +1,13 @@
-import { RouterFactories } from '@/base/applications/router-factory';
+import { RouterFactories } from '#src/applications/router-factory';
 
 /**
  * Run by `router-factory.test.ts` in a fresh process, where nothing else has registered the OpenAPI
  * layer: prints whether it is registered before and after the REST controller module loads.
  */
-const before = RouterFactories.isOpenApiRegistered();
+const before = RouterFactories.isOpenAPIRegistered();
 
-await import('@/base/controllers/rest/abstract');
+await import('#src/controllers/rest/abstract');
 
-const after = RouterFactories.isOpenApiRegistered();
+const after = RouterFactories.isOpenAPIRegistered();
 
 console.log(JSON.stringify({ before, after }));

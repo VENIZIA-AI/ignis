@@ -1,8 +1,8 @@
-import { Parser } from '@/modules/parser';
-import { RedactUtility } from '@/common/redact';
-import { MessageCode } from '@/modules/error';
+import { Redact } from '#src/common/redact';
+import { MessageCode } from '#src/modules/error/index';
+import { Parser } from '#src/modules/parser/index';
 import util from 'node:util';
-import { LoggerFormats, type TLoggerFormat } from '../common';
+import { LoggerFormats, type TLoggerFormat } from '../common/index.ts';
 
 /** Useful-only projection of an error: a driver's `query`/`params` repeat the message and are dropped. */
 export interface IErrorSummary {
@@ -236,16 +236,16 @@ export class ErrorPrettier {
 
     // A protocol client reports one member per thing that failed; the wrapper carries only a generic sentence.
     if (Array.isArray(source.errors) && source.errors.length > 0 && depthLeft > 0) {
-      const members = source.errors.slice(0, this.MAX_AGGREGATED_ERRORS).map((member) =>
-        this.summarizeNode({
+      const members = source.errors.slice(0, this.MAX_AGGREGATED_ERRORS).map((member) => {
+        return this.summarizeNode({
           value: member,
           depthLeft: depthLeft - 1,
           seen,
           isRoot: false,
           includeStack,
           maxStackFrames,
-        }),
-      );
+        });
+      });
 
       const remaining = source.errors.length - members.length;
 
@@ -259,7 +259,7 @@ export class ErrorPrettier {
     // Nothing recognizable: inspect it (redacted) so an unmodelled shape still reaches the log.
     if (Object.keys(summary).length === 0) {
       return {
-        message: util.inspect(RedactUtility.redactSecrets({ value }), this.INSPECT_OPTIONS),
+        message: util.inspect(Redact.secrets({ value }), this.INSPECT_OPTIONS),
       };
     }
 
@@ -314,6 +314,37 @@ export class ErrorPrettier {
     });
   }
 
+  /** A copy of the summary with the credentials its text carries masked: `summarize` stays the raw projection it documents, and the one place a log line is rendered is the one place it is masked. */
+  private static scrubSummary(opts: { summary: IErrorSummary }): IErrorSummary {
+    const { summary } = opts;
+
+    const scrub = (value: string | undefined): string | undefined => {
+      return value === undefined ? undefined : Redact.scrubText({ value });
+    };
+
+    const scrubbed: IErrorSummary = { ...summary };
+
+    for (const key of ['message', 'stack', ...this.DIAGNOSTIC_KEYS] as const) {
+      const text = scrub(summary[key]);
+
+      if (text !== undefined) {
+        scrubbed[key] = text;
+      }
+    }
+
+    if (summary.cause !== undefined) {
+      scrubbed.cause = this.scrubSummary({ summary: summary.cause });
+    }
+
+    if (summary.errors !== undefined) {
+      scrubbed.errors = summary.errors.map((member) => {
+        return this.scrubSummary({ summary: member });
+      });
+    }
+
+    return scrubbed;
+  }
+
   /** Resolved per call, not at module load, so a test passes a value instead of mutating the environment. */
   private static resolveFormat(configured?: TLoggerFormat): TLoggerFormat {
     if (configured !== undefined) {
@@ -325,7 +356,7 @@ export class ErrorPrettier {
     return fromEnv !== undefined && LoggerFormats.isValid(fromEnv) ? fromEnv : LoggerFormats.TEXT;
   }
 
-  /** `JSON.stringify` throws on a cycle, and `format` runs inside the error handler - a throw there turns a handled failure into an unhandled one. `redactSecrets` breaks cycles on its own, but it is switched off by `APP_ENV_LOGGER_DO_REDACT=false`, so structural safety cannot lean on it. A repeated reference reads as `[Circular]` too: the first occurrence still carries the data. */
+  /** `JSON.stringify` throws on a cycle, and `format` runs inside the error handler - a throw there turns a handled failure into an unhandled one. `Redact.secrets` breaks cycles on its own, but it is switched off by `APP_ENV_LOGGER_DO_REDACT=false`, so structural safety cannot lean on it. A repeated reference reads as `[Circular]` too: the first occurrence still carries the data. */
   private static safeStringify(payload: Record<string, unknown>): string {
     const seen = new WeakSet<object>();
 
@@ -345,7 +376,7 @@ export class ErrorPrettier {
   }
 
   /** One line, so a log monitor keeps the error as ONE record instead of one per bullet. */
-  private static renderJson(opts: {
+  private static renderJSON(opts: {
     summary: IErrorSummary;
     messageCode?: string;
     extra?: unknown;
@@ -359,7 +390,7 @@ export class ErrorPrettier {
     }
 
     if (summary.args !== undefined) {
-      payload.args = RedactUtility.redactSecrets({ value: summary.args });
+      payload.args = Redact.secrets({ value: summary.args });
     }
 
     // An ApplicationError has no own `code` and a driver error has no `normalized`, so one field never hides the other.
@@ -386,7 +417,7 @@ export class ErrorPrettier {
     const context = extra ?? summary.extra;
 
     if (context !== undefined && Object.keys(context).length > 0) {
-      payload.extra = RedactUtility.redactSecrets({ value: context });
+      payload.extra = Redact.secrets({ value: context });
     }
 
     if (summary.cause !== undefined) {
@@ -399,7 +430,9 @@ export class ErrorPrettier {
 
     // An ARRAY, not the newline-joined string `text` prints: a monitor can count and slice frames.
     if (summary.stack !== undefined) {
-      payload.stack = summary.stack.split('\n').map((frame) => frame.trim());
+      payload.stack = summary.stack.split('\n').map((frame) => {
+        return frame.trim();
+      });
     }
 
     return this.safeStringify(payload);
@@ -422,9 +455,7 @@ export class ErrorPrettier {
 
     // Straight after the message: the reader is looking at `%{field}` and needs the value now, not below the stack.
     if (summary.args !== undefined) {
-      lines.push(
-        `args: ${util.inspect(RedactUtility.redactSecrets({ value: summary.args }), inspectOptions)}`,
-      );
+      lines.push(`args: ${util.inspect(Redact.secrets({ value: summary.args }), inspectOptions)}`);
     }
 
     this.pushAggregatedErrors({ node: summary, lines });
@@ -463,16 +494,18 @@ export class ErrorPrettier {
     const context = extra ?? summary.extra;
 
     if (context !== undefined && Object.keys(context).length > 0) {
-      lines.push(
-        `extra: ${util.inspect(RedactUtility.redactSecrets({ value: context }), inspectOptions)}`,
-      );
+      lines.push(`extra: ${util.inspect(Redact.secrets({ value: context }), inspectOptions)}`);
     }
 
     if (summary.stack !== undefined) {
       lines.push(`stack:\n${summary.stack}`);
     }
 
-    return lines.map((line) => `- ${line}`).join('\n');
+    return lines
+      .map((line) => {
+        return `- ${line}`;
+      })
+      .join('\n');
   }
 
   /** Renders {@link summarize}. `text` returns a block whose newlines survive `%s`; `json` returns one line. */
@@ -495,10 +528,12 @@ export class ErrorPrettier {
       inspectOptions = this.INSPECT_OPTIONS,
     } = opts;
 
-    const summary = this.summarize({ error, includeStack, maxStackFrames });
+    const summary = this.scrubSummary({
+      summary: this.summarize({ error, includeStack, maxStackFrames }),
+    });
 
     if (this.resolveFormat(format) === LoggerFormats.JSON) {
-      return this.renderJson({ summary, messageCode, extra });
+      return this.renderJSON({ summary, messageCode, extra });
     }
 
     return this.renderText({ summary, messageCode, extra, inspectOptions });

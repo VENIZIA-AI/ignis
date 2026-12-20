@@ -5,8 +5,9 @@
  * What a page asks of the newest-prerelease data (changelog-prereleases.data): the prerelease a box names for a version line, and
  * one row for each package. Free of node modules, so a component can import it.
  */
-import { data } from './changelog-prereleases.data';
+
 import type { IPrerelease } from './changelog-prereleases';
+import { data } from './changelog-prereleases.data';
 
 /** The newest prerelease of `line` (`0.4.8`) of the package a box names, or `undefined` when the tags hold none. */
 export const latestPrerelease = (opts: {

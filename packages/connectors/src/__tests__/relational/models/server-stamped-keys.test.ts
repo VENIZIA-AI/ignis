@@ -1,26 +1,26 @@
-import { describe, expect, test } from 'bun:test';
-import type { OpenAPIHono } from '@hono/zod-openapi';
-import {
-  controller,
-  CrudControllerFactory,
-  model,
-  repository as repositoryDecorator,
-} from '@venizia/ignis-kernel';
-import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { z } from 'zod';
-import { sqliteTable, text as sqliteText } from 'drizzle-orm/sqlite-core';
 import {
   BasePostgresEntity,
   PostgresTzEnricher,
   PostgresUserAuditEnricher,
-} from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
+} from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 import {
   BaseSqliteEntity,
   SqliteTzEnricher,
   SqliteUserAuditEnricher,
-} from '@/relational/sqlite/models';
+} from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import {
+  controller,
+  CRUDControllerFactory,
+  model,
+  repository as repositoryDecorator,
+} from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { integer, pgTable, text } from 'drizzle-orm/pg-core';
+import { sqliteTable, text as sqliteText } from 'drizzle-orm/sqlite-core';
+import { z } from 'zod';
 
 const postgresTable = pgTable('stamped_keys_pg', {
   id: text('id').primaryKey(),
@@ -102,17 +102,18 @@ const bodyKeysOf = (opts: { requestBody: unknown }): string[] => {
   return Object.keys(body.content['application/json'].schema.properties).sort();
 };
 
-const documentOf = (opts: { router: OpenAPIHono }) =>
-  opts.router.getOpenAPI31Document({
+const documentOf = (opts: { router: OpenAPIHono }) => {
+  return opts.router.getOpenAPI31Document({
     openapi: '3.1.0',
     info: { title: 'write-bodies', version: '1' },
   });
+};
 
 const postgresBodies = async (opts: {
   entity: typeof PostgresRow;
   repositoryClass: typeof PostgresRowRepository;
 }) => {
-  const Controller = CrudControllerFactory.build({
+  const Controller = CRUDControllerFactory.build({
     repository: opts.repositoryClass,
     routes: { create: true, updateById: true },
   });
@@ -136,7 +137,7 @@ const handDeclaredBodies = async (opts: {
   entity: typeof HandDeclaredRow;
   repositoryClass: typeof HandDeclaredRowRepository;
 }) => {
-  const Controller = CrudControllerFactory.build({
+  const Controller = CRUDControllerFactory.build({
     repository: opts.repositoryClass,
     routes: { create: true },
   });
@@ -165,7 +166,7 @@ describe('the generated write bodies leave out the stamped keys', () => {
   });
 
   test('by default: the audit keys and deletedAt, on sqlite', async () => {
-    const Controller = CrudControllerFactory.build({
+    const Controller = CRUDControllerFactory.build({
       repository: SqliteRowRepository,
       routes: { create: true, updateById: true },
     });

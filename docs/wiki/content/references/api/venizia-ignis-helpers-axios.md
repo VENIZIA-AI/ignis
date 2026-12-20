@@ -31,10 +31,12 @@ export declare class AxiosFetcher extends AbstractNetworkFetchableHelper<'axios'
         name: string;
         defaultConfigs?: Omit<AxiosRequestConfig, TRefusedAxiosFields>;
         /** Joined to a relative call url; an absolute one is sent as it is. Unset, `defaultConfigs.baseURL` is used. */
-        baseUrl?: string;
+        baseURL?: string;
+        /** Renamed to `baseURL` in 0.5.1. */
+        baseUrl?: never;
         defaults?: IFetcherDefaults;
         hooks?: IFetcherHooks;
-        /** The server half of the url guard (`UrlGuard`); a call that passes `guard` needs it. */
+        /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
         guardEngine?: IFetchGuard;
         logger?: ILogger;
         /**
@@ -46,10 +48,10 @@ export declare class AxiosFetcher extends AbstractNetworkFetchableHelper<'axios'
     });
     protected readonly refusedCallFields: Readonly<Record<string, string>>;
     protected assertCallSupported(opts: {
-        guard?: IUrlSafetyPolicy;
+        guard?: IURLSafetyPolicy;
         extra: Record<string | symbol, unknown>;
     }): void;
-    protected buildUrl(opts: {
+    protected buildURL(opts: {
         url: string;
         params?: Record<string, unknown>;
     }): string;
@@ -68,7 +70,7 @@ Source: `packages/helpers/src/modules/network/http-request/fetcher/axios-fetcher
 
 *class*
 
-`BaseNetworkRequest` over an `AxiosFetcher`. Defaults: JSON content type and a 60000 ms `timeout`; a status outside 2xx throws a `UrlFetchError`.
+`BaseNetworkRequest` over an `AxiosFetcher`. Defaults: JSON content type and a 1 minute `timeout`; a status outside 2xx throws a `URLFetchError`.
 
 ```ts
 export declare class AxiosNetworkRequest extends BaseNetworkRequest<'axios'> {
@@ -82,16 +84,17 @@ Source: `packages/helpers/src/modules/network/http-request/fetcher/axios-fetcher
 
 *interface*
 
-Options of `AxiosNetworkRequest`: an axios config with `baseUrl` in place of `baseURL`.
+Options of `AxiosNetworkRequest`: an axios config, with `headers` and `timeout` narrowed.
 
 ```ts
 export interface IAxiosNetworkRequestOptions {
     name: string;
-    networkOptions: Omit<AxiosRequestConfig, 'baseURL' | 'headers' | 'timeout' | TRefusedAxiosFields> & {
-        baseUrl?: string;
+    networkOptions: Omit<AxiosRequestConfig, 'headers' | 'timeout' | TRefusedAxiosFields> & {
+        /** Renamed to `baseURL` in 0.5.1. */
+        baseUrl?: never;
         headers?: Record<string, string>;
-        /** Per attempt, in milliseconds. @default 60000 */
-        timeout?: number;
+        /** Per attempt. @default { value: 1, unit: DurationUnits.MINUTE } */
+        timeout?: IDuration;
     };
     defaults?: IFetcherDefaults;
     hooks?: IFetcherHooks;
@@ -121,7 +124,7 @@ export interface IAxiosRequestOptions extends Omit<AxiosRequestConfig, TOwnedAxi
     validateStatus?: never;
     /** Not accepted: `params` are written into the url by the pipeline, so a call's `paramsSerializer` would be dropped. */
     paramsSerializer?: never;
-    /** Not accepted: the base is the fetcher's `baseUrl`, so a call's `baseURL` would be ignored. */
+    /** Not accepted: the base is the fetcher's `baseURL`, so a call's `baseURL` would be ignored. */
     baseURL?: never;
     /** Not accepted: the pipeline sends one absolute url, so axios must not join it again. */
     allowAbsoluteUrls?: never;

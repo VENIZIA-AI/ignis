@@ -1,13 +1,13 @@
+import type { TTableColumns } from '#src/relational/core/models/common/index';
+import { FilterBuilder } from '#src/relational/core/query/filter';
+import type { IOrderRecord } from '#src/relational/core/query/order-records';
+import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { TQueryOperatorHandlers } from '@venizia/ignis-kernel';
 import { Sorts } from '@venizia/ignis-kernel';
-import type { TTableColumns } from '@/relational/core/models/common';
-import { FilterBuilder } from '@/relational/core/query/filter';
-import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
-import type { IOrderRecord } from '@/relational/core/query/order-records';
 import { sql, StringChunk } from 'drizzle-orm';
-import { PostgresQueryOperators } from './operators';
-import { PostgresJsonPathUtility } from './json-path';
+import { PostgresJSONPath } from './json-path.ts';
+import { PostgresQueryOperators } from './operators.ts';
 
 const SORT_KEYWORDS: Record<TConstValue<typeof Sorts>, string> = {
   [Sorts.ASC]: 'ASC',
@@ -15,7 +15,9 @@ const SORT_KEYWORDS: Record<TConstValue<typeof Sorts>, string> = {
 };
 
 const CAST_OPEN = new StringChunk('CASE WHEN (');
+
 const CAST_GUARD = new StringChunk(") ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (");
+
 const CAST_CLOSE = new StringChunk(')::numeric ELSE NULL END');
 
 /** Adds the Postgres operator table and `#>>`/`#>` JSON-path syntax to the neutral translation. */
@@ -24,7 +26,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
     return PostgresQueryOperators.FNS;
   }
 
-  protected override buildJsonWhereCondition(opts: {
+  protected override buildJSONWhereCondition(opts: {
     key: string;
     value: unknown;
     columns: TTableColumns;
@@ -32,33 +34,31 @@ export class PostgresFilterBuilder extends FilterBuilder {
   }): SQL[] {
     const { key, value, columns, tableName } = opts;
 
-    const { column, path } = this.validateJsonColumn({
+    const { column, path } = this.validateJSONColumn({
       key,
       columns,
       tableName,
-      methodName: 'buildJsonWhereCondition',
+      methodName: 'buildJSONWhereCondition',
     });
 
     // The Drizzle column chunk is qualified or aliased like a plain key. `#>>` yields text, so a
     // numeric operand needs the regex-guarded cast (a non-numeric value stays NULL).
-    const pathSuffix = new StringChunk(
-      ` #>> '{${PostgresJsonPathUtility.toPostgresJsonPathElements({ path })}}'`,
-    );
+    const pathSuffix = new StringChunk(` #>> '{${PostgresJSONPath.toElements({ path })}}'`);
 
     const operators = this.toOperatorObject({ value });
 
     if (!operators) {
       const jsonExtraction = this.jsonNeedsNumericCast({
-        operators: this.toBareJsonOperators({ value }),
+        operators: this.toBareJSONOperators({ value }),
       })
         ? this.toSafeNumericCast({ column, pathSuffix })
-        : sql.fromList([column, pathSuffix]);
+        : sql.join([column, pathSuffix]);
 
       return [this.buildValueCondition({ column: jsonExtraction, value })];
     }
 
-    return this.buildJsonOperatorConditions({
-      jsonPath: sql.fromList([column, pathSuffix]),
+    return this.buildJSONOperatorConditions({
+      jsonPath: sql.join([column, pathSuffix]),
       safeNumericCast: this.toSafeNumericCast({ column, pathSuffix }),
       operators,
     });
@@ -68,18 +68,10 @@ export class PostgresFilterBuilder extends FilterBuilder {
   private toSafeNumericCast(opts: { column: TTableColumns[string]; pathSuffix: StringChunk }): SQL {
     const { column, pathSuffix } = opts;
 
-    return sql.fromList([
-      CAST_OPEN,
-      column,
-      pathSuffix,
-      CAST_GUARD,
-      column,
-      pathSuffix,
-      CAST_CLOSE,
-    ]);
+    return sql.join([CAST_OPEN, column, pathSuffix, CAST_GUARD, column, pathSuffix, CAST_CLOSE]);
   }
 
-  protected override buildJsonOrderBy(opts: {
+  protected override buildJSONOrderBy(opts: {
     key: string;
     direction: TConstValue<typeof Sorts>;
     columns: TTableColumns;
@@ -87,33 +79,33 @@ export class PostgresFilterBuilder extends FilterBuilder {
   }): SQL {
     const { key, direction, columns, tableName } = opts;
 
-    const { column, path } = this.validateJsonColumn({
+    const { column, path } = this.validateJSONColumn({
       key,
       columns,
       tableName,
-      methodName: 'buildJsonOrderBy',
+      methodName: 'buildJSONOrderBy',
     });
 
-    return sql.fromList([
+    return sql.join([
       column,
       new StringChunk(
-        ` #> '{${PostgresJsonPathUtility.toPostgresJsonPathElements({ path })}}' ${SORT_KEYWORDS[direction]}`,
+        ` #> '{${PostgresJSONPath.toElements({ path })}}' ${SORT_KEYWORDS[direction]}`,
       ),
     ]);
   }
 
-  protected override buildJsonOrderValue(opts: {
+  protected override buildJSONOrderValue(opts: {
     key: string;
     columns: TTableColumns;
     tableName: string;
   }): Pick<IOrderRecord, 'column' | 'expression'> {
-    const { column, path } = this.validateJsonColumn({ ...opts, methodName: 'buildJsonOrderBy' });
+    const { column, path } = this.validateJSONColumn({ ...opts, methodName: 'buildJSONOrderBy' });
 
     return {
       column,
-      expression: sql.fromList([
+      expression: sql.join([
         column,
-        new StringChunk(` #> '{${PostgresJsonPathUtility.toPostgresJsonPathElements({ path })}}'`),
+        new StringChunk(` #> '{${PostgresJSONPath.toElements({ path })}}'`),
       ]),
     };
   }

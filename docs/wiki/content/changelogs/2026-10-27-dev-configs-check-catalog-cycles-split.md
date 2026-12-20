@@ -22,4 +22,4 @@ packages: ['@venizia/dev-configs']
 
 ## Who is affected
 
-Nobody who only uses IGNIS. A repository that copied the scripts can delete them; the usage is in [Running the tools](/best-practices/code-style-standards/tooling#running-the-tools).
+Nobody who only uses IGNIS. A repository that copied the scripts can delete them; the usage is in [Running the tools](/best-practices/code-style-standards/tooling#running-lint-and-format).

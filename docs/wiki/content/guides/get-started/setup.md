@@ -7,11 +7,11 @@ covers macOS, Linux, and Windows through WSL2.
 
 | Tool | Version | Required | Why |
 |------|---------|----------|-----|
-| **Bun** | >= 1.4 | Yes | Installs packages and runs every build; IGNIS never uses npm, yarn, or pnpm |
+| **Bun** | >= 1.5 | Yes | Installs packages and runs every build; IGNIS never uses npm, yarn, or pnpm |
 | **PostgreSQL** | Any supported version | For the CRUD tutorial | A server database. PGlite and SQLite run in-process and need no install |
-| **VS Code** | Latest | Optional | Best editor support, through the Oxc and ESLint extensions |
+| **VS Code** | Latest | Optional | Best editor support, through the Oxc extension |
 
-> IGNIS runs on Bun >= 1.4 only. `ServerApplication.start()` throws on any other runtime.
+> IGNIS runs on Bun >= 1.5 only. `ServerApplication.start()` throws on any other runtime.
 
 ## Preconditions
 
@@ -29,7 +29,7 @@ On Windows, run this command inside WSL2.
 Reload your shell, then confirm the version:
 
 ```bash
-bun --version   # >= 1.4
+bun --version   # >= 1.5
 ```
 
 ## Step 2: Install PostgreSQL (for the CRUD tutorial)
@@ -69,35 +69,31 @@ sudo -u postgres psql -c "CREATE DATABASE my_app_db;"
 
 ## Step 3: Configure Your Editor (Optional)
 
-Install the extensions that match IGNIS' oxlint and ESLint setup:
+Install the extension that shows the lint rules in the editor (optional: `bun lint` is the reference). `errorlens` shows the errors inline, and `rest-client` sends requests from `.http` files:
 
 ```bash
-code --install-extension dbaeumer.vscode-eslint
 code --install-extension oxc.oxc-vscode
 code --install-extension usernamehw.errorlens
 code --install-extension humao.rest-client
 ```
 
-Create `.vscode/settings.json` in your project:
+Create `.vscode/settings.json` in a project that has the lint config (the [quickstart](./5-minute-quickstart) or [complete installation](../tutorials/complete-installation) creates it):
 
 ```json
 {
-  "oxc.configPath": ".configs/lints/oxlint.config.mts",
-  "oxc.typeAware": true,
-  "eslint.options": { "overrideConfigFile": ".configs/lints/eslint.config.mjs" },
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
-  }
+  "oxc.configPath": ".configs/linters/oxlint.config.ts",
+  "oxc.typeAware": true
 }
 ```
 
-The tools do not look inside `.configs/` on their own, so the settings point at each file. The paths resolve against the folder VS Code opened: open the project folder itself.
+The extension reads `.configs/linters/oxlint.config.ts`, not `.configs/linters/lint.toml`, so it does not show the rules, plugins and overrides you add in `lint.toml`. The path resolves against the folder VS Code opened: open the project folder itself.
 
 ## Verify Your Setup
 
 ```bash
-bun --version                   # >= 1.4
-psql my_app_db -c "SELECT 1;"   # returns 1 (only if you installed PostgreSQL)
+bun --version                   # >= 1.5
+psql my_app_db -c "SELECT 1;"   # returns 1 (only if you installed PostgreSQL; on Linux run it as
+                                # `sudo -u postgres psql my_app_db -c "SELECT 1;"`)
 ```
 
 The first command must succeed before you continue.
@@ -135,5 +131,5 @@ sudo service postgresql start       # Linux
 
 ## See Also
 
-- [5-Minute Quickstart](./5-minute-quickstart.md) - build your first API
-- [Complete Installation](../tutorials/complete-installation.md) - full project setup
+- [5-Minute Quickstart](./5-minute-quickstart.md): generate and run your first API
+- [Complete Installation](../tutorials/complete-installation.md): build the same project by hand

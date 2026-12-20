@@ -1,6 +1,6 @@
-import { describe, test, expect } from 'bun:test';
-import { BaseSearchConnector } from '@/search/core';
-import type { ISearchResult } from '@/search/core';
+import { BaseSearchConnector } from '#src/search/core/index';
+import type { ISearchResult } from '#src/search/core/index';
+import { describe, expect, test } from 'bun:test';
 
 const nyi = (): never => {
   throw new Error('nyi');
@@ -70,29 +70,41 @@ describe('BaseSearchConnector', () => {
 
   test('assertNonEmpty throws on empty value', () => {
     const connector = new StubConnector();
-    expect(() =>
-      connector['assertNonEmpty']({ value: '', name: 'collection', method: 'getCollection' }),
-    ).toThrow();
-    expect(() =>
-      connector['assertNonEmpty']({ value: '  ', name: 'collection', method: 'getCollection' }),
-    ).toThrow();
+    expect(() => {
+      return connector['assertNonEmpty']({
+        value: '',
+        name: 'collection',
+        method: 'getCollection',
+      });
+    }).toThrow();
+    expect(() => {
+      return connector['assertNonEmpty']({
+        value: '  ',
+        name: 'collection',
+        method: 'getCollection',
+      });
+    }).toThrow();
   });
 
   test('assertNonEmpty includes the calling method in the thrown message', () => {
     const connector = new StubConnector();
-    expect(() =>
-      connector['assertNonEmpty']({ value: '', name: 'collection', method: 'getCollection' }),
-    ).toThrow('[getCollection] Missing or empty value | name: collection');
+    expect(() => {
+      return connector['assertNonEmpty']({
+        value: '',
+        name: 'collection',
+        method: 'getCollection',
+      });
+    }).toThrow('[getCollection] Missing or empty value | name: collection');
   });
 
   test('assertNonEmpty passes on non-empty value', () => {
     const connector = new StubConnector();
-    expect(() =>
-      connector['assertNonEmpty']({
+    expect(() => {
+      return connector['assertNonEmpty']({
         value: 'products',
         name: 'collection',
         method: 'getCollection',
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });

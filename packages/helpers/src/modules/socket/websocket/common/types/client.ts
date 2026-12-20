@@ -1,5 +1,5 @@
-import { type TConstValue } from '@/common/types';
-import { type WebSocketClientStates } from '../constants';
+import { type TConstValue } from '#src/common/types/index';
+import { type WebSocketClientStates } from '../constants.ts';
 
 /** The subset of a Bun server WebSocket the helpers use; `data` holds the per-connection data attached at upgrade. */
 export interface IWebSocket<T = unknown> {

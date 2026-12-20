@@ -1,21 +1,21 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { BindingKeys } from '@venizia/ignis-inversion';
-import type { Env } from 'hono';
+import { BindingKey } from '@venizia/ignis-inversion';
 import {
   AuthenticateBindingKeys,
   Authentication,
   AuthenticationErrors,
   BindingNamespaces,
-  ServiceAssertion,
   inject,
+  ServiceAssertion,
 } from '@venizia/ignis-kernel';
 import type {
-  IAuthUser,
   IAuthenticationStrategy,
+  IAuthUser,
   IServiceAuthOptions,
   TContext,
 } from '@venizia/ignis-kernel';
-import { ServiceAssertionVerifierService } from '../services/service/verifier.service';
+import type { Env } from 'hono';
+import { ServiceAssertionVerifierService } from '../services/service/verifier.service.ts';
 
 /**
  * Proves the CALLING SERVICE, from a per-request Ed25519 assertion verified against that caller's
@@ -32,7 +32,7 @@ export class ServiceAuthenticationStrategy<E extends Env = Env>
 
   constructor(
     @inject({
-      key: BindingKeys.build<ServiceAssertionVerifierService>({
+      key: BindingKey.build<ServiceAssertionVerifierService>({
         namespace: BindingNamespaces.SERVICE,
         key: ServiceAssertionVerifierService.name,
       }),

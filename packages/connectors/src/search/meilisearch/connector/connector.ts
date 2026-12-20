@@ -1,5 +1,4 @@
-import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
-import { SearchErrors } from '@/search/core/common';
+import { SearchErrors } from '#src/search/core/common/index';
 import type {
   IImportResult,
   ISearchCollectionScoped,
@@ -7,37 +6,41 @@ import type {
   ISearchResult,
   ISearchSwapScoped,
   ISearchSynonymScoped,
-} from '@/search/core';
-import { BaseSearchConnector } from '@/search/core';
-import { SearchConnectorInternal } from '@/search/core/internal';
-import type { ISynonym } from '@/search/core/models';
+} from '#src/search/core/index';
+import { BaseSearchConnector } from '#src/search/core/index';
+import { SearchConnectorInternal } from '#src/search/core/internal/index';
+import type { ISynonym } from '#src/search/core/models/index';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 import {
-  getError,
   ApplicationError,
-  Parser,
   CoreErrorCodes,
   Execution,
+  getError,
+  Parser,
 } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
 import { Meilisearch } from 'meilisearch';
-import type { IMeilisearchIndexPlan } from '../compiler';
-import { MeilisearchInternal } from '../internal';
 import type {
   IMeilisearchClientLike,
   IMeilisearchConnectorOptions,
   IMeilisearchPolledTask,
-} from '../common';
+} from '../common/index.ts';
 import {
   MEILISEARCH_DEFAULT_FETCH_PAGE_SIZE,
   MEILISEARCH_DEFAULT_UPDATE_BATCH_SIZE,
   MeilisearchTaskStatuses,
-} from '../common';
+} from '../common/index.ts';
+import type { IMeilisearchIndexPlan } from '../compiler/index.ts';
+import { MeilisearchInternal } from '../internal/index.ts';
 
 // Re-exported for back-compat: callers and test fakes historically imported the client-shape type from this module rather than from `./common`, its new home.
-export type { IMeilisearchClientLike } from '../common';
+export type { IMeilisearchClientLike } from '../common/index.ts';
 
-const DEFAULT_TASK_TIMEOUT_MS = 5 * 60_000;
-const DEFAULT_TASK_INTERVAL_MS = 50;
+const DEFAULT_TASK_TIMEOUT: IDuration = { value: 5, unit: DurationUnits.MINUTE };
+
+const DEFAULT_TASK_INTERVAL: IDuration = { value: 50, unit: DurationUnits.MILLISECOND };
+
 /** Ceiling for the exponential poll backoff - one poll per second once a task runs long. */
 const MAX_TASK_INTERVAL_MS = 1000;
 
@@ -55,8 +58,14 @@ export class MeilisearchConnector extends BaseSearchConnector {
       identifier: opts.identifier ?? opts.name,
     });
 
-    this.taskTimeoutMs = opts.taskTimeoutMs ?? DEFAULT_TASK_TIMEOUT_MS;
-    this.taskIntervalMs = opts.taskIntervalMs ?? DEFAULT_TASK_INTERVAL_MS;
+    this.taskTimeoutMs = DurationMultipliers.requireMilliseconds({
+      duration: opts.taskTimeout ?? DEFAULT_TASK_TIMEOUT,
+      name: 'MeilisearchConnector taskTimeout',
+    });
+    this.taskIntervalMs = DurationMultipliers.requireMilliseconds({
+      duration: opts.taskInterval ?? DEFAULT_TASK_INTERVAL,
+      name: 'MeilisearchConnector taskInterval',
+    });
 
     try {
       if (opts.client) {
@@ -96,47 +105,91 @@ export class MeilisearchConnector extends BaseSearchConnector {
   }
 
   readonly collection: ISearchCollectionScoped<IMeilisearchIndexPlan, unknown, never> = {
-    create: (opts) => this.createCollection(opts),
-    ensure: (opts) => this.ensureCollection(opts),
-    get: (opts) => this.getCollection(opts),
-    list: () => this.listCollections(),
-    exists: (opts) => this.collectionExists(opts),
-    patchSchema: () => this.patchCollectionSchema(),
-    delete: (opts) => this.deleteCollection(opts),
+    create: (opts) => {
+      return this.createCollection(opts);
+    },
+    ensure: (opts) => {
+      return this.ensureCollection(opts);
+    },
+    get: (opts) => {
+      return this.getCollection(opts);
+    },
+    list: () => {
+      return this.listCollections();
+    },
+    exists: (opts) => {
+      return this.collectionExists(opts);
+    },
+    patchSchema: () => {
+      return this.patchCollectionSchema();
+    },
+    delete: (opts) => {
+      return this.deleteCollection(opts);
+    },
   };
 
   /** Meilisearch has no alias layer; a zero-downtime reindex swaps two index uids atomically. */
   readonly swap: ISearchSwapScoped = {
-    indexes: (opts) => this.swapIndexes(opts),
+    indexes: (opts) => {
+      return this.swapIndexes(opts);
+    },
   };
 
   /** A flat per-index dictionary. There is no named, linkable synonym-set resource. */
   readonly synonyms: ISearchSynonymScoped = {
-    set: (opts) => this.setSynonyms(opts),
-    get: (opts) => this.getSynonyms(opts),
-    reset: (opts) => this.resetSynonyms(opts),
+    set: (opts) => {
+      return this.setSynonyms(opts);
+    },
+    get: (opts) => {
+      return this.getSynonyms(opts);
+    },
+    reset: (opts) => {
+      return this.resetSynonyms(opts);
+    },
   };
 
   readonly document: ISearchDocumentScoped = {
-    get: <T extends object>(opts: { collection: string; id: string }) => this.getDocument<T>(opts),
-    count: (opts) => this.countDocuments(opts),
-    create: <T extends object>(opts: { collection: string; document: T }) =>
-      this.createDocument(opts),
-    upsert: <T extends object>(opts: { collection: string; document: T }) =>
-      this.upsertDocument(opts),
-    update: <T extends object>(opts: { collection: string; id: string; document: Partial<T> }) =>
-      this.updateDocument(opts),
+    get: <T extends object>(opts: { collection: string; id: string }) => {
+      return this.getDocument<T>(opts);
+    },
+    count: (opts) => {
+      return this.countDocuments(opts);
+    },
+    create: <T extends object>(opts: { collection: string; document: T }) => {
+      return this.createDocument(opts);
+    },
+    upsert: <T extends object>(opts: { collection: string; document: T }) => {
+      return this.upsertDocument(opts);
+    },
+    update: <T extends object>(opts: { collection: string; id: string; document: Partial<T> }) => {
+      return this.updateDocument(opts);
+    },
     updateBy: <T extends object>(opts: {
       collection: string;
       document: Partial<T>;
       filterBy: string;
-    }) => this.updateByFilter(opts),
-    delete: (opts) => this.deleteDocument(opts),
-    deleteBy: (opts) => this.deleteByFilter(opts),
-    deleteAll: (opts) => this.deleteAllDocuments(opts),
-    import: <T extends object>(opts: { collection: string; documents: T[]; batchSize?: number }) =>
-      this.importDocuments(opts),
-    export: (opts) => this.exportDocuments(opts),
+    }) => {
+      return this.updateByFilter(opts);
+    },
+    delete: (opts) => {
+      return this.deleteDocument(opts);
+    },
+    deleteBy: (opts) => {
+      return this.deleteByFilter(opts);
+    },
+    deleteAll: (opts) => {
+      return this.deleteAllDocuments(opts);
+    },
+    import: <T extends object>(opts: {
+      collection: string;
+      documents: T[];
+      batchSize?: number;
+    }) => {
+      return this.importDocuments(opts);
+    },
+    export: (opts) => {
+      return this.exportDocuments(opts);
+    },
   };
 
   /** Never throws - `BaseSearchConnector.ping()` reads `.ok` and returns it, so a probe failure has to resolve as `{ ok: false }` rather than surface as a 503. */
@@ -196,7 +249,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
         });
       }
 
-      await Execution.sleep({ ms: intervalMs });
+      await Execution.sleep({ duration: { value: intervalMs, unit: DurationUnits.MILLISECOND } });
       intervalMs = Math.min(intervalMs * 2, MAX_TASK_INTERVAL_MS);
     }
   }
@@ -221,12 +274,16 @@ export class MeilisearchConnector extends BaseSearchConnector {
       run: async () => {
         await this.awaitWrite({
           method: this.createCollection.name,
-          run: () => this.client.createIndex(schema.uid, { primaryKey: schema.primaryKey }),
+          run: () => {
+            return this.client.createIndex(schema.uid, { primaryKey: schema.primaryKey });
+          },
         });
         this.logger.for(this.createCollection.name).info('Created index | uid: %s', schema.uid);
       },
       tolerate: {
-        when: (error) => MeilisearchInternal.isAlreadyExistsError({ error }),
+        when: (error) => {
+          return MeilisearchInternal.isAlreadyExistsError({ error });
+        },
         handle: () => {
           this.logger
             .for(this.createCollection.name)
@@ -251,7 +308,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
       run: async () => {
         await this.awaitWrite({
           method: this.ensureCollection.name,
-          run: () => this.client.index(schema.uid).updateSettings(schema.settings),
+          run: () => {
+            return this.client.index(schema.uid).updateSettings(schema.settings);
+          },
         });
       },
     });
@@ -265,7 +324,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
 
     const rs = await this.runEngineCall({
       method: this.getCollection.name,
-      run: () => this.client.getIndex(name),
+      run: () => {
+        return this.client.getIndex(name);
+      },
       tolerate: this.notFoundTolerance({
         method: this.getCollection.name,
         subject: `Collection '${name}'`,
@@ -326,7 +387,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
       run: async () => {
         await this.awaitWrite({
           method: this.deleteCollection.name,
-          run: () => this.client.deleteIndex(name),
+          run: () => {
+            return this.client.deleteIndex(name);
+          },
         });
 
         return true;
@@ -350,7 +413,13 @@ export class MeilisearchConnector extends BaseSearchConnector {
       run: async () => {
         await this.awaitWrite({
           method: this.swapIndexes.name,
-          run: () => this.client.swapIndexes(pairs.map((indexes) => ({ indexes }))),
+          run: () => {
+            return this.client.swapIndexes(
+              pairs.map((indexes) => {
+                return { indexes };
+              }),
+            );
+          },
         });
         this.logger
           .for(this.swapIndexes.name)
@@ -370,7 +439,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
       }
 
       for (const term of entry.synonyms) {
-        dictionary[term] = entry.synonyms.filter((other) => other !== term);
+        dictionary[term] = entry.synonyms.filter((other) => {
+          return other !== term;
+        });
       }
     }
 
@@ -379,7 +450,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
       run: async () => {
         await this.awaitWrite({
           method: this.setSynonyms.name,
-          run: () => this.client.index(collection).updateSynonyms(dictionary),
+          run: () => {
+            return this.client.index(collection).updateSynonyms(dictionary);
+          },
         });
       },
     });
@@ -398,12 +471,16 @@ export class MeilisearchConnector extends BaseSearchConnector {
           return [];
         }
 
-        return Object.entries(dictionary).map(([id, synonyms]) => ({
-          id,
-          synonyms: Array.isArray(synonyms)
-            ? synonyms.filter((entry): entry is string => typeof entry === 'string')
-            : [],
-        }));
+        return Object.entries(dictionary).map(([id, synonyms]) => {
+          return {
+            id,
+            synonyms: Array.isArray(synonyms)
+              ? synonyms.filter((entry): entry is string => {
+                  return typeof entry === 'string';
+                })
+              : [],
+          };
+        });
       },
     });
 
@@ -418,7 +495,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
       run: async () => {
         await this.awaitWrite({
           method: this.resetSynonyms.name,
-          run: () => this.client.index(collection).resetSynonyms(),
+          run: () => {
+            return this.client.index(collection).resetSynonyms();
+          },
         });
       },
     });
@@ -546,7 +625,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
       run: async () => {
         await this.awaitWrite({
           method: this.upsertDocument.name,
-          run: () => this.client.index(collection).addDocuments([document]),
+          run: () => {
+            return this.client.index(collection).addDocuments([document]);
+          },
         });
       },
     });
@@ -571,6 +652,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
     const primaryKey = await this.resolvePrimaryKey({ collection });
 
     // Meilisearch's updateDocuments is add-or-update, so a missing id would silently upsert while the neutral contract (and Typesense) throws 404 - existence is checked before any write.
+    // eslint-disable-next-line @venizia/prefer-promise-all -- a bad collection must fail from `resolvePrimaryKey` first, without an extra `getDocument` request or a misleading "Document not found" log
     const result = await this.documentExists({ collection, id });
 
     if (!result) {
@@ -583,12 +665,16 @@ export class MeilisearchConnector extends BaseSearchConnector {
     await this.runEngineCall({
       method: this.updateDocument.name,
       // `[primaryKey]: id` last: the path id is authoritative, so a patch carrying its own primary key cannot redirect the write onto a different row.
-      run: () =>
-        this.awaitWrite({
+      run: () => {
+        return this.awaitWrite({
           method: this.updateDocument.name,
-          run: () =>
-            this.client.index(collection).updateDocuments([{ ...document, [primaryKey]: id }]),
-        }),
+          run: () => {
+            return this.client
+              .index(collection)
+              .updateDocuments([{ ...document, [primaryKey]: id }]);
+          },
+        });
+      },
     });
 
     return this.getDocument<T>({ collection, id });
@@ -618,10 +704,14 @@ export class MeilisearchConnector extends BaseSearchConnector {
         for (let index = 0; index < ids.length; index += MEILISEARCH_DEFAULT_UPDATE_BATCH_SIZE) {
           const batch = ids.slice(index, index + MEILISEARCH_DEFAULT_UPDATE_BATCH_SIZE);
           // `[primaryKey]: id` last: each matched row keeps its own id even if the patch carries one.
-          const documents = batch.map((id) => ({ ...document, [primaryKey]: id }));
+          const documents = batch.map((id) => {
+            return { ...document, [primaryKey]: id };
+          });
           await this.awaitWrite({
             method: this.updateByFilter.name,
-            run: () => this.client.index(collection).updateDocuments(documents),
+            run: () => {
+              return this.client.index(collection).updateDocuments(documents);
+            },
           });
         }
 
@@ -702,7 +792,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
       run: async () => {
         await this.awaitWrite({
           method: this.deleteDocument.name,
-          run: () => this.client.index(collection).deleteDocument(id),
+          run: () => {
+            return this.client.index(collection).deleteDocument(id);
+          },
         });
 
         return true;
@@ -728,7 +820,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
       run: async () => {
         const task = await this.awaitWrite({
           method: this.deleteByFilter.name,
-          run: () => this.client.index(collection).deleteDocuments({ filter: filterBy }),
+          run: () => {
+            return this.client.index(collection).deleteDocuments({ filter: filterBy });
+          },
         });
 
         const deleted = task.details?.['deletedDocuments'];
@@ -754,7 +848,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
       run: async () => {
         await this.awaitWrite({
           method: this.deleteAllDocuments.name,
-          run: () => this.client.index(collection).deleteAllDocuments(),
+          run: () => {
+            return this.client.index(collection).deleteAllDocuments();
+          },
         });
 
         return true;
@@ -809,7 +905,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
           try {
             const task = await this.awaitWrite({
               method: this.importDocuments.name,
-              run: () => this.client.index(collection).addDocuments(batch),
+              run: () => {
+                return this.client.index(collection).addDocuments(batch);
+              },
             });
             responses.push(task);
             processedCount += batch.length;
@@ -852,7 +950,11 @@ export class MeilisearchConnector extends BaseSearchConnector {
           ...(includeFields?.length ? { fields: includeFields } : {}),
         });
 
-        return rows.map((row) => JSON.stringify(row)).join('\n');
+        return rows
+          .map((row) => {
+            return JSON.stringify(row);
+          })
+          .join('\n');
       },
     });
 
@@ -877,7 +979,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
         return MeilisearchInternal.mapSearchResult<TDocument>({ raw });
       },
       tolerate: {
-        when: (error) => MeilisearchInternal.isNotFoundError({ error }),
+        when: (error) => {
+          return MeilisearchInternal.isNotFoundError({ error });
+        },
         handle: () => {
           this.logger
             .for(this.search.name)
@@ -942,7 +1046,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
     // Wrapped so a raw getIndex failure is sanitized here rather than escaping through whichever write triggered the lookup and leaking engine detail.
     const index = await this.runEngineCall({
       method: this.resolvePrimaryKey.name,
-      run: () => this.client.getIndex(collection),
+      run: () => {
+        return this.client.getIndex(collection);
+      },
     });
     const primaryKey = Parser.isRecord(index) ? index['primaryKey'] : undefined;
 

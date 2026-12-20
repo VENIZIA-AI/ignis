@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis-helpers",
-  "version": "0.5.0",
+  "version": "0.5.1-10",
   "description": "Production-ready TypeScript utility library: pluggable logging (winston or pino behind one ILogger contract), Redis single/cluster/sentinel with pub/sub, BullMQ/MQTT/Kafka message queues, MinIO/Disk/Bun-S3 object storage, AES-256/RSA/ECDH cryptography, Snowflake UID generation, cron scheduling, Socket.IO/WebSocket, TCP/TLS/UDP networking, HTTP clients, secrets/Vault, worker thread pools, and environment management. Sub-path imports isolate optional peer dependencies so the root barrel never forces a peer into your bundle.",
   "keywords": [
     "aes",
@@ -98,6 +98,9 @@
   "sideEffects": [
     "./dist/esm/index.js"
   ],
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/esm/index.d.ts",
@@ -156,12 +159,12 @@
       "default": "./dist/esm/modules/queue/kafka/index.js"
     },
     "./hashicorp-vault": {
-      "types": "./dist/esm/modules/secrets/hashicorp/index.d.ts",
-      "default": "./dist/esm/modules/secrets/hashicorp/index.js"
+      "types": "./dist/esm/modules/secret/hashicorp/index.d.ts",
+      "default": "./dist/esm/modules/secret/hashicorp/index.js"
     },
     "./dotenv-vault": {
-      "types": "./dist/esm/modules/secrets/dotenv/index.d.ts",
-      "default": "./dist/esm/modules/secrets/dotenv/index.js"
+      "types": "./dist/esm/modules/secret/dotenv/index.d.ts",
+      "default": "./dist/esm/modules/secret/dotenv/index.js"
     },
     "./winston": {
       "types": "./dist/esm/modules/logger/winston/index.d.ts",
@@ -177,7 +180,8 @@
     "access": "public"
   },
   "scripts": {
-    "force-update": "sh ../../scripts/build/force-update.sh"
+    "force-update": "sh ../../scripts/build/force-update.sh",
+    "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload --max-concurrency=6 --path-ignore-patterns='**/dist/**'"
   },
   "dependencies": {
     "@venizia/ignis-inversion": "workspace:*",
@@ -197,20 +201,16 @@
     "bullmq": "catalog:",
     "cron": "^4.4.2",
     "dayjs": "catalog:",
-    "eslint": "catalog:",
     "hono": "catalog:",
     "ioredis": "catalog:",
     "luxon": "^3.7.2",
     "mqtt": "^5.17.0",
     "node-vault": "^0.13.0",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
     "pino-roll": "^4.0.0",
     "socket.io": "catalog:",
     "socket.io-client": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "winston": "^3.19.0",
     "winston-daily-rotate-file": "^5.0.0",
@@ -297,6 +297,6 @@
     }
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

@@ -4,8 +4,9 @@
  *
  * The changelog entries as build-time data: `import { data } from './changelog.data'`.
  */
-import { createEntriesLoader } from './changelog-loader';
+
 import type { TChangelogEntry } from './changelog-entries';
+import { createEntriesLoader } from './changelog-loader';
 
 declare const data: TChangelogEntry[];
 

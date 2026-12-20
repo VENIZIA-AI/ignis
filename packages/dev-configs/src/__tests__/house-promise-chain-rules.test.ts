@@ -1,22 +1,25 @@
-import { describe, expect, test, setDefaultTimeout } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { Linter } from 'eslint';
 import ts from 'typescript';
+import tseslint from 'typescript-eslint';
 import {
+  houseEslintPlugin,
   NoAwaitPromiseChainRule,
   NoInlineAwaitRule,
   NoReturnAwaitRule,
   NoSilentCatchRule,
-  houseConfigs,
-  houseEslintPlugin,
-  reactHouseConfigs,
+  PreferPromiseAllRule,
 } from '../linters/house';
 import { PADDING_OFF } from './padding-off';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
 // The tests of this file run a compiler or a linter: over bun's 5 s default in a parallel run on a small CI runner.
 setDefaultTimeout(30_000);
 
 const CONFIGS = [...houseConfigs, PADDING_OFF];
+
 const CHAIN = NoAwaitPromiseChainRule.NAME;
+
 const SILENT = NoSilentCatchRule.NAME;
 
 /** The findings of `ruleId` on `code`, as if it lived in `filename`. */
@@ -28,9 +31,9 @@ const findings = (opts: {
 }) => {
   const { code, ruleId, configs = CONFIGS, filename = 'src/subject.ts' } = opts;
 
-  return new Linter()
-    .verify(code, configs, { filename })
-    .filter((message) => message.ruleId === ruleId);
+  return new Linter().verify(code, configs, { filename }).filter((message) => {
+    return message.ruleId === ruleId;
+  });
 };
 
 /** Only `no-await-promise-chain`, at error: what its own fixer does, with no other rule fixing after it. */
@@ -49,10 +52,13 @@ const CHAIN_ONLY: Linter.Config[] = [
   },
 ];
 
-const fixChainOnly = (code: string) =>
-  new Linter().verifyAndFix(code, CHAIN_ONLY, { filename: 'src/subject.ts' }).output;
+const fixChainOnly = (code: string) => {
+  return new Linter().verifyAndFix(code, CHAIN_ONLY, { filename: 'src/subject.ts' }).output;
+};
 
-const wrap = (body: string) => `async function run() {\n  ${body}\n}`;
+const wrap = (body: string) => {
+  return `async function run() {\n  ${body}\n}`;
+};
 
 /**
  * Type errors of `code` under strict TypeScript (`noImplicitAny`, `useUnknownInCatchVariables`), compiled in
@@ -74,19 +80,18 @@ const typeErrors = (code: string): string[] => {
   };
   const host = ts.createCompilerHost(options, true);
   const readSource = host.getSourceFile.bind(host);
-  host.getSourceFile = (name, languageVersion, onError, shouldCreate) =>
-    name === fileName
+
+  host.getSourceFile = (name, languageVersion, onError, shouldCreate) => {
+    return name === fileName
       ? ts.createSourceFile(name, source, languageVersion, true)
       : readSource(name, languageVersion, onError, shouldCreate);
+  };
 
   const program = ts.createProgram({ rootNames: [fileName], options, host });
 
-  return ts
-    .getPreEmitDiagnostics(program)
-    .map(
-      (diagnostic) =>
-        `TS${diagnostic.code}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`,
-    );
+  return ts.getPreEmitDiagnostics(program).map((diagnostic) => {
+    return `TS${diagnostic.code}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`;
+  });
 };
 
 describe('@venizia/no-await-promise-chain: what is reported', () => {
@@ -482,7 +487,11 @@ describe('@venizia/no-silent-catch', () => {
     );
 
     expect(out.output).toContain('} catch {');
-    expect(out.messages.map((message) => message.ruleId)).toEqual([SILENT]);
+    expect(
+      out.messages.map((message) => {
+        return message.ruleId;
+      }),
+    ).toEqual([SILENT]);
   });
 
   test('is on in both house arrays', () => {
@@ -490,5 +499,128 @@ describe('@venizia/no-silent-catch', () => {
 
     expect(findings({ code, ruleId: SILENT, configs: houseConfigs })).toHaveLength(1);
     expect(findings({ code, ruleId: SILENT, configs: reactHouseConfigs })).toHaveLength(1);
+  });
+});
+
+const TS_PARSER: Linter.Config = {
+  files: ['**/*.ts'],
+  languageOptions: { parser: tseslint.parser },
+};
+
+/** One rule of the Promise style set, at error with nothing else on: what its own fixer does. */
+const alone = (opts: { name: string; options?: unknown }): Linter.Config[] => {
+  return [
+    TS_PARSER,
+    {
+      files: ['**/*.ts'],
+      plugins: { '@venizia': houseEslintPlugin },
+      rules: { [opts.name]: opts.options === undefined ? 'error' : ['error', opts.options] },
+    },
+  ];
+};
+
+const styleFindings = (opts: {
+  code: string;
+  name: string;
+  options?: unknown;
+  filename?: string;
+}) => {
+  const { code, name, options, filename = 'src/subject.ts' } = opts;
+
+  return new Linter().verify(code, alone({ name, options }), { filename });
+};
+
+const styleFix = (opts: { code: string; name: string; options?: unknown }) => {
+  return new Linter().verifyAndFix(opts.code, alone({ name: opts.name, options: opts.options }), {
+    filename: 'src/subject.ts',
+  }).output;
+};
+
+describe('@venizia/prefer-promise-all', () => {
+  const NAME = PreferPromiseAllRule.NAME;
+
+  const count = (code: string) => {
+    return styleFindings({ code, name: NAME }).length;
+  };
+
+  test('reports two awaited declarations in a row that do not use each other', () => {
+    expect(
+      count('async function f() { const a = await g(); const b = await h(); return [a, b]; }'),
+    ).toBe(1);
+    expect(
+      count(
+        'async function f() { const { a } = await g(); const [b] = await h(); return [a, b]; }',
+      ),
+    ).toBe(1);
+  });
+
+  test('leaves a dependency, a gap between the two and a plain statement alone', () => {
+    expect(
+      count('async function f() { const a = await g(); const b = await h(a); return b; }'),
+    ).toBe(0);
+    expect(
+      count('async function f() { const { a } = await g(); const b = await h(a.id); return b; }'),
+    ).toBe(0);
+    expect(
+      count(
+        'async function f() { const a = await g(); log(); const b = await h(); return [a, b]; }',
+      ),
+    ).toBe(0);
+    expect(count('async function f() { const a = await g(); const b = h(); return [a, b]; }')).toBe(
+      0,
+    );
+    expect(
+      count('async function f() { const [a, b] = await Promise.all([g(), h()]); return [a, b]; }'),
+    ).toBe(0);
+  });
+
+  test('leaves a using declaration alone: Promise.all would change the order of acquire and dispose', () => {
+    expect(
+      count('async function f() { using a = await g(); using b = await h(); return [a, b]; }'),
+    ).toBe(0);
+  });
+
+  test('leaves two calls on one transaction or connection alone: they must run one after the other', () => {
+    expect(
+      count(
+        'async function f(tx) { const a = await tx.insert(x); const b = await tx.insert(y); return [a, b]; }',
+      ),
+    ).toBe(0);
+    expect(
+      count(
+        'async function f() { const a = await this.trx.run(x); const b = await this.trx.run(y); return [a, b]; }',
+      ),
+    ).toBe(0);
+    expect(
+      count(
+        'async function f() { const a = await repo.find(x); const b = await repo.find(y); return [a, b]; }',
+      ),
+    ).toBe(1);
+  });
+
+  test('follows the call chain to its receiver, and a transaction passed in the options', () => {
+    const pair = (first: string, second: string) => {
+      return count(
+        `async function f(tx, t) { const a = await ${first}; const b = await ${second}; return [a, b]; }`,
+      );
+    };
+
+    expect(pair('tx.insert(u).values(x)', 'tx.insert(v).values(y)')).toBe(0);
+    expect(
+      pair(
+        'repo.create({ data: x, options: { transaction: t } })',
+        'repo.create({ data: y, options: { transaction: t } })',
+      ),
+    ).toBe(0);
+    expect(pair('repo.create({ data: x, transaction: t })', 'other.find({ transaction: t })')).toBe(
+      0,
+    );
+    expect(pair('repo.create({ data: x, transaction: t })', 'other.find({ where: y })')).toBe(1);
+  });
+
+  test('has no fixer: the order of two calls with effects is not ours to change', () => {
+    const code = 'async function f() { const a = await g(); const b = await h(); return [a, b]; }';
+
+    expect(styleFix({ name: NAME, code })).toBe(code);
   });
 });

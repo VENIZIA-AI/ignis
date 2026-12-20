@@ -123,7 +123,7 @@ Client connects via WebSocket upgrade
   +-- onClientConnect({ clientId, socket })
   |     +-- Create IWebSocketClient entry (state: UNAUTHORIZED)
   |     +-- Subscribe to clientId topic (Bun native pub/sub)
-  |     +-- Start auth timeout (authTimeout ms)
+  |     +-- Start auth timeout (authTimeout)
   |
   +-- Client sends { event: 'authenticate', data: { ... } }
   |     +-- handleAuthenticate()
@@ -241,9 +241,9 @@ With `authenticate.schema`, the server also parses the object with it. Data the 
 | `redisConnection` | `IRedisHelper` | Yes | - | Redis helper for cross-instance messaging; duplicated twice internally |
 | `defaultRooms` | `string[]` | No | `['ws-default', 'ws-notification']` | Rooms every client auto-joins after authentication |
 | `serverOptions` | `IBunWebSocketConfig` | No | See [Bun native configuration](#bun-native-configuration) | Bun native WebSocket configuration |
-| `authTimeout` | `number` | No | `5000` (5s) | Milliseconds before an unauthenticated client is disconnected (close code `4001`) |
-| `heartbeatInterval` | `number` | No | `30000` (30s) | Milliseconds between heartbeat sweeps |
-| `heartbeatTimeout` | `number` | No | `90000` (90s) | Milliseconds of inactivity before an authenticated client is closed (close code `4002`) |
+| `authTimeout` | `IDuration` | No | `{ value: 5, unit: SECOND }` | Time before an unauthenticated client is disconnected (close code `4001`) |
+| `heartbeatInterval` | `IDuration` | No | `{ value: 30, unit: SECOND }` | Time between heartbeat sweeps |
+| `heartbeatTimeout` | `IDuration` | No | `{ value: 90, unit: SECOND }` | Inactivity before an authenticated client is closed (close code `4002`) |
 | `encryptedBatchLimit` | `number` | No | `10` | Max concurrent `outboundTransformer` invocations during room/broadcast delivery |
 | `requireEncryption` | `boolean` | No | `false` | When `true`, clients must complete the handshake during auth |
 | `authenticate.fn` | `TWebSocketAuthenticateFn` | Yes | - | Called on `{ event: 'authenticate' }`; returns `{ userId, metadata }` to accept |
@@ -264,7 +264,7 @@ Details for the table:
 - `requireEncryption: true` disconnects a client that skips the handshake, with code `4004`.
 - `handshake.fn` returns `null` or `false` to reject.
 
-- **Three callbacks run through `HookUtility.invoke()`:** `clientConnectedFn`, `clientDisconnectedFn`, and `messageHandler`. A throw or a rejection there is caught and logged, and nothing else changes.
+- **Three callbacks run through `QueueHook.invoke()`:** `clientConnectedFn`, `clientDisconnectedFn`, and `messageHandler`. A throw or a rejection there is caught and logged, and nothing else changes.
 - **The other three fail differently.** They sit on the connection's own promise chain, so a failure has a visible consequence for the client.
 
 | Callback | On throw or rejection |
@@ -287,7 +287,7 @@ Must be called after construction and before accepting connections.
 
 1. Registers `error` listeners on `redisPub` and `redisSub`.
 2. Connects both duplicated clients if their status is `'wait'` (`lazyConnect` mode).
-3. `await Promise.all([RedisUtility.waitForReady({ client: redisPub }), RedisUtility.waitForReady({ client: redisSub })])`.
+3. `await Promise.all([RedisConnection.waitForReady({ client: redisPub }), RedisConnection.waitForReady({ client: redisSub })])`.
 4. Subscribes: `subscribe('ws:broadcast')`, `psubscribe('ws:room:*')`, `psubscribe('ws:client:*')`, `psubscribe('ws:user:*')` - awaited together before proceeding.
 5. Starts the heartbeat timer: `setInterval(heartbeatAll, heartbeatInterval)`.
 
@@ -314,10 +314,10 @@ Returns the Bun WebSocket handler object. Pass it to `server.reload({ websocket 
 | Option | Type | Helper default | Description |
 |--------|------|-----------------|--------------|
 | `sendPings` | `boolean` | `true` | Bun transport-level pings |
-| `idleTimeout` | `number` | `60` (seconds) | Bun-level idle timeout (transport layer, separate from `heartbeatTimeout`) |
-| `maxPayloadLength` | `number` | `131072` (128KB) | Maximum incoming message size in bytes |
+| `idleTimeout` | `IDuration` | `{ value: 60, unit: SECOND }` | Bun-level idle timeout (transport layer, separate from `heartbeatTimeout`) |
+| `maxPayloadSize` | `ISize` | `{ value: 128, unit: KILOBYTE }` | Maximum incoming message size |
 | `perMessageDeflate` | `boolean` | not set by the helper | Enable per-message compression |
-| `backpressureLimit` | `number` | not set by the helper | Backpressure threshold in bytes |
+| `backpressureLimit` | `ISize` | not set by the helper | Backpressure threshold |
 | `closeOnBackpressureLimit` | `boolean` | not set by the helper | Close socket when the backpressure limit is exceeded |
 | `publishToSelf` | `boolean` | not set by the helper | Whether `server.publish()` delivers to the publishing socket |
 
@@ -384,7 +384,7 @@ Routes an incoming message:
 - `authenticate`: delegates to `handleAuthenticate()`.
 - Any other event, when the client is not `AUTHENTICATED`: sends `{ event: 'error', data: { message: 'Not authenticated' } }`.
 - `join` / `leave`: delegate to the internal room handlers.
-- Everything else: delegates to `messageHandler` via `HookUtility.invoke()`, if configured; otherwise logged at `debug` and dropped.
+- Everything else: delegates to `messageHandler` via `QueueHook.invoke()`, if configured; otherwise logged at `debug` and dropped.
 
 ### `onClientDisconnect()`
 
@@ -679,9 +679,9 @@ interface IBunServer {
 /** Bun native WebSocket configuration */
 interface IBunWebSocketConfig {
   perMessageDeflate?: boolean;
-  maxPayloadLength?: number;
-  idleTimeout?: number;
-  backpressureLimit?: number;
+  maxPayloadSize?: ISize;
+  idleTimeout?: IDuration;
+  backpressureLimit?: ISize;
   closeOnBackpressureLimit?: boolean;
   sendPings?: boolean;
   publishToSelf?: boolean;
@@ -708,9 +708,9 @@ interface IWebSocketServerBaseOptions<
   server: IBunServer;
   defaultRooms?: string[]; // Default: ['ws-default', 'ws-notification']
   serverOptions?: IBunWebSocketConfig;
-  authTimeout?: number; // Default: 5_000
-  heartbeatInterval?: number; // Default: 30_000
-  heartbeatTimeout?: number; // Default: 90_000
+  authTimeout?: IDuration; // Default: { value: 5, unit: DurationUnits.SECOND }
+  heartbeatInterval?: IDuration; // Default: { value: 30, unit: DurationUnits.SECOND }
+  heartbeatTimeout?: IDuration; // Default: { value: 90, unit: DurationUnits.SECOND }
   encryptedBatchLimit?: number; // Default: 10
   requireEncryption?: boolean; // Default: false
 
@@ -859,14 +859,14 @@ WebSocketEvents.values();                // all valid event strings
 | `ROOM` | `'ws-default'` | Default room |
 | `NOTIFICATION_ROOM` | `'ws-notification'` | Default notification room |
 | `BROADCAST_TOPIC` | `'ws:internal:broadcast'` | Bun pub/sub broadcast topic |
-| `MAX_PAYLOAD_LENGTH` | `131072` (128KB) | Maximum incoming payload size |
-| `IDLE_TIMEOUT` | `60` (seconds) | Bun transport idle timeout |
+| `MAX_PAYLOAD_SIZE` | `{ value: 128, unit: KILOBYTE }` | Maximum incoming payload size |
+| `IDLE_TIMEOUT` | `{ value: 60, unit: SECOND }` | Bun transport idle timeout |
 | `BACKPRESSURE_LIMIT` | `1048576` (1MB) | Bun backpressure threshold (Bun's own default, not applied by the helper) |
 | `SEND_PINGS` | `true` | Bun transport pings enabled |
 | `PUBLISH_TO_SELF` | `false` | Bun pub/sub self-delivery disabled (Bun's own default, not applied by the helper) |
-| `AUTH_TIMEOUT` | `5000` (5s) | Authentication timeout |
-| `HEARTBEAT_INTERVAL` | `30000` (30s) | Heartbeat sweep interval |
-| `HEARTBEAT_TIMEOUT` | `90000` (90s, 3x interval) | Heartbeat inactivity threshold |
+| `AUTH_TIMEOUT` | `{ value: 5, unit: SECOND }` | Authentication timeout |
+| `HEARTBEAT_INTERVAL` | `{ value: 30, unit: SECOND }` | Heartbeat sweep interval |
+| `HEARTBEAT_TIMEOUT` | `{ value: 90, unit: SECOND }` (3x interval) | Heartbeat inactivity threshold |
 | `ENCRYPTED_BATCH_LIMIT` | `10` | Max concurrent `outboundTransformer` invocations |
 
 ### `WebSocketMessageTypes`

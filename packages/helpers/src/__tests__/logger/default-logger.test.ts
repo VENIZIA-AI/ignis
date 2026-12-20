@@ -1,10 +1,12 @@
+import { LoggerConfig } from '#src/modules/logger/index';
+import { WinstonLoggerFactory } from '#src/modules/logger/winston/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 import winston from 'winston';
-import { LoggerConfigUtility } from '@/modules/logger';
-import { WinstonLoggerFactory } from '@/modules/logger/winston';
 
 const MESSAGE = Symbol.for('message');
+
 const LEVEL = Symbol.for('level');
+
 const ANSI_ESCAPE = '[';
 
 /** Renders one info object exactly as winston would for a given transport: logger-level format first, then the transport's own format (identity when absent). */
@@ -36,16 +38,18 @@ const renderThroughTransport = (opts: {
 };
 
 const findConsoleTransport = (logger: winston.Logger): winston.transport => {
-  const transport = logger.transports.find((el) => el instanceof winston.transports.Console);
+  const transport = logger.transports.find((el) => {
+    return el instanceof winston.transports.Console;
+  });
   expect(transport).toBeDefined();
 
   return transport!;
 };
 
 const findFileTransport = (logger: winston.Logger): winston.transport => {
-  const transport = logger.transports.find(
-    (el) => el instanceof winston.transports.DailyRotateFile,
-  );
+  const transport = logger.transports.find((el) => {
+    return el instanceof winston.transports.DailyRotateFile;
+  });
   expect(transport).toBeDefined();
 
   return transport!;
@@ -135,16 +139,16 @@ describe('defineCustomLogger - level control', () => {
 
 describe('resolveLoggerLevel', () => {
   test('absent value falls back to debug', () => {
-    expect(LoggerConfigUtility.resolveLevel({ configured: undefined })).toBe('debug');
-    expect(LoggerConfigUtility.resolveLevel({ configured: '' })).toBe('debug');
+    expect(LoggerConfig.resolveLevel({ configured: undefined })).toBe('debug');
+    expect(LoggerConfig.resolveLevel({ configured: '' })).toBe('debug');
   });
 
   test('a valid level is honored', () => {
-    expect(LoggerConfigUtility.resolveLevel({ configured: 'warn' })).toBe('warn');
+    expect(LoggerConfig.resolveLevel({ configured: 'warn' })).toBe('warn');
   });
 
   test('an invalid level falls back to debug instead of silently breaking the logger', () => {
-    expect(LoggerConfigUtility.resolveLevel({ configured: 'not-a-level' })).toBe('debug');
+    expect(LoggerConfig.resolveLevel({ configured: 'not-a-level' })).toBe('debug');
   });
 });
 

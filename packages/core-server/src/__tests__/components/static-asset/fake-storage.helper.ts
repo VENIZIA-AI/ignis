@@ -1,19 +1,20 @@
-import { getError } from '@venizia/ignis-helpers/core';
 import {
-  StorageErrors,
-  StorageTypes,
   BaseStorageHelper,
   type IBucketInfo,
   type IBucketRef,
   type IFileStat,
-  type IStorageReadCondition,
   type IListObjectsOptions,
   type IObjectInfo,
   type IObjectLocation,
   type IObjectRef,
+  type IStorageReadCondition,
   type IUploadFile,
+  StorageErrors,
+  StorageTypes,
   type TStorageType,
 } from '@venizia/ignis-helpers';
+import type { ISize } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import { Readable } from 'node:stream';
 
 export interface IStorageCall {
@@ -68,8 +69,12 @@ export class FakeStorageHelper extends BaseStorageHelper {
   /** Names (bucket + object) which reached any object-level backend call. */
   objectCallNames(): string[] {
     return this.calls
-      .filter((call) => typeof call.args['name'] === 'string')
-      .map((call) => String(call.args['name']));
+      .filter((call) => {
+        return typeof call.args['name'] === 'string';
+      })
+      .map((call) => {
+        return String(call.args['name']);
+      });
   }
 
   hasObject(opts: IObjectLocation): boolean {
@@ -171,12 +176,12 @@ export class FakeStorageHelper extends BaseStorageHelper {
   override async presignPost(opts: {
     bucket: IBucketRef;
     object: { key: string };
-    maxBytes: number;
+    maxSize: ISize;
     contentType?: string;
   }) {
     this.calls.push({
       method: 'presignPost',
-      args: { bucket: opts.bucket.name, key: opts.object.key, maxBytes: opts.maxBytes },
+      args: { bucket: opts.bucket.name, key: opts.object.key, maxSize: opts.maxSize },
     });
 
     return {
@@ -356,7 +361,12 @@ export class FakeStorageHelper extends BaseStorageHelper {
     const { bucket, objects } = opts;
     this.calls.push({
       method: 'removeObjects',
-      args: { bucket: bucket.name, names: objects.map((object) => object.key) },
+      args: {
+        bucket: bucket.name,
+        names: objects.map((object) => {
+          return object.key;
+        }),
+      },
     });
 
     for (const object of objects) {

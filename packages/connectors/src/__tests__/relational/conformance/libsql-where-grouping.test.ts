@@ -1,23 +1,28 @@
 /** The shared where grouping cases on libsql. */
-import { createClient, type Client } from '@libsql/client';
-import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { afterAll, beforeAll } from 'bun:test';
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
+
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
 import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
-} from '@/relational/sqlite/repositories';
-import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases';
+} from '#src/relational/sqlite/repositories/index';
+import { type Client, createClient } from '@libsql/client';
+import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { afterAll, beforeAll } from 'bun:test';
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases.ts';
 
 const GROUP_TABLE = 'where_grouping_group';
+
 const ITEM_TABLE = 'where_grouping_item';
+
 const CHILD_TABLE = 'where_grouping_child';
+
 const groupTable = sqliteTable(GROUP_TABLE, { id: integer('id').primaryKey() });
+
 const itemTable = sqliteTable(ITEM_TABLE, {
   id: integer('id').primaryKey(),
   groupId: integer('group_id').notNull(),
@@ -26,6 +31,7 @@ const itemTable = sqliteTable(ITEM_TABLE, {
   data: text('data', { mode: 'json' }),
   deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
 });
+
 // The related model has a table of its own: a table shared by several models resolves to one of them.
 const childTable = sqliteTable(CHILD_TABLE, {
   id: integer('id').primaryKey(),
@@ -35,6 +41,7 @@ const childTable = sqliteTable(CHILD_TABLE, {
   data: text('data', { mode: 'json' }),
   deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
 });
+
 const groupRelations: TRelationConfig[] = [
   {
     name: 'items',
@@ -43,6 +50,7 @@ const groupRelations: TRelationConfig[] = [
     metadata: { relationName: 'group' },
   },
 ];
+
 const childRelations: TRelationConfig[] = [
   {
     name: 'group',
@@ -51,19 +59,30 @@ const childRelations: TRelationConfig[] = [
     metadata: { fields: [childTable.groupId], references: [groupTable.id] },
   },
 ];
+
 const hidden = { filter: { where: { deletedAt: null } } };
+
 const Base = BaseSqliteEntity;
 
 @model({ name: GROUP_TABLE, type: 'entity' })
 class Group extends Base<typeof groupTable> {
   static override schema = groupTable;
-  static override relations = () => groupRelations;
+  static override relations = () => {
+    return groupRelations;
+  };
 }
 
 @model({
   name: ITEM_TABLE,
   type: 'entity',
-  settings: { access: { resolve: () => ({ tenant: 'a' }) }, query: hidden },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+    },
+    query: hidden,
+  },
 })
 class Item extends Base<typeof itemTable> {
   static override schema = itemTable;
@@ -72,17 +91,32 @@ class Item extends Base<typeof itemTable> {
 @model({
   name: CHILD_TABLE,
   type: 'entity',
-  settings: { access: { resolve: () => ({ tenant: 'a' }) }, query: hidden },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+    },
+    query: hidden,
+  },
 })
 export class Child extends Base<typeof childTable> {
   static override schema = childTable;
-  static override relations = () => childRelations;
+  static override relations = () => {
+    return childRelations;
+  };
 }
 
 @model({
   name: `${ITEM_TABLE}_ScopedItem`,
   type: 'entity',
-  settings: { access: { resolve: () => ({ tenant: 'a' }) } },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+    },
+  },
 })
 class ScopedItem extends Base<typeof itemTable> {
   static override schema = itemTable;
@@ -103,7 +137,7 @@ const schema = {
     .relations,
 };
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class WhereGroupingDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -119,6 +153,7 @@ class WhereGroupingDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let context: IWhereGroupingContext;
 
 const run = async ({ statement }: { statement: string }) => {
@@ -168,7 +203,9 @@ beforeAll(async () => {
         statement: `select id, name, deleted_at from ${ITEM_TABLE} order by id`,
       });
 
-      return rows.map((row) => [Number(row.id), String(row.name), row.deleted_at !== null]);
+      return rows.map((row) => {
+        return [Number(row.id), String(row.name), row.deleted_at !== null];
+      });
     },
   };
 });
@@ -177,4 +214,8 @@ afterAll(async () => {
   client.close();
 });
 
-defineWhereGroupingCases({ context: () => context });
+defineWhereGroupingCases({
+  context: () => {
+    return context;
+  },
+});

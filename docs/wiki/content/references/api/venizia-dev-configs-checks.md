@@ -7,22 +7,7 @@ description: "Every export of @venizia/dev-configs/checks, from the built declar
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-43 exports, 43 with TSDoc.
-
-## `CandidateExpectations`
-
-*class*
-
-What a ledger line expects of the candidate test under the mutant.
-
-```ts
-export declare class CandidateExpectations {
-    static readonly RED = "red";
-    static readonly VACUOUS = "vacuous";
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-mutate.ts`
+28 exports, 28 with TSDoc.
 
 ## `CatalogCheck`
 
@@ -34,6 +19,7 @@ Checks that `catalog:` references and version ranges in package manifests agree 
 export declare class CatalogCheck {
     /** Reads the root catalog and every manifest the options name, and reports everything wrong with their ranges. */
     static find(opts?: ICatalogOptions): Promise<ICatalogReport>;
+    private static checkBlock;
 }
 ```
 
@@ -53,37 +39,6 @@ export declare class ControlEntryTypes {
 ```
 
 Source: `packages/dev-configs/src/checks/test-controls.ts`
-
-## `DeadTestCodeCandidateTypes`
-
-*class*
-
-Why a support file is a candidate for deletion.
-
-```ts
-export declare class DeadTestCodeCandidateTypes {
-    static readonly UNREFERENCED = "unreferenced";
-    static readonly FOLDER_REFERENCED = "folder-referenced";
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-dead-code.ts`
-
-## `DeadTestCodeCheck`
-
-*class*
-
-Finds support files under `__tests__` (fixtures, helpers) that no tracked file refers to, using `git grep` in the given repository.
-
-```ts
-export declare class DeadTestCodeCheck {
-    static find(opts: {
-        root: string;
-    }): IDeadTestCodeCandidate[];
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-dead-code.ts`
 
 ## `GLOBAL_PATTERNS`
 
@@ -198,8 +153,8 @@ Source: `packages/dev-configs/src/checks/catalog.ts`
 *interface*
 
 A positive control is a test that proves a gate can fail: a fixture that must be refused, a broken
-subject the check must catch. Deleting one makes the gate pass for the wrong reason, so the trim-tests
-method keeps a committed registry of them and fails when one disappears.
+subject the check must catch. Deleting one makes the gate pass for the wrong reason, so a committed
+registry lists them and this check fails when one disappears.
 
 ```ts
 export interface IControlEntry {
@@ -258,127 +213,6 @@ export interface IControlsReport {
 ```
 
 Source: `packages/dev-configs/src/checks/test-controls.ts`
-
-## `IDeadTestCodeCandidate`
-
-*interface*
-
-Support files of the tests (fixtures, helpers, probes) that no other file refers to. The second
-step of the trim-tests method. The output is CANDIDATES: a fixture can be loaded by a path built at
-run time or by scanning a folder, so a candidate is deleted only after the package suite is green
-without it.
-
-```ts
-export interface IDeadTestCodeCandidate {
-    file: string;
-    /**
-     * `unreferenced`: neither its name nor its path under `__tests__` appears in another file, nor does
-     * its folder. `folder-referenced`: only its folder path does, so a scan of that folder may load it.
-     */
-    type: TDeadTestCodeCandidateType;
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-dead-code.ts`
-
-## `ILedger`
-
-*interface*
-
-The mutation ledger: every line to replay.
-
-```ts
-export interface ILedger {
-    mutants: ILedgerLine[];
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-mutate.ts`
-
-## `ILedgerLine`
-
-*interface*
-
-One ledger line: a candidate test that the survivor test makes redundant, or one that proves nothing (`vacuous`).
-
-```ts
-export interface ILedgerLine {
-    id: string;
-    /** Repository-relative test file that is deleted. */
-    candidate: string;
-    /**
-     * Run only the cases whose name matches (`bun test -t`).
-     *
-     * @default the whole file
-     */
-    candidateName?: string;
-    /** Repository-relative test file that stays. */
-    survivor: string;
-    survivorName?: string;
-    /**
-     * The break. An array applies every edit together: a survivor in the package that owns the code
-     * loads its `src`, a candidate in another package loads that package's `dist`, so one break is two edits.
-     */
-    mutant: IMutant | IMutant[];
-    /** The source line the mutant stands for, `path:line`; recorded, not used by the replay. */
-    srcLine?: string;
-    /**
-     * `red`: the candidate must fail. `vacuous`: it must stay green under `mutant` AND `secondMutant`.
-     *
-     * @default 'red'
-     */
-    expectCandidate?: TCandidateExpectation;
-    secondMutant?: IMutant | IMutant[];
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-mutate.ts`
-
-## `ILedgerResult`
-
-*interface*
-
-Result of replaying one ledger line; `ok` is false when the claim does not hold, with the reason in `problem`.
-
-```ts
-export interface ILedgerResult {
-    id: string;
-    survivorRed: boolean;
-    candidateRed: boolean;
-    /** Only for a `vacuous` line: whether the candidate also stayed green under the second mutant. */
-    candidateGreenUnderSecond?: boolean;
-    ok: boolean;
-    problem?: string;
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-mutate.ts`
-
-## `IMutant`
-
-*interface*
-
-Replays the mutation proof of the trim-tests method. A ledger line says: "this test (the
-candidate) is redundant because that test (the survivor) already catches the same break". The
-replay applies the break (the mutant) to a file, runs the survivor and the candidate, and puts the
-file back. The survivor must go red. The candidate must go red too, unless the line says it is
-vacuous and a second mutant leaves it green as well.
-
-The mutant edits the file the test really loads: the package's own `src` for a test that imports
-through the `@/` alias, or the `dist` of the dependency for a test that reaches another package
-through its `exports`. A rebuild is never needed.
-
-```ts
-export interface IMutant {
-    /** Repository-relative file to edit (a `src` file, or a `dist` file of a dependency). */
-    file: string;
-    /** Text that must occur exactly once in the file. */
-    find: string;
-    replace: string;
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-mutate.ts`
 
 ## `IPurityClaim`
 
@@ -490,13 +324,13 @@ Source: `packages/dev-configs/src/checks/purity/run.ts`
 
 *interface*
 
-Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `sizeBytes` is the bundle size.
+Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `size` is the bundle size.
 
 ```ts
 export interface IPurityResult {
     entry: string;
     ok: boolean;
-    sizeBytes: number;
+    size: ISize;
     builtins: string[];
     globals: string[];
     /** Node-global reads that cannot throw in a browser. Reported, never fatal. */
@@ -524,7 +358,8 @@ export interface IPurityRowVerdict {
     label: string;
     entry: string;
     verdict: TPurityVerdict;
-    sizeBytes?: number;
+    /** Bundle size. */
+    size?: ISize;
     builtins?: string[];
     globals?: string[];
     guardedGlobals?: string[];
@@ -534,91 +369,6 @@ export interface IPurityRowVerdict {
 ```
 
 Source: `packages/dev-configs/src/checks/purity/run.ts`
-
-## `ITestFileWeight`
-
-*interface*
-
-Time and counts of one test file from a JUnit report.
-
-```ts
-export interface ITestFileWeight {
-    label: string;
-    file: string;
-    milliseconds: number;
-    cases: number;
-    assertions: number;
-    skipped: number;
-    slowestCase: string;
-    slowestMilliseconds: number;
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-weight.ts`
-
-## `ITestWeightInput`
-
-*interface*
-
-Reads the JUnit report of `bun test --reporter=junit` and says where the test time and the test
-count are: per file, per package, the heaviest files, duplicates by name, files that assert nothing,
-and skips. The first step of the trim-tests method (`.agents/knowledge/process/trimming-tests.md`).
-
-The numbers are only as good as the run that made them: a `--parallel` run times each file under
-contention, so a file that takes 7 s there can take 1 s alone. Re-time a suspect file alone.
-
-```ts
-export interface ITestWeightInput {
-    /** Names the report in the output: the package. */
-    label: string;
-    xml: string;
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-weight.ts`
-
-## `ITestWeightReport`
-
-*interface*
-
-Result of `TestWeightCheck.analyseJunit`: totals, per-package sums, the heaviest files and the suspect ones.
-
-```ts
-export interface ITestWeightReport {
-    files: ITestFileWeight[];
-    totalMilliseconds: number;
-    totalCases: number;
-    totalAssertions: number;
-    totalSkipped: number;
-    perLabel: Array<{
-        label: string;
-        files: number;
-        cases: number;
-        milliseconds: number;
-    }>;
-    /** Heaviest first. */
-    heaviest: ITestFileWeight[];
-    /** How many of the heaviest files hold 80% of the time. */
-    filesFor80Percent: number;
-    /** Files that take under 100 ms, and what they cost together. */
-    lightFiles: {
-        count: number;
-        milliseconds: number;
-    };
-    /** The same suite and case name in more than one file. */
-    sameNameAcrossFiles: Array<{
-        name: string;
-        files: string[];
-    }>;
-    zeroAssertionFiles: string[];
-    skippedFiles: Array<{
-        file: string;
-        skipped: number;
-    }>;
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-weight.ts`
 
 ## `ModuleCyclesCheck`
 
@@ -857,18 +607,6 @@ export declare class SplitReport {
 
 Source: `packages/dev-configs/src/checks/split-report.ts`
 
-## `TCandidateExpectation`
-
-*type*
-
-One of `CandidateExpectations`.
-
-```ts
-export type TCandidateExpectation = TConstValue<typeof CandidateExpectations>;
-```
-
-Source: `packages/dev-configs/src/checks/test-mutate.ts`
-
 ## `TControlEntryType`
 
 *type*
@@ -880,18 +618,6 @@ export type TControlEntryType = TConstValue<typeof ControlEntryTypes>;
 ```
 
 Source: `packages/dev-configs/src/checks/test-controls.ts`
-
-## `TDeadTestCodeCandidateType`
-
-*type*
-
-One of `DeadTestCodeCandidateTypes`.
-
-```ts
-export type TDeadTestCodeCandidateType = TConstValue<typeof DeadTestCodeCandidateTypes>;
-```
-
-Source: `packages/dev-configs/src/checks/test-dead-code.ts`
 
 ## `TestControlsCheck`
 
@@ -920,51 +646,6 @@ export declare class TestControlsCheck {
 ```
 
 Source: `packages/dev-configs/src/checks/test-controls.ts`
-
-## `TestMutateCheck`
-
-*class*
-
-Replays the mutation ledger of the trim-tests method: applies each break, runs the survivor and candidate tests, and restores the file.
-
-```ts
-export declare class TestMutateCheck {
-    /** Replays every line; never throws for a green survivor (that is a result), only for an unusable ledger. */
-    static replayLedger(opts: {
-        root: string;
-        ledger: ILedger;
-        scratch?: string;
-    }): ILedgerResult[];
-    /** The report lines of a replay, one per ledger line and a closing tally. */
-    static formatLedgerResults(opts: {
-        results: ILedgerResult[];
-    }): string[];
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-mutate.ts`
-
-## `TestWeightCheck`
-
-*class*
-
-Reads JUnit reports of `bun test` and shows where the test time and the test count are.
-
-```ts
-export declare class TestWeightCheck {
-    /** Reads the JUnit reports of a test run into one weight report: which files carry the time, and what looks wrong. */
-    static analyseJunit(opts: {
-        reports: ITestWeightInput[];
-    }): ITestWeightReport;
-    /** The report as the lines `devz check test-weight` prints. */
-    static formatReport(opts: {
-        report: ITestWeightReport;
-        top?: number;
-    }): string[];
-}
-```
-
-Source: `packages/dev-configs/src/checks/test-weight.ts`
 
 ## `TProbeSeverity`
 

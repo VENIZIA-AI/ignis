@@ -2,8 +2,6 @@
 
 This guide starts from [Add a CRUD Resource](./add-a-crud-resource.md). The `/api/notes` routes now need a token. A client gets one from `POST /api/auth/sign-in`. The token is a signed JSON Web Token with a shared secret. The app reads one account from the environment. Replace it with a real user table later.
 
-These steps use IGNIS 0.5.0. A new preset app has 0.4.8: [move it to 0.5.0 first](./#move-a-preset-app-to-0-5-0).
-
 All commands run in `services/core-api`.
 
 ## Steps
@@ -35,7 +33,7 @@ Create `src/services/authentication.service.ts` with this content.
 ```ts
 import {
   BaseService,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   inject,
   JWSTokenService,
@@ -51,7 +49,7 @@ import type { Env } from 'hono';
 export class AuthenticationService extends BaseService implements IAuthService {
   constructor(
     @inject({
-      key: BindingKeys.build<JWSTokenService>({
+      key: BindingKey.build<JWSTokenService>({
         namespace: BindingNamespaces.SERVICE,
         key: JWSTokenService.name,
       }),
@@ -107,11 +105,11 @@ import {
   AuthenticateComponent,
   Authentication,
   AuthenticationStrategyRegistry,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   JOSEStandards,
   JWSAuthenticationStrategy,
-  type TAuthenticationRestOptions,
+  type TAuthenticationRESTOptions,
   type TJWTTokenServiceOptions,
 } from '@venizia/ignis';
 import { AppEnvs } from '@venizia/ignis-helpers';
@@ -129,11 +127,11 @@ this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS })
     claims: { issuer: 'core-api', audience: 'core-api' },
   },
 });
-this.bind<TAuthenticationRestOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
+this.bind<TAuthenticationRESTOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
   useAuthController: true,
   controllerOpts: {
     restPath: '/auth',
-    serviceKey: BindingKeys.build<AuthenticationService>({
+    serviceKey: BindingKey.build<AuthenticationService>({
       namespace: BindingNamespaces.SERVICE,
       key: AuthenticationService.name,
     }),
@@ -153,17 +151,17 @@ Strategies are registered by you, after the component. Run `bun run lint:fix` to
 `src/controllers/note.controller.ts` becomes this.
 
 ```ts
-import { Authentication, controller, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { Authentication, controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 import { NoteRepository } from '../repositories/note.repository';
 
-const NoteCrudController = CrudControllerFactory.build({
+const NoteCRUDController = CRUDControllerFactory.build({
   repository: NoteRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-  routes: { ...CrudRoutes.READ, create: true, updateById: true, deleteById: true },
+  routes: { ...CRUDRoutes.READ, create: true, updateById: true, deleteById: true },
 });
 
 @controller({ path: '/notes' })
-export class NoteController extends NoteCrudController {}
+export class NoteController extends NoteCRUDController {}
 ```
 
 ## What you see

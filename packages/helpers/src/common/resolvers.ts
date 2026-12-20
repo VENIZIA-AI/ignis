@@ -1,11 +1,10 @@
-import { ResolverUtility } from '@venizia/ignis-inversion';
-
-import type { TClass, TResolver } from './types';
+import { Resolver } from '@venizia/ignis-inversion';
+import type { TClass, TResolver } from './types/index.ts';
 
 // The resolver vocabulary and its two readers live in inversion, the lowest layer, because the
 // container branches on them. Re-exported here so the rest of the stack reaches them through the
 // package it already depends on, instead of each layer redeclaring them.
-export { ObjectUtility, ResolverUtility } from '@venizia/ignis-inversion';
+export { Value, Resolver } from '@venizia/ignis-inversion';
 
 /** Resolves a class reference that may be given directly, lazily through a resolver function, or as a string binding key. */
 export class ClassResolver {
@@ -19,6 +18,6 @@ export class ClassResolver {
       return ref;
     }
 
-    return ResolverUtility.resolveValue({ value: ref });
+    return Resolver.resolveValue({ value: ref });
   }
 }

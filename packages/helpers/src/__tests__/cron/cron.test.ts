@@ -1,10 +1,11 @@
 /** CronHelper Test Suite */
 
-import { CronHelper, type ICronHelperOptions } from '@/modules/cron';
-import { ApplicationError } from '@/modules/error';
+import { CronHelper, type ICronHelperOptions } from '#src/modules/cron/index';
+import { ApplicationError } from '#src/modules/error/index';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 
 const EVERY_SECOND = '* * * * * *';
+
 const EVERY_MINUTE = '0 * * * * *';
 
 const createdHelpers: CronHelper[] = [];
@@ -30,9 +31,9 @@ afterEach(async () => {
 
 describe('CronHelper | configure', () => {
   test('rejects an empty cronTime with an ApplicationError', () => {
-    expect(() => CronHelper.newInstance({ cronTime: '', onTick: () => {} })).toThrow(
-      /Invalid cronTime/,
-    );
+    expect(() => {
+      return CronHelper.newInstance({ cronTime: '', onTick: () => {} });
+    }).toThrow(/Invalid cronTime/);
   });
 
   test('rejects an invalid cron expression with an ApplicationError', () => {
@@ -119,7 +120,9 @@ describe('CronHelper | onTick', () => {
   test('routes a rejecting async onTick to errorHandler without crashing', async () => {
     const errors: unknown[] = [];
     const helper = createHelper({
-      onTick: () => Promise.reject(new Error('async onTick boom')),
+      onTick: () => {
+        return Promise.reject(new Error('async onTick boom'));
+      },
       errorHandler: (error) => {
         errors.push(error);
       },

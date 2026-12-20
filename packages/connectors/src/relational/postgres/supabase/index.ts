@@ -1,5 +1,5 @@
-export * from './pooler';
-export * from './rls';
+export * from './pooler.ts';
+export * from './rls.ts';
 
 // Supabase's own roles and table definitions, re-exported so a schema author has one import.
 export {

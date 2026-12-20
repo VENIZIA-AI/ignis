@@ -1,18 +1,22 @@
-import { AutoArtifactsLoader } from '@/bun/auto-loader';
-import { ArtifactStereotypes } from '@/generator/common';
-import { ArtifactIndexEmitter } from '@/generator/emitter';
-import { ArtifactScanner } from '@/generator/scanner';
+import { AutoArtifactsLoader } from '#src/bun/auto-loader';
+import { ArtifactStereotypes } from '#src/generator/common/index';
+import { ArtifactIndexEmitter } from '#src/generator/emitter';
+import { ArtifactScanner } from '#src/generator/scanner';
 import { describe, expect, test } from 'bun:test';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'custom', 'src');
+
 const PLAIN = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'artifacts');
 
 describe('ArtifactScanner - decorators an application defined', () => {
-  const scan = () =>
-    ArtifactScanner.getInstance()
+  const scan = () => {
+    return ArtifactScanner.getInstance()
       .scan({ root: ROOT })
-      .map((artifact) => `${artifact.type}:${artifact.className}`);
+      .map((artifact) => {
+        return `${artifact.type}:${artifact.className}`;
+      });
+  };
 
   test('finds a class by the type of the ArtifactTypes.define its decorator comes from', () => {
     expect(scan()).toEqual([
@@ -32,7 +36,9 @@ describe('ArtifactScanner - decorators an application defined', () => {
   });
 
   test('a decorator that is not a define, or whose type is not a string literal, marks nothing', () => {
-    const names = scan().map((entry) => entry.split(':')[1]);
+    const names = scan().map((entry) => {
+      return entry.split(':')[1];
+    });
 
     expect(names).not.toContain('PlainDecorated');
     expect(names).not.toContain('DynamicDecorated');
@@ -45,35 +51,59 @@ describe('ArtifactScanner - decorators an application defined', () => {
   test('a third-party decorator declared in a .d.ts is not mistaken for a define', () => {
     const { skipped } = ArtifactScanner.getInstance().scanWithReport({ root: ROOT });
 
-    expect(skipped.map((entry) => entry.className)).not.toContain('ThirdPartyThing');
+    expect(
+      skipped.map((entry) => {
+        return entry.className;
+      }),
+    ).not.toContain('ThirdPartyThing');
   });
 
   test('a define the scanner cannot read is reported, never dropped in silence', () => {
     const { artifacts, skipped } = ArtifactScanner.getInstance().scanWithReport({ root: ROOT });
     const unreadable = skipped
-      .filter((entry) => entry.reason === 'unreadable-type')
-      .map((entry) => entry.className)
+      .filter((entry) => {
+        return entry.reason === 'unreadable-type';
+      })
+      .map((entry) => {
+        return entry.className;
+      })
       .sort();
 
     expect(unreadable).toEqual(['BarrelThing', 'BuiltThing', 'DynamicDecorated', 'NamespaceThing']);
-    expect(artifacts.map((artifact) => artifact.className)).not.toContain('DynamicDecorated');
+    expect(
+      artifacts.map((artifact) => {
+        return artifact.className;
+      }),
+    ).not.toContain('DynamicDecorated');
   });
 
   test('an abstract class is skipped, as a built-in one is', () => {
     const { skipped } = ArtifactScanner.getInstance().scanWithReport({ root: ROOT });
 
-    expect(skipped.map((entry) => `${entry.className}:${entry.reason}`)).toContain(
-      'AbstractEmitter:abstract',
-    );
+    expect(
+      skipped.map((entry) => {
+        return `${entry.className}:${entry.reason}`;
+      }),
+    ).toContain('AbstractEmitter:abstract');
   });
 
   test('the built-in stereotypes still scan as before in a tree with no define', () => {
     const types = ArtifactScanner.getInstance()
       .scan({ root: PLAIN })
-      .map((artifact) => artifact.type);
+      .map((artifact) => {
+        return artifact.type;
+      });
 
-    expect(types.some((type) => ArtifactStereotypes.isBuiltIn({ type }))).toBe(true);
-    expect(types.every((type) => ArtifactStereotypes.isBuiltIn({ type }))).toBe(true);
+    expect(
+      types.some((type) => {
+        return ArtifactStereotypes.isBuiltIn({ type });
+      }),
+    ).toBe(true);
+    expect(
+      types.every((type) => {
+        return ArtifactStereotypes.isBuiltIn({ type });
+      }),
+    ).toBe(true);
   });
 });
 
@@ -86,7 +116,6 @@ describe('ArtifactIndexEmitter - custom types', () => {
       artifacts,
       outFile,
       exportName: 'GeneratedArtifacts',
-      command: { root: 'src', out: 'src/generated/artifacts.ts' },
     });
 
     expect(content).toContain(
@@ -107,7 +136,6 @@ describe('ArtifactIndexEmitter - custom types', () => {
       artifacts: ArtifactScanner.getInstance().scan({ root: PLAIN }),
       outFile: join(PLAIN, 'generated', 'artifacts.ts'),
       exportName: 'GeneratedArtifacts',
-      command: { root: 'src', out: 'src/generated/artifacts.ts' },
     });
 
     expect(content).not.toContain('custom');
@@ -124,10 +152,11 @@ describe('the loaders - custom types', () => {
       ],
     });
 
-    expect(index.custom?.emitter?.map((target) => target.name)).toEqual([
-      'OtherThing',
-      'PlainThing',
-    ]);
+    expect(
+      index.custom?.emitter?.map((target) => {
+        return target.name;
+      }),
+    ).toEqual(['OtherThing', 'PlainThing']);
     expect(index.services).toBeUndefined();
   });
 

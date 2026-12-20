@@ -1,11 +1,11 @@
-import { getError, ProjectRootRegistry } from '@venizia/ignis-helpers/core';
+import type { IBFFRequestEnvelope, IBFFResponseEnvelope } from '#src/envelope/common/index';
+import { BFFEnvelope } from '#src/envelope/encode';
+import { BFFEnvelopeGuard } from '#src/envelope/guard';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { CoreBindings, RestApplication } from '@venizia/ignis-kernel';
+import { getError, ProjectRootRegistry } from '@venizia/ignis-helpers/core';
+import { CoreBindings, RESTApplication } from '@venizia/ignis-kernel';
 import type { Env, Schema } from 'hono';
-import { BffEnvelope } from '@/envelope/encode';
-import { BffEnvelopeGuard } from '@/envelope/guard';
-import type { IBffRequestEnvelope, IBffResponseEnvelope } from '@/envelope/common';
-import type { IWorkerApplicationConfigs } from './common';
+import type { IWorkerApplicationConfigs } from './common/index.ts';
 
 /**
  * Structural shape of the two globals `listen()` can attach to. Never `DedicatedWorkerGlobalScope`:
@@ -23,14 +23,14 @@ export interface IWorkerMessageScope {
 /**
  * Runs an IGNIS application inside a browser Web Worker: `listen()` replaces what
  * `ServerApplication.start()` does with a socket, attaching `onmessage` instead. Gets REST
- * controller registration by inheritance - `RestApplication.registerControllers()` - the whole
- * reason the DI helpers and `RestComponent` sit in the kernel.
+ * controller registration by inheritance - `RESTApplication.registerControllers()` - the whole
+ * reason the DI helpers and `RESTComponent` sit in the kernel.
  */
 export abstract class WorkerApplication<
   AppEnv extends Env = Env,
   AppSchema extends Schema = {},
   BasePath extends string = '/',
-> extends RestApplication<AppEnv, AppSchema, BasePath> {
+> extends RESTApplication<AppEnv, AppSchema, BasePath> {
   /** Widened by this layer, the only one with an optional `projectRoot` to read. Assigned by the base constructor - `declare` so no field initializer runs here and overwrites it with `undefined`. */
   declare protected configs: IWorkerApplicationConfigs;
 
@@ -44,7 +44,7 @@ export abstract class WorkerApplication<
   /**
    * `configs.projectRoot` wins, else the host's own working directory - read as
    * `globalThis.process?.cwd?.()`, never a bare `process.cwd()`, because a real browser Worker has no
-   * such global and this class ships there. Bound AND shared with `ModuleUtility` (through the
+   * such global and this class ships there. Bound AND shared with `Modular` (through the
    * purity-safe `ProjectRootRegistry`), the same seam `ServerApplication` gives a socket host. No
    * `node_modules` check here, unlike that host: a browser has no filesystem to check, and `node:fs`
    * would bundle a Node builtin straight into a Worker.
@@ -59,23 +59,23 @@ export abstract class WorkerApplication<
   }
 
   /**
-   * Every failure here is posted back as an `IBffErrorEnvelope`, the failed `postMessage` included:
+   * Every failure here is posted back as an `IBFFErrorEnvelope`, the failed `postMessage` included:
    * an exception nobody posts leaves the UI waiting out the transport timeout.
    */
   private async handleMessage(opts: {
     scope: MessagePort | IWorkerMessageScope;
-    envelope: IBffRequestEnvelope;
+    envelope: IBFFRequestEnvelope;
   }): Promise<void> {
     const { scope, envelope } = opts;
     const logger = this.logger.for(this.handleMessage.name);
 
-    let responseEnvelope: IBffResponseEnvelope | undefined;
+    let responseEnvelope: IBFFResponseEnvelope | undefined;
     let failure: unknown;
 
     try {
-      const request = BffEnvelope.decodeRequest({ envelope });
+      const request = BFFEnvelope.decodeRequest({ envelope });
       const response = await this.getServer().fetch(request);
-      const result = await BffEnvelope.encodeResponse({ response, id: envelope.id });
+      const result = await BFFEnvelope.encodeResponse({ response, id: envelope.id });
       responseEnvelope = result;
     } catch (error) {
       logger.error('Failed to handle worker message | id: %s | error: %s', envelope.id, error);
@@ -109,7 +109,7 @@ export abstract class WorkerApplication<
     const { scope, id, error } = opts;
 
     try {
-      scope.postMessage(BffEnvelope.encodeError({ id, error }));
+      scope.postMessage(BFFEnvelope.encodeError({ id, error }));
     } catch (postError) {
       this.logger
         .for(this.postErrorEnvelope.name)
@@ -119,7 +119,7 @@ export abstract class WorkerApplication<
 
   /** Everything `ServerApplication.start()` does short of binding a socket. Once this resolves the application answers requests. */
   private async startServing(): Promise<void> {
-    // The stack itself is `RestApplication.registerDefaultMiddlewares()` - a BFF must answer with
+    // The stack itself is `RESTApplication.registerDefaultMiddlewares()` - a BFF must answer with
     // the framework's envelope exactly as the server does, so it adds nothing and overrides nothing.
     await this.registerDefaultMiddlewares();
 
@@ -137,7 +137,7 @@ export abstract class WorkerApplication<
    */
   private async dispatchMessage(opts: {
     scope: MessagePort | IWorkerMessageScope;
-    envelope: IBffRequestEnvelope;
+    envelope: IBFFRequestEnvelope;
   }): Promise<void> {
     const { scope, envelope } = opts;
     const logger = this.logger.for(this.dispatchMessage.name);
@@ -184,7 +184,7 @@ export abstract class WorkerApplication<
     // assignable to it.
     const listener = (event: Event): void => {
       const data: unknown = 'data' in event ? event.data : undefined;
-      const id = BffEnvelopeGuard.readId(data);
+      const id = BFFEnvelopeGuard.readId(data);
 
       // A worker scope receives every `postMessage` sent to it, not only ours - a dev-server ping,
       // a devtools/extension probe, a library's own init handshake. None of those carry an `id`,
@@ -195,7 +195,7 @@ export abstract class WorkerApplication<
         return;
       }
 
-      if (!BffEnvelopeGuard.isRequest(data)) {
+      if (!BFFEnvelopeGuard.isRequest(data)) {
         const error = getError({
           statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
           message: `[WorkerApplication] Refused a malformed request envelope | id: ${id}`,
@@ -248,7 +248,9 @@ export abstract class WorkerApplication<
     this.attachTo({ scope });
 
     this.servingPromise = this.startServing();
-    this.listenPromise = this.servingPromise.then(() => this.executePostStartHooks());
+    this.listenPromise = this.servingPromise.then(() => {
+      return this.executePostStartHooks();
+    });
 
     return this.listenPromise;
   }

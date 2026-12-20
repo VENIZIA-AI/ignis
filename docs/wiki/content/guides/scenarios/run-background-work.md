@@ -2,8 +2,6 @@
 
 This guide adds background work to the app from [Add a CRUD Resource](./add-a-crud-resource.md). A schedule adds a job to a queue every 10 seconds and a worker counts the notes. The queue uses BullMQ and keeps jobs in Redis, so jobs survive a restart and several app instances can share the work. A schedule alone needs no Redis. Note that every app instance runs its own schedule.
 
-These steps use IGNIS 0.5.0. A new preset app has 0.4.8: [move it to 0.5.0 first](./#move-a-preset-app-to-0-5-0).
-
 All commands run in `services/core-api`.
 
 ## Steps
@@ -25,7 +23,7 @@ bun add bullmq ioredis cron
 Create `src/services/jobs.service.ts`:
 
 ```ts
-import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import { AppEnvs, BullQueueRoles, RedisSingleHelper } from '@venizia/ignis-helpers';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
 import { Parser } from '@venizia/ignis-helpers/core';
@@ -44,7 +42,7 @@ export class JobsService extends BaseService {
   private schedule?: CronHelper;
 
   constructor(
-    @inject({ key: BindingKeys.build<NoteRepository>({ key: 'repositories.NoteRepository' }) })
+    @inject({ key: BindingKey.build<NoteRepository>({ key: 'repositories.NoteRepository' }) })
     private noteRepository: NoteRepository,
   ) {
     super({ scope: JobsService.name });
@@ -100,7 +98,7 @@ export class JobsService extends BaseService {
 
 ### 4. Wire it in the application
 
-In `src/application.ts`, add `BindingKeys` to the import from `@venizia/ignis`, add:
+In `src/application.ts`, add `BindingKey` to the import from `@venizia/ignis`, add:
 
 ```ts
 import type { JobsService } from '#src/services/jobs.service';
@@ -111,7 +109,7 @@ Then replace the empty `postConfigure` with:
 ```ts
   postConfigure() {
     const jobs = this.get<JobsService>({
-      key: BindingKeys.build<JobsService>({ key: 'services.JobsService' }),
+      key: BindingKey.build<JobsService>({ key: 'services.JobsService' }),
     });
     this.registerPostStartHook({ identifier: 'jobs.start', hook: () => jobs.start() });
     this.registerPostStopHook({ identifier: 'jobs.stop', hook: () => jobs.stop() });

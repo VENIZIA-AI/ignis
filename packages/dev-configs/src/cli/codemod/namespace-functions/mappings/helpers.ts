@@ -1,11 +1,17 @@
 import type { INamespaceMapping } from '../mapping';
 
 const ROOT = '@venizia/ignis-helpers';
+
 const CORE = '@venizia/ignis-helpers/core';
+
 const COMMON = '@venizia/ignis-helpers/common';
+
 const UUID = '@venizia/ignis-helpers/uuid';
+
 const PINO = '@venizia/ignis-helpers/pino';
+
 const WINSTON = '@venizia/ignis-helpers/winston';
+
 const KAFKA = '@venizia/ignis-helpers/kafka';
 
 /** The type guards of `@venizia/ignis-helpers`, which keep their positional argument. */
@@ -46,32 +52,19 @@ export const HELPERS_GUARD_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
  * `toCamel`, `keysToCamel`, `getUID`, `toTrimmed`, `getDeepProperty` and `parseArrayToMapWithKey`. Their calls are
  * changed by hand.
  *
+ * Not here, because the member is removed: `getPerformanceCheckpoint`, `getExecutedPerformance` and `encodeRFC5987`.
+ *
  * Not here, and still a function or value: `applicationLogFormatter` (a value, not a function). `ApplicationLogger` is removed: `logger-scope.ts` moves
  * its calls to `LoggerFactory.getLogger([scope])`, a call on a class that no table entry can carry.
  */
 export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   ...HELPERS_GUARD_MAPPINGS,
-  // utilities/performance.utility.ts
-  {
-    modules: [ROOT],
-    oldName: 'getPerformanceCheckpoint',
-    className: 'PerformanceUtility',
-    method: 'getCheckpoint',
-    params: [],
-  },
-  {
-    modules: [ROOT],
-    oldName: 'getExecutedPerformance',
-    className: 'PerformanceUtility',
-    method: 'getExecuted',
-    params: [],
-    keepsOptions: true,
-  },
+  // modules/timing
   {
     modules: [ROOT, CORE],
     oldName: 'executeWithPerformanceMeasure',
-    className: 'PerformanceUtility',
-    method: 'executeWithMeasure',
+    className: 'Timing',
+    method: 'measure',
     params: [],
     keepsOptions: true,
   },
@@ -79,57 +72,49 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'hrTime',
-    className: 'PerformanceUtility',
-    method: 'getSeconds',
+    className: 'Timing',
+    method: 'seconds',
     params: [],
   },
 
-  // utilities/request.utility.ts
+  // modules/request
   {
     modules: [ROOT],
     oldName: 'parseMultipartBody',
-    className: 'RequestUtility',
-    method: 'parseMultipartBody',
+    className: 'Multipart',
+    method: 'read',
     params: [],
     keepsOptions: true,
   },
   {
     modules: [ROOT],
     oldName: 'sanitizeFilename',
-    className: 'RequestUtility',
+    className: 'Multipart',
     method: 'sanitizeFilename',
     params: [{ key: 'filename' }],
   },
   {
     modules: [ROOT],
-    oldName: 'encodeRFC5987',
-    className: 'RequestUtility',
-    method: 'encodeRfc5987',
-    params: [{ key: 'filename' }],
-  },
-  {
-    modules: [ROOT],
     oldName: 'createContentDispositionHeader',
-    className: 'RequestUtility',
-    method: 'buildContentDispositionHeader',
+    className: 'Multipart',
+    method: 'contentDisposition',
     params: [],
     keepsOptions: true,
   },
   {
     modules: [ROOT],
     oldName: 'parseContentDisposition',
-    className: 'HttpResponseReader',
+    className: 'HTTPResponseReader',
     method: 'parseContentDisposition',
     params: [],
     keepsOptions: true,
   },
 
-  // utilities/form-body.utility.ts
   {
     modules: [ROOT, CORE],
     oldName: 'readFormBody',
-    className: 'FormBodyUtility',
-    method: 'readFormBody',
+    className: 'RequestReader',
+    method: 'readForm',
     params: [],
     keepsOptions: true,
   },
@@ -195,7 +180,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'isNotFoundError',
-    className: 'StorageUtility',
+    className: 'StorageResult',
     method: 'isNotFoundError',
     params: [],
     keepsOptions: true,
@@ -203,7 +188,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'toExpirySeconds',
-    className: 'StorageUtility',
+    className: 'StorageResult',
     method: 'toExpirySeconds',
     params: [],
     keepsOptions: true,
@@ -213,28 +198,28 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT, CORE, UUID],
     oldName: 'createUuidV4',
-    className: 'UuidV4Generator',
+    className: 'UUIDV4Generator',
     method: 'create',
     params: [],
   },
   {
     modules: [ROOT, CORE, UUID],
     oldName: 'uuidV4',
-    className: 'UuidV4Generator',
+    className: 'UUIDV4Generator',
     method: 'generate',
     params: [],
   },
   {
     modules: [ROOT, CORE, UUID],
     oldName: 'createUuidV5',
-    className: 'UuidV5Generator',
+    className: 'UUIDV5Generator',
     method: 'create',
     params: [],
   },
   {
     modules: [ROOT, CORE, UUID],
     oldName: 'uuidV5',
-    className: 'UuidV5Generator',
+    className: 'UUIDV5Generator',
     method: 'generate',
     params: [],
     keepsOptions: true,
@@ -242,14 +227,14 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT, CORE, UUID],
     oldName: 'createUuidV7',
-    className: 'UuidV7Generator',
+    className: 'UUIDV7Generator',
     method: 'create',
     params: [],
   },
   {
     modules: [ROOT, CORE, UUID],
     oldName: 'uuidV7',
-    className: 'UuidV7Generator',
+    className: 'UUIDV7Generator',
     method: 'generate',
     params: [],
   },
@@ -258,23 +243,23 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT, COMMON],
     oldName: 'redactSecrets',
-    className: 'RedactUtility',
-    method: 'redactSecrets',
+    className: 'Redact',
+    method: 'secrets',
     params: [{ key: 'value' }, { key: 'seen', optional: true }, { key: 'depth', optional: true }],
   },
   {
     modules: [ROOT, COMMON],
     oldName: 'toJsonSafe',
-    className: 'RedactUtility',
-    method: 'toJsonSafe',
+    className: 'Redact',
+    method: 'toJSONSafe',
     params: [],
     keepsOptions: true,
   },
   {
     modules: [ROOT, COMMON],
     oldName: 'redactUrlCredentials',
-    className: 'RedactUtility',
-    method: 'redactUrlCredentials',
+    className: 'Redact',
+    method: 'urlCredentials',
     params: [{ key: 'url' }],
   },
   {
@@ -286,11 +271,11 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     keepsOptions: true,
   },
 
-  // modules/secrets
+  // modules/secret
   {
     modules: [ROOT],
     oldName: 'createSecretsHelper',
-    className: 'SecretsHelperFactory',
+    className: 'SecretHelperFactory',
     method: 'create',
     params: [],
     keepsOptions: true,
@@ -298,7 +283,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'waitForRedisReady',
-    className: 'RedisUtility',
+    className: 'RedisConnection',
     method: 'waitForReady',
     params: [],
     keepsOptions: true,
@@ -306,17 +291,17 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'ensureRedisClientsConnecting',
-    className: 'RedisUtility',
+    className: 'RedisConnection',
     method: 'ensureConnecting',
     params: [],
     keepsOptions: true,
   },
 
-  // modules/network/utilities
+  // modules/network/url
   {
     modules: [ROOT, CORE],
     oldName: 'isUrlRefusedError',
-    className: 'UrlPolicy',
+    className: 'URLPolicy',
     method: 'isRefusedError',
     params: [],
     keepsOptions: true,
@@ -324,7 +309,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT, CORE],
     oldName: 'toQueryString',
-    className: 'QueryStringUtility',
+    className: 'QueryString',
     method: 'toQueryString',
     params: [],
     keepsOptions: true,
@@ -334,7 +319,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'invokeHook',
-    className: 'HookUtility',
+    className: 'QueueHook',
     method: 'invoke',
     params: [],
     keepsOptions: true,
@@ -342,7 +327,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'awaitHook',
-    className: 'HookUtility',
+    className: 'QueueHook',
     method: 'execute',
     params: [],
     keepsOptions: true,
@@ -352,7 +337,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'resolveLoggerLevel',
-    className: 'LoggerConfigUtility',
+    className: 'LoggerConfig',
     method: 'resolveLevel',
     params: [],
     keepsOptions: true,
@@ -360,7 +345,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'resolveLoggerColorize',
-    className: 'LoggerConfigUtility',
+    className: 'LoggerConfig',
     method: 'resolveColorize',
     params: [],
     keepsOptions: true,
@@ -368,8 +353,8 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'formatLogMessage',
-    className: 'LogFormatUtility',
-    method: 'formatMessage',
+    className: 'LogFormat',
+    method: 'message',
     params: [],
     keepsOptions: true,
   },
@@ -479,21 +464,21 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [KAFKA],
     oldName: 'platformaticRequirePlugin',
-    className: 'PlatformaticKafkaPlugins',
-    method: 'buildRequirePlugin',
+    className: 'PlatformaticKafkaPlugin',
+    method: 'buildRequire',
     params: [],
   },
   {
     modules: [KAFKA],
     oldName: 'platformaticWasmPlugin',
-    className: 'PlatformaticKafkaPlugins',
-    method: 'buildWasmPlugin',
+    className: 'PlatformaticKafkaPlugin',
+    method: 'buildWASM',
     params: [],
   },
   {
     modules: [KAFKA],
     oldName: 'platformaticKafkaPlugins',
-    className: 'PlatformaticKafkaPlugins',
+    className: 'PlatformaticKafkaPlugin',
     method: 'build',
     params: [],
   },

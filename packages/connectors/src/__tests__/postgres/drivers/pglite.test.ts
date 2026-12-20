@@ -1,18 +1,23 @@
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 import { PGlite } from '@electric-sql/pglite';
+import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { jsonb, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { StubDataSource } from '../repositories/stub-data-source';
+import { StubDataSource } from '../repositories/stub-data-source.ts';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 6.9 s here, in a parallel run on a small runner.
 setDefaultTimeout(30_000);
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => {
+  return new Promise<void>((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 /**
  * The neutral `PgDatabase` types `execute()` through the
@@ -51,19 +56,39 @@ class RoundTripEntity extends BasePostgresEntity {
 describe('PGliteDriver - constructor guard', () => {
   test('rejects a `pg.Pool`-shaped object', () => {
     const poolShaped = {
-      connect: () => undefined,
-      query: () => undefined,
-      end: () => undefined,
+      connect: () => {
+        return undefined;
+      },
+      query: () => {
+        return undefined;
+      },
+      end: () => {
+        return undefined;
+      },
       totalCount: 0,
     };
 
-    expect(() => Reflect.construct(PGliteDriver, [{ client: poolShaped }])).toThrow(/PGlite/);
+    expect(() => {
+      return Reflect.construct(PGliteDriver, [{ client: poolShaped }]);
+    }).toThrow(/PGlite/);
   });
 
   test('rejects a `postgres` Sql-shaped object', () => {
-    const sqlShaped = { reserve: () => undefined, unsafe: () => undefined, end: () => undefined };
+    const sqlShaped = {
+      reserve: () => {
+        return undefined;
+      },
+      unsafe: () => {
+        return undefined;
+      },
+      end: () => {
+        return undefined;
+      },
+    };
 
-    expect(() => Reflect.construct(PGliteDriver, [{ client: sqlShaped }])).toThrow(/PGlite/);
+    expect(() => {
+      return Reflect.construct(PGliteDriver, [{ client: sqlShaped }]);
+    }).toThrow(/PGlite/);
   });
 });
 
@@ -211,7 +236,9 @@ describe('PGliteDriver - against a real PGlite instance', () => {
 
   test('a repository round-trips uuid, jsonb and timestamptz through the driver', async () => {
     const dataSource = new StubDataSource({
-      connector: () => driver.createConnector({ schema: { roundTripTable } }),
+      connector: () => {
+        return driver.createConnector({ schema: { roundTripTable } });
+      },
     });
 
     const repository = new DefaultCRUDRepository(dataSource, {
@@ -253,7 +280,10 @@ describe('PGliteDriver - acquire timeout', () => {
     await client.waitReady;
 
     // Short enough to assert without the suite waiting; the shipped default is 30s.
-    driver = new PGliteDriver({ client, acquireTimeoutMs: 150 });
+    driver = new PGliteDriver({
+      client,
+      acquireTimeout: { value: 150, unit: DurationUnits.MILLISECOND },
+    });
 
     await client.exec('CREATE TABLE timeout_probe (id int primary key);');
   });
@@ -354,4 +384,8 @@ describe('PGliteDriver host exit status', () => {
       host.exitCode = 0;
     }
   });
+});
+
+test('PGliteDriver waits 30 seconds for the session by default', () => {
+  expect(DurationMultipliers.toMilliseconds(PGliteDriver.DEFAULT_ACQUIRE_TIMEOUT)).toBe(30_000);
 });

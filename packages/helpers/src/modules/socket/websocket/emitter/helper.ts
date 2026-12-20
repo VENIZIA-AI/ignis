@@ -1,13 +1,13 @@
-import { HTTP } from '@/common';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { RedisUtility, type TRedisClient } from '@/modules/redis';
+import { HTTP } from '#src/common/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
 import {
   type IRedisSocketMessage,
   type IWebSocketEmitterOptions,
   WebSocketChannels,
   WebSocketMessageTypes,
-} from '../common';
+} from '../common/index.ts';
 
 const EMITTER_SERVER_ID = 'emitter';
 
@@ -41,13 +41,13 @@ export class WebSocketEmitter extends BaseHelper {
       logger.error('Redis pub error | error: %s', error);
     });
 
-    RedisUtility.ensureConnecting({
+    RedisConnection.ensureConnecting({
       clients: [this.redisPub],
       logger: this.logger,
       scope: this.configure.name,
     });
 
-    await RedisUtility.waitForReady({ client: this.redisPub });
+    await RedisConnection.waitForReady({ client: this.redisPub });
     logger.info('WebSocket Emitter READY');
   }
 

@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '#src/applications/index';
 import { PGlite } from '@electric-sql/pglite';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   AbstractDataSource,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   datasource,
   type IApplicationConfigs,
@@ -54,7 +54,7 @@ class StopApplication extends BaseApplication {
 
   getProbeClient(): PGlite {
     return this.get({
-      key: BindingKeys.build<StopProbeDataSource>({
+      key: BindingKey.build<StopProbeDataSource>({
         namespace: BindingNamespaces.DATASOURCE,
         key: StopProbeDataSource.name,
       }),
@@ -146,7 +146,9 @@ describe('stop() closes the datasources the application configured', () => {
     const client = application.getProbeClient();
 
     Reflect.set(application, 'serverInstance', {
-      stop: () => Promise.reject(getError({ message: 'server was not running' })),
+      stop: () => {
+        return Promise.reject(getError({ message: 'server was not running' }));
+      },
     });
 
     let stopResult: unknown;
@@ -164,7 +166,10 @@ describe('stop() closes the datasources the application configured', () => {
   test('a close() that never settles does not hold stop(), and the next datasource still closes', async () => {
     const application = new HangingFirstApplication({
       scope: HangingFirstApplication.name,
-      config: { ...CONFIGS, dataSourceCloseTimeoutMs: 50 },
+      config: {
+        ...CONFIGS,
+        dataSourceCloseTimeout: { value: 50, unit: DurationUnits.MILLISECOND },
+      },
     });
     application.init();
     await application.start();
@@ -174,4 +179,19 @@ describe('stop() closes the datasources the application configured', () => {
 
     expect(client.closed).toBe(true);
   });
+
+  test.each([-1, Infinity])(
+    'a dataSourceCloseTimeout of %p is refused when the application is built, so start() and stop() never meet it',
+    (value) => {
+      expect(() => {
+        return new StopApplication({
+          scope: StopApplication.name,
+          config: {
+            ...CONFIGS,
+            dataSourceCloseTimeout: { value, unit: DurationUnits.MILLISECOND },
+          },
+        });
+      }).toThrow(/configs\.dataSourceCloseTimeout/);
+    },
+  );
 });

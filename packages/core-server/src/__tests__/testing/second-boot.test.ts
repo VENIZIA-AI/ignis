@@ -1,9 +1,9 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '#src/applications/index';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs } from '@/base/applications';
-import { ApplicationBootAssertion } from '@/testing';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs } from '#src/applications/index';
+import { ApplicationBootAssertion } from '#src/testing/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthorizationEnforcerRegistry,
@@ -13,7 +13,7 @@ import {
   type IApplicationInfo,
 } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { TestAuthorizationEnforcer } from '../authorize/helpers';
+import { TestAuthorizationEnforcer } from '../authorize/helpers.ts';
 
 /** An application that registers an enforcer by name, as an application with Casbin does in `preConfigure()`. */
 class EnforcerApplication extends BaseApplication {
@@ -57,11 +57,14 @@ class EnforcerApplication extends BaseApplication {
 
 describe('ApplicationBootAssertion owns the enforcer registry while it boots (#935)', () => {
   test('both boots succeed with no reset of the enforcer registry in between', async () => {
-    const boot = () =>
-      ApplicationBootAssertion.assert({
-        application: () => new EnforcerApplication(),
+    const boot = () => {
+      return ApplicationBootAssertion.assert({
+        application: () => {
+          return new EnforcerApplication();
+        },
         options: { allowNoControllers: true },
       });
+    };
 
     const first = await boot();
     const second = await boot();
@@ -85,7 +88,9 @@ describe('ApplicationBootAssertion owns the enforcer registry while it boots (#9
     });
 
     await ApplicationBootAssertion.assert({
-      application: () => new EnforcerApplication(),
+      application: () => {
+        return new EnforcerApplication();
+      },
       options: { allowNoControllers: true },
     });
 
@@ -96,8 +101,9 @@ describe('ApplicationBootAssertion owns the enforcer registry while it boots (#9
     AuthorizationEnforcerRegistry.getInstance().reset();
 
     const container = new Container({ scope: 'app-code' });
-    const register = () =>
-      AuthorizationEnforcerRegistry.getInstance().register({
+
+    const register = () => {
+      return AuthorizationEnforcerRegistry.getInstance().register({
         container,
         enforcers: [
           {
@@ -107,6 +113,7 @@ describe('ApplicationBootAssertion owns the enforcer registry while it boots (#9
           },
         ],
       });
+    };
 
     register();
 

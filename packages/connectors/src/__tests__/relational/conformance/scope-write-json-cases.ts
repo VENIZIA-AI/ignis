@@ -1,6 +1,6 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
-import type { TScopeResolution } from './scope-resolution';
+import type { TScopeResolution } from './scope-resolution.ts';
 
 /**
  * The write side of an access scope on a JSON member (`{ 'meta.merchantId': 'm-a' }`), against a real engine. The cases run
@@ -8,37 +8,37 @@ import type { TScopeResolution } from './scope-resolution';
  * database decides which rows a read, an update or a delete reaches, and both must agree on every case. Deny first.
  */
 
-export type TJsonScopeMode = 'assign' | 'reject' | 'shared';
+export type TJSONScopeMode = 'assign' | 'reject' | 'shared';
 
-export interface IJsonRow {
+export interface IJSONRow {
   meta: Record<string, unknown> | null;
   name: string;
 }
 
-export interface IJsonScopeContext {
+export interface IJSONScopeContext {
   setScope(opts: { scope: TScopeResolution }): void;
   reset(): Promise<void>;
   /** Rows written straight to the table, no scope involved. */
-  seed(opts: { rows: Array<IJsonRow> }): Promise<void>;
+  seed(opts: { rows: Array<IJSONRow> }): Promise<void>;
   /** Every row of the table, in id order. */
-  rows(): Promise<Array<IJsonRow>>;
-  names(opts: { mode: TJsonScopeMode }): Promise<Array<string>>;
-  count(opts: { mode: TJsonScopeMode }): Promise<number>;
-  create(opts: { mode: TJsonScopeMode; data: { name: string; meta?: unknown } }): Promise<unknown>;
+  rows(): Promise<Array<IJSONRow>>;
+  names(opts: { mode: TJSONScopeMode }): Promise<Array<string>>;
+  count(opts: { mode: TJSONScopeMode }): Promise<number>;
+  create(opts: { mode: TJSONScopeMode; data: { name: string; meta?: unknown } }): Promise<unknown>;
   update(opts: {
-    mode: TJsonScopeMode;
+    mode: TJSONScopeMode;
     where: Record<string, unknown>;
     data: Record<string, unknown>;
     force?: boolean;
   }): Promise<unknown>;
   remove(opts: {
-    mode: TJsonScopeMode;
+    mode: TJSONScopeMode;
     where: Record<string, unknown>;
     force?: boolean;
   }): Promise<unknown>;
 }
 
-const A_ROWS: Array<IJsonRow> = [
+const A_ROWS: Array<IJSONRow> = [
   { meta: { merchantId: 'm-a', tag: 'one' }, name: 'a1' },
   { meta: { merchantId: 'm-a', tag: 'two' }, name: 'a2' },
   { meta: { merchantId: 'm-b', tag: 'one' }, name: 'b1' },
@@ -48,12 +48,12 @@ const A_ROWS: Array<IJsonRow> = [
 const SCOPE = { 'meta.merchantId': 'm-a' };
 
 const rejected = (task: Promise<unknown>) => {
-  return RejectionUtility.expectRejection({ task, message: /write refused by the access scope/ });
+  return Rejection.expect({ task, message: /write refused by the access scope/ });
 };
 
-export const defineScopeWriteJsonCases = (opts: {
+export const defineScopeWriteJSONCases = (opts: {
   engine: string;
-  context: () => IJsonScopeContext;
+  context: () => IJSONScopeContext;
 }) => {
   const { engine, context } = opts;
 
@@ -138,7 +138,9 @@ export const defineScopeWriteJsonCases = (opts: {
         await ctx.create({ mode: 'assign', data: { name: 'bare' } });
 
         const rows = await ctx.rows();
-        const written = rows.filter((row) => row.name === 'stamped' || row.name === 'bare');
+        const written = rows.filter((row) => {
+          return row.name === 'stamped' || row.name === 'bare';
+        });
 
         expect(written).toEqual([
           { name: 'stamped', meta: { tag: 's', merchantId: 'm-a' } },
@@ -228,7 +230,11 @@ export const defineScopeWriteJsonCases = (opts: {
         });
 
         const rows = await ctx.rows();
-        expect(rows.map((row) => row.meta)).toEqual([
+        expect(
+          rows.map((row) => {
+            return row.meta;
+          }),
+        ).toEqual([
           { merchantId: 'm-a', tag: 'changed' },
           { merchantId: 'm-a', tag: 'two' },
           { merchantId: 'm-b', tag: 'one' },
@@ -261,7 +267,11 @@ export const defineScopeWriteJsonCases = (opts: {
         await ctx.update({ mode: 'reject', where: {}, data: { name: 'renamed' }, force: true });
 
         const rows = await ctx.rows();
-        expect(rows.map((row) => row.name)).toEqual(['renamed', 'renamed', 'b1', 'none']);
+        expect(
+          rows.map((row) => {
+            return row.name;
+          }),
+        ).toEqual(['renamed', 'renamed', 'b1', 'none']);
       });
     });
 
@@ -272,7 +282,11 @@ export const defineScopeWriteJsonCases = (opts: {
         await ctx.remove({ mode: 'reject', where: {}, force: true });
 
         const rows = await ctx.rows();
-        expect(rows.map((row) => row.name)).toEqual(['b1', 'none']);
+        expect(
+          rows.map((row) => {
+            return row.name;
+          }),
+        ).toEqual(['b1', 'none']);
       });
 
       test('a caller where that names another merchant row removes nothing', async () => {

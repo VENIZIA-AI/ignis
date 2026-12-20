@@ -3,14 +3,17 @@
 // is unreachable - `docker compose up -d` starts the Redis this example (and this test) expect on
 // localhost:16380.
 import { z } from '@hono/zod-openapi';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { SocketIOClientHelper, SocketIOConstants } from '@venizia/ignis-helpers/socket-io';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Application } from '../application';
 
 const HOST = '127.0.0.1';
+
 const REDIS_HOST = process.env.APP_ENV_REDIS_HOST ?? 'localhost';
+
 const REDIS_PORT = Number(process.env.APP_ENV_REDIS_PORT ?? 16380);
+
 const AUTH_TOKEN = process.env.APP_ENV_AUTH_TOKEN ?? 'demo-token';
 
 /**
@@ -43,46 +46,64 @@ const redisReachable = isRedisReachable({ host: REDIS_HOST, port: REDIS_PORT });
 const MessageResponse = z.object({ sent: z.boolean(), room: z.string() });
 
 /** Connects, authenticates, and resolves the client once the server confirms it. */
-const connectAuthenticated = (opts: { baseUrl: string; token?: string }) =>
-  new Promise<SocketIOClientHelper>((resolve, reject) => {
+const connectAuthenticated = (opts: { baseURL: string; token?: string }) => {
+  return new Promise<SocketIOClientHelper>((resolve, reject) => {
     const client: SocketIOClientHelper = new SocketIOClientHelper({
       identifier: 'smoke-authenticated',
-      host: opts.baseUrl,
+      host: opts.baseURL,
       options: {
         path: '/io',
         extraHeaders: opts.token ? { authorization: `Bearer ${opts.token}` } : {},
       },
-      onConnected: () => client.authenticate(),
-      onAuthenticated: () => resolve(client),
-      onUnauthenticated: (message) => reject(new Error(message)),
-      onError: (error) => reject(error),
+      onConnected: () => {
+        return client.authenticate();
+      },
+      onAuthenticated: () => {
+        return resolve(client);
+      },
+      onUnauthenticated: (message) => {
+        return reject(new Error(message));
+      },
+      onError: (error) => {
+        return reject(error);
+      },
     });
   });
+};
 
 /** Connects with no valid token and resolves with the client, every notice received before the disconnect, and its reason. */
-const connectRejected = (opts: { baseUrl: string }) =>
-  new Promise<{ client: SocketIOClientHelper; notices: string[]; reason: string }>(
+const connectRejected = (opts: { baseURL: string }) => {
+  return new Promise<{ client: SocketIOClientHelper; notices: string[]; reason: string }>(
     (resolve, reject) => {
       const notices: string[] = [];
       const client: SocketIOClientHelper = new SocketIOClientHelper({
         identifier: 'smoke-rejected',
-        host: opts.baseUrl,
+        host: opts.baseURL,
         options: { path: '/io', extraHeaders: {} },
-        onConnected: () => client.authenticate(),
-        onAuthenticated: () => reject(new Error('expected authentication to fail')),
+        onConnected: () => {
+          return client.authenticate();
+        },
+        onAuthenticated: () => {
+          return reject(new Error('expected authentication to fail'));
+        },
         onUnauthenticated: (message) => {
           notices.push(message);
         },
-        onDisconnected: (reason) => resolve({ client, notices, reason }),
-        onError: (error) => reject(error),
+        onDisconnected: (reason) => {
+          return resolve({ client, notices, reason });
+        },
+        onError: (error) => {
+          return reject(error);
+        },
       });
     },
   );
+};
 
 describe('socket-io-test', () => {
   let application: Application;
-  let baseUrl = '';
-  let apiUrl = '';
+  let baseURL = '';
+  let apiURL = '';
 
   beforeAll(async () => {
     if (!redisReachable) {
@@ -101,8 +122,8 @@ describe('socket-io-test', () => {
     application.init();
     await application.start();
 
-    baseUrl = `http://${HOST}:${application.getServerPort()}`;
-    apiUrl = `${baseUrl}/api`;
+    baseURL = `http://${HOST}:${application.getServerPort()}`;
+    apiURL = `${baseURL}/api`;
   });
 
   afterAll(async () => {
@@ -114,21 +135,21 @@ describe('socket-io-test', () => {
   });
 
   test.skipIf(!redisReachable)('GET /health answers', async () => {
-    const response = await fetch(`${apiUrl}/health`);
+    const response = await fetch(`${apiURL}/health`);
     expect(response.status).toBe(200);
   });
 
   test.skipIf(!redisReachable)(
     'an authenticated client joins the default room and a message round-trips',
     async () => {
-      const client = await connectAuthenticated({ baseUrl, token: AUTH_TOKEN });
+      const client = await connectAuthenticated({ baseURL, token: AUTH_TOKEN });
 
       try {
         const received = new Promise<{ message: string }>((resolve) => {
           client.subscribe({ event: 'chat:message', handler: resolve });
         });
 
-        const response = await fetch(`${apiUrl}/chat/messages`, {
+        const response = await fetch(`${apiURL}/chat/messages`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ message: 'hello lobby' }),
@@ -151,7 +172,7 @@ describe('socket-io-test', () => {
   test.skipIf(!redisReachable)(
     'an unauthenticated client receives the unauthenticated notice, then is disconnected',
     async () => {
-      const { client, notices, reason } = await connectRejected({ baseUrl });
+      const { client, notices, reason } = await connectRejected({ baseURL });
 
       try {
         expect(notices).toEqual(['Invalid token to authenticate! Please login again!']);

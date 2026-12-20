@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { model } from '#src/decorators/index';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
 import { getError } from '@venizia/ignis-helpers/core';
-import { model } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { MetadataRegistry } from '@/helpers/inversion';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 const registry = MetadataRegistry.getInstance();
+
 const KEYS = ['SplitName', 'PlainNamed', 'a_given_name', 'TwinName', 'WithTable', 'Dup', 'Blank'];
 
 class Entity extends AbstractEntity {

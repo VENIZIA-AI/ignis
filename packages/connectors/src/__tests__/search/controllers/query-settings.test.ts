@@ -1,33 +1,31 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { AbstractSearchController } from '#src/search/core/controllers/abstract';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import type { ISearchControllerOptions } from '#src/search/core/controllers/factory';
+import { SearchControllerConfig } from '#src/search/core/controllers/options';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import type { TypesenseDataSource } from '#src/search/typesense/datasources/index';
 import { z } from '@hono/zod-openapi';
+import type { OpenAPIHono } from '@hono/zod-openapi';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IAuthenticationStrategy, IAuthUser } from '@venizia/ignis-kernel';
-import type { OpenAPIHono } from '@hono/zod-openapi';
-
 import {
   Authentication,
   AuthenticationStrategyRegistry,
+  controller as controllerDecorator,
   model,
   repository,
-  controller as controllerDecorator,
 } from '@venizia/ignis-kernel';
-import { AbstractSearchController } from '@/search/core/controllers/abstract';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchControllerOptionsUtility } from '@/search/core/controllers/options';
-import type { ISearchControllerOptions } from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import type { TypesenseDataSource } from '@/search/typesense/datasources';
-
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,
   ProductDocumentWithDefaultQueryBy,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 /**
  * `query` (fixed, default, allow.tuning), `response` and the required `authenticate`, through the real router: the strict
@@ -82,8 +80,8 @@ const HITS = [
 
 let sequence = 0;
 
-const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) =>
-  router.onError((error, context) => {
+const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) => {
+  return router.onError((error, context) => {
     const { statusCode, status, name } = error as {
       statusCode?: number;
       status?: number;
@@ -93,10 +91,12 @@ const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) =>
 
     return context.json({ error: String(error.message) }, answered as never);
   });
+};
 
 /** The wire params of the last engine call. */
-const wire = (dataSource: QuerySettingsDataSource) =>
-  (dataSource.fakeConnector.searchCalls.at(-1)?.params ?? {}) as Record<string, unknown>;
+const wire = (dataSource: QuerySettingsDataSource) => {
+  return (dataSource.fakeConnector.searchCalls.at(-1)?.params ?? {}) as Record<string, unknown>;
+};
 
 const mount = async (opts: {
   options?: Record<string, unknown>;
@@ -151,11 +151,13 @@ const mount = async (opts: {
   return { dataSource, send, router, controller };
 };
 
-const keyword = (extra: Record<string, unknown> = {}) => ({
-  mode: 'keyword',
-  query: 'foo',
-  ...extra,
-});
+const keyword = (extra: Record<string, unknown> = {}) => {
+  return {
+    mode: 'keyword',
+    query: 'foo',
+    ...extra,
+  };
+};
 
 describe('precedence: fixed > client > default > the model', () => {
   test('queryBy: fixed wins and a client queryBy is a 400; the client beats a default; a default beats the model', async () => {
@@ -360,16 +362,17 @@ describe('the engineParams of the body are the allowed tuning names', () => {
 });
 
 describe('what the definition refuses', () => {
-  const refuses = (options: Record<string, unknown>, pattern: RegExp, extra = {}) =>
-    expect(() =>
-      SearchControllerFactory.build({
+  const refuses = (options: Record<string, unknown>, pattern: RegExp, extra = {}) => {
+    return expect(() => {
+      return SearchControllerFactory.build({
         repository: QuerySettingsProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         ...extra,
         ...options,
-      } as never),
-    ).toThrow(pattern);
+      } as never);
+    }).toThrow(pattern);
+  };
 
   test.each([
     [
@@ -416,7 +419,13 @@ describe('what the definition refuses', () => {
     [
       'a response with raw mode',
       {
-        response: { use: true, document: z.object({}), transform: () => [] },
+        response: {
+          use: true,
+          document: z.object({}),
+          transform: () => {
+            return [];
+          },
+        },
         modes: { raw: { use: true } },
       },
       /response cannot be used with modes\.raw/,
@@ -434,18 +443,24 @@ describe('what the definition refuses', () => {
 describe('tuning names and sort strings a server chooses', () => {
   test('a tuning.sortBy that names a hidden field is refused: at build for a value, 500 for a function', async () => {
     for (const sortBy of ['secret:desc', 'name:asc,secret:desc', '_eval([(secret:=x):1]):desc']) {
-      expect(() =>
-        SearchControllerFactory.build({
+      expect(() => {
+        return SearchControllerFactory.build({
           repository: QuerySettingsProductRepository,
           authenticate: { skip: true },
           routes: { search: { use: true } },
           query: { fixed: { tuning: { sortBy } } },
-        } as never),
-      ).toThrow(/hidden field/);
+        } as never);
+      }).toThrow(/hidden field/);
     }
 
     const { send, dataSource } = await mount({
-      options: { query: { fixed: () => ({ tuning: { sortBy: 'secret:desc' } }) } },
+      options: {
+        query: {
+          fixed: () => {
+            return { tuning: { sortBy: 'secret:desc' } };
+          },
+        },
+      },
     });
     const refused = await send(keyword({ queryBy: ['title'] }));
 
@@ -467,38 +482,41 @@ describe('tuning names and sort strings a server chooses', () => {
   test('a fixed or default tuning name that selects rows or fields is refused, in either spelling', () => {
     for (const name of ['filter_by', 'filterBy', 'include_fields', 'queryBy', 'sort_by']) {
       for (const layer of ['fixed', 'default']) {
-        expect(() =>
-          SearchControllerFactory.build({
+        expect(() => {
+          return SearchControllerFactory.build({
             repository: QuerySettingsProductRepository,
             authenticate: { skip: true },
             routes: { search: { use: true } },
             query: { [layer]: { tuning: { [name]: 'x' } } },
-          } as never),
-        ).toThrow(/selects rows, fields or order/);
+          } as never);
+        }).toThrow(/selects rows, fields or order/);
       }
     }
   });
 
   test('allow.tuning names are exact camelCase: NumTypos is refused, and a fixed name is not allowed in another case', () => {
-    expect(() =>
-      SearchControllerFactory.build({
+    expect(() => {
+      return SearchControllerFactory.build({
         repository: QuerySettingsProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         query: { allow: { tuning: ['NumTypos'] } },
-      } as never),
-    ).toThrow(/write the camelCase name/);
+      } as never);
+    }).toThrow(/write the camelCase name/);
   });
 });
 
 describe('a sort string the engine reads', () => {
-  const build = (sortBy: string) => () =>
-    SearchControllerFactory.build({
-      repository: QuerySortRepository,
-      authenticate: { skip: true },
-      routes: { search: { use: true } },
-      query: { fixed: { tuning: { sortBy } } },
-    });
+  const build = (sortBy: string) => {
+    return () => {
+      return SearchControllerFactory.build({
+        repository: QuerySortRepository,
+        authenticate: { skip: true },
+        routes: { search: { use: true } },
+        query: { fixed: { tuning: { sortBy } } },
+      });
+    };
+  };
 
   test.each([
     ['_secret:desc'],
@@ -574,20 +592,26 @@ describe('hidden fields', () => {
         default: { order: ['secret'] },
       },
     ]) {
-      expect(() =>
-        SearchControllerFactory.build({
+      expect(() => {
+        return SearchControllerFactory.build({
           repository: QuerySettingsProductRepository,
           authenticate: { skip: true },
           routes: { search: { use: true } },
           query,
-        } as never),
-      ).toThrow(/names a hidden field \| field: secret/);
+        } as never);
+      }).toThrow(/names a hidden field \| field: secret/);
     }
   });
 
   test('a function that returns a hidden field answers 500, and the message names the field', async () => {
     const { send, dataSource } = await mount({
-      options: { query: { fixed: () => ({ queryBy: ['secret'] }) } },
+      options: {
+        query: {
+          fixed: () => {
+            return { queryBy: ['secret'] };
+          },
+        },
+      },
     });
     const refused = await send(keyword());
 
@@ -599,7 +623,12 @@ describe('hidden fields', () => {
 
   test('a scope may still filter on a hidden field', async () => {
     const { send } = await mount({
-      options: { scope: () => ({ secret: 'S' }), query: { fixed: { queryBy: ['title'] } } },
+      options: {
+        scope: () => {
+          return { secret: 'S' };
+        },
+        query: { fixed: { queryBy: ['title'] } },
+      },
     });
 
     const response = await send(keyword());
@@ -611,7 +640,12 @@ describe('hidden fields', () => {
 describe('a scope that matches nothing', () => {
   test('an empty or is an answer of no rows, not a 403', async () => {
     const { send, dataSource } = await mount({
-      options: { scope: () => ({ or: [] }), query: { fixed: { queryBy: ['title'] } } },
+      options: {
+        scope: () => {
+          return { or: [] };
+        },
+        query: { fixed: { queryBy: ['title'] } },
+      },
     });
     const empty = await send(keyword());
 
@@ -675,7 +709,9 @@ describe('inject: the dependencies of the function sources', () => {
           }) => {
             seen['transform'] = injected.clock.now();
 
-            return hits.map((hit) => ({ ...hit, document: { id: String(hit.document['id']) } }));
+            return hits.map((hit) => {
+              return { ...hit, document: { id: String(hit.document['id']) } };
+            });
           },
         },
       },
@@ -693,14 +729,14 @@ describe('inject: the dependencies of the function sources', () => {
   });
 
   test('a class that is not a class is refused when the controller is built', () => {
-    expect(() =>
-      SearchControllerFactory.build({
+    expect(() => {
+      return SearchControllerFactory.build({
         repository: QuerySettingsProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         inject: { clock: 'services.QueryClock' },
-      } as never),
-    ).toThrow(/inject\.clock must be a class/);
+      } as never);
+    }).toThrow(/inject\.clock must be a class/);
   });
 
   test('a controller built without its instances is refused with a 500 when it is constructed', async () => {
@@ -722,7 +758,9 @@ describe('query.normalize', () => {
     const { send, dataSource } = await mount({
       options: {
         query: {
-          normalize: ({ text }: { text: string }) => text.normalize('NFC').toLowerCase().trim(),
+          normalize: ({ text }: { text: string }) => {
+            return text.normalize('NFC').toLowerCase().trim();
+          },
           default: ({ input }: { input: Record<string, unknown> }) => {
             seenByDefault.push(input['query']);
 
@@ -738,7 +776,13 @@ describe('query.normalize', () => {
 
     const semantic = await mount({
       repositoryClass: QuerySettingsDefaultByRepository as never,
-      options: { query: { normalize: ({ text }: { text: string }) => text.trim() } },
+      options: {
+        query: {
+          normalize: ({ text }: { text: string }) => {
+            return text.trim();
+          },
+        },
+      },
     });
     const served = await semantic.send({
       mode: 'semantic',
@@ -771,7 +815,9 @@ describe('query.normalize', () => {
       () => {
         throw new Error('boom');
       },
-      () => 42,
+      () => {
+        return 42;
+      },
     ]) {
       const { send } = await mount({ options: { query: { normalize } } });
       const refused = await send(keyword());
@@ -783,19 +829,26 @@ describe('query.normalize', () => {
   test('is refused beside raw access, and must be a function', () => {
     for (const [options, pattern] of [
       [
-        { query: { normalize: () => '' }, modes: { raw: { use: true } } },
+        {
+          query: {
+            normalize: () => {
+              return '';
+            },
+          },
+          modes: { raw: { use: true } },
+        },
         /query\.normalize cannot be used with modes\.raw/,
       ],
       [{ query: { normalize: 'trim' } }, /query\.normalize must be a function/],
     ] as const) {
-      expect(() =>
-        SearchControllerFactory.build({
+      expect(() => {
+        return SearchControllerFactory.build({
           repository: QuerySettingsProductRepository,
           authenticate: { skip: true },
           routes: { search: { use: true } },
           ...options,
-        } as never),
-      ).toThrow(pattern);
+        } as never);
+      }).toThrow(pattern);
     }
   });
 });
@@ -805,7 +858,9 @@ describe('function sources', () => {
     const seen: unknown[] = [];
     const { send, dataSource } = await mount({
       options: {
-        scope: () => ({ status: 'live' }),
+        scope: () => {
+          return { status: 'live' };
+        },
         request: { body: { extend: { digitsOnly: z.boolean().optional() } } },
         query: {
           default: ({ input }: { input: Record<string, unknown> }) => {
@@ -834,7 +889,9 @@ describe('function sources', () => {
       () => {
         throw new Error('boom');
       },
-      () => 'nope',
+      () => {
+        return 'nope';
+      },
     ]) {
       const { send } = await mount({ options: { query: { default: source } } });
       const refused = await send(keyword());
@@ -856,20 +913,35 @@ describe('function sources', () => {
 
 describe('response transform', () => {
   const PublicProduct = z.object({ id: z.string(), title: z.string() });
-  const keep = (predicate: (price: number) => boolean) => ({
-    use: true,
-    document: PublicProduct,
-    transform: ({ hits }: { hits: Array<{ document: Record<string, unknown> }> }) =>
-      hits
-        .filter((hit) => predicate(hit.document['price'] as number))
-        .map((hit) => ({
-          ...hit,
-          document: { id: hit.document['id'], title: hit.document['title'], secret: 'dropped' },
-        })),
-  });
+
+  const keep = (predicate: (price: number) => boolean) => {
+    return {
+      use: true,
+      document: PublicProduct,
+      transform: ({ hits }: { hits: Array<{ document: Record<string, unknown> }> }) => {
+        return hits
+          .filter((hit) => {
+            return predicate(hit.document['price'] as number);
+          })
+          .map((hit) => {
+            return {
+              ...hit,
+              document: { id: hit.document['id'], title: hit.document['title'], secret: 'dropped' },
+            };
+          });
+      },
+    };
+  };
 
   test('may drop hits; the range keeps the engine page, the count is the response, the total is found', async () => {
-    const { send } = await mount({ found: 40, options: { response: keep((price) => price > 0) } });
+    const { send } = await mount({
+      found: 40,
+      options: {
+        response: keep((price) => {
+          return price > 0;
+        }),
+      },
+    });
     const result = await send(keyword({ queryBy: ['title'], filter: { offset: 10, limit: 2 } }));
 
     expect(result.status).toBe(200);
@@ -880,7 +952,14 @@ describe('response transform', () => {
   });
 
   test('a page whose hits are all dropped prints records */found and a count of 0', async () => {
-    const { send } = await mount({ found: 40, options: { response: keep(() => false) } });
+    const { send } = await mount({
+      found: 40,
+      options: {
+        response: keep(() => {
+          return false;
+        }),
+      },
+    });
     const result = await send(keyword({ queryBy: ['title'], filter: { offset: 10, limit: 2 } }));
 
     expect(result.json.hits).toEqual([]);
@@ -890,13 +969,20 @@ describe('response transform', () => {
 
   test('a document the schema refuses, a transform that throws, or no list answers 500', async () => {
     for (const transform of [
-      ({ hits }: { hits: unknown[] }) =>
-        hits.map((hit) => ({ ...(hit as object), document: { id: 1 } })),
+      ({ hits }: { hits: unknown[] }) => {
+        return hits.map((hit) => {
+          return { ...(hit as object), document: { id: 1 } };
+        });
+      },
       () => {
         throw new Error('boom');
       },
-      () => 'nope',
-      () => [null],
+      () => {
+        return 'nope';
+      },
+      () => {
+        return [null];
+      },
     ]) {
       const { send } = await mount({
         options: { response: { use: true, document: PublicProduct, transform } as never },
@@ -952,26 +1038,26 @@ describe('request headers', () => {
   });
 
   test('headers that are not a Zod schema are refused when the controller is built', () => {
-    expect(() =>
-      SearchControllerFactory.build({
+    expect(() => {
+      return SearchControllerFactory.build({
         repository: QuerySettingsProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true, request: { headers: { name: 'x' } } } },
-      } as never),
-    ).toThrow(/routes\.search\.request\.headers must be a Zod object schema/);
+      } as never);
+    }).toThrow(/routes\.search\.request\.headers must be a Zod object schema/);
   });
 });
 
 describe('authenticate', () => {
   test('is required, and a route is open only by { skip: true }', () => {
     for (const authenticate of [undefined, {}, { strategies: [] }]) {
-      expect(() =>
-        SearchControllerFactory.build({
+      expect(() => {
+        return SearchControllerFactory.build({
           repository: QuerySettingsProductRepository,
           routes: { search: { use: true } },
           authenticate,
-        } as never),
-      ).toThrow(/authenticate/);
+        } as never);
+      }).toThrow(/authenticate/);
     }
   });
 
@@ -994,9 +1080,11 @@ describe('authenticate', () => {
       ).mockRestore?.();
     });
 
-    const mountJwt = () => {
+    const mountJWT = () => {
       spyOn(AuthenticationStrategyRegistry, 'getInstance').mockReturnValue({
-        resolveStrategy: ({ name }: { name: string }) => (name === 'jwt' ? jwt : undefined),
+        resolveStrategy: ({ name }: { name: string }) => {
+          return name === 'jwt' ? jwt : undefined;
+        },
         reportUnregistered: () => {},
       } as unknown as AuthenticationStrategyRegistry);
 
@@ -1013,7 +1101,7 @@ describe('authenticate', () => {
     });
 
     test('a valid token is served, a request without a token or with another scheme is a 401', async () => {
-      const { send } = await mountJwt();
+      const { send } = await mountJWT();
       const served = await send(keyword(), { authorization: 'Bearer good-token' });
       const anonymous = await send(keyword());
       const basic = await send(keyword(), { authorization: 'Basic dXNlcjpwYXNz' });
@@ -1025,7 +1113,7 @@ describe('authenticate', () => {
   });
 
   test('{ skip: true } drops authorize, as it does for any route', () => {
-    const resolved = SearchControllerOptionsUtility.resolve({
+    const resolved = SearchControllerConfig.resolve({
       scope: 's',
       entityClass: ProductDocument,
       options: {
@@ -1110,14 +1198,14 @@ describe('a toggle that is not { use: boolean } is refused when the controller i
     ],
     ['response use "true"', { response: { use: 'true' } }, /response must be/],
   ])('%s', (_name, options, pattern) => {
-    expect(() =>
-      SearchControllerFactory.build({
+    expect(() => {
+      return SearchControllerFactory.build({
         repository: QuerySettingsProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         ...options,
-      } as never),
-    ).toThrow(pattern);
+      } as never);
+    }).toThrow(pattern);
   });
 });
 
@@ -1132,7 +1220,15 @@ describe('server-origin refusals answer 500 and client-origin ones 400', () => {
 
     expect(refused.status).toBe(500);
 
-    const notEntry = await mount({ options: { query: { fixed: () => ({ order: [''] }) } } });
+    const notEntry = await mount({
+      options: {
+        query: {
+          fixed: () => {
+            return { order: [''] };
+          },
+        },
+      },
+    });
     const badEntry = await notEntry.send(keyword({ queryBy: ['title'] }));
 
     expect(badEntry.status).toBe(500);
@@ -1166,13 +1262,13 @@ describe('server-origin refusals answer 500 and client-origin ones 400', () => {
   });
 
   test('allow.tuning takes camelCase names only', () => {
-    expect(() =>
-      SearchControllerFactory.build({
+    expect(() => {
+      return SearchControllerFactory.build({
         repository: QuerySettingsProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         query: { allow: { tuning: ['num_typos'] } },
-      } as never),
-    ).toThrow(/write the camelCase name/);
+      } as never);
+    }).toThrow(/write the camelCase name/);
   });
 });

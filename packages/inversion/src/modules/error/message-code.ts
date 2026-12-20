@@ -1,4 +1,4 @@
-import type { TError } from './common';
+import type { TError } from './common/index.ts';
 
 type TErrorFactory = (opts: TError) => Error;
 
@@ -10,9 +10,12 @@ export class MessageCode {
   static readonly DEFAULT = 'core.system_error';
 
   // The one permitted raw `new Error`, used only until `src/index.ts` registers `getError`.
-  private static errorFactory: TErrorFactory = (opts) =>
+  private static errorFactory: TErrorFactory = (opts) => {
     // eslint-disable-next-line @venizia/no-new-error -- the bootstrap factory, replaced by getError at init
-    new Error(typeof opts.message === 'string' ? opts.message : JSON.stringify(opts.message));
+    return new Error(
+      typeof opts.message === 'string' ? opts.message : JSON.stringify(opts.message),
+    );
+  };
 
   /**
    * Registered by the package entry at module init; keeps the throws identical without a
@@ -56,7 +59,9 @@ export class MessageCode {
 
     return (
       segments.length >= this.MIN_SEGMENTS &&
-      segments.every((segment) => this.SEGMENT_PATTERN.test(segment))
+      segments.every((segment) => {
+        return this.SEGMENT_PATTERN.test(segment);
+      })
     );
   }
 

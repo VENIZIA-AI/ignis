@@ -1,9 +1,9 @@
-import { EnvKeys } from '@/common/env-keys';
-import { GrpcNativeSettings } from '@/common/grpc-native-settings';
-import { RpcLogInterceptor } from '@/interceptors/rpc-log.interceptor';
-import { RolePolicyEnforcer } from '@/security/role-policy.enforcer';
-import { SeedService } from '@/services/seed.service';
-import { WebDemo } from '@/web/web-demo';
+import { EnvKeys } from '#src/common/env-keys';
+import { GRPCNativeSetting } from '#src/common/grpc-native-settings';
+import { RPCLogInterceptor } from '#src/interceptors/rpc-log.interceptor';
+import { RolePolicyEnforcer } from '#src/security/role-policy.enforcer';
+import { SeedService } from '#src/services/seed.service';
+import { WebDemo } from '#src/web/web-demo';
 import {
   AuthenticateBindingKeys,
   AuthenticateComponent,
@@ -15,20 +15,28 @@ import {
   AuthorizeBindingKeys,
   AuthorizeComponent,
   BaseApplication,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   HealthCheckComponent,
+  type IApplicationInfo,
   JOSEStandards,
   JWSAuthenticationStrategy,
-  type IApplicationInfo,
 } from '@venizia/ignis';
-import { GrpcBindingKeys } from '@venizia/ignis/grpc';
-import { AppEnvs, Execution, ExecutionModes, Parser } from '@venizia/ignis-helpers';
+import {
+  AppEnvs,
+  Execution,
+  ExecutionModes,
+  type ISize,
+  Parser,
+  SizeUnits,
+} from '@venizia/ignis-helpers';
+import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 import appInfo from '../package.json';
 
 const ONE_HOUR_IN_SECONDS = 3_600;
+
 /** The largest message a client may send, decoded. The framework's default is 5 MiB. */
-const MAX_MESSAGE_BYTES = 64 * 1024;
+const MAX_MESSAGE_SIZE: ISize = { value: 64, unit: SizeUnits.KILOBYTE };
 
 /** The application: authentication, authorization and both gRPC ports. The end-to-end test boots the same class. */
 export class Application extends BaseApplication {
@@ -43,10 +51,10 @@ export class Application extends BaseApplication {
     this.configureAuthorization();
 
     // Both ports run the same controllers: Connect and gRPC-Web on the application port, native gRPC on its own.
-    this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
-      interceptors: [RpcLogInterceptor.create()],
-      limits: { messageSize: MAX_MESSAGE_BYTES },
-      native: GrpcNativeSettings.read(),
+    this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+      interceptors: [RPCLogInterceptor.create()],
+      limits: { maxMessageSize: MAX_MESSAGE_SIZE },
+      native: GRPCNativeSetting.read(),
     });
 
     this.component(HealthCheckComponent);
@@ -54,7 +62,7 @@ export class Application extends BaseApplication {
 
   override async postConfigure(): Promise<void> {
     const seedService = this.get({
-      key: BindingKeys.build<SeedService>({
+      key: BindingKey.build<SeedService>({
         namespace: BindingNamespaces.SERVICE,
         key: SeedService.name,
       }),
@@ -64,7 +72,9 @@ export class Application extends BaseApplication {
     await Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'seed the demo users and their note',
-      task: () => seedService.seed(),
+      task: () => {
+        return seedService.seed();
+      },
     });
   }
 
@@ -79,11 +89,14 @@ export class Application extends BaseApplication {
       options: {
         jwtSecret: AppEnvs.getRequired(EnvKeys.APP_ENV_JWT_SECRET),
         claims: { issuer: appInfo.name, audience: appInfo.name },
-        getTokenExpiresFn: () =>
-          AppEnvs.get(EnvKeys.APP_ENV_JWT_EXPIRES_IN, {
-            transform: (raw) => Parser.toNumber({ input: raw }),
+        getTokenExpiresFn: () => {
+          return AppEnvs.get(EnvKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => {
+              return Parser.toNumber({ input: raw });
+            },
             defaultValue: ONE_HOUR_IN_SECONDS,
-          }),
+          });
+        },
       },
     });
     this.component(AuthenticateComponent);

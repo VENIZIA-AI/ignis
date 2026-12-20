@@ -1,16 +1,18 @@
 /** Crypto Algorithms Test Suite */
 
-import { describe, test, expect, beforeAll, afterAll, spyOn } from 'bun:test';
+import { AES, ECDH, RSA } from '#src/modules/crypto/algorithms/index';
+import type { IECDHEncryptedPayload } from '#src/modules/crypto/algorithms/index';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import C from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AES, RSA, ECDH } from '@/modules/crypto/algorithms';
-import type { IECDHEncryptedPayload } from '@/modules/crypto/algorithms';
-import { Rejection } from './rejection';
+import { Rejection } from './rejection.ts';
 
 const SECRET_32 = 'abcdefghijklmnopqrstuvwxyz012345'; // exactly 32 chars
+
 const SECRET_SHORT = 'short';
+
 const SECRET_LONG = 'this-secret-is-longer-than-thirty-two-characters-definitely';
 
 describe('Crypto Algorithms', () => {
@@ -28,7 +30,9 @@ describe('Crypto Algorithms', () => {
       });
 
       test('TC-003: should throw on empty algorithm name', () => {
-        expect(() => new AES({ algorithm: '' as any })).toThrow();
+        expect(() => {
+          return new AES({ algorithm: '' as any });
+        }).toThrow();
       });
     });
 
@@ -101,7 +105,9 @@ describe('Crypto Algorithms', () => {
         const aes = AES.withAlgorithm('aes-256-cbc');
         Reflect.set(aes, 'algorithm', 'chacha20-poly1305');
 
-        expect(() => aes['getAlgorithmKeySize']()).toThrow(
+        expect(() => {
+          return aes['getAlgorithmKeySize']();
+        }).toThrow(
           expect.objectContaining({
             cause: expect.objectContaining({ message: '[toNumber] "poly1305" is not a number' }),
           }),
@@ -113,7 +119,9 @@ describe('Crypto Algorithms', () => {
           const aes = AES.withAlgorithm('aes-256-cbc');
           Reflect.set(aes, 'algorithm', name);
 
-          expect(() => aes['getAlgorithmKeySize']()).toThrow(name);
+          expect(() => {
+            return aes['getAlgorithmKeySize']();
+          }).toThrow(name);
         });
       }
     });

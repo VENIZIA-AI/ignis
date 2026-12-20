@@ -1,9 +1,10 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
-import type { TStaticAssetEntry } from '@/components/static-asset/common';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
-import { StaticAssetEntryUtility } from '@/components/static-asset/utilities/entry.utility';
+import { BaseApplication } from '#src/applications/index';
+import type { TStaticAssetEntry } from '#src/components/static-asset/common/index';
+import { StaticAssetEntry } from '#src/components/static-asset/component/entry';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { DiskHelper } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
@@ -15,7 +16,7 @@ import {
   FakeDiskStorageHelper,
   FakeStorageHelper,
   FakeUntypedStorageHelper,
-} from './fake-storage.helper';
+} from './fake-storage.helper.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',
@@ -37,25 +38,32 @@ class EntryApplication extends BaseApplication {
 
 // The fakes are not the real helpers, and the entry type tells the two apart; `never` is the way across.
 const s3Helper: BunS3Helper = new FakeStorageHelper() as never;
+
 const diskHelper: DiskHelper = new FakeDiskStorageHelper() as never;
 
 const SECRET = 'a-secret-nobody-else-has';
+
 const directUpload = {
   use: true,
   secretKey: SECRET,
-  maxBytes: 1024,
+  maxSize: { value: 1024, unit: SizeUnits.BYTE },
   validation: { use: false },
-  resolvers: { owner: () => 'user-a' },
+  resolvers: {
+    owner: () => {
+      return 'user-a';
+    },
+  },
 } as const;
 
-const resolve = (entry: TStaticAssetEntry, key = 'staticAsset') =>
-  StaticAssetEntryUtility.resolve({ key, entry });
+const resolve = (entry: TStaticAssetEntry, key = 'staticAsset') => {
+  return StaticAssetEntry.resolve({ key, entry });
+};
 
 /** What the component does at boot: resolve the entry, then build the services its direct upload runs. */
 const boot = (entry: TStaticAssetEntry, key = 'staticAsset') => {
   const resolved = resolve(entry, key);
 
-  return StaticAssetEntryUtility.buildDirectUploadServices({ resolved });
+  return StaticAssetEntry.buildDirectUploadServices({ resolved });
 };
 
 /** The message a call throws with, or an empty string when it does not throw. */
@@ -119,7 +127,9 @@ describe('an entry resolves to its defaults', () => {
     const resolved = resolve({
       basePath: '/assets',
       bucket: 'images',
-      link: ({ object }) => `https://cdn.example.com/${object.key}`,
+      link: ({ object }) => {
+        return `https://cdn.example.com/${object.key}`;
+      },
       serverUpload: { use: true },
       directUpload: { use: false },
       metaLink: { use: false },
@@ -153,10 +163,16 @@ describe('an entry resolves to its defaults', () => {
       helper: diskHelper,
     } as const;
 
-    const on = resolve({ ...base, serverUpload: { use: true, maxBytes: 10 } });
+    const on = resolve({
+      ...base,
+      serverUpload: { use: true, maxSize: { value: 10, unit: SizeUnits.BYTE } },
+    });
     const off = resolve({ ...base, serverUpload: { use: false } });
 
-    expect(on.serverUpload).toMatchObject({ maxBytes: 10, maxFiles: 20 });
+    expect(on.serverUpload).toMatchObject({
+      maxSize: { value: 10, unit: SizeUnits.BYTE },
+      maxFiles: 20,
+    });
     expect(off.serverUpload).toBeUndefined();
   });
 
@@ -234,24 +250,56 @@ describe('a toggle is on only with a boolean use', () => {
   const authenticate = { strategies: ['jwt'] };
 
   const entries: [string, () => TStaticAssetEntry][] = [
-    ['serverUpload', () => ({ ...base, serverUpload: JSON.parse(written) })],
-    ['directUpload', () => ({ ...base, directUpload: JSON.parse(written) })],
-    ['metaLink', () => ({ ...base, metaLink: JSON.parse(written) })],
+    [
+      'serverUpload',
+      () => {
+        return { ...base, serverUpload: JSON.parse(written) };
+      },
+    ],
+    [
+      'directUpload',
+      () => {
+        return { ...base, directUpload: JSON.parse(written) };
+      },
+    ],
+    [
+      'metaLink',
+      () => {
+        return { ...base, metaLink: JSON.parse(written) };
+      },
+    ],
     [
       'directUpload.validation',
-      () => ({
-        ...base,
-        directUpload: { ...directUpload, authorize: () => true, validation: JSON.parse(written) },
-      }),
+      () => {
+        return {
+          ...base,
+          directUpload: {
+            ...directUpload,
+            authorize: () => {
+              return true;
+            },
+            validation: JSON.parse(written),
+          },
+        };
+      },
     ],
     [
       'auth.publicRead',
-      () => ({ ...base, auth: { authenticate, publicRead: JSON.parse(written) } }),
+      () => {
+        return { ...base, auth: { authenticate, publicRead: JSON.parse(written) } };
+      },
     ],
-    ['routes', () => ({ ...base, routes: { deleteObject: JSON.parse(written) } })],
+    [
+      'routes',
+      () => {
+        return { ...base, routes: { deleteObject: JSON.parse(written) } };
+      },
+    ],
     [
       'a route written as false',
-      () => ({ ...base, routes: { deleteObject: JSON.parse('false') } }),
+      () => {
+        return { ...base, routes: { deleteObject: JSON.parse('false') } };
+      },
     ],
   ];
 
@@ -262,17 +310,17 @@ describe('a toggle is on only with a boolean use', () => {
 
   for (const [name, entry] of entries) {
     test(`${name} is refused at resolve, naming the entry and the option`, () => {
-      expect(() => resolve(entry())).toThrow(
-        `option: [StaticAssetController] ${paths[name] ?? name} |`,
-      );
+      expect(() => {
+        return resolve(entry());
+      }).toThrow(`option: [StaticAssetController] ${paths[name] ?? name} |`);
     });
   }
 });
 
 describe('a helper has to say which storage it is', () => {
   test('a helper with no storageType is refused, with the entry name', () => {
-    const message = messageOf(() =>
-      resolve({
+    const message = messageOf(() => {
+      return resolve({
         basePath: '/a',
         name: 'Mine',
         bucket: 'images',
@@ -280,8 +328,8 @@ describe('a helper has to say which storage it is', () => {
         directUpload: { use: false },
         metaLink: { use: false },
         helper: new FakeUntypedStorageHelper() as never,
-      }),
-    );
+      });
+    });
 
     expect(message).toContain('[Mine]');
     expect(message).toContain('helper must be a BunS3Helper or a DiskHelper');
@@ -290,37 +338,47 @@ describe('a helper has to say which storage it is', () => {
 
 describe('direct upload needs an S3 helper and a scope of its own', () => {
   test('a disk helper is refused at resolve, with the entry name', () => {
-    const message = messageOf(() =>
+    const message = messageOf(() => {
       // @ts-expect-error a DiskHelper entry cannot turn directUpload on
-      resolve({
+      return resolve({
         basePath: '/a',
         name: 'Mine',
         bucket: 'uploads',
         keyPrefix: 'tenant-a/',
         serverUpload: { use: true },
-        directUpload: { ...directUpload, authorize: () => true },
+        directUpload: {
+          ...directUpload,
+          authorize: () => {
+            return true;
+          },
+        },
         metaLink: { use: false },
         helper: diskHelper,
-      }),
-    );
+      });
+    });
 
     expect(message).toContain('[Mine]');
     expect(message).toContain('directUpload needs a BunS3Helper');
   });
 
   test('directUpload on without a keyPrefix is refused at resolve, with the entry name', () => {
-    const message = messageOf(() =>
+    const message = messageOf(() => {
       // @ts-expect-error directUpload needs a keyPrefix
-      resolve({
+      return resolve({
         basePath: '/a',
         name: 'Mine',
         bucket: 'uploads',
         serverUpload: { use: true },
-        directUpload: { ...directUpload, authorize: () => true },
+        directUpload: {
+          ...directUpload,
+          authorize: () => {
+            return true;
+          },
+        },
         metaLink: { use: false },
         helper: s3Helper,
-      }),
-    );
+      });
+    });
 
     expect(message).toContain('[Mine]');
     expect(message).toContain('directUpload needs keyPrefix');
@@ -347,7 +405,12 @@ describe('direct upload needs an S3 helper and a scope of its own', () => {
       bucket: 'uploads',
       keyPrefix: 'tenant-a/',
       serverUpload: { use: true },
-      directUpload: { ...directUpload, authorize: () => true },
+      directUpload: {
+        ...directUpload,
+        authorize: () => {
+          return true;
+        },
+      },
       metaLink: { use: false },
       helper: s3Helper,
     });
@@ -359,19 +422,25 @@ describe('direct upload needs an S3 helper and a scope of its own', () => {
 
 describe('direct upload needs an owner resolver', () => {
   test('an entry that turns directUpload on without resolvers.owner refuses to resolve, with its name', () => {
-    const message = messageOf(() =>
-      resolve({
+    const message = messageOf(() => {
+      return resolve({
         basePath: '/a',
         name: 'Mine',
         bucket: 'uploads',
         keyPrefix: 'tenant-a/',
         serverUpload: { use: true },
-        // @ts-expect-error resolvers.owner is required
-        directUpload: { ...directUpload, authorize: () => true, resolvers: {} },
+        directUpload: {
+          ...directUpload,
+          authorize: () => {
+            return true;
+          },
+          // @ts-expect-error resolvers.owner is required
+          resolvers: {},
+        },
         metaLink: { use: false },
         helper: s3Helper,
-      }),
-    );
+      });
+    });
 
     expect(message).toContain('[Mine]');
     expect(message).toContain('directUpload needs resolvers.owner');
@@ -389,9 +458,9 @@ describe('direct upload needs a gate', () => {
   } as const;
 
   test('with neither authorize nor auth the entry refuses to resolve', () => {
-    expect(() => resolve({ ...base, directUpload })).toThrow(
-      'directUpload needs authorize or auth',
-    );
+    expect(() => {
+      return resolve({ ...base, directUpload });
+    }).toThrow('directUpload needs authorize or auth');
   });
 
   test('auth that does not decide who may call is no gate: publicRead alone, or a skip', () => {
@@ -399,9 +468,9 @@ describe('direct upload needs a gate', () => {
       { publicRead: { use: true } },
       { authenticate: { skip: true as const } },
     ] as const) {
-      expect(() => resolve({ ...base, directUpload, auth })).toThrow(
-        'directUpload needs authorize or auth',
-      );
+      expect(() => {
+        return resolve({ ...base, directUpload, auth });
+      }).toThrow('directUpload needs authorize or auth');
     }
   });
 
@@ -428,7 +497,12 @@ describe('direct upload needs a gate', () => {
   test('its own authorize is kept', async () => {
     const resolved = resolve({
       ...base,
-      directUpload: { ...directUpload, authorize: () => false },
+      directUpload: {
+        ...directUpload,
+        authorize: () => {
+          return false;
+        },
+      },
     });
 
     const isAllowed = await resolved.directUpload?.authorize({ context: {} as never });
@@ -438,16 +512,24 @@ describe('direct upload needs a gate', () => {
 });
 
 describe('the pending prefix is checked at boot, with the entry name', () => {
-  const entryWith = (opts: { keyPrefix: string; pendingPrefix?: string }): TStaticAssetEntry => ({
-    basePath: '/a',
-    name: 'ProductsController',
-    bucket: 'uploads',
-    keyPrefix: opts.keyPrefix,
-    serverUpload: { use: true },
-    directUpload: { ...directUpload, authorize: () => true, pendingPrefix: opts.pendingPrefix },
-    metaLink: { use: false },
-    helper: s3Helper,
-  });
+  const entryWith = (opts: { keyPrefix: string; pendingPrefix?: string }): TStaticAssetEntry => {
+    return {
+      basePath: '/a',
+      name: 'ProductsController',
+      bucket: 'uploads',
+      keyPrefix: opts.keyPrefix,
+      serverUpload: { use: true },
+      directUpload: {
+        ...directUpload,
+        authorize: () => {
+          return true;
+        },
+        pendingPrefix: opts.pendingPrefix,
+      },
+      metaLink: { use: false },
+      helper: s3Helper,
+    };
+  };
 
   test.each([
     ['empty', 'products/', ''],
@@ -456,7 +538,9 @@ describe('the pending prefix is checked at boot, with the entry name', () => {
     ['made of an invalid key segment', 'products/', 'a/../b/'],
     ['made of an empty key segment', 'products/', 'a//'],
   ])('a pendingPrefix that is %s is refused', (_label, keyPrefix, pendingPrefix) => {
-    const message = messageOf(() => boot(entryWith({ keyPrefix, pendingPrefix })));
+    const message = messageOf(() => {
+      return boot(entryWith({ keyPrefix, pendingPrefix }));
+    });
 
     expect(message).toContain('[ProductsController]');
     expect(message).toContain('pendingPrefix must be one or more valid key segments');
@@ -469,7 +553,9 @@ describe('the pending prefix is checked at boot, with the entry name', () => {
   ])(
     'a pendingPrefix %s is refused: it would be served by the entry routes',
     (_label, keyPrefix, pendingPrefix) => {
-      const message = messageOf(() => boot(entryWith({ keyPrefix, pendingPrefix })));
+      const message = messageOf(() => {
+        return boot(entryWith({ keyPrefix, pendingPrefix }));
+      });
 
       expect(message).toContain('[ProductsController]');
       expect(message).toContain('must not contain one another');
@@ -487,7 +573,9 @@ describe('the pending prefix is checked at boot, with the entry name', () => {
   });
 
   test('a keyPrefix that is not a valid scope is refused with the entry name too', () => {
-    const message = messageOf(() => boot(entryWith({ keyPrefix: 'a/../b' })));
+    const message = messageOf(() => {
+      return boot(entryWith({ keyPrefix: 'a/../b' }));
+    });
 
     expect(message).toContain('[ProductsController]');
     expect(message).toContain('keyPrefix must be one or more valid key segments');
@@ -594,17 +682,22 @@ describe('a mounted controller keeps the pending prefix out of what it serves', 
       keyPrefix: 'products/',
       rawObjectPath: opts.rawObjectPath,
       serverUpload: { use: true },
-      directUpload: { ...directUpload, authorize: () => true },
+      directUpload: {
+        ...directUpload,
+        authorize: () => {
+          return true;
+        },
+      },
       metaLink: { use: false },
       helper: opts.helper as never,
     };
-    const resolved = StaticAssetEntryUtility.resolve({ key: 'guarded', entry });
+    const resolved = StaticAssetEntry.resolve({ key: 'guarded', entry });
 
     application.controller(
       StaticAssetControllerFactory.build({
         key: 'guarded',
         entry,
-        ...StaticAssetEntryUtility.buildDirectUploadServices({ resolved }),
+        ...StaticAssetEntry.buildDirectUploadServices({ resolved }),
       }),
     );
     await application['registerControllers']();
@@ -665,7 +758,9 @@ describe('a mounted controller keeps the pending prefix out of what it serves', 
 
     const unfiltered = await router.request('/assets/objects');
     const unfilteredBody = await unfiltered.json();
-    const names = (unfilteredBody as Array<{ name: string }>).map((item) => item.name);
+    const names = (unfilteredBody as Array<{ name: string }>).map((item) => {
+      return item.name;
+    });
 
     const aimed = await router.request('/assets/objects?prefix=pending/');
     const aimedBody = await aimed.json();
@@ -738,7 +833,11 @@ describe('a mounted controller follows its toggles', () => {
     const read = await router.request('/assets/objects/photo.png');
 
     expect(response.status).toBe(404);
-    expect(helper.calls.find((call) => call.method === 'writeObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'writeObject';
+      }),
+    ).toBeUndefined();
     expect(read.status).toBe(200);
   });
 

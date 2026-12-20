@@ -1,12 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { CodemodFiles } from '../files';
-import { type INamespaceMapping, NamespaceMappings } from './mapping';
-import { ALL_MAPPINGS } from './mappings';
+import { CLIOutput } from '../../../common/cli-output';
+import { CodemodFile } from '../files';
 import { LoggerScopeRewriter } from './logger-scope';
+import { type INamespaceMapping, NamespaceMapping } from './mapping';
+import { ALL_MAPPINGS } from './mappings';
 import { NamespaceFunctionsReverse } from './reverse';
-import { NamespaceFunctions } from './rewriter';
-import { CliOutput } from '../../../common/cli-output';
+import { NamespaceFunction } from './rewriter';
 
 export * from './logger-scope';
 export * from './mapping';
@@ -87,19 +87,29 @@ export class NamespaceFunctionsCommand {
       args.includes(NamespaceFunctionsFlags.HELP) ||
       args.includes(NamespaceFunctionsFlags.HELP_SHORT)
     ) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
 
-    const unknown = flags.filter((flag) => !NamespaceFunctionsFlags.isValid(flag));
+    const unknown = flags.filter((flag) => {
+      return !NamespaceFunctionsFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
-      CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+      CLIOutput.error(
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -110,25 +120,29 @@ export class NamespaceFunctionsCommand {
     const isReverse = flags.includes(NamespaceFunctionsFlags.REVERSE);
 
     if (isWrite && isCheck) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: ${NamespaceFunctionsFlags.WRITE} and ${NamespaceFunctionsFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
     }
 
-    const problems = NamespaceMappings.validate({ mappings });
+    const problems = NamespaceMapping.validate({ mappings });
 
     if (problems.length > 0) {
-      CliOutput.error(
-        `devz codemod namespace-functions: the mapping table is broken:\n${problems.map((problem) => `  ${problem}`).join('\n')}`,
+      CLIOutput.error(
+        `devz codemod namespace-functions: the mapping table is broken:\n${problems
+          .map((problem) => {
+            return `  ${problem}`;
+          })
+          .join('\n')}`,
       );
 
       return 1;
     }
 
     if (mappings.length === 0) {
-      CliOutput.log(
+      CLIOutput.log(
         'devz codemod namespace-functions: the mapping table of this version is empty, so there is nothing to rewrite',
       );
 
@@ -141,27 +155,35 @@ export class NamespaceFunctionsCommand {
       const result2 = await import('typescript');
       typescript = result2.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
 
     // Identifiers only (the table is validated), so the names need no escaping.
     const nameText = new RegExp(
-      `\\b(?:${[...new Set(mappings.map((mapping) => (isReverse ? mapping.className : mapping.oldName)))].join('|')})\\b`,
+      `\\b(?:${[
+        ...new Set(
+          mappings.map((mapping) => {
+            return isReverse ? mapping.className : mapping.oldName;
+          }),
+        ),
+      ].join('|')})\\b`,
     );
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     let changedCount = 0;
     let callCount = 0;
     let reportCount = 0;
     let refusedCount = 0;
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -179,7 +201,7 @@ export class NamespaceFunctionsCommand {
         const scoped = isReverse
           ? { output: source, changed: false, rewritten: 0, reports: [] }
           : LoggerScopeRewriter.rewrite({ typescript, fileName: file, source });
-        const tabled = (isReverse ? NamespaceFunctionsReverse : NamespaceFunctions).rewrite({
+        const tabled = (isReverse ? NamespaceFunctionsReverse : NamespaceFunction).rewrite({
           typescript,
           fileName: file,
           source: scoped.output,
@@ -194,7 +216,7 @@ export class NamespaceFunctionsCommand {
 
         for (const report of result.reports) {
           reportCount += 1;
-          CliOutput.warn(`${shown}:${report.line}:${report.column}  ${report.reason}`);
+          CLIOutput.warn(`${shown}:${report.line}:${report.column}  ${report.reason}`);
         }
 
         if (!result.changed) {
@@ -203,7 +225,7 @@ export class NamespaceFunctionsCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -211,7 +233,7 @@ export class NamespaceFunctionsCommand {
 
         changedCount += 1;
         callCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} call(s))`,
         );
 
@@ -221,13 +243,13 @@ export class NamespaceFunctionsCommand {
       }
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod namespace-functions: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${callCount} call(s) ${isWrite ? 'rewritten' : 'would be rewritten'}, ${reportCount} left untouched` +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${NamespaceFunctionsFlags.WRITE} to apply, then run your typecheck and formatter.`,
       );
     }

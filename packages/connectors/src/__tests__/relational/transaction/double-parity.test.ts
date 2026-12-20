@@ -1,6 +1,10 @@
-import { PostgresTransactionDouble, SqliteTransactionDouble, TransactionDouble } from '@/testing';
-import type { ITransactionParityProbe } from './parity-suite';
-import { TransactionEndStatements, runTransactionParity } from './parity-suite';
+import {
+  PostgresTransactionDouble,
+  SqliteTransactionDouble,
+  TransactionDouble,
+} from '#src/testing/index';
+import type { ITransactionParityProbe } from './parity-suite.ts';
+import { runTransactionParity, TransactionEndStatements } from './parity-suite.ts';
 
 /**
  * The double runs the same parity table as the real handle on PGlite and libsql
@@ -9,37 +13,57 @@ import { TransactionEndStatements, runTransactionParity } from './parity-suite';
  */
 const buildDoubleProbe = (opts: {
   create: (doubleOpts: { commitError?: Error; rollbackError?: Error }) => TransactionDouble;
-}): ITransactionParityProbe => ({
-  begin: async (beginOpts) => {
-    const failure = beginOpts?.failure;
+}): ITransactionParityProbe => {
+  return {
+    begin: async (beginOpts) => {
+      const failure = beginOpts?.failure;
 
-    const double = opts.create({
-      commitError:
-        failure?.statement === TransactionEndStatements.COMMIT ? failure.error : undefined,
-      rollbackError:
-        failure?.statement === TransactionEndStatements.ROLLBACK ? failure.error : undefined,
+      const double = opts.create({
+        commitError:
+          failure?.statement === TransactionEndStatements.COMMIT ? failure.error : undefined,
+        rollbackError:
+          failure?.statement === TransactionEndStatements.ROLLBACK ? failure.error : undefined,
+      });
+
+      return {
+        transaction: double,
+        countEndStatements: () => {
+          return double.commitCount + double.rollbackCount;
+        },
+      };
+    },
+  };
+};
+
+runTransactionParity({
+  subject: 'TransactionDouble',
+  probe: () => {
+    return buildDoubleProbe({
+      create: (doubleOpts) => {
+        return new TransactionDouble(doubleOpts);
+      },
     });
-
-    return {
-      transaction: double,
-      countEndStatements: () => double.commitCount + double.rollbackCount,
-    };
   },
 });
 
 runTransactionParity({
-  subject: 'TransactionDouble',
-  probe: () => buildDoubleProbe({ create: (doubleOpts) => new TransactionDouble(doubleOpts) }),
-});
-
-runTransactionParity({
   subject: 'PostgresTransactionDouble',
-  probe: () =>
-    buildDoubleProbe({ create: (doubleOpts) => new PostgresTransactionDouble(doubleOpts) }),
+  probe: () => {
+    return buildDoubleProbe({
+      create: (doubleOpts) => {
+        return new PostgresTransactionDouble(doubleOpts);
+      },
+    });
+  },
 });
 
 runTransactionParity({
   subject: 'SqliteTransactionDouble',
-  probe: () =>
-    buildDoubleProbe({ create: (doubleOpts) => new SqliteTransactionDouble(doubleOpts) }),
+  probe: () => {
+    return buildDoubleProbe({
+      create: (doubleOpts) => {
+        return new SqliteTransactionDouble(doubleOpts);
+      },
+    });
+  },
 });

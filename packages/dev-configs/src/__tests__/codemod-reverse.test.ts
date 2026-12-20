@@ -4,15 +4,16 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { ConnectorImports } from '../cli/codemod/connector-imports';
+import { ConnectorImport } from '../cli/codemod/connector-imports';
 import {
   ALL_MAPPINGS,
   type INamespaceMapping,
-  NamespaceFunctions,
+  NamespaceFunction,
   NamespaceFunctionsCommand,
   NamespaceFunctionsReverse,
 } from '../cli/codemod/namespace-functions';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 const FLOAT: INamespaceMapping = {
   modules: ['@venizia/ignis-helpers', '@venizia/ignis'],
@@ -43,7 +44,7 @@ const TO_INT: INamespaceMapping = {
 const IS_EMPTY: INamespaceMapping = {
   modules: ['@venizia/ignis-helpers'],
   oldName: 'isEmptyValue',
-  className: 'ObjectUtility',
+  className: 'Value',
   method: 'isEmpty',
   params: [],
   keepsOptions: true,
@@ -51,18 +52,27 @@ const IS_EMPTY: INamespaceMapping = {
 
 const MAPPINGS = [FLOAT, JOIN_SEGMENTS, TO_INT, IS_EMPTY];
 
-const lines = (...rows: string[]) => `${rows.join('\n')}\n`;
+const lines = (...rows: string[]) => {
+  return `${rows.join('\n')}\n`;
+};
 
-const forward = (source: string) =>
-  NamespaceFunctions.rewrite({ typescript: ts, fileName: 'a.ts', source, mappings: MAPPINGS });
-
-const reverse = (source: string) =>
-  NamespaceFunctionsReverse.rewrite({
+const forward = (source: string) => {
+  return NamespaceFunction.rewrite({
     typescript: ts,
     fileName: 'a.ts',
     source,
     mappings: MAPPINGS,
   });
+};
+
+const reverse = (source: string) => {
+  return NamespaceFunctionsReverse.rewrite({
+    typescript: ts,
+    fileName: 'a.ts',
+    source,
+    mappings: MAPPINGS,
+  });
+};
 
 describe('namespace-functions --reverse: the round trip', () => {
   const fixtures: Record<string, string> = {
@@ -94,7 +104,9 @@ describe('namespace-functions --reverse: the round trip', () => {
     ),
   };
 
-  for (const [name, original] of Object.entries(fixtures)) {
+  const fixtureEntries = Object.entries(fixtures);
+
+  for (const [name, original] of fixtureEntries) {
     test(`${name}: forward then reverse gives the original file`, () => {
       const moved = forward(original);
 
@@ -112,13 +124,17 @@ describe('namespace-functions --reverse: the round trip', () => {
       const module = mapping.modules[0] ?? '';
       const params = mapping.keepsOptions
         ? ['{ value }']
-        : [...mapping.params.map((parameter) => parameter.key)];
+        : [
+            ...mapping.params.map((parameter) => {
+              return parameter.key;
+            }),
+          ];
       const rest = mapping.restKey ? ["'x'"] : [];
       const original = lines(
         `import { ${mapping.oldName} } from '${module}';`,
         `export const result = ${mapping.oldName}(${[...params, ...rest].join(', ')});`,
       );
-      const moved = NamespaceFunctions.rewrite({
+      const moved = NamespaceFunction.rewrite({
         typescript: ts,
         fileName: 'a.ts',
         source: original,
@@ -211,7 +227,11 @@ describe('namespace-functions --reverse: what it reads and what it leaves', () =
       ),
     );
 
-    expect(result.reports.some((report) => report.reason.includes('already declared'))).toBe(true);
+    expect(
+      result.reports.some((report) => {
+        return report.reason.includes('already declared');
+      }),
+    ).toBe(true);
   });
 
   test('a file with no import of the class gets a new import of the old name', () => {
@@ -236,8 +256,8 @@ describe('connector-imports --reverse', () => {
       `const B = await import('@venizia/ignis/sqlite/libsql');`,
       '',
     ].join('\n');
-    const moved = ConnectorImports.rewrite({ typescript: ts, fileName: 'a.ts', source: original });
-    const back = ConnectorImports.rewrite({
+    const moved = ConnectorImport.rewrite({ typescript: ts, fileName: 'a.ts', source: original });
+    const back = ConnectorImport.rewrite({
       typescript: ts,
       fileName: 'a.ts',
       source: moved.output,
@@ -252,7 +272,7 @@ describe('connector-imports --reverse', () => {
     const source = `import { X } from '@venizia/ignis-connectors/other';\n`;
 
     expect(
-      ConnectorImports.rewrite({ typescript: ts, fileName: 'a.ts', source, reverse: true }).output,
+      ConnectorImport.rewrite({ typescript: ts, fileName: 'a.ts', source, reverse: true }).output,
     ).toBe(source);
   });
 });
@@ -266,15 +286,15 @@ describe('devz codemod --list and --reverse', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'codemod-reverse-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     logs = [];
     errors = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation(() => {});
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation(() => {});
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });
@@ -305,7 +325,9 @@ describe('devz codemod --list and --reverse', () => {
         'function-to-arrow',
         'typed-route-context',
         'public-names',
+        'quantity-options',
         'zod-schema-names',
+        'lint-scripts',
       ].join('\n'),
     ]);
     expect(errors).toEqual([]);

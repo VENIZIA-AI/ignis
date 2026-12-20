@@ -1,8 +1,8 @@
 /** BunS3Helper - presignPut/presignGet (real S3Client, no network) and getObjectTags/replaceObjectTags (stubbed fetch) (Task 4) */
 
-import { BunS3Helper } from '@/modules/storage/bun-s3';
-import { DurationUnits } from '@/common';
-import { StoragePresignDefaults, StorageUtility } from '@/modules/storage/common';
+import { DurationUnits } from '#src/common/index';
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
+import { StoragePresignDefaults, StorageResult } from '#src/modules/storage/common/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
@@ -18,13 +18,14 @@ const stubFetch = (
   globalThis.fetch = Object.assign(handler, { preconnect: originalFetch.preconnect });
 };
 
-const buildHelper = (): BunS3Helper =>
-  new BunS3Helper({
+const buildHelper = (): BunS3Helper => {
+  return new BunS3Helper({
     accessKey: 'test-access-key',
     secretKey: 'test-secret-key',
     // Unreachable on purpose - fact 1 says presign signs locally with no network call.
     endpoint: { default: 'http://127.0.0.1:1' },
   });
+};
 
 describe('BunS3Helper.presignPut / presignGet - real S3Client, unreachable endpoint', () => {
   test('presignPut embeds the bucket and key in the path, and honors the caller expiresIn', async () => {
@@ -46,7 +47,7 @@ describe('BunS3Helper.presignPut / presignGet - real S3Client, unreachable endpo
 
     expect(new URL(url).searchParams.get('X-Amz-Expires')).toBe(
       String(
-        StorageUtility.toExpirySeconds({
+        StorageResult.toExpirySeconds({
           expiresIn: StoragePresignDefaults.PUT_EXPIRES_IN,
           operation: 'test',
         }),
@@ -82,7 +83,7 @@ describe('BunS3Helper.presignPut / presignGet - real S3Client, unreachable endpo
 
     expect(new URL(url).searchParams.get('X-Amz-Expires')).toBe(
       String(
-        StorageUtility.toExpirySeconds({
+        StorageResult.toExpirySeconds({
           expiresIn: StoragePresignDefaults.GET_EXPIRES_IN,
           operation: 'test',
         }),
@@ -103,11 +104,11 @@ describe('BunS3Helper.presignPut / presignGet - real S3Client, unreachable endpo
 
 describe('BunS3Helper.getObjectTags / replaceObjectTags - stubbed fetch', () => {
   test('getObjectTags sends GET with the tagging query and parses the response', async () => {
-    let capturedUrl = '';
+    let capturedURL = '';
     let capturedMethod = '';
 
     stubFetch((input, init) => {
-      capturedUrl = String(input);
+      capturedURL = String(input);
       capturedMethod = init?.method ?? '';
       const xml =
         '<Tagging><TagSet><Tag><Key>temp</Key><Value>true</Value></Tag></TagSet></Tagging>';
@@ -121,13 +122,15 @@ describe('BunS3Helper.getObjectTags / replaceObjectTags - stubbed fetch', () => 
     });
 
     expect(capturedMethod).toBe('GET');
-    expect(capturedUrl).toContain('/assets/file.png');
-    expect(capturedUrl.endsWith('?tagging=')).toBe(true);
+    expect(capturedURL).toContain('/assets/file.png');
+    expect(capturedURL.endsWith('?tagging=')).toBe(true);
     expect(tags).toEqual({ temp: 'true' });
   });
 
   test('getObjectTags returns an empty object on a 404 - not a throw', async () => {
-    stubFetch(() => Promise.resolve(new Response('', { status: 404 })));
+    stubFetch(() => {
+      return Promise.resolve(new Response('', { status: 404 }));
+    });
 
     const tags = await buildHelper().getObjectTags({
       bucket: { name: 'assets' },
@@ -138,7 +141,9 @@ describe('BunS3Helper.getObjectTags / replaceObjectTags - stubbed fetch', () => 
   });
 
   test('getObjectTags throws a getError carrying the status and body on a 500', async () => {
-    stubFetch(() => Promise.resolve(new Response('internal error', { status: 500 })));
+    stubFetch(() => {
+      return Promise.resolve(new Response('internal error', { status: 500 }));
+    });
 
     let error: unknown;
 
@@ -157,12 +162,12 @@ describe('BunS3Helper.getObjectTags / replaceObjectTags - stubbed fetch', () => 
   });
 
   test('replaceObjectTags sends PUT with the tagging query and the built XML body', async () => {
-    let capturedUrl = '';
+    let capturedURL = '';
     let capturedMethod = '';
     let capturedBody = '';
 
     stubFetch((input, init) => {
-      capturedUrl = String(input);
+      capturedURL = String(input);
       capturedMethod = init?.method ?? '';
       capturedBody = String(init?.body ?? '');
 
@@ -176,15 +181,17 @@ describe('BunS3Helper.getObjectTags / replaceObjectTags - stubbed fetch', () => 
     });
 
     expect(capturedMethod).toBe('PUT');
-    expect(capturedUrl).toContain('/assets/file.png');
-    expect(capturedUrl.endsWith('?tagging=')).toBe(true);
+    expect(capturedURL).toContain('/assets/file.png');
+    expect(capturedURL.endsWith('?tagging=')).toBe(true);
     expect(capturedBody).toBe(
       '<Tagging><TagSet><Tag><Key>temp</Key><Value>true</Value></Tag></TagSet></Tagging>',
     );
   });
 
   test('replaceObjectTags throws a getError carrying the status and body on a non-2xx response', async () => {
-    stubFetch(() => Promise.resolve(new Response('denied', { status: 403 })));
+    stubFetch(() => {
+      return Promise.resolve(new Response('denied', { status: 403 }));
+    });
 
     let error: unknown;
 

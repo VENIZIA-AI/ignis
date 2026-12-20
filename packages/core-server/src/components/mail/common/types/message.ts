@@ -1,5 +1,5 @@
 import type { Readable } from 'node:stream';
-import type { TMailTemplateMissing } from '../constants';
+import type { TMailTemplateMissing } from '../constants.ts';
 
 /** One attachment on an `IMailMessage`. Give `content` or `path`; `cid` makes the part inline, referenced as `cid:<value>` from the HTML body. */
 export interface IMailAttachment {

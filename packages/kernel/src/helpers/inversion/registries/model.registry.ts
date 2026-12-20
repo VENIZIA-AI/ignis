@@ -1,24 +1,26 @@
 import 'reflect-metadata';
 
-import type { AbstractEntity } from '@/base/models';
-import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';
+import type { AbstractEntity } from '#src/models/index';
+import { HTTP, Resolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { AuthorizeModelFormats, type TAuthorizeModelFormat } from '../common/constants';
-import { MetadataKeys } from '../common/keys';
-import { RelationBuilderRegistry } from '../common/relation-builder.registry';
+import { AuthorizeModelFormats, type TAuthorizeModelFormat } from '../common/constants.ts';
+import { MetadataKeys } from '../common/keys.ts';
+import { RelationBuilderRegistry } from '../common/relation-builder.registry.ts';
 import type {
   IModelAuthorizeSettings,
   IModelMetadata,
   IModelRegistryEntry,
   TDecoratorModelTarget,
   TModelClass,
-} from '../common/types';
-import { ModelName } from './model-name';
+} from '../common/types/index.ts';
+import { ModelName } from './model-name.ts';
 
 /** A decorator types its target as any function; a model is a class, which every function but an arrow function is. */
 const isModelClass = <Model extends AbstractEntity>(
   target: TDecoratorModelTarget<Model>,
-): target is TModelClass<Model> => typeof target === 'function' && target.prototype !== undefined;
+): target is TModelClass<Model> => {
+  return typeof target === 'function' && target.prototype !== undefined;
+};
 
 /** The authorize settings of the registered models: which model declares which principal. */
 export class ModelAuthorization {
@@ -36,7 +38,9 @@ export class ModelAuthorization {
   principals(opts: { format: TAuthorizeModelFormat }) {
     const principals: Array<{ name: string; principal: string }> = [];
 
-    for (const [name, entry] of this.models.list()) {
+    const registeredModels = this.models.list();
+
+    for (const [name, entry] of registeredModels) {
       const principal = entry.metadata.settings?.authorize?.principal;
 
       if (principal) {
@@ -46,7 +50,9 @@ export class ModelAuthorization {
 
     switch (opts.format) {
       case AuthorizeModelFormats.ARRAY: {
-        return principals.map((item) => item.principal);
+        return principals.map((item) => {
+          return item.principal;
+        });
       }
       case AuthorizeModelFormats.RECORD: {
         const record: Record<string, string> = {};
@@ -86,7 +92,9 @@ export class ModelAuthorization {
       entry: IModelRegistryEntry;
     }> = [];
 
-    for (const [name, entry] of this.models.list()) {
+    const registeredModels = this.models.list();
+
+    for (const [name, entry] of registeredModels) {
       const authorize = entry.metadata.settings?.authorize;
 
       if (authorize) {
@@ -258,7 +266,7 @@ export class ModelRegistry {
       return undefined;
     }
 
-    const relations = ResolverUtility.resolveValue({ value: entry.relationsResolver });
+    const relations = Resolver.resolveValue({ value: entry.relationsResolver });
 
     if (!relations || !entry.schema) {
       return undefined;

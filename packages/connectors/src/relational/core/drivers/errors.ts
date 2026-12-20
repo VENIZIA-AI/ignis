@@ -1,7 +1,7 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TErrorDefinition, TRegisterErrors } from '@venizia/ignis-helpers/core';
 import { ErrorScopes, getError } from '@venizia/ignis-helpers/core';
-import type { IStatementResult } from './driver';
+import type { IStatementResult } from './driver.ts';
 
 /**
  * Codes a caller branches on when a transaction did not end the way it asked. A 500, not a 409: the client sent nothing it can
@@ -20,7 +20,7 @@ export const TransactionErrors = {
 } as const satisfies Record<string, TErrorDefinition>;
 
 /** What a `COMMIT` may have answered. */
-export class CommitOutcomes {
+export class CommitOutcome {
   /** Throws {@link TransactionErrors.COMMIT_ROLLED_BACK} when `result`, the answer to a `COMMIT`, carries the tag `ROLLBACK`: the server aborted the transaction after an earlier statement failed, and kept none of its writes. */
   static assertCommitted(opts: { result: IStatementResult }): void {
     if (opts.result.command?.toUpperCase() === 'ROLLBACK') {

@@ -1,6 +1,6 @@
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { type IWorkerBus, type IWorkerThread } from '../common';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { type IWorkerBus, type IWorkerThread } from '../common/index.ts';
 
 /** Base for the worker-side helper that holds message buses by key. */
 export abstract class AbstractWorkerThreadHelper extends BaseHelper implements IWorkerThread {

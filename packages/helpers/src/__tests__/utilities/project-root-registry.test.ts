@@ -1,5 +1,5 @@
-import { ModuleUtility } from '@/utilities/module.utility';
-import { ProjectRootRegistry } from '@/registries/project-root.registry';
+import { Modular } from '#src/modules/modular/index';
+import { ProjectRootRegistry } from '#src/registries/project-root.registry';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 describe('ProjectRootRegistry', () => {
@@ -12,11 +12,11 @@ describe('ProjectRootRegistry', () => {
     expect(ProjectRootRegistry.getShared()).toBe('/srv/finance');
   });
 
-  test('shares one globalThis slot with ModuleUtility - a purity-restricted host and ModuleUtility must agree', () => {
+  test('shares one globalThis slot with Modular - a purity-restricted host and Modular must agree', () => {
     ProjectRootRegistry.set({ projectRoot: '/srv/finance' });
-    expect(ModuleUtility.getProjectRoot()).toBe('/srv/finance');
+    expect(Modular.root()).toBe('/srv/finance');
 
-    ModuleUtility.setProjectRoot({ projectRoot: '/srv/other' });
+    Modular.setRoot({ projectRoot: '/srv/other' });
     expect(ProjectRootRegistry.getShared()).toBe('/srv/other');
   });
 });

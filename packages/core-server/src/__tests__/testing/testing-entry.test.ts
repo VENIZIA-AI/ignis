@@ -1,13 +1,13 @@
-import { describe, expect, spyOn, test } from 'bun:test';
-import path from 'node:path';
-import { getTableName } from 'drizzle-orm';
-import { pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { PostgresTransactionDouble, TransactionStates } from '#src/testing/index';
 import {
   DefaultCRUDRepository,
-  IsolationLevels,
   type IDatabaseExtraOptions,
+  IsolationLevels,
 } from '@venizia/ignis-connectors/postgres';
-import { PostgresTransactionDouble, TransactionStates } from '@/testing';
+import { describe, expect, spyOn, test } from 'bun:test';
+import { getTableName } from 'drizzle-orm';
+import { pgTable, serial, text } from 'drizzle-orm/pg-core';
+import path from 'node:path';
 
 /**
  * `@venizia/ignis/testing` re-exports `@venizia/ignis-connectors/testing`. Both are proved through
@@ -16,7 +16,9 @@ import { PostgresTransactionDouble, TransactionStates } from '@/testing';
  * own `dist` while a rebuild has just emptied it.
  */
 const TESTING_ENTRY: string = '@venizia/ignis/testing';
+
 const CONNECTORS_TESTING_ENTRY: string = '@venizia/ignis-connectors/testing';
+
 const ROOT_ENTRY: string = '@venizia/ignis';
 
 const TESTING_EXPORTS = [
@@ -58,10 +60,13 @@ describe('@venizia/ignis/testing', () => {
       expect(typeof entry[name]).toBe('function');
     }
 
-    const namesOf = (source: Record<string, unknown>) =>
-      Object.keys(source)
-        .filter((key) => key !== 'default')
+    const namesOf = (source: Record<string, unknown>) => {
+      return Object.keys(source)
+        .filter((key) => {
+          return key !== 'default';
+        })
         .sort();
+    };
 
     for (const name of BOOT_EXPORTS) {
       expect(typeof entry[name]).toBe('function');
@@ -101,7 +106,9 @@ describe('Cast-free stubbing from a consumer test', () => {
     spyOn(repository, 'beginTransaction').mockResolvedValue(double);
 
     const result = await repository.runInTransaction({
-      execute: async ({ transaction }) => transaction.isolationLevel,
+      execute: async ({ transaction }) => {
+        return transaction.isolationLevel;
+      },
     });
 
     expect(result).toBe(IsolationLevels.SERIALIZABLE);

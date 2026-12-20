@@ -1,13 +1,13 @@
 import type { Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 import { AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 /** `&&` directly under a JSX child: `disabled={a && b}` is a value, not something drawn. */
 const LEAKED_RENDER_SELECTOR = [AstNodeTypes.JSX_ELEMENT, AstNodeTypes.JSX_FRAGMENT]
-  .map(
-    (parent) =>
-      `${parent} > ${AstNodeTypes.JSX_EXPRESSION_CONTAINER} > ${AstNodeTypes.LOGICAL_EXPRESSION}[operator='&&']`,
-  )
+  .map((parent) => {
+    return `${parent} > ${AstNodeTypes.JSX_EXPRESSION_CONTAINER} > ${AstNodeTypes.LOGICAL_EXPRESSION}[operator='&&']`;
+  })
   .join(', ');
 
 /**
@@ -18,7 +18,7 @@ const LEAKED_RENDER_SELECTOR = [AstNodeTypes.JSX_ELEMENT, AstNodeTypes.JSX_FRAGM
 export class NoLeakedRenderRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-leaked-render`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       fixable: 'code',
@@ -27,30 +27,36 @@ export class NoLeakedRenderRule {
         leaked: 'Draw nothing with `cond ? <X /> : null`; `&&` draws 0 when cond is 0.',
       },
     },
-    create: (context) => ({
-      [LEAKED_RENDER_SELECTOR]: (node: Rule.Node) => {
-        if (node.type !== AstNodeTypes.LOGICAL_EXPRESSION) {
-          return;
-        }
+    create: (context) => {
+      return {
+        [LEAKED_RENDER_SELECTOR]: (node: Rule.Node) => {
+          if (node.type !== AstNodeTypes.LOGICAL_EXPRESSION) {
+            return;
+          }
 
-        const source = context.sourceCode;
-        const operator = source.getTokenAfter(node.left, (token) => token.value === '&&');
+          const source = context.sourceCode;
+          const operator = source.getTokenAfter(node.left, (token) => {
+            return token.value === '&&';
+          });
 
-        if (!operator) {
-          return;
-        }
+          if (!operator) {
+            return;
+          }
 
-        const drawn = source.text.slice(operator.range[1], node.range?.[1]).trim();
-        context.report({
-          node,
-          messageId: 'leaked',
-          fix: (fixer) => fixer.replaceText(node, `${source.getText(node.left)} ? ${drawn} : null`),
-        });
-      },
-    }),
-  };
+          const drawn = source.text.slice(operator.range[1], node.range?.[1]).trim();
+          context.report({
+            node,
+            messageId: 'leaked',
+            fix: (fixer) => {
+              return fixer.replaceText(node, `${source.getText(node.left)} ? ${drawn} : null`);
+            },
+          });
+        },
+      };
+    },
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { like } from 'drizzle-orm';
 import { User } from '../../../models/entities';
 import { BaseTestCases } from '../base-test.cases';
@@ -134,7 +134,7 @@ export class ReadCases extends BaseTestCases {
     this.context.logCase('[CASE 13] Where clause should be able to filter by hidden field');
 
     try {
-      const uniqueId = UuidHelper.getInstance().v4();
+      const uniqueId = UUIDHelper.getInstance().v4();
       const knownPassword = `unique_password_${uniqueId}`;
       const testRealm = `HIDDEN_TEST_WHERE_${uniqueId}`;
 
@@ -197,9 +197,9 @@ export class ReadCases extends BaseTestCases {
     this.context.logCase('[CASE 14] Count should work with hidden field in where clause');
 
     try {
-      const uid1 = UuidHelper.getInstance().v4();
-      const uid2 = UuidHelper.getInstance().v4();
-      const uid3 = UuidHelper.getInstance().v4();
+      const uid1 = UUIDHelper.getInstance().v4();
+      const uid2 = UUIDHelper.getInstance().v4();
+      const uid3 = UUIDHelper.getInstance().v4();
       const password1 = `count_pw_${uid1}`;
       const password2 = `count_pw_${uid3}`;
 

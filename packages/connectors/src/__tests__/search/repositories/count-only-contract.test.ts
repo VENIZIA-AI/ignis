@@ -1,8 +1,9 @@
+import type { DefaultCRUDRepository } from '#src/relational/postgres/index';
+import type { DefaultSearchRepository } from '#src/search/core/index';
 import { describe, expect, test } from 'bun:test';
-import type { DefaultSearchRepository } from '@/search/core';
-import type { DefaultCRUDRepository } from '@/relational/postgres';
 
 declare const searchRepository: DefaultSearchRepository;
+
 declare const postgresRepository: DefaultCRUDRepository;
 
 /** Compile-time contract: bulk writes on search engines are count-only - `shouldReturn` is rejected at the TYPE level for search updateBy/deleteBy, while postgres keeps its full overloads. */

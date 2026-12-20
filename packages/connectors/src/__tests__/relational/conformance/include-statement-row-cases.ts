@@ -1,19 +1,19 @@
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
 import {
   databaseError,
   expectBothFail,
   expectExact,
+  type IIncludeContext,
   plainOf,
   selectOf,
   shape,
-  toolsOf,
-  type IIncludeContext,
   type TConfig,
-} from './include-statement-harness';
+  toolsOf,
+} from './include-statement-harness.ts';
 
 interface ILink {
   fields: unknown[];
@@ -38,33 +38,57 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
     };
     const INSERT_ORDER = [4, 1, 2, 3];
     const SHOP_KEYS: Record<number, string> = { 1: '7,1', 2: '7,2', 3: 'null,1', 4: '8,null' };
-    const itemIds = [1, 2, 3].flatMap((shopId) => INSERT_ORDER.map((digit) => shopId * 10 + digit));
-    const partIds = itemIds.flatMap((itemId) => INSERT_ORDER.map((digit) => itemId * 10 + digit));
-    const childRows = ({ ids, extra = '' }: { ids: number[]; extra?: string }) =>
-      ids.map((id) => `(${id},${Math.floor(id / 10)},${DATA[id % 10]}${extra})`);
-    const range = ({ from, count }: { from: number; count: number }) =>
-      Array.from({ length: count }, (_, at) => from + at);
-    const rankOf = ({ id }: { id: number }) => (id * 37) % 101;
+    const itemIds = [1, 2, 3].flatMap((shopId) => {
+      return INSERT_ORDER.map((digit) => {
+        return shopId * 10 + digit;
+      });
+    });
+    const partIds = itemIds.flatMap((itemId) => {
+      return INSERT_ORDER.map((digit) => {
+        return itemId * 10 + digit;
+      });
+    });
+
+    const childRows = ({ ids, extra = '' }: { ids: number[]; extra?: string }) => {
+      return ids.map((id) => {
+        return `(${id},${Math.floor(id / 10)},${DATA[id % 10]}${extra})`;
+      });
+    };
+
+    const range = ({ from, count }: { from: number; count: number }) => {
+      return Array.from({ length: count }, (_, at) => {
+        return from + at;
+      });
+    };
+
+    const rankOf = ({ id }: { id: number }) => {
+      return (id * 37) % 101;
+    };
+
     // 120 roots; roots 1 to 3 have 60 children each, and the first two children of each have 60 children each.
     const tree = [
       ...range({ from: 1, count: 120 }),
-      ...[1, 2, 3].flatMap((root) => [
-        ...range({ from: root * 1000 + 1, count: 60 }),
-        ...[1, 2].flatMap((child) => range({ from: (root * 1000 + child) * 1000 + 1, count: 60 })),
-      ]),
+      ...[1, 2, 3].flatMap((root) => {
+        return [
+          ...range({ from: root * 1000 + 1, count: 60 }),
+          ...[1, 2].flatMap((child) => {
+            return range({ from: (root * 1000 + child) * 1000 + 1, count: 60 });
+          }),
+        ];
+      }),
     ];
-    const treeRows = tree.map(
-      (id) => `(${id},${id > 1000 ? Math.floor(id / 1000) : 'null'},${rankOf({ id })})`,
-    );
+    const treeRows = tree.map((id) => {
+      return `(${id},${id > 1000 ? Math.floor(id / 1000) : 'null'},${rankOf({ id })})`;
+    });
     const setup: string[] = [];
 
     /** A Drizzle table with an `id`, created from its columns with these rows. `type` replaces the SQL type of column `k`; `loose` has no index. */
     const make = (opts: { name: string; columns: object; rows: string[]; type?: string }) => {
       const { name, columns, rows, type } = opts;
       const table = tableOf(name, { id: integer('id').notNull(), ...columns });
-      const types = Object.values(drizzle.getTableColumns(table)).map(
-        (column: any) => `${column.name} ${(column.name === 'k' && type) || column.getSQLType()}`,
-      );
+      const types = Object.values(drizzle.getTableColumns(table)).map((column: any) => {
+        return `${column.name} ${(column.name === 'k' && type) || column.getSQLType()}`;
+      });
       setup.push(
         `create table ${name} (${types}); insert into ${name} values ${rows}; ${name === 'loose' ? '' : `create unique index ${name}_id on ${name} (id);`}`,
       );
@@ -72,18 +96,23 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
       return table;
     };
 
-    const family = () => ({
-      up: integer('up'),
-      x: integer('x'),
-      y: integer('y'),
-      z: integer('z'),
-      rank: integer('rank'),
-      name: text('name'),
-    });
+    const family = () => {
+      return {
+        up: integer('up'),
+        x: integer('x'),
+        y: integer('y'),
+        z: integer('z'),
+        rank: integer('rank'),
+        name: text('name'),
+      };
+    };
+
     const shop = make({
       name: 'shop',
       columns: { ...family(), town: text('town'), code: integer('code'), grp: integer('grp') },
-      rows: INSERT_ORDER.map((id) => `(${id},null,${DATA[id]},'t',${SHOP_KEYS[id]})`),
+      rows: INSERT_ORDER.map((id) => {
+        return `(${id},null,${DATA[id]},'t',${SHOP_KEYS[id]})`;
+      }),
     });
     const itemLite = tableOf('item', {
       id: integer('id').notNull(),
@@ -116,9 +145,9 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
       columns: { name: text('name'), code: integer('code'), grp: integer('grp') },
       rows: ["(1,'n1',7,1),(2,'n2',7,2),(3,'n3',null,1),(4,'n4',8,null)"],
     });
-    const [node, loose] = ['node', 'loose'].map((name) =>
-      make({ name, columns: { up: integer('up'), rank: integer('rank') }, rows: treeRows }),
-    );
+    const [node, loose] = ['node', 'loose'].map((name) => {
+      return make({ name, columns: { up: integer('up'), rank: integer('rank') }, rows: treeRows });
+    });
     const norow = tableOf('norow', { id: integer('id').primaryKey(), up: integer('up') });
     setup.push(
       `create index node_up on node (up, id); create table norow (id integer primary key, up integer)${isPg ? '' : ' without rowid'}; insert into norow values (1,1);`,
@@ -147,33 +176,56 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
       rows: ["(1,'07'),(2,'7'),(3,'x')"],
       type: isPg ? 'text collate "POSIX"' : 'text',
     });
-    const link = ({ fields, references, relationName }: ILink) => ({
-      fields,
-      references,
-      relationName,
-    });
-    const up = ({ table }: { table: any }) =>
-      relations(table, ({ one }: any) => ({
-        shop: one(shop, link({ fields: [table.up], references: [shop.id] })),
-      }));
-    const selfRelations = ({ table }: { table: any }) =>
-      relations(table, ({ one, many }: any) => ({
-        parent: one(
-          table,
-          link({ fields: [table.up], references: [table.id], relationName: 'tree' }),
-        ),
-        children: many(table, { relationName: 'tree' }),
-      }));
-    const listOf = ({ from, to }: { from: any; to: any }) =>
-      relations(from, ({ many }: any) => ({ list: many(to) }));
+
+    const link = ({ fields, references, relationName }: ILink) => {
+      return {
+        fields,
+        references,
+        relationName,
+      };
+    };
+
+    const up = ({ table }: { table: any }) => {
+      return relations(table, ({ one }: any) => {
+        return {
+          shop: one(shop, link({ fields: [table.up], references: [shop.id] })),
+        };
+      });
+    };
+
+    const selfRelations = ({ table }: { table: any }) => {
+      return relations(table, ({ one, many }: any) => {
+        return {
+          parent: one(
+            table,
+            link({ fields: [table.up], references: [table.id], relationName: 'tree' }),
+          ),
+          children: many(table, { relationName: 'tree' }),
+        };
+      });
+    };
+
+    const listOf = ({ from, to }: { from: any; to: any }) => {
+      return relations(from, ({ many }: any) => {
+        return { list: many(to) };
+      });
+    };
 
     const firstOf = (opts: { from: any; to: any; rest?: (helpers: { one: any }) => object }) => {
-      const { from, to, rest = () => ({}) } = opts;
+      const {
+        from,
+        to,
+        rest = () => {
+          return {};
+        },
+      } = opts;
 
-      return relations(from, ({ one }: any) => ({
-        first: one(to, link({ fields: [from.k], references: [to.k] })),
-        ...rest({ one }),
-      }));
+      return relations(from, ({ one }: any) => {
+        return {
+          first: one(to, link({ fields: [from.k], references: [to.k] })),
+          ...rest({ one }),
+        };
+      });
     };
 
     // `item` is declared twice. The second declaration is the one in `tableNamesMap`, and every relation uses it.
@@ -199,43 +251,53 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
       toD: firstOf({
         from: keyD,
         to: keyC,
-        rest: ({ one }) => ({
-          numberShop: one(
-            shop,
-            link({ fields: [keyD.k], references: [shop.code], relationName: 'number' }),
-          ),
-        }),
+        rest: ({ one }) => {
+          return {
+            numberShop: one(
+              shop,
+              link({ fields: [keyD.k], references: [shop.code], relationName: 'number' }),
+            ),
+          };
+        },
       }),
-      shopRelations: relations(shop, ({ one, many }: any) => ({
-        items: many(item),
-        badge: one(badge),
-        flips: many(flip),
-        bare: many(norow),
-        notes: many(note, { relationName: 'code' }),
-        both: many(note, { relationName: 'both' }),
-        numbered: many(keyD, { relationName: 'number' }),
-      })),
-      itemRelations: relations(item, ({ one, many }: any) => ({
-        shop: one(shop, link({ fields: [item.up], references: [shop.id] })),
-        parts: many(part),
-      })),
-      partRelations: relations(part, ({ one }: any) => ({
-        item: one(item, link({ fields: [part.up], references: [item.id] })),
-      })),
-      noteRelations: relations(note, ({ one }: any) => ({
-        byCode: one(
-          shop,
-          link({ fields: [note.code], references: [shop.code], relationName: 'code' }),
-        ),
-        byBoth: one(
-          shop,
-          link({
-            fields: [note.code, note.grp],
-            references: [shop.code, shop.grp],
-            relationName: 'both',
-          }),
-        ),
-      })),
+      shopRelations: relations(shop, ({ one, many }: any) => {
+        return {
+          items: many(item),
+          badge: one(badge),
+          flips: many(flip),
+          bare: many(norow),
+          notes: many(note, { relationName: 'code' }),
+          both: many(note, { relationName: 'both' }),
+          numbered: many(keyD, { relationName: 'number' }),
+        };
+      }),
+      itemRelations: relations(item, ({ one, many }: any) => {
+        return {
+          shop: one(shop, link({ fields: [item.up], references: [shop.id] })),
+          parts: many(part),
+        };
+      }),
+      partRelations: relations(part, ({ one }: any) => {
+        return {
+          item: one(item, link({ fields: [part.up], references: [item.id] })),
+        };
+      }),
+      noteRelations: relations(note, ({ one }: any) => {
+        return {
+          byCode: one(
+            shop,
+            link({ fields: [note.code], references: [shop.code], relationName: 'code' }),
+          ),
+          byBoth: one(
+            shop,
+            link({
+              fields: [note.code, note.grp],
+              references: [shop.code, shop.grp],
+              relationName: 'both',
+            }),
+          ),
+        };
+      }),
       badgeRelations: up({ table: badge }),
       flipRelations: up({ table: flip }),
       norowRelations: up({ table: norow }),
@@ -249,21 +311,38 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
     afterAll(async () => {
       await opened.close();
     });
+
     const failing = (opts: {
       id: string;
       tableKey: string;
       config: TConfig;
       cause: { code: string } | { message: string };
-    }) =>
-      test(`${opts.id} fails as a plain read does`, () =>
-        expectBothFail({
+    }) => {
+      return test(`${opts.id} fails as a plain read does`, () => {
+        return expectBothFail({
           cause: opts.cause,
-          plain: () => plainTree({ db: opened.db, tableKey: opts.tableKey, config: opts.config }),
-          tested: async () =>
-            selectOf({ context, db: opened.db, tableKey: opts.tableKey, config: opts.config }),
-        }));
-    const byId = ({ table }: { table: any }) => [asc(table.id)];
-    const byRank = ({ table }: { table: any }) => [desc(table.rank), asc(table.id)];
+          plain: () => {
+            return plainTree({ db: opened.db, tableKey: opts.tableKey, config: opts.config });
+          },
+          tested: async () => {
+            return selectOf({
+              context,
+              db: opened.db,
+              tableKey: opts.tableKey,
+              config: opts.config,
+            });
+          },
+        });
+      });
+    };
+
+    const byId = ({ table }: { table: any }) => {
+      return [asc(table.id)];
+    };
+
+    const byRank = ({ table }: { table: any }) => {
+      return [desc(table.rank), asc(table.id)];
+    };
 
     /** Puts one level's config at the root (0), in the children (1) or in the grandchildren (2). */
     const atLevel = (opts: {
@@ -298,8 +377,13 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
 
     /** The ids of `atLevel` when every parent has the rows with these digits, in this order. */
     const place = ({ level, digits }: { level: number; digits: string }) => {
-      const under = ({ prefix }: { prefix: string }) =>
-        [...digits].map((digit) => prefix + digit).join(' ');
+      const under = ({ prefix }: { prefix: string }) => {
+        return [...digits]
+          .map((digit) => {
+            return prefix + digit;
+          })
+          .join(' ');
+      };
 
       return [
         under({ prefix: '' }),
@@ -308,9 +392,16 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
       ][level];
     };
 
-    const run = (one: any) =>
-      test(one.id, async () => {
-        const { tableKey = 'shop', config, ids, view = ({ rows }: { rows: any[] }) => rows } = one;
+    const run = (one: any) => {
+      return test(one.id, async () => {
+        const {
+          tableKey = 'shop',
+          config,
+          ids,
+          view = ({ rows }: { rows: any[] }) => {
+            return rows;
+          },
+        } = one;
 
         const plain = async () => {
           const rows = await plainTree({
@@ -344,6 +435,8 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
         expect(shape({ rows: tested, config })).toBe(ids);
         expectExact({ actual: tested, expected });
       });
+    };
+
     const LEVELS = [0, 1, 2];
 
     // Subqueries on another table with the same column names.
@@ -358,11 +451,15 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
       op: string;
       form: string;
     }) => {
-      const written = ({ column }: { column: any }) =>
-        form === 'template'
+      const written = ({ column }: { column: any }) => {
+        return form === 'template'
           ? column
           : sql.raw(`"${drizzle.getTableName(column.table)}"."${column.name}"`);
-      const [x, y, z] = [table.x, source.y, source.z].map((column) => written({ column }));
+      };
+
+      const [x, y, z] = [table.x, source.y, source.z].map((column) => {
+        return written({ column });
+      });
       const start = sql.raw(op);
 
       return op.endsWith('in')
@@ -374,10 +471,14 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
       for (const op of ['in', 'not in', 'exists', 'not exists']) {
         for (const form of ['template', 'raw']) {
           const source = { table: other, y: other.y, z: other.z };
-          const asked = ({ table }: { table: any }) => ({
-            where: condition({ table, source, op, form }),
-            orderBy: byRank({ table }),
-          });
+
+          const asked = ({ table }: { table: any }) => {
+            return {
+              where: condition({ table, source, op, form }),
+              orderBy: byRank({ table }),
+            };
+          };
+
           run({
             id: `sub.${level}.${op}.${form}.other`,
             config: atLevel({ level, build: asked }),
@@ -392,9 +493,11 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
       const cases: Array<[string, (opts: { table: any }) => TConfig, string]> = [
         [
           'same.unaliased',
-          ({ table: t }) => ({
-            where: sql`${t.rank} in (select ${t.x} from ${t} where ${t.z} = 1)`,
-          }),
+          ({ table: t }) => {
+            return {
+              where: sql`${t.rank} in (select ${t.x} from ${t} where ${t.z} = 1)`,
+            };
+          },
           '41',
         ],
         [
@@ -408,18 +511,46 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
           },
           '4',
         ],
-        ['order.name', ({ table: t }) => ({ orderBy: [desc(t.name), asc(t.id)] }), '3412'],
-        ['order.rank', ({ table: t }) => ({ orderBy: [asc(t.rank), asc(t.id)] }), '3142'],
-        ['page', () => ({ limit: 2, offset: 1 }), '41'],
-        ['limit0', () => ({ limit: 0 }), ''],
+        [
+          'order.name',
+          ({ table: t }) => {
+            return { orderBy: [desc(t.name), asc(t.id)] };
+          },
+          '3412',
+        ],
+        [
+          'order.rank',
+          ({ table: t }) => {
+            return { orderBy: [asc(t.rank), asc(t.id)] };
+          },
+          '3142',
+        ],
+        [
+          'page',
+          () => {
+            return { limit: 2, offset: 1 };
+          },
+          '41',
+        ],
+        [
+          'limit0',
+          () => {
+            return { limit: 0 };
+          },
+          '',
+        ],
       ];
 
       for (const [id, rest, digits] of cases) {
-        const full = ({ build }: { build: (opts: { table: any }) => TConfig }) =>
-          atLevel({
+        const full = ({ build }: { build: (opts: { table: any }) => TConfig }) => {
+          return atLevel({
             level,
-            build: ({ table }) => ({ orderBy: byRank({ table }), ...build({ table }) }),
+            build: ({ table }) => {
+              return { orderBy: byRank({ table }), ...build({ table }) };
+            },
           });
+        };
+
         run({
           id: `${id}.${level}`,
           config: full({ build: rest }),
@@ -427,15 +558,20 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
         });
       }
 
-      const either = ({ table }: { table: any }) => sql`${table.rank} = 1 or ${table.rank} = 2`;
+      const either = ({ table }: { table: any }) => {
+        return sql`${table.rank} = 1 or ${table.rank} = 2`;
+      };
+
       run({
         id: `or.${level}`,
         config: atLevel({
           level,
-          build: ({ table: t }: { table: any }) => ({
-            where: either({ table: t }),
-            orderBy: byRank({ table: t }),
-          }),
+          build: ({ table: t }: { table: any }) => {
+            return {
+              where: either({ table: t }),
+              orderBy: byRank({ table: t }),
+            };
+          },
         }),
         ids: place({ level, digits: '13' }),
       });
@@ -445,11 +581,13 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
         lineBreak: true,
         config: atLevel({
           level,
-          build: ({ table: t }: { table: any }) => ({
-            where: sql`${either({ table: t })} -- note`,
-            orderBy: byRank({ table: t }),
-            limit: 1,
-          }),
+          build: ({ table: t }: { table: any }) => {
+            return {
+              where: sql`${either({ table: t })} -- note`,
+              orderBy: byRank({ table: t }),
+              limit: 1,
+            };
+          },
         }),
         ids: place({ level, digits: '1' }),
       });
@@ -459,30 +597,40 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
     const treeIds = (opts: { up?: number; depth: number; page: [number, number] }): string => {
       const { up: parent, depth, page } = opts;
       const ids = tree
-        .filter((id) => (parent ? Math.floor(id / 1000) === parent : id < 1000))
-        .sort((a, b) => rankOf({ id: b }) - rankOf({ id: a }) || a - b)
+        .filter((id) => {
+          return parent ? Math.floor(id / 1000) === parent : id < 1000;
+        })
+        .sort((a, b) => {
+          return rankOf({ id: b }) - rankOf({ id: a }) || a - b;
+        })
         .slice(...page);
 
       return ids
-        .map((id) =>
-          depth === 2 ? `${id}` : `${id}[${treeIds({ ...opts, up: id, depth: depth + 1 })}]`,
-        )
+        .map((id) => {
+          return depth === 2 ? `${id}` : `${id}[${treeIds({ ...opts, up: id, depth: depth + 1 })}]`;
+        })
         .join(' ');
     };
 
     const dialect = isPg ? new PostgresQueryDialect() : new SqliteQueryDialect();
 
-    for (const [tableKey, table] of Object.entries({ node, loose })) {
+    const namedTables = Object.entries({ node, loose });
+
+    for (const [tableKey, table] of namedTables) {
       for (const paging of [{}, { limit: 40, offset: 5 }]) {
         const page: [number, number] = 'limit' in paging ? [5, 45] : [0, 1000];
         const order = ['rank DESC', 'id ASC'];
         const orderBy = dialect.toOrderBy({ tableName: tableKey, schema: table, order });
-        const treeOf = ({ depth }: { depth: number }): TConfig => ({
-          orderBy,
-          ...paging,
-          ...(depth === 0 && { where: sql`${table.up} is null` }),
-          ...(depth < 2 && { with: { children: treeOf({ depth: depth + 1 }) } }),
-        });
+
+        const treeOf = ({ depth }: { depth: number }): TConfig => {
+          return {
+            orderBy,
+            ...paging,
+            ...(depth === 0 && { where: sql`${table.up} is null` }),
+            ...(depth < 2 && { with: { children: treeOf({ depth: depth + 1 }) } }),
+          };
+        };
+
         run({
           id: `many.${tableKey}.${page}`,
           tableKey,
@@ -494,56 +642,94 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
     }
 
     /** The two rows of each `z` tie, so each half is sorted by id on its own: a wrong `z` order still shows. */
-    const settle = ({ rows }: { rows: any[] }) =>
-      [rows.slice(0, 2), rows.slice(2)].flatMap((half) => half.sort((a, b) => a.id - b.id));
-    const tied = ({ direction }: { direction: any }) =>
-      atLevel({
-        level: 1,
-        build: ({ table: t }: { table: any }) => ({ orderBy: [direction(t.z)] }),
+    const settle = ({ rows }: { rows: any[] }) => {
+      return [rows.slice(0, 2), rows.slice(2)].flatMap((half) => {
+        return half.sort((a, b) => {
+          return a.id - b.id;
+        });
       });
+    };
+
+    const tied = ({ direction }: { direction: any }) => {
+      return atLevel({
+        level: 1,
+        build: ({ table: t }: { table: any }) => {
+          return { orderBy: [direction(t.z)] };
+        },
+      });
+    };
+
     run({
       id: 'ties',
       config: tied({ direction: desc }),
       ids: place({ level: 1, digits: '2314' }),
-      view: ({ rows }: { rows: any[] }) =>
-        rows.map((row: any) => ({ ...row, items: settle({ rows: row.items }) })),
+      view: ({ rows }: { rows: any[] }) => {
+        return rows.map((row: any) => {
+          return { ...row, items: settle({ rows: row.items }) };
+        });
+      },
     });
+
     // Names used by accident, other relations, keys and columns. Roots are in id order unless a case says otherwise.
-    const root = (rest: TConfig): TConfig => ({ orderBy: byId({ table: shop }), ...rest });
-    const withBadge = ({ badge: asked }: { badge: TConfig }) => root({ with: { badge: asked } });
+    const root = (rest: TConfig): TConfig => {
+      return { orderBy: byId({ table: shop }), ...rest };
+    };
+
+    const withBadge = ({ badge: asked }: { badge: TConfig }) => {
+      return root({ with: { badge: asked } });
+    };
+
     const noParts = { parts: { where: sql`1 = 0` } };
-    const named = ({ orderBy }: { orderBy: unknown }) =>
-      atLevel({
+
+    const named = ({ orderBy }: { orderBy: unknown }) => {
+      return atLevel({
         level: 1,
-        build: () => ({ columns: { name: true, rank: true }, orderBy, with: noParts }),
+        build: () => {
+          return { columns: { name: true, rank: true }, orderBy, with: noParts };
+        },
       });
-    const treeLevel = ({ where, children }: { where: string; children?: TConfig }): TConfig => ({
-      where: sql.raw(where),
-      orderBy: byId({ table: node }),
-      ...(children && { with: { children } }),
-    });
-    const inOther = ({ table }: { table: any }) => ({
-      where: condition({
-        table,
-        source: { table: other, y: other.y, z: other.z },
-        op: 'in',
-        form: 'template',
-      }),
-      orderBy: byRank({ table }),
-    });
-    const outerSub = ({ table, outer, from }: { table: any; outer: any; from: any }) => ({
-      where: sql`${table.x} in (select ${from.rank} from ${outer} where ${from.z} = 1)`,
-      orderBy: byRank({ table }),
-    });
+    };
+
+    const treeLevel = ({ where, children }: { where: string; children?: TConfig }): TConfig => {
+      return {
+        where: sql.raw(where),
+        orderBy: byId({ table: node }),
+        ...(children && { with: { children } }),
+      };
+    };
+
+    const inOther = ({ table }: { table: any }) => {
+      return {
+        where: condition({
+          table,
+          source: { table: other, y: other.y, z: other.z },
+          op: 'in',
+          form: 'template',
+        }),
+        orderBy: byRank({ table }),
+      };
+    };
+
+    const outerSub = ({ table, outer, from }: { table: any; outer: any; from: any }) => {
+      return {
+        where: sql`${table.x} in (select ${from.rank} from ${outer} where ${from.z} = 1)`,
+        orderBy: byRank({ table }),
+      };
+    };
+
     const noColumns = Object.fromEntries(
-      Object.keys(drizzle.getTableColumns(shop)).map((key) => [key, false]),
+      Object.keys(drizzle.getTableColumns(shop)).map((key) => {
+        return [key, false];
+      }),
     );
     const others: Array<Parameters<typeof run>[0]> = [
       {
         id: 'sub.outer.1',
         config: atLevel({
           level: 1,
-          build: ({ table: t }: { table: any }) => outerSub({ table: t, outer: shop, from: shop }),
+          build: ({ table: t }: { table: any }) => {
+            return outerSub({ table: t, outer: shop, from: shop });
+          },
         }),
         ids: place({ level: 1, digits: '41' }),
       },
@@ -551,7 +737,9 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
         id: 'sub.outer.2',
         config: atLevel({
           level: 2,
-          build: ({ table: t }: { table: any }) => outerSub({ table: t, outer: item, from: item }),
+          build: ({ table: t }: { table: any }) => {
+            return outerSub({ table: t, outer: item, from: item });
+          },
         }),
         ids: place({ level: 2, digits: '41' }),
       },
@@ -586,10 +774,12 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
         id: 'system',
         config: atLevel({
           level: 1,
-          build: ({ table: t }: { table: any }) => ({
-            where: isPg ? sql`ctid = '(0,2)'` : sql`rowid = 2`,
-            orderBy: byRank({ table: t }),
-          }),
+          build: ({ table: t }: { table: any }) => {
+            return {
+              where: isPg ? sql`ctid = '(0,2)'` : sql`rowid = 2`,
+              orderBy: byRank({ table: t }),
+            };
+          },
         }),
         ids: '1[11] 2[]',
       },
@@ -676,10 +866,12 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
         id: 'columns.listed',
         config: atLevel({
           level: 1,
-          build: ({ table: t }: { table: any }) => ({
-            ...inOther({ table: t }),
-            columns: { rank: true, id: true, name: false },
-          }),
+          build: ({ table: t }: { table: any }) => {
+            return {
+              ...inOther({ table: t }),
+              columns: { rank: true, id: true, name: false },
+            };
+          },
         }),
         ids: place({ level: 1, digits: '13' }),
       },
@@ -687,10 +879,12 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
         id: 'columns.left',
         config: atLevel({
           level: 1,
-          build: ({ table: t }: { table: any }) => ({
-            ...inOther({ table: t }),
-            columns: { up: false, x: false },
-          }),
+          build: ({ table: t }: { table: any }) => {
+            return {
+              ...inOther({ table: t }),
+              columns: { up: false, x: false },
+            };
+          },
         }),
         ids: place({ level: 1, digits: '13' }),
       },
@@ -722,9 +916,11 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
         id: 'twice.sub',
         config: atLevel({
           level: 1,
-          build: ({ table: t }: { table: any }) => ({
-            where: sql`${t.name} in (select ${itemLite.title} from ${itemLite} where ${itemLite.id} = 12)`,
-          }),
+          build: ({ table: t }: { table: any }) => {
+            return {
+              where: sql`${t.name} in (select ${itemLite.title} from ${itemLite} where ${itemLite.id} = 12)`,
+            };
+          },
         }),
         ids: '1[12] 2[22]',
       },
@@ -736,18 +932,106 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
 
     // Both sides must fail: [id, level, config, PostgreSQL code, SQLite text].
     const fails: Array<[string, number, (opts: { table: any }) => TConfig, string, string]> = [
-      ['bare.town', 1, () => ({ where: sql`town is not null` }), '42703', 'no such column: town'],
-      ['bare.town', 2, () => ({ where: sql`town is not null` }), '42703', 'no such column: town'],
-      ['bare.mark', 2, () => ({ where: sql`mark is not null` }), '42703', 'no such column: mark'],
-      ['raw.shop', 1, () => ({ where: sql`"shop"."id" = 1` }), '42P01', 'no such column: shop.id'],
-      ['raw.shop', 2, () => ({ where: sql`"shop"."id" = 1` }), '42P01', 'no such column: shop.id'],
-      ['raw.item', 2, () => ({ where: sql`"item"."id" = 11` }), '42P01', 'no such column: item.id'],
-      ['object.shop', 1, () => ({ where: eq(shop.id, 1) }), '42P01', 'no such column: shop.id'],
-      ['object.item', 2, () => ({ where: eq(item.id, 11) }), '42P01', 'no such column: item.id'],
-      ['order.shop', 1, () => ({ orderBy: [asc(shop.id)] }), '42P01', 'no such column: shop.id'],
-      ['row.shop', 1, () => ({ where: sql`shop is not null` }), '42703', 'no such column: shop'],
+      [
+        'bare.town',
+        1,
+        () => {
+          return { where: sql`town is not null` };
+        },
+        '42703',
+        'no such column: town',
+      ],
+      [
+        'bare.town',
+        2,
+        () => {
+          return { where: sql`town is not null` };
+        },
+        '42703',
+        'no such column: town',
+      ],
+      [
+        'bare.mark',
+        2,
+        () => {
+          return { where: sql`mark is not null` };
+        },
+        '42703',
+        'no such column: mark',
+      ],
+      [
+        'raw.shop',
+        1,
+        () => {
+          return { where: sql`"shop"."id" = 1` };
+        },
+        '42P01',
+        'no such column: shop.id',
+      ],
+      [
+        'raw.shop',
+        2,
+        () => {
+          return { where: sql`"shop"."id" = 1` };
+        },
+        '42P01',
+        'no such column: shop.id',
+      ],
+      [
+        'raw.item',
+        2,
+        () => {
+          return { where: sql`"item"."id" = 11` };
+        },
+        '42P01',
+        'no such column: item.id',
+      ],
+      [
+        'object.shop',
+        1,
+        () => {
+          return { where: eq(shop.id, 1) };
+        },
+        '42P01',
+        'no such column: shop.id',
+      ],
+      [
+        'object.item',
+        2,
+        () => {
+          return { where: eq(item.id, 11) };
+        },
+        '42P01',
+        'no such column: item.id',
+      ],
+      [
+        'order.shop',
+        1,
+        () => {
+          return { orderBy: [asc(shop.id)] };
+        },
+        '42P01',
+        'no such column: shop.id',
+      ],
+      [
+        'row.shop',
+        1,
+        () => {
+          return { where: sql`shop is not null` };
+        },
+        '42703',
+        'no such column: shop',
+      ],
       // This libsql build has no text fallback for a double-quoted unknown name, so the read fails.
-      ['quoted.town', 1, () => ({ where: sql`"town" = 'town'` }), '42703', 'no such column: town'],
+      [
+        'quoted.town',
+        1,
+        () => {
+          return { where: sql`"town" = 'town'` };
+        },
+        '42703',
+        'no such column: town',
+      ],
     ];
 
     for (const [caseId, level, rest, code, message] of fails) {
@@ -763,15 +1047,17 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
     test('position3.1 answers where a plain read refuses', async () => {
       const config = atLevel({
         level: 1,
-        build: () => ({
-          columns: { name: true, rank: true },
-          orderBy: sql`3`,
-          with: noParts,
-        }),
+        build: () => {
+          return {
+            columns: { name: true, rank: true },
+            orderBy: sql`3`,
+            with: noParts,
+          };
+        },
       });
-      const failure = await captureRejection(() =>
-        plainTree({ db: opened.db, tableKey: 'shop', config }),
-      );
+      const failure = await captureRejection(() => {
+        return plainTree({ db: opened.db, tableKey: 'shop', config });
+      });
       const cause = databaseError({ error: failure });
 
       if (isPg) {
@@ -783,20 +1069,25 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
       const result5 = await selectOf({ context, db: opened.db, tableKey: 'shop', config });
       expect(result5).toHaveLength(2);
     });
-    const noLimit = ({ table: t }: { table: any }) => ({
-      orderBy: byRank({ table: t }),
-      offset: 1,
-    });
+
+    const noLimit = ({ table: t }: { table: any }) => {
+      return {
+        orderBy: byRank({ table: t }),
+        offset: 1,
+      };
+    };
 
     if (isPg) {
       run({
         id: 'row.own',
         config: atLevel({
           level: 1,
-          build: ({ table: t }: { table: any }) => ({
-            where: sql`"item"::text like '(11,%'`,
-            orderBy: byRank({ table: t }),
-          }),
+          build: ({ table: t }: { table: any }) => {
+            return {
+              where: sql`"item"::text like '(11,%'`,
+              orderBy: byRank({ table: t }),
+            };
+          },
         }),
         ids: '1[11] 2[]',
       });
@@ -852,37 +1143,49 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
     test('callbacks run once, with the real columns', async () => {
       const seen: boolean[] = [];
       const callbacks = {
-        where: (columns: any, ops: any) => (
-          seen.push(columns.id === shop.id),
-          ops.eq(columns.id, 1)
-        ),
-        orderBy: (columns: any, ops: any) => (
-          seen.push(columns.id === shop.id),
-          [ops.asc(columns.id)]
-        ),
+        where: (columns: any, ops: any) => {
+          return (seen.push(columns.id === shop.id), ops.eq(columns.id, 1));
+        },
+        orderBy: (columns: any, ops: any) => {
+          return (seen.push(columns.id === shop.id), [ops.asc(columns.id)]);
+        },
       };
 
       const rows = await selectOf({ context, db: opened.db, tableKey: 'shop', config: callbacks });
-      expect([rows.map((row: any) => row.id).join(' '), ...seen]).toEqual(['1', true, true]);
+      expect([
+        rows
+          .map((row: any) => {
+            return row.id;
+          })
+          .join(' '),
+        ...seen,
+      ]).toEqual(['1', true, true]);
     });
 
-    for (const [bad, message] of [
+    const refusedPaging = [
       [{ limit: -1 }, "'limit' must be a non-negative integer"],
       [{ limit: 1.5 }, "'limit' must be a non-negative integer"],
       [{ offset: -1 }, "'offset' must be a non-negative integer"],
       [{ offset: 1.5 }, "'offset' must be a non-negative integer"],
       [{ extras: { one: sql`1`.as('one') } }, 'Query keys that are not supported: extras'],
-    ] as const) {
+    ] as const;
+
+    for (const [bad, message] of refusedPaging) {
       for (const level of [0, 1]) {
         test(`refuses ${Object.keys(bad)[0]} ${Object.values(bad)[0]} at level ${level}`, () => {
-          expect(() =>
-            selectOf({
+          expect(() => {
+            return selectOf({
               context,
               db: opened.db,
               tableKey: 'shop',
-              config: atLevel({ level, build: () => bad }),
-            }),
-          ).toThrow(message);
+              config: atLevel({
+                level,
+                build: () => {
+                  return bad;
+                },
+              }),
+            });
+          }).toThrow(message);
         });
       }
     }
@@ -899,14 +1202,14 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
         });
 
         for (const _ of [1, 2]) {
-          expect(() =>
-            selectOf({
+          expect(() => {
+            return selectOf({
               context,
               db: reserved.db,
               tableKey: 'clash',
               config: { with: { children: true } },
-            }),
-          ).toThrow('reserved prefix');
+            });
+          }).toThrow('reserved prefix');
         }
 
         await reserved.close();

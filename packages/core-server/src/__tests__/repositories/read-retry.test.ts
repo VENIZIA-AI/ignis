@@ -1,13 +1,13 @@
-import { describe, expect, test } from 'bun:test';
-import { getError } from '@venizia/ignis-helpers/core';
-import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers';
-
-import type { TCount, TFilter } from '@venizia/ignis-kernel';
 import { ReadableRelationalRepository } from '@venizia/ignis-connectors/relational';
+import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import type { TCount, TFilter } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 const FAST_RETRY_BACKOFF = {
   strategy: RetryBackoffStrategies.FIXED,
-  initialDelayMs: 1,
+  initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
   jitter: RetryJitterModes.NONE,
 } as const;
 
@@ -145,7 +145,9 @@ describe('AbstractRepository read-retry engine', () => {
         retry: {
           maxAttempts: 2,
           backoff: FAST_RETRY_BACKOFF,
-          until: (row) => row?.status === 'PAID',
+          until: (row) => {
+            return row?.status === 'PAID';
+          },
         },
       },
     });
@@ -202,10 +204,10 @@ describe('AbstractRepository read-retry engine', () => {
       options: {
         retry: {
           maxAttempts: 100,
-          maxTotalMs: 60,
+          maxTotal: { value: 60, unit: DurationUnits.MILLISECOND },
           backoff: {
             strategy: RetryBackoffStrategies.FIXED,
-            initialDelayMs: 15,
+            initialDelay: { value: 15, unit: DurationUnits.MILLISECOND },
             jitter: RetryJitterModes.NONE,
           },
         },
@@ -223,7 +225,13 @@ describe('AbstractRepository read-retry engine', () => {
 
     const result = await repository['findUntil']({
       filter: {},
-      options: { retry: { maxAttempts: 5, maxTotalMs: 0, backoff: FAST_RETRY_BACKOFF } },
+      options: {
+        retry: {
+          maxAttempts: 5,
+          maxTotal: { value: 0, unit: DurationUnits.MILLISECOND },
+          backoff: FAST_RETRY_BACKOFF,
+        },
+      },
     });
 
     expect(result).toEqual([]);
@@ -251,7 +259,11 @@ describe('AbstractRepository read-retry engine', () => {
     repository.responses = [[]];
 
     const controller = new AbortController();
-    const originalCount = () => repository.calls;
+
+    const originalCount = () => {
+      return repository.calls;
+    };
+
     let caught: unknown;
 
     // Abort as soon as the first attempt has come back unsatisfied.
@@ -271,7 +283,7 @@ describe('AbstractRepository read-retry engine', () => {
             signal: controller.signal,
             backoff: {
               strategy: RetryBackoffStrategies.FIXED,
-              initialDelayMs: 10,
+              initialDelay: { value: 10, unit: DurationUnits.MILLISECOND },
               jitter: RetryJitterModes.NONE,
             },
           },
@@ -336,7 +348,9 @@ describe('postgres readable retry wiring', () => {
         retry: {
           maxAttempts: 3,
           backoff: FAST_RETRY_BACKOFF,
-          until: (row) => row?.status === 'PAID',
+          until: (row) => {
+            return row?.status === 'PAID';
+          },
         },
       },
     });
@@ -365,11 +379,13 @@ describe('postgres readable retry wiring', () => {
 });
 
 /** Never executed. Write verbs must reject `retry` - deleting any marker below must break the build. */
-export const writeVerbsRejectRetryGuard = (repository: RetryProbeRepository) => [
-  // @ts-expect-error - create options never accept retry
-  repository.create({ data: {}, options: { retry: {} } }),
-  // @ts-expect-error - updateById options never accept retry
-  repository.updateById({ id: 1, data: {}, options: { retry: {} } }),
-  // @ts-expect-error - deleteById options never accept retry
-  repository.deleteById({ id: 1, options: { retry: {} } }),
-];
+export const writeVerbsRejectRetryGuard = (repository: RetryProbeRepository) => {
+  return [
+    // @ts-expect-error - create options never accept retry
+    repository.create({ data: {}, options: { retry: {} } }),
+    // @ts-expect-error - updateById options never accept retry
+    repository.updateById({ id: 1, data: {}, options: { retry: {} } }),
+    // @ts-expect-error - deleteById options never accept retry
+    repository.deleteById({ id: 1, options: { retry: {} } }),
+  ];
+};

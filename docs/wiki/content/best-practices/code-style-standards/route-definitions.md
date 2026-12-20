@@ -1,6 +1,6 @@
 # Route Definitions
 
-IGNIS supports multiple methods for defining routes. Choose based on your needs.
+IGNIS supports multiple methods for defining routes. `bindRoute` is the preferred form; `defineRoute` and the decorators stay supported. Choose based on your needs.
 
 ## Method 1: Config-Driven Routes
 
@@ -15,12 +15,12 @@ export class UserRestPaths {
 }
 
 // common/route-configs.ts
-// OpenApiResponses.jsonResponse({ schema }) expands to a 200 response plus '4XX' and '5XX' error responses
+// OpenAPIResponse.json({ schema }) expands to a 200 response plus '4XX' and '5XX' error responses
 export const RouteConfigs = {
   GET_USERS: {
     method: HTTP.Methods.GET,
     path: UserRestPaths.ROOT,
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       description: 'List of users',
       schema: UserListSchema,
     }),
@@ -31,7 +31,7 @@ export const RouteConfigs = {
     request: {
       params: z.object({ id: z.string() }),
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       description: 'User detail',
       schema: UserSchema,
     }),
@@ -43,7 +43,7 @@ export const RouteConfigs = {
 
 ```typescript
 @controller({ path: '/users' })
-export class UserController extends BaseRestController {
+export class UserController extends BaseRESTController {
   constructor() {
     super({ scope: UserController.name });
   }
@@ -70,14 +70,14 @@ Register routes in the `binding()` lifecycle method:
 
 ```typescript
 @controller({ path: '/health' })
-export class HealthCheckController extends BaseRestController {
+export class HealthCheckController extends BaseRESTController {
   constructor() {
     super({ scope: HealthCheckController.name });
   }
 
   override binding(): TValueOrPromise<void> {
     this.bindRoute({ configs: RouteConfigs.GET_HEALTH }).to({
-      handler: context => context.json({ status: 'ok' }, HTTP.ResultCodes.RS_2.Ok),
+      handler: (context) => context.json({ status: 'ok' }, HTTP.ResultCodes.RS_2.Ok),
     });
   }
 }
@@ -87,7 +87,7 @@ export class HealthCheckController extends BaseRestController {
 
 ```typescript
 @controller({ path: '/health' })
-export class HealthCheckController extends BaseRestController {
+export class HealthCheckController extends BaseRESTController {
   constructor() {
     super({ scope: HealthCheckController.name });
   }
@@ -95,7 +95,7 @@ export class HealthCheckController extends BaseRestController {
   override binding(): TValueOrPromise<void> {
     this.defineRoute({
       configs: RouteConfigs.POST_PING,
-      handler: context => {
+      handler: (context) => {
         const { message } = context.req.valid('json');
         return context.json({ echo: message }, HTTP.ResultCodes.RS_2.Ok);
       },
@@ -106,11 +106,11 @@ export class HealthCheckController extends BaseRestController {
 
 ## Comparison
 
-| Method | Use Case | Pros | Cons |
-|--------|----------|------|------|
-| `@api` decorator | Most routes | Clean, declarative | Requires decorator support |
-| `bindRoute` | Dynamic routes | Programmatic control | More verbose |
-| `defineRoute` | Simple inline routes | Quick setup | Less reusable |
+| Method                  | Use Case                              | Pros                                                    | Cons                                                                  |
+| ----------------------- | ------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- |
+| `bindRoute` (preferred) | Any route, dynamic or conditional too | Handler context inferred from the config; no annotation | Registered in `binding()`                                             |
+| `defineRoute`           | A single inline route                 | One call, same inference                                | Less fluent than `bindRoute`                                          |
+| `@api` decorator        | Declarative controllers               | Config next to the handler                              | The method types its context as `TContextOf<typeof RouteConfigs.KEY>` |
 
 ## List responses
 
@@ -120,7 +120,12 @@ Every endpoint that returns a page of rows answers the same way, whether the CRU
 // Good
 const { data, range } = await this.repository.find({ filter, options: { shouldQueryRange: true } });
 return context.json(
-  this.respond({ context, format: ResponseFormats.ARRAY, payload: { count: data.length, data }, range }),
+  this.respond({
+    context,
+    format: ResponseFormats.ARRAY,
+    payload: { count: data.length, data },
+    range,
+  }),
   HTTP.ResultCodes.RS_2.Ok,
 );
 
@@ -132,12 +137,12 @@ return context.json({ data, count: data.length });
 
 What the client gets:
 
-| Header or body | Value |
-|---|---|
-| `Content-Range` | `records <start>-<end>/<total>`, or `records */<total>` for an empty page; `total` is exact |
-| `X-Response-Count` | rows in this response |
-| `X-Response-Format` | `array` |
-| Body | `{ count, data }`, or the bare array when the request sent `x-request-count: false` |
+| Header or body      | Value                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `Content-Range`     | `records <start>-<end>/<total>`, or `records */<total>` for an empty page; `total` is exact |
+| `X-Response-Count`  | rows in this response                                                                       |
+| `X-Response-Format` | `array`                                                                                     |
+| Body                | `{ count, data }`, or the bare array when the request sent `x-request-count: false`         |
 
 Three rules follow from it:
 
@@ -151,42 +156,46 @@ Three rules follow from it:
 Use Zod with `.openapi()` for automatic documentation:
 
 ```typescript
-const CreateUserSchema = z.object({
-  email: z.email(),
-  name: z.string().min(1).max(100),
-}).openapi({
-  description: 'Create user request body',
-  example: { email: 'user@example.com', name: 'John Doe' },
-});
+const CreateUserSchema = z
+  .object({
+    email: z.email(),
+    name: z.string().min(1).max(100),
+  })
+  .openapi({
+    description: 'Create user request body',
+    example: { email: 'user@example.com', name: 'John Doe' },
+  });
 
 // Zod v4 top-level string formats - not the deprecated z.string().email() chain
-const UserSchema = z.object({
-  id: z.uuid(),
-  email: z.email(),
-  name: z.string(),
-  createdAt: z.iso.datetime(),
-}).openapi({
-  description: 'User response',
-});
+const UserSchema = z
+  .object({
+    id: z.uuid(),
+    email: z.email(),
+    name: z.string(),
+    createdAt: z.iso.datetime(),
+  })
+  .openapi({
+    description: 'User response',
+  });
 ```
 
 ## Request Validation
 
 ```typescript
-// Use an explicit status-code map (with OpenApiResponses.jsonContent) when the success
-// code is not 200 - OpenApiResponses.jsonResponse() always keys the success response at 200
+// Use an explicit status-code map (with OpenAPIResponse.jsonContent) when the success
+// code is not 200 - OpenAPIResponse.json() always keys the success response at 200
 export const RouteConfigs = {
   CREATE_USER: {
     method: HTTP.Methods.POST,
     path: '/',
     request: {
-      body: OpenApiResponses.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         schema: CreateUserSchema,
         description: 'User data',
       }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.Created]: OpenApiResponses.jsonContent({
+      [HTTP.ResultCodes.RS_2.Created]: OpenAPIResponse.jsonContent({
         description: 'Created user',
         schema: UserSchema,
       }),

@@ -1,6 +1,6 @@
+import { type IRedisSentinelHelperProps, RedisSentinelHelper } from '#src/modules/redis/index';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { Redis } from 'ioredis';
-import { RedisSentinelHelper, type IRedisSentinelHelperProps } from '@/modules/redis';
 
 describe('RedisSentinelHelper', () => {
   let helper: RedisSentinelHelper | undefined;
@@ -35,23 +35,26 @@ describe('RedisSentinelHelper', () => {
     const message =
       '[RedisSentinelHelper] sentinel.nodes is required | pass sentinel: { masterName, nodes }';
 
-    expect(
-      () =>
-        new RedisSentinelHelper({
-          name: 'sentinel-test',
-          // @ts-expect-error the old shape: masterName and sentinels at the top level, no sentinel scope
-          masterName: 'mymaster',
-          sentinels: [{ host: 'h' }],
-        }),
-    ).toThrow(message);
+    expect(() => {
+      return new RedisSentinelHelper({
+        name: 'sentinel-test',
+        // @ts-expect-error the old shape: masterName and sentinels at the top level, no sentinel scope
+        masterName: 'mymaster',
+        sentinels: [{ host: 'h' }],
+      });
+    }).toThrow(message);
 
-    expect(
-      () =>
+    expect(() => {
+      return new RedisSentinelHelper({
+        name: 'sentinel-test',
         // @ts-expect-error sentinel has no nodes
-        new RedisSentinelHelper({ name: 'sentinel-test', sentinel: { masterName: 'mymaster' } }),
-    ).toThrow(message);
+        sentinel: { masterName: 'mymaster' },
+      });
+    }).toThrow(message);
 
-    expect(() => build({}, { nodes: [] })).toThrow('sentinel.nodes is required');
+    expect(() => {
+      return build({}, { nodes: [] });
+    }).toThrow('sentinel.nodes is required');
   });
 
   it('maps sentinel.masterName to ioredis name and coerces/defaults sentinel ports', () => {

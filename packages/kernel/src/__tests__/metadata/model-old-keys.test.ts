@@ -1,6 +1,6 @@
-import { model } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { MetadataRegistry } from '@/helpers/inversion';
+import { model } from '#src/decorators/index';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 /**
@@ -52,8 +52,16 @@ describe('@model - the removed keys are type errors', () => {
   });
 
   test('settings.scopeFilter', () => {
-    // @ts-expect-error scopeFilter is not a key of IModelSettings: use settings.access
-    @model({ settings: { scopeFilter: { resolve: () => null } } })
+    @model({
+      settings: {
+        // @ts-expect-error scopeFilter is not a key of IModelSettings: use settings.access
+        scopeFilter: {
+          resolve: () => {
+            return null;
+          },
+        },
+      },
+    })
     class D extends AbstractEntity {
       getSchema<T>(): T {
         return {} as T;
@@ -112,7 +120,18 @@ describe('@model - an untyped caller loses the runtime error', () => {
     ['defaultFilter', { settings: { defaultFilter: { where: {} } } }],
     ['defaultLimit', { settings: { defaultLimit: 20 } }],
     ['maxLimit', { settings: { maxLimit: 100 } }],
-    ['scopeFilter', { settings: { scopeFilter: { resolve: () => null } } }],
+    [
+      'scopeFilter',
+      {
+        settings: {
+          scopeFilter: {
+            resolve: () => {
+              return null;
+            },
+          },
+        },
+      },
+    ],
     ['skipMigrate', { skipMigrate: true }],
   ])('%s is ignored: the decorator neither throws nor applies it', (_key, metadata) => {
     const declare = () => {

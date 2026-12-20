@@ -1,6 +1,7 @@
+import type { Rule } from 'eslint';
 import { matchesGlob, relative, resolve, sep } from 'node:path';
-import type { Linter, Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { ExecutionSupport } from './execution-support';
 
@@ -34,7 +35,9 @@ export class RestrictExecutionCallSitesRule {
 
     return (
       Array.isArray(globs) &&
-      globs.some((glob) => typeof glob === 'string' && matchesGlob(path, glob))
+      globs.some((glob) => {
+        return typeof glob === 'string' && matchesGlob(path, glob);
+      })
     );
   }
 
@@ -74,7 +77,7 @@ export class RestrictExecutionCallSitesRule {
     return !isFalse && !isUndefined;
   }
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'problem',
       schema: [
@@ -95,7 +98,10 @@ export class RestrictExecutionCallSitesRule {
     },
     create: (context) => {
       const options: unknown = context.options[0];
-      const globsOf = (key: string) => AstNode.readField({ node: options, key });
+
+      const globsOf = (key: string) => {
+        return AstNode.readField({ node: options, key });
+      };
 
       if (RestrictExecutionCallSitesRule.matches({ context, globs: globsOf('allowRoot') })) {
         return {};
@@ -156,7 +162,9 @@ export class RestrictExecutionCallSitesRule {
           });
           const pattern = ExecutionSupport.child({ node, key: 'id' });
 
-          for (const property of ExecutionSupport.list({ node: pattern, key: 'properties' })) {
+          const patternProperties = ExecutionSupport.list({ node: pattern, key: 'properties' });
+
+          for (const property of patternProperties) {
             const name = ExecutionSupport.keyOf({ node: property, key: 'key' });
 
             // A rest element takes the others, and has no key.
@@ -167,11 +175,11 @@ export class RestrictExecutionCallSitesRule {
         },
       };
     },
-  };
+  });
 
   static build(
-    opts: { severity?: TRuleSeverity; allow?: string[]; allowRoot?: string[] } = {},
-  ): Linter.RuleEntry {
+    opts: { severity?: TLintSeverity; allow?: string[]; allowRoot?: string[] } = {},
+  ): TLintRuleEntry {
     const { severity = 'error', allow = [], allowRoot = [] } = opts;
 
     return [severity, { allow, allowRoot }];

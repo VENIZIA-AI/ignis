@@ -1,14 +1,15 @@
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { describe, expect, test } from 'bun:test';
-import { DurationAliases, DurationMultipliers, DurationUnits } from '@/common/constants/duration';
 
 describe('DurationUnits - the unit vocabulary', () => {
   test('every declared unit is in SCHEME_SET, so isValid cannot drift from the constants', () => {
-    const declared = Object.values(DurationUnits).filter((value) => typeof value === 'string');
+    const declared = Object.values(DurationUnits).filter((value) => {
+      return typeof value === 'string';
+    });
 
     expect(declared.length).toBe(8);
 
     for (const unit of declared) {
-      expect(DurationUnits.isValid(unit as string)).toBe(true);
       expect(DurationUnits.isValid(unit as string)).toBe(true);
     }
   });
@@ -21,28 +22,8 @@ describe('DurationUnits - the unit vocabulary', () => {
 });
 
 describe('DurationMultipliers - converting a window to milliseconds', () => {
-  test('each multiplier is its predecessor scaled, so no arm can drift alone', () => {
-    expect(DurationMultipliers.SECOND).toBe(1000);
-    expect(DurationMultipliers.MINUTE).toBe(60 * DurationMultipliers.SECOND);
-    expect(DurationMultipliers.HOUR).toBe(60 * DurationMultipliers.MINUTE);
-    expect(DurationMultipliers.DAY).toBe(24 * DurationMultipliers.HOUR);
-    expect(DurationMultipliers.WEEK).toBe(7 * DurationMultipliers.DAY);
-  });
-
-  test('a month is 30 days and a year 365 - nominal, and pinned so a "fix" is a deliberate change', () => {
-    expect(DurationMultipliers.MONTH).toBe(30 * DurationMultipliers.DAY);
-    expect(DurationMultipliers.YEAR).toBe(365 * DurationMultipliers.DAY);
-  });
-
-  test('BY_UNIT covers every unit in the vocabulary', () => {
-    for (const unit of DurationUnits.values()) {
-      expect(typeof DurationMultipliers.BY_UNIT[unit]).toBe('number');
-    }
-  });
-
   test('converts the values a consumer already depends on', () => {
     expect(DurationMultipliers.toMilliseconds({ unit: 'day', value: 3 })).toBe(259_200_000);
-    expect(DurationMultipliers.toMilliseconds({ unit: 'month', value: 1 })).toBe(2_592_000_000);
     expect(DurationMultipliers.toMilliseconds({ unit: 'hour', value: 36 })).toBe(129_600_000);
   });
 
@@ -69,89 +50,68 @@ describe('DurationMultipliers - converting a window to milliseconds', () => {
   });
 });
 
-describe('DurationAliases.resolve - written units', () => {
-  test('accepts short, long and plural spellings, and ignores case and surrounding space', () => {
-    const writtenForms = ['d', 'day', 'days', 'DAY', '  Days  '];
-
-    for (const written of writtenForms) {
-      expect(DurationAliases.resolve(written)).toBe(DurationUnits.DAY);
-    }
+describe('DurationMultipliers - the multipliers a consumer reads directly', () => {
+  test('each constant has the 0.5.0 value', () => {
+    expect(DurationMultipliers.MILLISECOND).toBe(1);
+    expect(DurationMultipliers.SECOND).toBe(1000);
+    expect(DurationMultipliers.MINUTE).toBe(60_000);
+    expect(DurationMultipliers.HOUR).toBe(3_600_000);
+    expect(DurationMultipliers.DAY).toBe(86_400_000);
+    expect(DurationMultipliers.WEEK).toBe(604_800_000);
+    expect(DurationMultipliers.MONTH).toBe(2_592_000_000);
+    expect(DurationMultipliers.YEAR).toBe(31_536_000_000);
   });
 
-  test('`m` is minute and `mo` is month - the one ambiguity worth pinning', () => {
-    expect(DurationAliases.resolve('m')).toBe(DurationUnits.MINUTE);
-    expect(DurationAliases.resolve('mo')).toBe(DurationUnits.MONTH);
-    expect(DurationAliases.resolve('min')).toBe(DurationUnits.MINUTE);
-    expect(DurationAliases.resolve('month')).toBe(DurationUnits.MONTH);
-  });
+  test('BY_UNIT has one multiplier per unit, and toMilliseconds reads it', () => {
+    const units = DurationUnits.values();
 
-  test('every canonical unit name parses back to itself, so no alias table entry can go missing', () => {
-    for (const unit of DurationUnits.values()) {
-      expect<string | null>(DurationAliases.resolve(unit)).toBe(unit);
-    }
-  });
+    expect(Object.keys(DurationMultipliers.BY_UNIT).sort()).toEqual([...units].sort());
 
-  test('an unknown spelling is null, never a guess', () => {
-    expect(DurationAliases.resolve('fortnight')).toBeNull();
-    expect(DurationAliases.resolve('')).toBeNull();
-    expect(DurationAliases.resolve(null as never)).toBeNull();
-  });
-});
-
-describe('DurationMultipliers.fromMilliseconds and convert - the inverse and the cross', () => {
-  test('fromMilliseconds inverts toMilliseconds', () => {
-    expect(DurationMultipliers.fromMilliseconds({ milliseconds: 259_200_000, unit: 'day' })).toBe(
-      3,
+    expect(DurationMultipliers.toMilliseconds({ unit: DurationUnits.WEEK, value: 2 })).toBe(
+      1_209_600_000,
     );
-    expect(DurationMultipliers.fromMilliseconds({ milliseconds: 1500, unit: 'second' })).toBe(1.5);
-  });
-
-  test('it stays fractional - rounding would lose a 36-hour window asked for in days', () => {
-    expect(DurationMultipliers.fromMilliseconds({ milliseconds: 129_600_000, unit: 'day' })).toBe(
-      1.5,
+    expect(DurationMultipliers.toMilliseconds({ unit: DurationUnits.MONTH, value: 1 })).toBe(
+      DurationMultipliers.MONTH,
+    );
+    expect(DurationMultipliers.toMilliseconds({ unit: DurationUnits.YEAR, value: 1 })).toBe(
+      DurationMultipliers.YEAR,
     );
   });
 
-  test('convert crosses units without going through the caller', () => {
-    expect(DurationMultipliers.convert({ value: 36, from: 'hour', to: 'day' })).toBe(1.5);
-    expect(DurationMultipliers.convert({ value: 2, from: 'week', to: 'day' })).toBe(14);
-    expect(DurationMultipliers.convert({ value: 1, from: 'day', to: 'day' })).toBe(1);
+  test('the unit strings are the 0.5.0 ones', () => {
+    expect([DurationUnits.WEEK, DurationUnits.MONTH, DurationUnits.YEAR]).toEqual([
+      'week',
+      'month',
+      'year',
+    ]);
   });
 
-  test('both answer null for input they cannot convert', () => {
+  test('a restored unit keeps the guards of requireMilliseconds and requireSeconds', () => {
+    const name = 'x';
+
+    const require = (duration: IDuration) => {
+      return () => {
+        return DurationMultipliers.requireMilliseconds({ duration, name });
+      };
+    };
+
+    expect(require({ unit: 'year', value: 1 })()).toBe(31_536_000_000);
+    expect(require({ unit: 'year', value: 1e-12 })()).toBe(1);
+    expect(require({ unit: 'year', value: 300_000 })).toThrow('x must be');
+    expect(require({ unit: 'month', value: -1e-10 })).toThrow('x must be');
+    expect(require({ unit: 'week', value: -1 })).toThrow('x must be');
     expect(
-      DurationMultipliers.fromMilliseconds({ milliseconds: 1, unit: 'fortnight' as never }),
-    ).toBeNull();
-    expect(DurationMultipliers.convert({ value: 1, from: 'day', to: 'eon' as never })).toBeNull();
-    expect(DurationMultipliers.convert({ value: Number.NaN, from: 'day', to: 'hour' })).toBeNull();
-  });
-});
-
-describe('DurationMultipliers.parse - written durations', () => {
-  test('reads the shapes a config value actually arrives in', () => {
-    expect(DurationMultipliers.parse('30d')).toEqual({ unit: 'day', value: 30 });
-    expect(DurationMultipliers.parse('1500 ms')).toEqual({ unit: 'millisecond', value: 1500 });
-    expect(DurationMultipliers.parse('2 Hours')).toEqual({ unit: 'hour', value: 2 });
-    expect(DurationMultipliers.parse('  7w  ')).toEqual({ unit: 'week', value: 7 });
+      DurationMultipliers.requireSeconds({ duration: { unit: 'year', value: 1e-12 }, name }),
+    ).toBe(1);
   });
 
-  test('carries sign and fraction through', () => {
-    expect(DurationMultipliers.parse('-1d')).toEqual({ unit: 'day', value: -1 });
-    expect(DurationMultipliers.parse('1.5h')).toEqual({ unit: 'hour', value: 1.5 });
-  });
-
-  test('refuses anything it cannot read whole - no partial credit', () => {
-    const inputs = ['30', 'd', '30 dd', '30d extra', '', 'thirty days', '1e3d'];
-
-    for (const input of inputs) {
-      expect(DurationMultipliers.parse(input)).toBeNull();
-    }
-  });
-
-  test('parseToMilliseconds is the whole trip, and inherits the same null', () => {
-    expect(DurationMultipliers.parseToMilliseconds('30d')).toBe(2_592_000_000);
-    expect(DurationMultipliers.parseToMilliseconds('1.5h')).toBe(5_400_000);
-    expect(DurationMultipliers.parseToMilliseconds('nonsense')).toBeNull();
+  test('requireMilliseconds and requireSeconds accept the restored units', () => {
+    expect(
+      DurationMultipliers.requireMilliseconds({ duration: { unit: 'week', value: 1 }, name: 'x' }),
+    ).toBe(604_800_000);
+    expect(
+      DurationMultipliers.requireSeconds({ duration: { unit: 'month', value: 1 }, name: 'x' }),
+    ).toBe(2_592_000);
   });
 });
 
@@ -164,28 +124,7 @@ describe('DurationMultipliers - an inherited property name is not a unit', () =>
     }
   });
 
-  test('fromMilliseconds answers null', () => {
-    for (const unit of INHERITED) {
-      expect(
-        DurationMultipliers.fromMilliseconds({ milliseconds: 5, unit: unit as never }),
-      ).toBeNull();
-    }
-  });
-
-  test('convert answers null for an inherited name on either side', () => {
-    for (const unit of INHERITED) {
-      expect(
-        DurationMultipliers.convert({ value: 5, from: unit as never, to: 'second' }),
-      ).toBeNull();
-      expect(
-        DurationMultipliers.convert({ value: 5, from: 'second', to: unit as never }),
-      ).toBeNull();
-    }
-  });
-
   test('a real unit still converts', () => {
     expect(DurationMultipliers.toMilliseconds({ unit: 'minute', value: 2 })).toBe(120_000);
-    expect(DurationMultipliers.fromMilliseconds({ milliseconds: 120_000, unit: 'minute' })).toBe(2);
-    expect(DurationMultipliers.convert({ value: 2, from: 'minute', to: 'second' })).toBe(120);
   });
 });

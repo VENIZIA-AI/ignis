@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { SqliteDataSourceFixture } from './fixtures/sqlite-datasource.fixture';
+import { SqliteDataSourceFixture } from './fixtures/sqlite-datasource.fixture.ts';
 
 /** The datasource with settings as untyped configuration can carry them. */
 const withSettings = (settings: object): SqliteDataSourceFixture => {
@@ -16,7 +16,9 @@ describe('BaseSqliteDataSource.getConnectionString', () => {
 
   for (const settings of [{}, { url: '' }, { url: 7 }, { url: { path: 'x' } }]) {
     test(`${JSON.stringify(settings)} is refused for want of a url`, () => {
-      expect(() => withSettings(settings).getConnectionString()).toThrow(/No 'url' in settings/);
+      expect(() => {
+        return withSettings(settings).getConnectionString();
+      }).toThrow(/No 'url' in settings/);
     });
   }
 });

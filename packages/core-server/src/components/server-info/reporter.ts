@@ -1,4 +1,4 @@
-import type { IServerTime } from './common';
+import type { IServerTime } from './common/index.ts';
 
 /** Assembles what `GET <path>/time` answers. Reads the clock and the process time zone, nothing else. */
 export class ServerInfoReporter {
@@ -58,7 +58,9 @@ export class ServerInfoReporter {
 
     const parts: Record<string, string> = {};
 
-    for (const part of ServerInfoReporter.getFormatter({ timeZone: tz }).formatToParts(now)) {
+    const formattedParts = ServerInfoReporter.getFormatter({ timeZone: tz }).formatToParts(now);
+
+    for (const part of formattedParts) {
       parts[part.type] = part.value;
     }
 

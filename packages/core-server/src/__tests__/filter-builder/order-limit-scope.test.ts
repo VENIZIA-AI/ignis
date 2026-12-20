@@ -1,9 +1,8 @@
-import { describe, test, expect, spyOn } from 'bun:test';
 import { PostgresFilterBuilder } from '@venizia/ignis-connectors/postgres';
-import type { TDrizzleQueryOptions } from '@venizia/ignis-kernel';
-import { DEFAULT_LIMIT } from '@venizia/ignis-kernel';
 import type { TRelationConfig } from '@venizia/ignis-connectors/postgres';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
+import type { TDrizzleQueryOptions } from '@venizia/ignis-kernel';
+import { DEFAULT_LIMIT, MetadataRegistry } from '@venizia/ignis-kernel';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
 
 const table = pgTable('categories', {
@@ -89,10 +88,14 @@ describe("to-many relation scope honors the relation model's defaultLimit", () =
     // models.getBySchema is exercised, so this is a fixture-boundary cast.
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
       models: {
-        isShared: () => false,
-        getBySchema: () => ({
-          metadata: { type: 'entity', settings: { query: { limit: { default: 7 } } } },
-        }),
+        isShared: () => {
+          return false;
+        },
+        getBySchema: () => {
+          return {
+            metadata: { type: 'entity', settings: { query: { limit: { default: 7 } } } },
+          };
+        },
       },
     } as any);
 
@@ -107,10 +110,14 @@ describe("to-many relation scope honors the relation model's defaultLimit", () =
     // Fixture-boundary cast - see comment on the first mock in this describe block.
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
       models: {
-        isShared: () => false,
-        getBySchema: () => ({
-          metadata: { type: 'entity', settings: { query: { limit: { default: 7 } } } },
-        }),
+        isShared: () => {
+          return false;
+        },
+        getBySchema: () => {
+          return {
+            metadata: { type: 'entity', settings: { query: { limit: { default: 7 } } } },
+          };
+        },
       },
     } as any);
 
@@ -124,8 +131,12 @@ describe("to-many relation scope honors the relation model's defaultLimit", () =
     // Fixture-boundary cast - see comment on the first mock in this describe block.
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
       models: {
-        isShared: () => false,
-        getBySchema: () => ({ metadata: { type: 'entity', settings: {} } }),
+        isShared: () => {
+          return false;
+        },
+        getBySchema: () => {
+          return { metadata: { type: 'entity', settings: {} } };
+        },
       },
     } as any);
 

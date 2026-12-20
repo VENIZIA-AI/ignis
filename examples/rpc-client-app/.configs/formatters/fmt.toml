@@ -1,0 +1,33 @@
+# The format of this project, read by `bun fmt` through `--config` (the `fmt` script in package.json). Only `[fmt]` lives here.
+# `ignorePatterns` is relative to the project folder.
+[fmt]
+printWidth = 100
+singleQuote = true
+arrowParens = "always"
+flavor = "oxfmt"
+ignorePatterns = ["src/api/schema.d.ts"]
+
+[fmt.sortImports]
+newlinesBetween = false
+groups = [
+  "react",
+  { newlinesBetween = true },
+  [
+    "subpath",
+    "internal",
+  ],
+  [
+    "builtin",
+    "external",
+  ],
+  [
+    "parent",
+    "sibling",
+    "index",
+  ],
+  "unknown",
+]
+
+[[fmt.sortImports.customGroups]]
+groupName = "react"
+elementNamePattern = ["react"]

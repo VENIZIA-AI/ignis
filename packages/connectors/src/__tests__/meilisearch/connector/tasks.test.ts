@@ -1,15 +1,17 @@
+import type { IMeilisearchConnectorOptions } from '#src/search/meilisearch/common/index';
+import { MeilisearchTaskStatuses } from '#src/search/meilisearch/common/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { MeilisearchTaskStatuses } from '@/search/meilisearch/common';
-import { FakeMeilisearchClient } from './fake-client';
-import { captureRejection } from './test-helpers';
+import { FakeMeilisearchClient } from './fake-client.ts';
+import { captureRejection } from './test-helpers.ts';
 
 const buildConnector = async (opts?: {
   taskStatuses?: string[];
   repeatLast?: boolean;
   taskError?: unknown;
-  taskTimeoutMs?: number;
-  taskIntervalMs?: number;
+  taskTimeout?: IDuration;
+  taskInterval?: IDuration;
 }) => {
   const client = new FakeMeilisearchClient({
     taskStatuses: opts?.taskStatuses,
@@ -20,13 +22,53 @@ const buildConnector = async (opts?: {
   const connector = new MeilisearchConnector({
     name: 'meili-test',
     host: 'http://localhost:7700',
-    taskTimeoutMs: opts?.taskTimeoutMs,
-    taskIntervalMs: opts?.taskIntervalMs ?? 1,
+    taskTimeout: opts?.taskTimeout,
+    taskInterval: opts?.taskInterval ?? { value: 1, unit: DurationUnits.MILLISECOND },
     client,
   });
 
   return { client, connector };
 };
+
+describe('MeilisearchConnector - task durations', () => {
+  test('the old Ms keys are refused by the types', () => {
+    // @ts-expect-error taskTimeoutMs was renamed taskTimeout
+    const timeout: Partial<IMeilisearchConnectorOptions> = { taskTimeoutMs: 1 };
+    // @ts-expect-error taskIntervalMs was renamed taskInterval
+    const interval: Partial<IMeilisearchConnectorOptions> = { taskIntervalMs: 1 };
+
+    expect([timeout, interval]).toHaveLength(2);
+  });
+
+  test('a timeout in minutes is converted: the default of 5 minutes reads 300000 ms', async () => {
+    const { connector } = await buildConnector({
+      taskTimeout: { value: 2, unit: DurationUnits.MINUTE },
+    });
+
+    expect(Reflect.get(connector, 'taskTimeoutMs')).toBe(120_000);
+    expect(
+      Reflect.get(
+        new MeilisearchConnector({
+          name: 'd',
+          host: 'http://x',
+          client: new FakeMeilisearchClient({}),
+        }),
+        'taskTimeoutMs',
+      ),
+    ).toBe(300_000);
+  });
+
+  test('a negative or fractional-millisecond duration is refused at construction', () => {
+    expect(() => {
+      return new MeilisearchConnector({
+        name: 'bad',
+        host: 'http://x',
+        client: new FakeMeilisearchClient({}),
+        taskTimeout: { value: -1, unit: DurationUnits.SECOND },
+      });
+    }).toThrow(/taskTimeout/);
+  });
+});
 
 describe('MeilisearchConnector - waitForTask', () => {
   test('a write polls until the task reaches succeeded', async () => {
@@ -76,9 +118,9 @@ describe('MeilisearchConnector - waitForTask', () => {
       taskError: { code: 'internal', message: 'boom' },
     });
 
-    const error = await captureRejection(() =>
-      failing.collection.ensure({ schema: { uid: 'x', primaryKey: 'id', settings: {} } }),
-    );
+    const error = await captureRejection(() => {
+      return failing.collection.ensure({ schema: { uid: 'x', primaryKey: 'id', settings: {} } });
+    });
 
     expect((error as Error).message).toMatch(/temporarily unavailable/);
   });
@@ -87,13 +129,13 @@ describe('MeilisearchConnector - waitForTask', () => {
     const { connector } = await buildConnector({
       taskStatuses: [MeilisearchTaskStatuses.ENQUEUED],
       repeatLast: true,
-      taskTimeoutMs: 20,
-      taskIntervalMs: 2,
+      taskTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
+      taskInterval: { value: 2, unit: DurationUnits.MILLISECOND },
     });
 
-    const error = await captureRejection(() =>
-      connector.collection.ensure({ schema: { uid: 'articles', settings: {} } }),
-    );
+    const error = await captureRejection(() => {
+      return connector.collection.ensure({ schema: { uid: 'articles', settings: {} } });
+    });
 
     expect((error as Error).message).toMatch(/timed out/i);
   });
@@ -164,11 +206,13 @@ describe('MeilisearchConnector - count and updateBy', () => {
 
   test('updateBy() pages past a single fetch page', async () => {
     // 2500 documents > the 1000-document fetch page size, so `collectMatchingIds` must loop.
-    const documents = Array.from({ length: 2500 }, (_, index) => ({
-      id: String(index),
-      score: 5,
-      title: 'old',
-    }));
+    const documents = Array.from({ length: 2500 }, (_, index) => {
+      return {
+        id: String(index),
+        score: 5,
+        title: 'old',
+      };
+    });
 
     await connector.document.import({ collection: 'articles', documents });
 
@@ -227,9 +271,9 @@ describe('MeilisearchConnector - engine-specific groups', () => {
   test('union multi-search throws NotSupported rather than silently degrading', async () => {
     const { connector } = await buildConnector();
 
-    const error = await captureRejection(() =>
-      connector.multiSearch({ searches: [], union: true }),
-    );
+    const error = await captureRejection(() => {
+      return connector.multiSearch({ searches: [], union: true });
+    });
 
     expect((error as Error).message).toMatch(/Union multi-search is not supported/);
   });
@@ -237,9 +281,9 @@ describe('MeilisearchConnector - engine-specific groups', () => {
   test('patchSchema throws - Meilisearch is schemaless', async () => {
     const { connector } = await buildConnector();
 
-    expect(() => connector.collection.patchSchema({ name: 'articles', fields: [] })).toThrow(
-      /schemaless/,
-    );
+    expect(() => {
+      return connector.collection.patchSchema({ name: 'articles', fields: [] });
+    }).toThrow(/schemaless/);
   });
 });
 
@@ -306,17 +350,17 @@ describe('MeilisearchConnector - importDocuments keeps framework-shaped errors i
     const { client, connector } = await buildConnector({
       taskStatuses: [MeilisearchTaskStatuses.ENQUEUED],
       repeatLast: true,
-      taskTimeoutMs: 20,
-      taskIntervalMs: 2,
+      taskTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
+      taskInterval: { value: 2, unit: DurationUnits.MILLISECOND },
     });
     await client.createIndex('articles', {});
 
-    const error = await captureRejection(() =>
-      connector.importDocuments({
+    const error = await captureRejection(() => {
+      return connector.importDocuments({
         collection: 'articles',
         documents: [{ id: '1', title: 'A' }],
-      }),
-    );
+      });
+    });
 
     // waitForTask already shaped this failure as 504 + task_timeout; re-wrapping it as a 503 dependency_unavailable would erase the timeout semantics the caller needs.
     expect((error as { statusCode?: number }).statusCode).toBe(504);

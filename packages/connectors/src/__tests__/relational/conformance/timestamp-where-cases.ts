@@ -1,6 +1,6 @@
-import type { TWhere } from '@venizia/ignis-kernel';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import type { TWhere } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
 /**
@@ -15,7 +15,9 @@ export const idsOfBody = (body: unknown): unknown[] => {
     throw new Error('Expected a response body with a `data` list');
   }
 
-  return body.data.map((row: Record<string, unknown>) => row.id);
+  return body.data.map((row: Record<string, unknown>) => {
+    return row.id;
+  });
 };
 
 export const TIMESTAMP_TABLE = 'ts_where_event';
@@ -29,8 +31,11 @@ export const TIMESTAMP_ROWS: Array<{ id: number; at: Date | null }> = [
 ];
 
 const NOV_7 = '2026-11-07T00:00:00.000Z';
+
 const NOV_8 = '2026-11-08T12:30:00Z';
+
 const NOV_7_MS = Date.parse(NOV_7);
+
 const NOV_8_MS = Date.parse(NOV_8);
 
 interface IAcceptedCase {
@@ -40,73 +45,223 @@ interface IAcceptedCase {
 }
 
 const ACCEPTED: IAcceptedCase[] = [
-  { name: 'a bare ISO date-time with Z', where: (c) => ({ [c]: NOV_7 }), ids: [2] },
-  { name: 'a bare date', where: (c) => ({ [c]: '2026-11-07' }), ids: [2] },
+  {
+    name: 'a bare ISO date-time with Z',
+    where: (c) => {
+      return { [c]: NOV_7 };
+    },
+    ids: [2],
+  },
+  {
+    name: 'a bare date',
+    where: (c) => {
+      return { [c]: '2026-11-07' };
+    },
+    ids: [2],
+  },
   {
     name: 'a date-time with an offset',
-    where: (c) => ({ [c]: '2026-11-07T07:00:00+07:00' }),
+    where: (c) => {
+      return { [c]: '2026-11-07T07:00:00+07:00' };
+    },
     ids: [2],
   },
-  { name: 'a date-time with no seconds', where: (c) => ({ [c]: '2026-11-07T00:00Z' }), ids: [2] },
+  {
+    name: 'a date-time with no seconds',
+    where: (c) => {
+      return { [c]: '2026-11-07T00:00Z' };
+    },
+    ids: [2],
+  },
   {
     name: 'a date-time with fractional seconds',
-    where: (c) => ({ [c]: '2026-11-07T00:00:00.000Z' }),
+    where: (c) => {
+      return { [c]: '2026-11-07T00:00:00.000Z' };
+    },
     ids: [2],
   },
-  { name: 'epoch milliseconds', where: (c) => ({ [c]: NOV_7_MS }), ids: [2] },
-  { name: 'a Date', where: (c) => ({ [c]: new Date(NOV_7) }), ids: [2] },
-  { name: 'null', where: (c) => ({ [c]: null }), ids: [4] },
-  { name: 'eq', where: (c) => ({ [c]: { eq: NOV_7 } }), ids: [2] },
-  { name: 'ne', where: (c) => ({ [c]: { ne: NOV_7 } }), ids: [1, 3] },
-  { name: 'neq', where: (c) => ({ [c]: { neq: '2026-11-07' } }), ids: [1, 3] },
-  { name: 'is', where: (c) => ({ [c]: { is: NOV_7 } }), ids: [2] },
-  { name: 'isn', where: (c) => ({ [c]: { isn: NOV_7 } }), ids: [1, 3] },
-  { name: 'gt with a string', where: (c) => ({ [c]: { gt: '2026-11-07' } }), ids: [3] },
-  { name: 'gt with a number', where: (c) => ({ [c]: { gt: NOV_7_MS } }), ids: [3] },
-  { name: 'gte', where: (c) => ({ [c]: { gte: NOV_7 } }), ids: [2, 3] },
-  { name: 'lt', where: (c) => ({ [c]: { lt: NOV_7 } }), ids: [1] },
-  { name: 'lte', where: (c) => ({ [c]: { lte: NOV_7 } }), ids: [1, 2] },
+  {
+    name: 'epoch milliseconds',
+    where: (c) => {
+      return { [c]: NOV_7_MS };
+    },
+    ids: [2],
+  },
+  {
+    name: 'a Date',
+    where: (c) => {
+      return { [c]: new Date(NOV_7) };
+    },
+    ids: [2],
+  },
+  {
+    name: 'null',
+    where: (c) => {
+      return { [c]: null };
+    },
+    ids: [4],
+  },
+  {
+    name: 'eq',
+    where: (c) => {
+      return { [c]: { eq: NOV_7 } };
+    },
+    ids: [2],
+  },
+  {
+    name: 'ne',
+    where: (c) => {
+      return { [c]: { ne: NOV_7 } };
+    },
+    ids: [1, 3],
+  },
+  {
+    name: 'neq',
+    where: (c) => {
+      return { [c]: { neq: '2026-11-07' } };
+    },
+    ids: [1, 3],
+  },
+  {
+    name: 'is',
+    where: (c) => {
+      return { [c]: { is: NOV_7 } };
+    },
+    ids: [2],
+  },
+  {
+    name: 'isn',
+    where: (c) => {
+      return { [c]: { isn: NOV_7 } };
+    },
+    ids: [1, 3],
+  },
+  {
+    name: 'gt with a string',
+    where: (c) => {
+      return { [c]: { gt: '2026-11-07' } };
+    },
+    ids: [3],
+  },
+  {
+    name: 'gt with a number',
+    where: (c) => {
+      return { [c]: { gt: NOV_7_MS } };
+    },
+    ids: [3],
+  },
+  {
+    name: 'gte',
+    where: (c) => {
+      return { [c]: { gte: NOV_7 } };
+    },
+    ids: [2, 3],
+  },
+  {
+    name: 'lt',
+    where: (c) => {
+      return { [c]: { lt: NOV_7 } };
+    },
+    ids: [1],
+  },
+  {
+    name: 'lte',
+    where: (c) => {
+      return { [c]: { lte: NOV_7 } };
+    },
+    ids: [1, 2],
+  },
   {
     name: 'gt and lt together',
-    where: (c) => ({ [c]: { gt: '2026-11-06', lt: NOV_8 } }),
+    where: (c) => {
+      return { [c]: { gt: '2026-11-06', lt: NOV_8 } };
+    },
     ids: [2],
   },
   {
     name: 'between, a string and a number',
-    where: (c) => ({ [c]: { between: [NOV_7, NOV_8_MS] } }),
+    where: (c) => {
+      return { [c]: { between: [NOV_7, NOV_8_MS] } };
+    },
     ids: [2, 3],
   },
   {
     name: 'notBetween',
-    where: (c) => ({ [c]: { notBetween: [NOV_7, NOV_8] } }),
+    where: (c) => {
+      return { [c]: { notBetween: [NOV_7, NOV_8] } };
+    },
     ids: [1],
   },
-  { name: 'in', where: (c) => ({ [c]: { in: [NOV_7, NOV_8_MS] } }), ids: [2, 3] },
-  { name: 'inq', where: (c) => ({ [c]: { inq: ['2026-11-07', NOV_8] } }), ids: [2, 3] },
-  { name: 'nin', where: (c) => ({ [c]: { nin: [NOV_7, NOV_8] } }), ids: [1] },
   {
-    name: 'in with a Date and a string',
-    where: (c) => ({ [c]: { in: [new Date(NOV_7), NOV_8] } }),
+    name: 'in',
+    where: (c) => {
+      return { [c]: { in: [NOV_7, NOV_8_MS] } };
+    },
     ids: [2, 3],
   },
-  { name: 'a bare array', where: (c) => ({ [c]: [NOV_7, NOV_8] }), ids: [2, 3] },
-  { name: 'an empty in list', where: (c) => ({ [c]: { in: [] } }), ids: [] },
+  {
+    name: 'inq',
+    where: (c) => {
+      return { [c]: { inq: ['2026-11-07', NOV_8] } };
+    },
+    ids: [2, 3],
+  },
+  {
+    name: 'nin',
+    where: (c) => {
+      return { [c]: { nin: [NOV_7, NOV_8] } };
+    },
+    ids: [1],
+  },
+  {
+    name: 'in with a Date and a string',
+    where: (c) => {
+      return { [c]: { in: [new Date(NOV_7), NOV_8] } };
+    },
+    ids: [2, 3],
+  },
+  {
+    name: 'a bare array',
+    where: (c) => {
+      return { [c]: [NOV_7, NOV_8] };
+    },
+    ids: [2, 3],
+  },
+  {
+    name: 'an empty in list',
+    where: (c) => {
+      return { [c]: { in: [] } };
+    },
+    ids: [],
+  },
   {
     name: 'not with an operator object',
-    where: (c) => ({ [c]: { not: { gt: NOV_7 } } }),
+    where: (c) => {
+      return { [c]: { not: { gt: NOV_7 } } };
+    },
     ids: [1, 2],
   },
-  { name: 'not with a bare value', where: (c) => ({ [c]: { not: NOV_7 } }), ids: [1, 3] },
+  {
+    name: 'not with a bare value',
+    where: (c) => {
+      return { [c]: { not: NOV_7 } };
+    },
+    ids: [1, 3],
+  },
   {
     name: 'inside or',
-    where: (c) => ({ or: [{ [c]: { lt: NOV_7 } }, { [c]: { gt: '2026-11-08' } }] }),
+    where: (c) => {
+      return { or: [{ [c]: { lt: NOV_7 } }, { [c]: { gt: '2026-11-08' } }] };
+    },
     ids: [1, 3],
   },
   {
     name: 'inside and, nested in or',
-    where: (c) => ({
-      or: [{ and: [{ [c]: { gte: '2026-11-07' } }, { [c]: { lt: NOV_8 } }] }, { [c]: null }],
-    }),
+    where: (c) => {
+      return {
+        or: [{ and: [{ [c]: { gte: '2026-11-07' } }, { [c]: { lt: NOV_8 } }] }, { [c]: null }],
+      };
+    },
     ids: [2, 4],
   },
 ];
@@ -119,59 +274,206 @@ interface IRefusedCase {
 }
 
 const REFUSED: IRefusedCase[] = [
-  { name: 'a word', where: (c) => ({ [c]: 'tomorrow' }), echo: 'tomorrow' },
-  { name: 'a locale date', where: (c) => ({ [c]: '11/07/2026' }), echo: '11/07/2026' },
-  { name: 'a day past the end of the month', where: (c) => ({ [c]: '2026-02-31' }) },
-  { name: 'a month past 12', where: (c) => ({ [c]: '2026-13-01' }) },
-  { name: 'an hour past 23', where: (c) => ({ [c]: '2026-11-07T24:00:00Z' }) },
-  { name: 'a date-time with no zone', where: (c) => ({ [c]: '2026-11-07T10:00:00' }) },
-  { name: 'an empty string', where: (c) => ({ [c]: '' }) },
-  { name: 'a numeric string', where: (c) => ({ [c]: String(NOV_7_MS) }), echo: String(NOV_7_MS) },
-  { name: 'NaN', where: (c) => ({ [c]: Number.NaN }) },
-  { name: 'Infinity', where: (c) => ({ [c]: { gt: Number.POSITIVE_INFINITY } }) },
-  { name: 'a number past the Date range', where: (c) => ({ [c]: { gt: 8.64e15 + 1 } }) },
-  { name: 'an invalid Date', where: (c) => ({ [c]: { gt: new Date('nope') } }) },
-  { name: 'a boolean', where: (c) => ({ [c]: true }) },
-  { name: 'a boolean operand', where: (c) => ({ [c]: { eq: false } }) },
-  { name: 'an object', where: (c) => ({ [c]: { foo: 1 } }) },
-  { name: 'an object operand', where: (c) => ({ [c]: { gt: { a: 1 } } }) },
-  { name: 'undefined as an operand', where: (c) => ({ [c]: { gt: undefined } }) },
-  { name: 'a bad gt', where: (c) => ({ [c]: { gt: 'bad' } }), echo: 'bad' },
-  { name: 'a bad lte', where: (c) => ({ [c]: { lte: 'bad' } }), echo: 'bad' },
-  { name: 'a bad ne', where: (c) => ({ [c]: { ne: 'bad' } }), echo: 'bad' },
-  { name: 'a bad element of in', where: (c) => ({ [c]: { in: [NOV_7, 'bad'] } }), echo: 'bad' },
-  { name: 'a bad element of nin', where: (c) => ({ [c]: { nin: [true] } }) },
-  { name: 'a bad element of a bare array', where: (c) => ({ [c]: [NOV_7, 'bad'] }), echo: 'bad' },
+  {
+    name: 'a word',
+    where: (c) => {
+      return { [c]: 'tomorrow' };
+    },
+    echo: 'tomorrow',
+  },
+  {
+    name: 'a locale date',
+    where: (c) => {
+      return { [c]: '11/07/2026' };
+    },
+    echo: '11/07/2026',
+  },
+  {
+    name: 'a day past the end of the month',
+    where: (c) => {
+      return { [c]: '2026-02-31' };
+    },
+  },
+  {
+    name: 'a month past 12',
+    where: (c) => {
+      return { [c]: '2026-13-01' };
+    },
+  },
+  {
+    name: 'an hour past 23',
+    where: (c) => {
+      return { [c]: '2026-11-07T24:00:00Z' };
+    },
+  },
+  {
+    name: 'a date-time with no zone',
+    where: (c) => {
+      return { [c]: '2026-11-07T10:00:00' };
+    },
+  },
+  {
+    name: 'an empty string',
+    where: (c) => {
+      return { [c]: '' };
+    },
+  },
+  {
+    name: 'a numeric string',
+    where: (c) => {
+      return { [c]: String(NOV_7_MS) };
+    },
+    echo: String(NOV_7_MS),
+  },
+  {
+    name: 'NaN',
+    where: (c) => {
+      return { [c]: Number.NaN };
+    },
+  },
+  {
+    name: 'Infinity',
+    where: (c) => {
+      return { [c]: { gt: Number.POSITIVE_INFINITY } };
+    },
+  },
+  {
+    name: 'a number past the Date range',
+    where: (c) => {
+      return { [c]: { gt: 8.64e15 + 1 } };
+    },
+  },
+  {
+    name: 'an invalid Date',
+    where: (c) => {
+      return { [c]: { gt: new Date('nope') } };
+    },
+  },
+  {
+    name: 'a boolean',
+    where: (c) => {
+      return { [c]: true };
+    },
+  },
+  {
+    name: 'a boolean operand',
+    where: (c) => {
+      return { [c]: { eq: false } };
+    },
+  },
+  {
+    name: 'an object',
+    where: (c) => {
+      return { [c]: { foo: 1 } };
+    },
+  },
+  {
+    name: 'an object operand',
+    where: (c) => {
+      return { [c]: { gt: { a: 1 } } };
+    },
+  },
+  {
+    name: 'undefined as an operand',
+    where: (c) => {
+      return { [c]: { gt: undefined } };
+    },
+  },
+  {
+    name: 'a bad gt',
+    where: (c) => {
+      return { [c]: { gt: 'bad' } };
+    },
+    echo: 'bad',
+  },
+  {
+    name: 'a bad lte',
+    where: (c) => {
+      return { [c]: { lte: 'bad' } };
+    },
+    echo: 'bad',
+  },
+  {
+    name: 'a bad ne',
+    where: (c) => {
+      return { [c]: { ne: 'bad' } };
+    },
+    echo: 'bad',
+  },
+  {
+    name: 'a bad element of in',
+    where: (c) => {
+      return { [c]: { in: [NOV_7, 'bad'] } };
+    },
+    echo: 'bad',
+  },
+  {
+    name: 'a bad element of nin',
+    where: (c) => {
+      return { [c]: { nin: [true] } };
+    },
+  },
+  {
+    name: 'a bad element of a bare array',
+    where: (c) => {
+      return { [c]: [NOV_7, 'bad'] };
+    },
+    echo: 'bad',
+  },
   {
     name: 'a bad low end of between',
-    where: (c) => ({ [c]: { between: ['bad', NOV_7] } }),
+    where: (c) => {
+      return { [c]: { between: ['bad', NOV_7] } };
+    },
     echo: 'bad',
   },
   {
     name: 'a bad high end of between',
-    where: (c) => ({ [c]: { between: [NOV_7, 'bad'] } }),
+    where: (c) => {
+      return { [c]: { between: [NOV_7, 'bad'] } };
+    },
     echo: 'bad',
   },
   {
     name: 'a bad end of notBetween',
-    where: (c) => ({ [c]: { notBetween: [NOV_7, 'bad'] } }),
+    where: (c) => {
+      return { [c]: { notBetween: [NOV_7, 'bad'] } };
+    },
     echo: 'bad',
   },
-  { name: 'a bad value inside not', where: (c) => ({ [c]: { not: { gt: 'bad' } } }), echo: 'bad' },
-  { name: 'a bad bare value inside not', where: (c) => ({ [c]: { not: 'bad' } }), echo: 'bad' },
+  {
+    name: 'a bad value inside not',
+    where: (c) => {
+      return { [c]: { not: { gt: 'bad' } } };
+    },
+    echo: 'bad',
+  },
+  {
+    name: 'a bad bare value inside not',
+    where: (c) => {
+      return { [c]: { not: 'bad' } };
+    },
+    echo: 'bad',
+  },
   {
     name: 'a bad value inside or',
-    where: (c) => ({ or: [{ id: 1 }, { [c]: { gt: 'bad' } }] }),
+    where: (c) => {
+      return { or: [{ id: 1 }, { [c]: { gt: 'bad' } }] };
+    },
     echo: 'bad',
   },
   {
     name: 'a bad value inside and nested in or',
-    where: (c) => ({ or: [{ and: [{ [c]: { lt: 'bad' } }] }] }),
+    where: (c) => {
+      return { or: [{ and: [{ [c]: { lt: 'bad' } }] }] };
+    },
     echo: 'bad',
   },
   {
     name: 'a line break in the value',
-    where: (c) => ({ [c]: 'a\nb c' }),
+    where: (c) => {
+      return { [c]: 'a\nb c' };
+    },
     echo: 'a\\u000ab\\u2028c',
   },
 ];
@@ -192,13 +494,19 @@ export class TimestampWhereCases {
       test.each(ACCEPTED)('$name', async (item) => {
         const rows = await find(item.where(column));
 
-        expect(rows.map((row) => row.id).sort()).toEqual(item.ids);
+        expect(
+          rows
+            .map((row) => {
+              return row.id;
+            })
+            .sort(),
+        ).toEqual(item.ids);
       });
     });
 
     describe.each(columns)(`${engine} - a timestamp column ($0): refused with a 400`, (column) => {
       test.each(REFUSED)('$name', async (item) => {
-        const error = await RejectionUtility.rejectionOf({ task: find(item.where(column)) });
+        const error = await Rejection.of({ task: find(item.where(column)) });
 
         expect(ApplicationError.isApplicationError(error) && error.statusCode).toBe(400);
 

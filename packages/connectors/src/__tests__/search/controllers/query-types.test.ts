@@ -1,17 +1,16 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import type { TRepositoryTuning } from '#src/search/core/controllers/index';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/datasources/index';
+import type { TypesenseDataSource } from '#src/search/typesense/datasources/index';
 import { z } from '@hono/zod-openapi';
-import { repository } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import type { TRepositoryTuning } from '@/search/core/controllers';
-import type { TypesenseDataSource } from '@/search/typesense/datasources';
-import { MeilisearchDataSource } from '@/search/meilisearch/datasources';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import { model } from '@venizia/ignis-kernel';
-import { FakeSearchDataSource } from '../repositories/fake-search-connector';
+import { model, repository } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 /** The types of `query` and `response`, checked by `tsc` (`bun check` is more lenient): every `@ts-expect-error` below must fail to compile. */
 
@@ -81,107 +80,109 @@ describe('query types', () => {
           queryByWeights: { title: 3, name: 1 },
           order: ['title DESC'],
         },
-        default: ({ input }) => ({
-          tuning: {
-            numTypos: 'query' in input && input.query === '1' ? 0 : { title: 1, name: 0 },
-            infix: { title: 'off' as const, name: 'fallback' as const },
-            prioritizeExactMatch: true,
-          },
-        }),
+        default: ({ input }) => {
+          return {
+            tuning: {
+              numTypos: 'query' in input && input.query === '1' ? 0 : { title: 1, name: 0 },
+              infix: { title: 'off' as const, name: 'fallback' as const },
+              prioritizeExactMatch: true,
+            },
+          };
+        },
         allow: { tuning: ['typoTokensThreshold'] },
       },
     });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: UntypedProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         // @ts-expect-error a datasource that binds no tuning can allow no name
         query: { allow: { tuning: ['numTypos'] } },
-      }),
-    );
+      });
+    });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: TypedProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         // @ts-expect-error sortBy chooses the order, so no client may send it
         query: { allow: { tuning: ['sortBy'] } },
-      }),
-    );
+      });
+    });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: TypedProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         // @ts-expect-error a field the model does not have
         query: { fixed: { queryBy: ['nothing'] } },
-      }),
-    );
+      });
+    });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: TypedProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         // @ts-expect-error a tuning name Typesense does not have
         query: { default: { tuning: { matchingStrategy: 'all' } } },
-      }),
-    );
+      });
+    });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: TypedProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         // @ts-expect-error a keyed knob names fields of the model
         query: { default: { tuning: { numTypos: { nothing: 1 } } } },
-      }),
-    );
+      });
+    });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: UntypedProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         // @ts-expect-error a datasource that binds no tuning has none to set
         query: { default: { tuning: { numTypos: 1 } } },
-      }),
-    );
+      });
+    });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: MeilisearchRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         // @ts-expect-error a Typesense knob against a Meilisearch repository
         query: { default: { tuning: { numTypos: 1 } } },
-      }),
-    );
+      });
+    });
 
     expect(true).toBe(true);
   });
 
   test('authenticate is required and the toggles take { use }', () => {
-    expect(() =>
+    expect(() => {
       // @ts-expect-error authenticate is required: a route is open only by { skip: true }
-      SearchControllerFactory.build({
+      return SearchControllerFactory.build({
         repository: TypedProductRepository,
         routes: { search: { use: true } },
-      }),
-    ).toThrow(/authenticate is required/);
+      });
+    }).toThrow(/authenticate is required/);
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: TypedProductRepository,
         authenticate: { skip: true },
         // @ts-expect-error a route toggle is { use }, not a bare true
         routes: { search: true },
-      }),
-    );
+      });
+    });
 
     expect(true).toBe(true);
   });
@@ -203,18 +204,27 @@ describe('query types', () => {
       authenticate: { skip: true },
       routes: { search: { use: true } },
       inject: { tenants: TypeTenants, products: TypeProducts },
-      scope: ({ injected }) => ({ merchant: injected.tenants.merchantOf({ userId: 'u' }) }),
-      query: { normalize: ({ text, injected }) => `${text}${injected.products.find().length}` },
+      scope: ({ injected }) => {
+        return { merchant: injected.tenants.merchantOf({ userId: 'u' }) };
+      },
+      query: {
+        normalize: ({ text, injected }) => {
+          return `${text}${injected.products.find().length}`;
+        },
+      },
       response: {
         use: true,
         document: z.object({ id: z.string() }),
-        transform: ({ hits, injected }) =>
-          hits.map((hit) => ({ ...hit, document: injected.products.find()[0] })),
+        transform: ({ hits, injected }) => {
+          return hits.map((hit) => {
+            return { ...hit, document: injected.products.find()[0] };
+          });
+        },
       },
     });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: TypedProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
@@ -225,11 +235,11 @@ describe('query types', () => {
 
           return { merchant: 'm' };
         },
-      }),
-    );
+      });
+    });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: TypedProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
@@ -240,18 +250,18 @@ describe('query types', () => {
 
           return { merchant: 'm' };
         },
-      }),
-    );
+      });
+    });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: TypedProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
         // @ts-expect-error a string key is not a class
         inject: { products: 'repositories.TypeProducts' },
-      }),
-    );
+      });
+    });
 
     expect(true).toBe(true);
   });
@@ -266,16 +276,19 @@ describe('query types', () => {
       response: {
         use: true,
         document: PublicProduct,
-        transform: ({ hits }) =>
-          hits.map((hit) => ({
-            ...hit,
-            document: { id: String(hit.document.title), title: hit.document.title },
-          })),
+        transform: ({ hits }) => {
+          return hits.map((hit) => {
+            return {
+              ...hit,
+              document: { id: String(hit.document.title), title: hit.document.title },
+            };
+          });
+        },
       },
     });
 
-    typeOnly(() =>
-      SearchControllerFactory.build({
+    typeOnly(() => {
+      return SearchControllerFactory.build({
         repository: TypedProductRepository,
         authenticate: { skip: true },
         routes: { search: { use: true } },
@@ -283,10 +296,14 @@ describe('query types', () => {
           use: true,
           document: PublicProduct,
           // @ts-expect-error the transform's documents must match `document`
-          transform: ({ hits }) => hits.map((hit) => ({ ...hit, document: { id: 1 } })),
+          transform: ({ hits }) => {
+            return hits.map((hit) => {
+              return { ...hit, document: { id: 1 } };
+            });
+          },
         },
-      }),
-    );
+      });
+    });
 
     expect(true).toBe(true);
   });

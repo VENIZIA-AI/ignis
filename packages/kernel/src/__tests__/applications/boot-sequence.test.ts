@@ -1,31 +1,34 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingScopes } from '@/helpers/inversion';
-import { BaseComponent } from '@/base/components';
+import { BootSequence, BootSteps } from '#src/applications/boot-sequence';
+import type { IBootSequenceStep } from '#src/applications/boot-sequence';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { BindingNamespaces } from '#src/common/bindings';
+import { BaseComponent } from '#src/components/index';
+import { BindingKey, BindingScopes } from '#src/helpers/inversion/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
-import { BootSequence, BootSteps } from '@/base/applications/boot-sequence';
-import type { IBootSequenceStep } from '@/base/applications/boot-sequence';
-import { RecordingLogger } from '../support/recording-logger';
-import { BindingKeys } from '@/helpers/inversion';
+import { RecordingLogger } from '../support/recording-logger.ts';
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
 /** Direct coverage of the utility itself: `insertAfter` has zero callers in the codebase besides
  * `BaseApplication.getBootSequence()`, and an off-by-one in the `slice` boundaries would otherwise
  * ship undetected in an exported public primitive. */
 describe('BootSequence', () => {
-  const buildSteps = (): IBootSequenceStep[] => [
-    { name: 'a', run: () => {} },
-    { name: 'b', run: () => {} },
-    { name: 'c', run: () => {} },
-  ];
+  const buildSteps = (): IBootSequenceStep[] => {
+    return [
+      { name: 'a', run: () => {} },
+      { name: 'b', run: () => {} },
+      { name: 'c', run: () => {} },
+    ];
+  };
 
   test('insertAfter places the new step immediately after the named target', () => {
     const steps = BootSequence.insertAfter({
@@ -34,7 +37,11 @@ describe('BootSequence', () => {
       step: { name: 'x', run: () => {} },
     });
 
-    expect(steps.map((step) => step.name)).toEqual(['a', 'b', 'x', 'c']);
+    expect(
+      steps.map((step) => {
+        return step.name;
+      }),
+    ).toEqual(['a', 'b', 'x', 'c']);
   });
 
   test('insertAfter on the last step still lands at the end', () => {
@@ -44,25 +51,29 @@ describe('BootSequence', () => {
       step: { name: 'x', run: () => {} },
     });
 
-    expect(steps.map((step) => step.name)).toEqual(['a', 'b', 'c', 'x']);
+    expect(
+      steps.map((step) => {
+        return step.name;
+      }),
+    ).toEqual(['a', 'b', 'c', 'x']);
   });
 
   test('an unknown target name throws instead of silently no-oping', () => {
-    expect(() =>
-      BootSequence.insertAfter({
+    expect(() => {
+      return BootSequence.insertAfter({
         steps: buildSteps(),
         target: 'unknown',
         step: { name: 'x', run: () => {} },
-      }),
-    ).toThrow("Unknown step: 'unknown'");
+      });
+    }).toThrow("Unknown step: 'unknown'");
   });
 
   test('a duplicated target name throws instead of splicing after the first match', () => {
     const steps = [...buildSteps(), { name: 'b', run: () => {} }];
 
-    expect(() =>
-      BootSequence.insertAfter({ steps, target: 'b', step: { name: 'x', run: () => {} } }),
-    ).toThrow("Ambiguous step: 'b' appears 2 times");
+    expect(() => {
+      return BootSequence.insertAfter({ steps, target: 'b', step: { name: 'x', run: () => {} } });
+    }).toThrow("Ambiguous step: 'b' appears 2 times");
   });
 
   test('BootSteps knows its own names and rejects a server-only one', () => {
@@ -76,12 +87,16 @@ describe('BootSequence', () => {
     const original = buildSteps();
     BootSequence.insertAfter({ steps: original, target: 'a', step: { name: 'x', run: () => {} } });
 
-    expect(original.map((step) => step.name)).toEqual(['a', 'b', 'c']);
+    expect(
+      original.map((step) => {
+        return step.name;
+      }),
+    ).toEqual(['a', 'b', 'c']);
   });
 });
 
-describe('RestApplication boot sequence', () => {
-  class OrderApp extends RestApplication {
+describe('RESTApplication boot sequence', () => {
+  class OrderApp extends RESTApplication {
     order: string[] = [];
 
     getAppInfo(): TValueOrPromise<IApplicationInfo> {
@@ -153,7 +168,7 @@ describe('RestApplication boot sequence', () => {
 
       override preConfigure(): void {
         this.sawServiceInPreConfigure = this.isBound({
-          key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Svc' }),
+          key: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: 'Svc' }),
         });
         super.preConfigure();
       }
@@ -177,8 +192,12 @@ describe('RestApplication boot sequence', () => {
 
     // executeWithPerformanceMeasure logs `[scope] DONE | description | Took` at debug; args[1] is the description.
     const completed = logger.calls
-      .filter((call) => call.level === 'debug' && call.message.includes('DONE'))
-      .map((call) => call.args[1]);
+      .filter((call) => {
+        return call.level === 'debug' && call.message.includes('DONE');
+      })
+      .map((call) => {
+        return call.args[1];
+      });
     expect(completed).toEqual([
       'Boot step 1/10 staticConfigure',
       'Boot step 2/10 registerArtifacts',
@@ -192,9 +211,9 @@ describe('RestApplication boot sequence', () => {
       'Boot step 10/10 verifyBindings',
     ]);
 
-    const summary = logger.calls.find(
-      (call) => call.level === 'info' && call.message.startsWith('Boot sequence complete'),
-    );
+    const summary = logger.calls.find((call) => {
+      return call.level === 'info' && call.message.startsWith('Boot sequence complete');
+    });
     expect(summary?.args[0]).toBe(10);
     expect(summary?.args[2]).toBe(
       'staticConfigure -> registerArtifacts -> preConfigure -> registerConfigurations -> registerDataSources -> registerComponents -> registerContributedDataSources -> registerControllers -> postConfigure -> verifyBindings',
@@ -225,7 +244,9 @@ describe('RestApplication boot sequence', () => {
     expect(failure).toBe(boom);
     expect(app.order).toEqual(['staticConfigure', 'registerArtifacts']);
 
-    const failed = logger.calls.find((call) => call.level === 'error');
+    const failed = logger.calls.find((call) => {
+      return call.level === 'error';
+    });
     expect(failed?.message).toStartWith('Boot step failed');
     expect(failed?.args.slice(0, 3)).toEqual(['preConfigure', 3, 10]);
   });
@@ -234,7 +255,7 @@ describe('RestApplication boot sequence', () => {
 describe('component nesting - arbitrary depth', () => {
   // Fixtures reach the owning application through a closure rather than `@inject`, so the test
   // exercises the drain loop alone and not the container's constructor injection.
-  let currentApp: RestApplication;
+  let currentApp: RESTApplication;
 
   class LeafComponent extends BaseComponent {
     static configured = false;
@@ -246,7 +267,7 @@ describe('component nesting - arbitrary depth', () => {
     override binding(): TValueOrPromise<void> {
       currentApp
         .bind({
-          key: BindingKeys.build<unknown>({
+          key: BindingKey.build<unknown>({
             namespace: BindingNamespaces.DATASOURCE,
             key: 'LeafDataSource',
           }),
@@ -280,7 +301,7 @@ describe('component nesting - arbitrary depth', () => {
     }
   }
 
-  class NestedApp extends RestApplication {
+  class NestedApp extends RESTApplication {
     getAppInfo(): TValueOrPromise<IApplicationInfo> {
       return { name: 'nested-component-app', version: '0.0.0', description: '' };
     }

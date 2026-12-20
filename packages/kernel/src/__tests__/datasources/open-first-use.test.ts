@@ -1,14 +1,19 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import type { IDataSourceOpening, TAnyDataSourceSchema } from '@/base/datasources';
-import { AbstractDataSource, DataSourceOpenModes, DataSourceRoot } from '@/base/datasources';
-import { datasource } from '@/base/metadata';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import type {
+  IDataSourceOpening,
+  IDataSourceOpenOptions,
+  TAnyDataSourceSchema,
+} from '#src/datasources/index';
+import { AbstractDataSource, DataSourceOpenModes, DataSourceRoot } from '#src/datasources/index';
+import { datasource } from '#src/decorators/index';
+import { BindingKey } from '#src/helpers/inversion/index';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { AbstractLogger } from '@venizia/ignis-helpers';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { BindingKeys } from '@/helpers/inversion';
 
 /**
  * `@datasource({ open: { on: 'first-use' } })`: the application starts without opening the datasource, the first
@@ -25,7 +30,9 @@ class Journal {
   }
 
   static count(entry: string): number {
-    return Journal.entries.filter((candidate) => candidate === entry).length;
+    return Journal.entries.filter((candidate) => {
+      return candidate === entry;
+    }).length;
   }
 }
 
@@ -113,7 +120,7 @@ abstract class CountingDataSource extends AbstractDataSource<
 @datasource({ open: { on: 'first-use' } })
 class LazyDataSource extends CountingDataSource {}
 
-@datasource({ open: { on: 'first-use', timeoutMs: 40 } })
+@datasource({ open: { on: 'first-use', timeout: { value: 40, unit: DurationUnits.MILLISECOND } } })
 class ShortTimeoutDataSource extends CountingDataSource {}
 
 @datasource({ open: { on: 'start' } })
@@ -150,7 +157,7 @@ class RootOnlyDataSource extends DataSourceRoot {
   }
 }
 
-class TestApplication extends RestApplication {
+class TestApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'open-first-use-app', version: '0.0.0', description: '' };
   }
@@ -183,10 +190,11 @@ const boot = async (...classes: Array<new () => DataSourceRoot>) => {
   return application;
 };
 
-const lazyOf = (application: TestApplication) =>
-  application.get({
-    key: BindingKeys.build<LazyDataSource>({ key: 'datasources.LazyDataSource' }),
+const lazyOf = (application: TestApplication) => {
+  return application.get({
+    key: BindingKey.build<LazyDataSource>({ key: 'datasources.LazyDataSource' }),
   });
+};
 
 beforeEach(() => {
   Journal.reset();
@@ -212,7 +220,7 @@ describe('the application starts without opening a datasource that opens on firs
   test('ensureOpen() of a datasource that opens at start resolves at once and opens nothing more', async () => {
     const application = await boot(EagerDataSource);
     const eager = application.get({
-      key: BindingKeys.build<EagerDataSource>({ key: 'datasources.EagerDataSource' }),
+      key: BindingKey.build<EagerDataSource>({ key: 'datasources.EagerDataSource' }),
     });
 
     await eager.ensureOpen();
@@ -222,7 +230,7 @@ describe('the application starts without opening a datasource that opens on firs
   });
 
   test('a family that cannot honour first-use refuses it at boot, naming the datasource', async () => {
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: boot(UnsupportedDataSource),
       message: /UnsupportedDataSource.*first-use.*not supported/,
     });
@@ -230,7 +238,7 @@ describe('the application starts without opening a datasource that opens on firs
   });
 
   test('a DataSourceRoot family that declares first-use is refused at boot too, not started and ignored', async () => {
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: boot(RootOnlyDataSource),
       message: /RootOnlyDataSource.*first-use.*not supported/,
     });
@@ -276,9 +284,11 @@ describe('the first use opens the datasource once', () => {
 
     const dataSource = lazyOf(application);
     const settled: Array<number> = [];
-    const calls = Array.from({ length: 12 }, (_unused, index) =>
-      dataSource.ensureOpen().then(() => settled.push(index)),
-    );
+    const calls = Array.from({ length: 12 }, async (_unused, index) => {
+      await dataSource.ensureOpen();
+
+      return settled.push(index);
+    });
 
     await Promise.resolve();
     await Promise.resolve();
@@ -302,13 +312,18 @@ describe('a failed open', () => {
     OpenControl.failures = 1;
     OpenControl.hold = gate();
 
-    const waiting = Array.from({ length: 5 }, () => dataSource.ensureOpen());
-    const outcomes = waiting.map((call) =>
-      call.then(
-        () => 'opened',
-        (error: Error) => error.message,
-      ),
-    );
+    const waiting = Array.from({ length: 5 }, () => {
+      return dataSource.ensureOpen();
+    });
+    const outcomes = waiting.map(async (call) => {
+      try {
+        await call;
+
+        return 'opened';
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+    });
 
     OpenControl.hold.release();
 
@@ -326,7 +341,7 @@ describe('a failed open', () => {
     const dataSource = lazyOf(application);
     OpenControl.failures = 1;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /engine refused to start/,
     });
@@ -341,8 +356,8 @@ describe('a failed open', () => {
     const dataSource = lazyOf(application);
     OpenControl.failures = 2;
 
-    await RejectionUtility.expectRejection({ task: dataSource.ensureOpen(), message: /refused/ });
-    await RejectionUtility.expectRejection({ task: dataSource.ensureOpen(), message: /refused/ });
+    await Rejection.expect({ task: dataSource.ensureOpen(), message: /refused/ });
+    await Rejection.expect({ task: dataSource.ensureOpen(), message: /refused/ });
     await dataSource.ensureOpen();
 
     expect(Journal.count('configure:LazyDataSource')).toBe(3);
@@ -363,12 +378,12 @@ describe('a failed open', () => {
     OpenControl.failures = 1;
 
     const dataSource = application.get({
-      key: BindingKeys.build<BrokenCleanupDataSource>({
+      key: BindingKey.build<BrokenCleanupDataSource>({
         key: 'datasources.BrokenCleanupDataSource',
       }),
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /engine refused to start/,
     });
@@ -409,7 +424,9 @@ describe('stopping', () => {
     OpenControl.hold = gate();
     OpenControl.failures = 1;
 
-    const opening = dataSource.ensureOpen().catch((error: Error) => error.message);
+    const opening = dataSource.ensureOpen().catch((error: Error) => {
+      return error.message;
+    });
     const stopping = application.stop();
 
     OpenControl.hold.release();
@@ -427,7 +444,7 @@ describe('stopping', () => {
 
     await application.stop();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /The datasource is closed/,
     });
@@ -472,9 +489,13 @@ describe('the handles configure() is given', () => {
 
     const [opening] = OpenControl.seenOpenings as Array<IDataSourceOpening>;
 
-    expect(() => opening?.getConnector()).toThrow(/opening.getConnector/);
-    expect(() => opening?.getClient()).toThrow(/opening.getClient/);
-    await RejectionUtility.expectRejection({
+    expect(() => {
+      return opening?.getConnector();
+    }).toThrow(/opening.getConnector/);
+    expect(() => {
+      return opening?.getClient();
+    }).toThrow(/opening.getClient/);
+    await Rejection.expect({
       task: opening!.beginTransaction(),
       message: /opening.beginTransaction/,
     });
@@ -492,7 +513,9 @@ describe('the handles exist only as the argument of configure()', () => {
       level && level !== Object.prototype;
       level = Object.getPrototypeOf(level)
     ) {
-      for (const key of Object.getOwnPropertyNames(level)) {
+      const ownNames = Object.getOwnPropertyNames(level);
+
+      for (const key of ownNames) {
         strings.add(key);
       }
 
@@ -566,7 +589,7 @@ describe('isOpen() and the order of the checks', () => {
   test('a datasource that opens at start is open until it is closed', async () => {
     const application = await boot(EagerDataSource);
     const eager = application.get({
-      key: BindingKeys.build<EagerDataSource>({ key: 'datasources.EagerDataSource' }),
+      key: BindingKey.build<EagerDataSource>({ key: 'datasources.EagerDataSource' }),
     });
 
     expect(eager.isOpen()).toBe(true);
@@ -583,7 +606,7 @@ describe('isOpen() and the order of the checks', () => {
     await dataSource.ensureOpen();
     await application.stop();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /The datasource is closed/,
     });
@@ -596,17 +619,31 @@ describe('the timeout of the open', () => {
     expect(new ShortTimeoutDataSource().getOpenTimeoutMs()).toBe(40);
   });
 
-  test.each([[-1], [1.5], ['40' as never], [Number.NaN]])(
-    'a timeoutMs of %p is refused where @datasource is written',
-    (timeoutMs) => {
-      expect(() => {
-        @datasource({ open: { on: 'first-use', timeoutMs } })
-        class BadTimeout extends CountingDataSource {}
+  test.each([
+    [{ value: -1, unit: DurationUnits.MILLISECOND }],
+    [{ value: Number.NaN, unit: DurationUnits.MILLISECOND }],
+    [JSON.parse('{ "value": 40, "unit": "fortnight" }')],
+    [JSON.parse('"40"')],
+  ])('a timeout of %p is refused where @datasource is written', (timeout) => {
+    expect(() => {
+      @datasource({ open: { on: 'first-use', timeout } })
+      class BadTimeout extends CountingDataSource {}
 
-        return BadTimeout;
-      }).toThrow(/open.timeoutMs/);
-    },
-  );
+      return BadTimeout;
+    }).toThrow(/open.timeout/);
+  });
+
+  test('the old timeoutMs key is refused by the types, and the unit is converted', () => {
+    // @ts-expect-error timeoutMs was renamed timeout
+    const open: IDataSourceOpenOptions = { on: 'first-use', timeoutMs: 40 };
+
+    expect(open.on).toBe('first-use');
+
+    @datasource({ open: { on: 'first-use', timeout: { value: 2, unit: DurationUnits.SECOND } } })
+    class TwoSecondTimeout extends CountingDataSource {}
+
+    expect(new TwoSecondTimeout().getOpenTimeoutMs()).toBe(2000);
+  });
 
   test('an open that does not finish rejects every waiter with a named error, and the datasource stays closed', async () => {
     const application = new TestApplication({ scope: TestApplication.name, config: CONFIGS });
@@ -614,16 +651,19 @@ describe('the timeout of the open', () => {
     await application.registerDataSources();
 
     const dataSource = application.get({
-      key: BindingKeys.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
+      key: BindingKey.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
     });
     OpenControl.hold = gate();
 
-    const outcomes = Array.from({ length: 3 }, () =>
-      dataSource.ensureOpen().then(
-        () => 'opened',
-        (error: Error) => error.message,
-      ),
-    );
+    const outcomes = Array.from({ length: 3 }, async () => {
+      try {
+        await dataSource.ensureOpen();
+
+        return 'opened';
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+    });
     const results = await Promise.all(outcomes);
 
     for (const message of results) {
@@ -643,19 +683,19 @@ describe('the timeout of the open', () => {
     await application.registerDataSources();
 
     const dataSource = application.get({
-      key: BindingKeys.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
+      key: BindingKey.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
     });
     const hold = gate();
     OpenControl.hold = hold;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /did not finish/,
     });
     expect(Journal.count('discard:ShortTimeoutDataSource')).toBe(1);
 
     // The first configure() is still waiting: a second call is refused, and no second configure() starts.
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /previous open is still running/,
     });
@@ -663,7 +703,9 @@ describe('the timeout of the open', () => {
 
     // It ends late and succeeds: what it built is discarded, never published.
     hold.release();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 20);
+    });
 
     expect(Journal.count('discard:ShortTimeoutDataSource')).toBe(2);
     expect(dataSource.isOpen()).toBe(false);
@@ -682,11 +724,11 @@ describe('the timeout of the open', () => {
     await application.registerDataSources();
 
     const dataSource = application.get({
-      key: BindingKeys.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
+      key: BindingKey.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
     });
     OpenControl.hold = gate();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /did not finish/,
     });
@@ -729,7 +771,7 @@ describe('a configure() that settles after its open timed out', () => {
   const abandon = async (opts: { logger: WarnRecorder; failsLate: boolean }) => {
     const application = await boot(ShortTimeoutDataSource);
     const dataSource = application.get({
-      key: BindingKeys.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
+      key: BindingKey.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
     });
     dataSource.logger = opts.logger;
 
@@ -737,7 +779,7 @@ describe('a configure() that settles after its open timed out', () => {
     OpenControl.hold = hold;
     OpenControl.failures = opts.failsLate ? 1 : 0;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /did not finish/,
     });
@@ -748,7 +790,9 @@ describe('a configure() that settles after its open timed out', () => {
     hold.release();
     await cleanedUp.opened;
     // One turn of the loop: the slot of the abandoned open is cleared right after its clean-up.
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => {
+      return setImmediate(resolve);
+    });
     OpenControl.hold = undefined;
 
     return dataSource;
@@ -797,12 +841,12 @@ describe('a configure() that settles after its open timed out', () => {
     ['before its timeout', ShortTimeoutDataSource, 'datasources.ShortTimeoutDataSource'],
   ])('an open that fails %s goes to its caller and is not warned', async (_label, type, key) => {
     const application = await boot(type);
-    const dataSource = application.get({ key: BindingKeys.build<DataSourceRoot>({ key }) });
+    const dataSource = application.get({ key: BindingKey.build<DataSourceRoot>({ key }) });
     const logger = new WarnRecorder();
     dataSource.logger = logger;
     OpenControl.failures = 1;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /engine refused to start/,
     });

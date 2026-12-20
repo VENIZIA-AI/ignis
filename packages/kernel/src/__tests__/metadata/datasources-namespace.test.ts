@@ -1,7 +1,7 @@
-import { AbstractDataSource } from '@/base/datasources';
-import { AbstractEntity } from '@/base/models';
-import { MetadataRegistry } from '@/helpers/inversion';
-import { RelationBuilderRegistry } from '@/helpers/inversion/common/relation-builder.registry';
+import { AbstractDataSource } from '#src/datasources/index';
+import { RelationBuilderRegistry } from '#src/helpers/inversion/common/relation-builder.registry';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, test } from 'bun:test';
 
@@ -19,7 +19,9 @@ class ChildSource extends AlphaSource {}
 
 class Widget extends AbstractEntity {
   static schema = { table: 'widgets' };
-  static relations = () => ['widget-relation'];
+  static relations = () => {
+    return ['widget-relation'];
+  };
 
   getSchema<T = unknown>(): T {
     return JSON.parse('{}');
@@ -36,7 +38,9 @@ class Gadget extends AbstractEntity {
 
 class Titled extends AbstractEntity {
   static schema = { table: 'titled' };
-  static relations = () => ['titled-relation'];
+  static relations = () => {
+    return ['titled-relation'];
+  };
 
   getSchema<T = unknown>(): T {
     return JSON.parse('{}');
@@ -52,7 +56,11 @@ class SchemaLess extends AbstractEntity {
 /** Installs a relation builder on the realm slot and returns what puts the previous one back, so no builder outlives the test. */
 const installBuilder = () => {
   const previous = RelationBuilderRegistry.resolve();
-  RelationBuilderRegistry.set({ builder: (opts) => ({ relations: { built: opts.relations } }) });
+  RelationBuilderRegistry.set({
+    builder: (opts) => {
+      return { relations: { built: opts.relations } };
+    },
+  });
   const slot = Reflect.get(
     globalThis,
     Symbol.for(`@venizia/ignis-kernel:${RelationBuilderRegistry.SINGLETON_REAL_KEY}`),

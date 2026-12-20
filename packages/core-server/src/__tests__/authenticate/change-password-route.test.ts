@@ -1,22 +1,21 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
-import { AuthControllerFactory } from '@/components/auth/authenticate/controllers';
+import { BaseApplication } from '#src/applications/index';
+import { AuthControllerFactory } from '#src/components/auth/authenticate/controllers/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import type { Env } from 'hono';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticationStrategyRegistry,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   ChangePasswordRequestSchema,
   ControllerTransports,
   type IApplicationConfigs,
   type IApplicationInfo,
+  type IAuthenticationStrategy,
   type IAuthService,
   type IAuthUser,
-  type IAuthenticationStrategy,
   SignInRequestSchema,
   type TChangePasswordRequest,
   type TContext,
@@ -24,6 +23,7 @@ import {
   type TSignInRequest,
 } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import type { Env } from 'hono';
 
 const CONFIGS: IApplicationConfigs = {
   host: '127.0.0.1',
@@ -32,7 +32,7 @@ const CONFIGS: IApplicationConfigs = {
   transports: [ControllerTransports.REST],
 };
 
-const SERVICE_KEY = BindingKeys.build<unknown>({
+const SERVICE_KEY = BindingKey.build<unknown>({
   namespace: BindingNamespaces.SERVICE,
   key: 'RecordingAuthService',
 });
@@ -149,7 +149,9 @@ describe('POST /auth/change-password', () => {
     const server = await mountAuthController({ service });
 
     const withoutUserId = Object.fromEntries(
-      Object.entries(VALID_BODY).filter(([key]) => key !== 'userId'),
+      Object.entries(VALID_BODY).filter(([key]) => {
+        return key !== 'userId';
+      }),
     );
     const response = await postChangePassword({ server, body: withoutUserId });
 
@@ -279,7 +281,9 @@ describe('ChangePasswordRequestSchema documents what it validates', () => {
         },
         responses: { 200: { description: 'ok' } },
       }),
-      (context) => context.json({}),
+      (context) => {
+        return context.json({});
+      },
     );
 
     const document = application.getOpenAPI31Document({
@@ -305,7 +309,9 @@ describe('ChangePasswordRequestSchema documents what it validates', () => {
 
     const requiredByValidation = Object.keys(VALID_BODY).filter((field) => {
       const withoutField = Object.fromEntries(
-        Object.entries(VALID_BODY).filter(([key]) => key !== field),
+        Object.entries(VALID_BODY).filter(([key]) => {
+          return key !== field;
+        }),
       );
 
       return !ChangePasswordRequestSchema.safeParse(withoutField).success;

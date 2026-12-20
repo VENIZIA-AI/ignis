@@ -1,6 +1,6 @@
+import { Redact, REDACTED } from '#src/common/redact';
+import { NetworkTLSTCPClient } from '#src/modules/network/index';
 import { describe, expect, test } from 'bun:test';
-import { REDACTED, RedactUtility } from '@/common/redact';
-import { NetworkTlsTcpClient } from '@/modules/network';
 
 const TLS_OPTIONS = {
   host: '127.0.0.1',
@@ -11,9 +11,9 @@ const TLS_OPTIONS = {
   rejectUnauthorized: false,
 };
 
-describe('redactSecrets', () => {
+describe('Redact.secrets', () => {
   test('replaces secret-named keys at any depth and leaves the rest intact', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         host: 'db.internal',
         port: 5432,
@@ -31,7 +31,7 @@ describe('redactSecrets', () => {
   });
 
   test('a Buffer-valued secret is summarized, never serialized', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: { key: Buffer.from('private-key-bytes') },
     });
 
@@ -42,16 +42,16 @@ describe('redactSecrets', () => {
     const node: Record<string, unknown> = { name: 'root' };
     node.self = node;
 
-    expect(RedactUtility.redactSecrets({ value: node })).toEqual({
+    expect(Redact.secrets({ value: node })).toEqual({
       name: 'root',
       self: '[Circular]',
     });
   });
 });
 
-describe('NetworkTlsTcpClient - the TLS material never reaches a log line', () => {
+describe('NetworkTLSTCPClient - the TLS material never reaches a log line', () => {
   test('the logged options carry no private key, certificate or passphrase', () => {
-    const client = new NetworkTlsTcpClient({
+    const client = new NetworkTLSTCPClient({
       identifier: 'redaction-probe',
       options: TLS_OPTIONS,
     });

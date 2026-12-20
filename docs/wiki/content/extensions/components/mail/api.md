@@ -25,7 +25,7 @@ Every binding key, configuration variant, interface, and internal mechanism of `
 - [`packages/core-server/src/components/mail/helpers/executors/direct-executor.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/helpers/executors/direct-executor.helper.ts)
 - [`packages/core-server/src/components/mail/helpers/executors/internal-queue-executor.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/helpers/executors/internal-queue-executor.helper.ts)
 - [`packages/core-server/src/components/mail/helpers/executors/bull-mq-executor.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/helpers/executors/bull-mq-executor.helper.ts)
-- [`packages/core-server/src/components/mail/utilities/type.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/utilities/type.utility.ts)
+- [`packages/core-server/src/components/mail/common/guard.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/common/guard.ts)
 
 ## Quick reference
 
@@ -43,7 +43,7 @@ Every binding key, configuration variant, interface, and internal mechanism of `
 | `TemplateEngineService` | <code v-pre>{{variable}}</code> and section (<code v-pre>{{#list}}</code>) renderer, in-memory template registry |
 | `NodemailerTransportHelper` | SMTP transport via `nodemailer` |
 | `MailgunTransportHelper` | Mailgun HTTP API transport via `mailgun.js` |
-| `AmazonSesTransportHelper` | Amazon SES HTTPS API transport via `@aws-sdk/client-sesv2` |
+| `AmazonSESTransportHelper` | Amazon SES HTTPS API transport via `@aws-sdk/client-sesv2` |
 | `DirectMailExecutorHelper` | Runs the processor immediately, no queue |
 | `InternalQueueMailExecutorHelper` | In-memory queue (`SequentialQueueHelper`) |
 | `BullMQMailExecutorHelper` | Redis-backed queue, distributed workers |
@@ -82,7 +82,7 @@ import type {
   IBaseMailOptions,
   INodemailerMailOptions,
   IMailgunMailOptions,
-  IAmazonSesMailOptions,
+  IAmazonSESMailOptions,
   ICustomMailOptions,
   IGenericMailOptions,
   IMailService,
@@ -108,8 +108,8 @@ import type {
   TNodemailerModule,
   TMailgunConfig,
   TMailgunModule,
-  TAmazonSesConfig,
-  TAmazonSesModule,
+  TAmazonSESConfig,
+  TAmazonSESModule,
 } from '@venizia/ignis/mail';
 ```
 
@@ -209,7 +209,7 @@ interface IBaseMailOptions {
   from?: string;
   fromName?: string;
   attachmentRoot?: string;
-  maxAttachmentBytes?: number;
+  maxAttachmentSize?: ISize;
 }
 
 interface INodemailerMailOptions extends IBaseMailOptions {
@@ -224,10 +224,10 @@ interface IMailgunMailOptions extends IBaseMailOptions {
   module?: TMailgunModule; // the peer itself; see "Peer dependency loading"
 }
 
-interface IAmazonSesMailOptions extends IBaseMailOptions {
+interface IAmazonSESMailOptions extends IBaseMailOptions {
   provider: 'amazon-ses';
-  config: TAmazonSesConfig; // { region, credentials?, endpoint? }
-  module?: TAmazonSesModule; // the peer itself; see "Peer dependency loading"
+  config: TAmazonSESConfig; // { region, credentials?, endpoint? }
+  module?: TAmazonSESModule; // the peer itself; see "Peer dependency loading"
 }
 
 interface ICustomMailOptions extends IBaseMailOptions {
@@ -242,7 +242,7 @@ interface IGenericMailOptions extends IBaseMailOptions {
 
 type TMailOptions =
   | INodemailerMailOptions
-  | IAmazonSesMailOptions
+  | IAmazonSESMailOptions
   | IMailgunMailOptions
   | ICustomMailOptions
   | IGenericMailOptions;
@@ -256,9 +256,9 @@ Every provider shares the `IBaseMailOptions` fields:
 | `from` | `string` | - | Default sender when a message sets no `from` |
 | `fromName` | `string` | - | Display name rendered around `from` as `"fromName" <from>` |
 | `attachmentRoot` | `string` | - | The only directory an `attachment.path` is read from |
-| `maxAttachmentBytes` | `number` | `26214400` (25 MB) | Decoded bytes of attachment content one message may carry |
+| `maxAttachmentSize` | `ISize` | `{ value: 25, unit: SizeUnits.MEGABYTE }` | Decoded size of attachment content one message may carry |
 
-`attachmentRoot` must be an absolute path to an existing directory; unset, every `path` is refused. `maxAttachmentBytes` counts all attachments of one message together and must be a positive integer.
+`attachmentRoot` must be an absolute path to an existing directory; unset, every `path` is refused. `maxAttachmentSize` counts all attachments of one message together and must be a positive size, `{ value, unit }`.
 
 Both are checked when the component starts; a bad value fails the boot with `Invalid mail options | <option> ...` (`INVALID_CONFIGURATION`, 500).
 
@@ -450,10 +450,10 @@ interface IBullMQMailExecutorOpts {
 |----------|-------|-------------|
 | `MailDefaults.BATCH_CONCURRENCY` | `5` | Default concurrent sends in `sendBatch()` |
 | `MailDefaults.FALLBACK_FROM` | `'noreply@example.com'` | Used by `getDefaultFrom()` when `options.from` is unset |
-| `MailDefaults.MAX_ATTACHMENT_BYTES` | `25 * 1024 * 1024` | Default `maxAttachmentBytes` |
+| `MailDefaults.MAX_ATTACHMENT_SIZE` | `{ value: 25, unit: SizeUnits.MEGABYTE }` | Default `maxAttachmentSize` |
 | `MailDefaults.SUBJECT` | `'No Subject'` | The subject of a template mail that has none |
 | `MailDefaults.ATTEMPTS` | `3` | Tries per queued mail, the first included |
-| `MailDefaults.BACKOFF_DELAY_MS` | `1000` | Default retry delay of both queue executors |
+| `MailDefaults.BACKOFF_DELAY` | `{ value: 1, unit: DurationUnits.SECOND }` | Default retry delay of both queue executors |
 | `MailDefaults.FAILED_JOB_RETENTION` | `{ age: 604800, count: 1000 }` | How long (seconds) and how many failed BullMQ mail jobs stay in Redis |
 | `MailTemplateFormats.HTML` / `TEXT` | `'html'` / `'text'` | Whether <code v-pre>{{key}}</code> is HTML-escaped (`HTML`, the default) or inserted as it is (`TEXT`) |
 | `MailQueueJobNames.SEND_VERIFICATION_EMAIL` | `'send-verification-email'` | The BullMQ job name |
@@ -479,7 +479,7 @@ The codes of the 4xx errors a client can fix are the **literal** strings of the 
 | `TEMPLATE_INVALID` | `'core.mail.template_invalid'` | 400 | A malformed template, an unsupported tag, or a function or an object where text goes |
 | `ATTACHMENT_PATH_REFUSED` | `'core.mail.attachment_path_refused'` | 400 | An attachment `path` outside `attachmentRoot`, with no root set, or an `href`/`raw` source |
 | `BODY_SOURCE_REFUSED` | `'core.mail.body_source_refused'` | 400 | `text` or `html` is not a string |
-| `ATTACHMENT_TOO_LARGE` | `'core.mail.attachment_too_large'` | 413 | A message's attachments are over `maxAttachmentBytes` |
+| `ATTACHMENT_TOO_LARGE` | `'core.mail.attachment_too_large'` | 413 | A message's attachments are over `maxAttachmentSize` |
 
 `MailErrorCodes` holds only the codes of the server-side failures, which are not in the catalog. Built through `MessageCode.build()`, so every value is lower-case:
 
@@ -548,7 +548,7 @@ Delegates to `transport.verify()`. If the transport throws, wraps it as `MailErr
 
 The header check fails when an address, the subject or a header value holds a line break, CR or NUL, or is not a string, or when a header name is not printable ASCII without a colon.
 
-`MailHeaderUtility.assert({ message })` is the one header check. It runs here, so Nodemailer, Mailgun and SES all get it. A transport called directly, without `MailService`, skips it.
+`MailMessage.assertHeaders({ message })` is the one header check. It runs here, so Nodemailer, Mailgun and SES all get it. A transport called directly, without `MailService`, skips it.
 
 **`getDefaultFrom()`**
 
@@ -608,7 +608,7 @@ interface IMailAttachment {
 - File under `attachmentRoot`: `{ filename: 'doc.pdf', path: 'invoices/doc.pdf' }`
 - Inline image: `{ filename: 'logo.png', path: 'logo.png', cid: 'logo' }`
 
-`send()` resolves every attachment to `content` bytes before the transport sees it, and drops `path`, `href`, `raw` and `encoding`. The other fields pass through. An attachment read from `path` keeps the file's name as `filename` and gets a `contentType` from its extension, when neither is set. A `content` that is not bytes, text or a stream is refused with `core.mail.invalid_configuration` (400). A `path` without `attachmentRoot`, or one resolving outside it, is refused with `core.mail.attachment_path_refused`; attachments over `maxAttachmentBytes` are refused with `core.mail.attachment_too_large`. See [Attachments](./usage#attachments).
+`send()` resolves every attachment to `content` bytes before the transport sees it, and drops `path`, `href`, `raw` and `encoding`. The other fields pass through. An attachment read from `path` keeps the file's name as `filename` and gets a `contentType` from its extension, when neither is set. A `content` that is not bytes, text or a stream is refused with `core.mail.invalid_configuration` (400). A `path` without `attachmentRoot`, or one resolving outside it, is refused with `core.mail.attachment_path_refused`; attachments over `maxAttachmentSize` are refused with `core.mail.attachment_too_large`. See [Attachments](./usage#attachments).
 
 > [!WARNING]
 > `path` names a file on your server. Never copy `attachments` from a request body - map an upload to `content` yourself.
@@ -679,7 +679,7 @@ interface ITemplate {
 |----------|--------|
 | `'nodemailer'` | `NodemailerTransportHelper`, backed by `nodemailer` |
 | `'mailgun'` | `MailgunTransportHelper`, backed by the Mailgun HTTP API (`mailgun.js`) |
-| `'amazon-ses'` | `AmazonSesTransportHelper`, backed by the SES v2 HTTPS API (`@aws-sdk/client-sesv2`) |
+| `'amazon-ses'` | `AmazonSESTransportHelper`, backed by the SES v2 HTTPS API (`@aws-sdk/client-sesv2`) |
 | `'custom'` | The `config` value itself, validated to implement `IMailTransport` |
 | Any other string | Throws `Unsupported mail provider: <provider>` (`INVALID_CONFIGURATION`, 500) |
 
@@ -688,13 +688,13 @@ Type narrowing uses four private guards, each checking `provider === X && 'confi
 ```typescript
 private isNodemailerOptions(options: TMailOptions): options is INodemailerMailOptions
 private isMailgunOptions(options: TMailOptions): options is IMailgunMailOptions
-private isAmazonSesOptions(options: TMailOptions): options is IAmazonSesMailOptions
+private isAmazonSESOptions(options: TMailOptions): options is IAmazonSESMailOptions
 private isCustomOptions(options: TMailOptions): options is ICustomMailOptions
 ```
 
 A guard that does not match throws `Invalid <Provider> configuration` (`INVALID_CONFIGURATION`, 500) - `Invalid Amazon SES configuration` for this one.
 
-For `custom`, an additional `MailTypeUtility.isTransport()` check reports specifically which of `send`/`verify` is missing.
+For `custom`, an additional `MailGuard.isTransport()` check reports specifically which of `send`/`verify` is missing.
 
 ```typescript
 interface IMailTransport {
@@ -706,7 +706,7 @@ interface IMailTransport {
 
 ### Peer dependency loading
 
-Pass the peer yourself through `module`, or let the transport find it. With `module` set, the transport uses it as-is; without it, the transport falls back to `ModuleUtility.loadSync({ module })` from the client-factory seam `configure()` calls. A missing package then throws the framework's install hint - `[ModuleUtility.loadSync] nodemailer is required. Please install 'nodemailer'` - not Node's raw `Cannot find module`.
+Pass the peer yourself through `module`, or let the transport find it. With `module` set, the transport uses it as-is; without it, the transport falls back to `Modular.loadSync({ module })` from the client-factory seam `configure()` calls. A missing package then throws the framework's install hint - `[Modular.loadSync] nodemailer is required. Please install 'nodemailer'` - not Node's raw `Cannot find module`.
 
 That fallback keeps the specifier invisible to `Bun.build`. Importing `@venizia/ignis/mail` for the Nodemailer transport drags neither `mailgun.js` nor `@aws-sdk/client-sesv2` into your bundle, and the same holds for every other pairing.
 
@@ -727,7 +727,7 @@ this.bind({ key: MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG }).toValue({
 });
 ```
 
-Or register both once at the entrypoint: `ModuleUtility.register({ modules: { ioredis, bullmq } })` - see [Compiled binaries](/references/utilities/module#compiled-binaries).
+Or register both once at the entrypoint: `Modular.register({ modules: { ioredis, bullmq } })` - see [Compiled binaries](/references/utilities/module#compiled-binaries).
 
 **A compiled application must pass `module`.** A `bun build --compile` binary ships without `node_modules`, so the runtime lookup has nothing to resolve against and the component throws that install hint at boot - with the peer sitting in `package.json`, which is no help because nothing put it inside the binary. The static import is what embeds it:
 
@@ -741,7 +741,7 @@ this.bind({ key: MailKeys.MAIL_OPTIONS }).toValue({
 });
 ```
 
-`module` is typed as the shape the transport calls - `createTransport` for Nodemailer, a constructor for Mailgun, and `{ SESv2Client, SendEmailCommand, GetAccountCommand }` for Amazon SES. Handing over the wrong thing is a compile error rather than a boot crash. Prefer it over [`ModuleUtility.register`](/references/utilities/module#compiled-binaries): the dependency arrives where it is used and cannot be defeated by binding order. Every IGNIS component that reaches an optional peer now takes one of these options - the [table in the module reference](/references/utilities/module#compiled-binaries) lists them.
+`module` is typed as the shape the transport calls - `createTransport` for Nodemailer, a constructor for Mailgun, and `{ SESv2Client, SendEmailCommand, GetAccountCommand }` for Amazon SES. Handing over the wrong thing is a compile error rather than a boot crash. Prefer it over [`Modular.register`](/references/utilities/module#compiled-binaries): the dependency arrives where it is used and cannot be defeated by binding order. Every IGNIS component that reaches an optional peer now takes one of these options - the [table in the module reference](/references/utilities/module#compiled-binaries) lists them.
 
 **Nodemailer (`NodemailerTransportHelper`, extends `BaseHelper`):**
 
@@ -758,10 +758,10 @@ this.bind({ key: MailKeys.MAIL_OPTIONS }).toValue({
 - `verify()` sends a test message to `verify@<domain>` with `o:testmode: 'yes'`, since Mailgun has no dedicated verify endpoint. It catches errors and returns `false` - it never throws.
 - No `close()` - the HTTP API is stateless.
 
-**Amazon SES (`AmazonSesTransportHelper`, extends `BaseHelper`):**
+**Amazon SES (`AmazonSESTransportHelper`, extends `BaseHelper`):**
 
 - `configure()` calls `validateConfig()` first. `region` must be present, or it throws `Invalid Amazon SES Configuration | Missing region` (`INVALID_CONFIGURATION`, 500). `credentials` is optional - omit it and the AWS SDK falls back to its own credential chain.
-- `buildClient()` constructs `SESv2Client` from `module`, or from `ModuleUtility.loadSync({ module: '@aws-sdk/client-sesv2' })`.
+- `buildClient()` constructs `SESv2Client` from `module`, or from `Modular.loadSync({ module: '@aws-sdk/client-sesv2' })`.
 - `send()` builds a raw MIME message and issues `SendEmailCommand` with `Content.Raw`. The MIME builder reads attachments with no root, so a `path` reaching it is refused, never read. `FromEmailAddress` is RFC 2047-encoded separately, so a non-ASCII display name does not reach the API as raw UTF-8. It sets no `ReplyToAddresses` - the raw content already carries one encoded `Reply-To` header. It catches errors and returns `{ success: false, error }` - it never throws.
 - `verify()` issues `GetAccountCommand` and returns `result.SendingEnabled === true`. It catches errors and returns `false` - it never throws.
 - `close()` calls `client.destroy?.()`.
@@ -789,13 +789,13 @@ interface IMailQueueExecutor {
 **`InternalQueueMailExecutorHelper`** extends `BaseHelper` (constructor takes `IInternalQueueMailExecutorOpts`). It wraps `SequentialQueueHelper<IQueueJobPayload>` from `@venizia/ignis-helpers`, with `autoDispatch: true`.
 
 - Job IDs: `job_<counter>_<timestamp>`.
-- `options.delay > 0` schedules the enqueue itself via `setTimeout`, tracked in an internal `delayedJobs: Map<string, ReturnType<typeof setTimeout>>`.
+- `options.delay` (an `IDuration`) of more than zero schedules the enqueue itself via `setTimeout`, tracked in an internal `delayedJobs: Map<string, ReturnType<typeof setTimeout>>`.
 - Retry: on a thrown error, or `{ success: false }` from the processor, it retries up to `options.attempts ?? 3` times using `calculateBackoff()`:
 
   | `backoff` config | Delay |
   |---|---|
-  | Not set | `1000ms` fixed |
-  | `type: 'fixed'` | the raw `delay` |
+  | Not set | 1 second fixed |
+  | `type: 'fixed'` | the `delay` |
   | `type: 'exponential'` | `delay * 2 ** (attempt - 1)` |
 
   Neither `options.delay` nor a retry delay passes `2147483647ms` (about 24.8 days), the longest a timer holds.
@@ -811,7 +811,7 @@ interface IMailQueueExecutor {
 | `'worker-only'` | No | Yes | No (throws) | Yes |
 | `'both'` | Yes | Yes | Yes - processor required | Yes |
 
-`setProcessor(processor, opts?)` is `async`. It clears all existing workers, then creates `opts?.numberOfWorkers ?? 1` workers, each with `concurrencyPerWorker ?? 5` and `lockDuration ?? 30000`ms. In `queue-only` mode it stores the processor and returns without creating any worker.
+`setProcessor(processor, opts?)` is `async`. It clears all existing workers, then creates `opts?.numberOfWorkers ?? 1` workers, each with `concurrencyPerWorker ?? 5` and `lockDuration ?? { value: 30, unit: DurationUnits.SECOND }`. In `queue-only` mode it stores the processor and returns without creating any worker.
 
 `enqueueVerificationEmail()` throws in three cases:
 
@@ -821,13 +821,13 @@ interface IMailQueueExecutor {
 | Queue was never created (should not happen in a queue-enabled mode) | `Queue helper not initialized...` |
 | No processor set, and `mode !== 'queue-only'` | `PROCESSOR_NOT_SET` |
 
-Its enqueue options: `attempts: options?.attempts ?? 3`, `backoff: { type: options?.backoff?.type ?? 'exponential', delay: options?.backoff?.delay ?? 1000 }`, `removeOnComplete: true`, `removeOnFail: MailDefaults.FAILED_JOB_RETENTION` (`{ age: 7 * 24 * 60 * 60, count: 1000 }`: a failed job holds the recipient's address, so it is kept seven days and at most 1000). The job name is `MailQueueJobNames.SEND_VERIFICATION_EMAIL`. Enqueueing logs the job id at `debug`, never the address.
+Its enqueue options: `attempts: options?.attempts ?? 3`, `backoff: { type: options?.backoff?.type ?? 'exponential', delay: options?.backoff?.delay ?? 1 second }`, with `delay` and `backoff.delay` handed to BullMQ in milliseconds, `removeOnComplete: true`, `removeOnFail: MailDefaults.FAILED_JOB_RETENTION` (`{ age: 7 * 24 * 60 * 60, count: 1000 }`: a failed job holds the recipient's address, so it is kept seven days and at most 1000). The job name is `MailQueueJobNames.SEND_VERIFICATION_EMAIL`. Enqueueing logs the job id at `debug`, never the address.
 
 **Dynamic workers** - manage the worker pool without a restart:
 
 | Method | Behavior |
 |---|---|
-| `addWorker(opts)` | Requires a processor set first. Takes a unique identifier, default concurrency `5`, default lock duration `30000`ms |
+| `addWorker(opts)` | Requires a processor set first. Takes a unique identifier, default concurrency `5`, default lock duration 30 seconds (an `IDuration`) |
 | `removeWorker(index)` | Closes the worker, then splices it out. Returns `false` if `index` is out of range |
 | `clearWorkers()` | Closes and empties every worker. Called internally by `setProcessor()` |
 | `getWorkerCount()` | Returns the current worker count |
@@ -858,9 +858,9 @@ interface IMailSendResult {
 
 interface IMailQueueOptions {
   priority?: number;
-  delay?: number;
+  delay?: IDuration;
   attempts?: number;
-  backoff?: { type: 'fixed' | 'exponential'; delay: number };
+  backoff?: { type: 'fixed' | 'exponential'; delay: IDuration };
 }
 
 interface IMailQueueResult {
@@ -873,7 +873,7 @@ interface IMailQueueResult {
 interface IMailProcessorResult {
   success: boolean;
   message: string;
-  expiresInMinutes: number;
+  expiresIn: IDuration;
   nextResendAt?: string;
 }
 
@@ -890,9 +890,10 @@ interface IVerificationData {
 
 interface IVerificationGenerationOptions {
   codeLength: number;       // all four fields required, no defaults
-  tokenBytes: number;
-  codeExpiryMinutes: number;
-  tokenExpiryHours: number;
+  tokenLength: number;      // random bytes of the token, at least 16
+  tokenBytes?: never;       // renamed tokenLength; refused at compile time only
+  codeExpiry: IDuration;
+  tokenExpiry: IDuration;
 }
 
 interface IQueueJobPayload {
@@ -910,25 +911,24 @@ interface IInternalQueueMailExecutorOpts {
 
 **Source:** [`common/types/`](https://github.com/VENIZIA-AI/ignis/tree/main/packages/core-server/src/components/mail/common/types)
 
-## Utility functions
+## Mail classes
 
 <!-- docs-code: off -->
 ```typescript
-// type.utility.ts
-class MailTypeUtility {
+// common/guard.ts
+class MailGuard {
   static isTransport(value: unknown): value is IMailTransport;
   static isValidOptions(options: unknown): options is TMailOptions;
 }
 
-// address.utility.ts, header.utility.ts, mime.utility.ts
-class MailAddressUtility {
-  static splitList(opts: { value: string | string[] }): string[];
+// message/message.ts, message/mime.ts
+class MailMessage {
+  static splitAddresses(opts: { value: string | string[] }): string[];
+  static assertHeaders(opts: { message: IMailMessage }): void;   // the one header-injection check; MailService.validateMessage calls it
+  static assertHeaderValue(opts: { field: string; value: unknown }): void;
+  static assertText(opts: { message: IMailMessage }): void;
 }
-class MailHeaderUtility {
-  static assert(opts: { message: IMailMessage }): void;   // the one header-injection check; MailService.validateMessage calls it
-  static assertValue(opts: { field: string; value: unknown }): void;
-}
-class MailMimeUtility {
+class MailMIME {
   static escapeQuotedString(opts: { value: string }): string;
   static formatAddressHeader(opts: { value: string | string[] }): string;
   static buildRawMessage(opts: { message: IMailMessage }): Promise<Buffer>;
@@ -936,12 +936,12 @@ class MailMimeUtility {
 ```
 <!-- docs-code: on -->
 
-`MailTypeUtility.isTransport` and `MailTypeUtility.isValidOptions` keep a positional parameter, because a type guard narrows its own parameter.
+`MailGuard.isTransport` and `MailGuard.isValidOptions` keep a positional parameter, because a type guard narrows its own parameter.
 
-- `MailTypeUtility.isTransport()` checks that `send` and `verify` are functions, and that `close` is either a function or `undefined`.
-- `MailTypeUtility.isValidOptions()` checks that `provider` is a string and `config` is truthy. It does not validate the shape of `config` against the specific provider.
+- `MailGuard.isTransport()` checks that `send` and `verify` are functions, and that `close` is either a function or `undefined`.
+- `MailGuard.isValidOptions()` checks that `provider` is a string and `config` is truthy. It does not validate the shape of `config` against the specific provider.
 
-**Source:** [`utilities/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/utilities)
+**Source:** [`message/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/message)
 
 ## See also
 

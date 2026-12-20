@@ -1,20 +1,23 @@
-import type { IdType } from '@venizia/ignis-kernel';
-import type { TRelationConfig } from '@/relational/core/models/common';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
+import type { IdType } from '@venizia/ignis-kernel';
 import type { IsPrimaryKey, NotNull } from 'drizzle-orm';
 import type { AnyPgColumn, PgColumnBuilderBase, PgTable, TableConfig } from 'drizzle-orm/pg-core';
 
 /** A single Postgres column builder, as passed to `pgTable`. */
 export type TColumnDefinition = PgColumnBuilderBase;
+
 /** A map of field names to Postgres column builders. */
 export type TColumnDefinitions = {
   [field: string | symbol]: TColumnDefinition;
 };
+
 /** Marks the column builder `T` as a not-null primary key. */
 export type TPrimaryKey<T extends TColumnDefinition> = IsPrimaryKey<NotNull<T>>;
 
 /** A Postgres column whose data type is `IdType`. */
 export type TIdColumn = AnyPgColumn<{ data: IdType }>;
+
 /** A Postgres table that has an `id` column; the bound for a model schema. */
 export type TTableSchemaWithId<TC extends TableConfig = TableConfig> = PgTable<TC> & {
   id: TIdColumn;

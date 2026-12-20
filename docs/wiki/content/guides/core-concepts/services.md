@@ -24,14 +24,14 @@ Controllers stay thin. Repositories stay dumb. Everything in between is a servic
 Extend `BaseService`, decorate the class with `@service()`, and call `super({ scope: ClassName.name })` in the constructor:
 
 ```typescript
-import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
 import { getError, HTTP } from '@venizia/ignis-helpers';
 import { UserRepository } from '../repositories';
 
 @service()
 export class UserService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<UserRepository>({ key: 'repositories.UserRepository' }) })
+    @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) })
     private userRepository: UserRepository,
   ) {
     super({ scope: UserService.name });
@@ -70,7 +70,7 @@ export const configs: IApplicationConfigs = {
 };
 ```
 
-The class binds at the key `services.UserService`. Any other binding that injects `@inject({ key: 'services.UserService' })` resolves an instance from this binding. See [Registering artifacts](./application/bootstrapping) for the full path.
+The class binds at the key `services.UserService`. Any other binding that injects `@inject({ key: BindingKey.build<unknown>({ key: 'services.UserService' }) })` resolves an instance from this binding. See [Registering artifacts](./application/bootstrapping) for the full path.
 
 Service bindings are **transient** by default - each resolution creates a new instance. If your service must be shared (e.g., it holds state), declare the scope on the decorator:
 
@@ -93,28 +93,28 @@ export class UserService extends BaseService {}
 
 Use `@inject({ key })` on each constructor parameter. Two equivalent forms:
 
-### Plain string keys (concise)
+### The whole key as one string
 
 ```typescript
 constructor(
-  @inject({ key: BindingKeys.build<unknown>({ key: 'repositories.UserRepository' }) })
+  @inject({ key: BindingKey.build<unknown>({ key: 'repositories.UserRepository' }) })
   private userRepository: UserRepository,
 
-  @inject({ key: BindingKeys.build<unknown>({ key: 'services.NotificationService' }) })
+  @inject({ key: BindingKey.build<unknown>({ key: 'services.NotificationService' }) })
   private notificationService: NotificationService,
 ) {
   super({ scope: UserService.name });
 }
 ```
 
-### `BindingKeys.build` (refactor-safe)
+### Namespace and class name (safe to rename)
 
 ```typescript
-import { BindingKeys, BindingNamespaces } from '@venizia/ignis';
+import { BindingKey, BindingNamespaces } from '@venizia/ignis';
 
 constructor(
   @inject({
-    key: BindingKeys.build<unknown>({
+    key: BindingKey.build<unknown>({
       namespace: BindingNamespaces.REPOSITORY,  // 'repositories'
       key: UserRepository.name,                 // 'UserRepository'
     }),
@@ -125,7 +125,7 @@ constructor(
 }
 ```
 
-Both produce the same runtime key (`repositories.UserRepository`). `BindingKeys.build` is preferred in larger codebases because a class rename caught by the TypeScript compiler automatically updates the key.
+Both produce the same runtime key (`repositories.UserRepository`). The namespace and class name form is preferred in larger codebases: renaming the class updates the key with it.
 
 ---
 
@@ -162,15 +162,15 @@ Services can inject other services the same way they inject repositories. This i
 export class RepositoryTestService extends BaseService {
   constructor(
     @inject({
-      key: BindingKeys.build<CrudTestService>({
+      key: BindingKey.build<CRUDTestService>({
         namespace: BindingNamespaces.SERVICE,
-        key: CrudTestService.name,
+        key: CRUDTestService.name,
       }),
     })
-    private readonly crudTestService: CrudTestService,
+    private readonly crudTestService: CRUDTestService,
 
     @inject({
-      key: BindingKeys.build<TransactionTestService>({
+      key: BindingKey.build<TransactionTestService>({
         namespace: BindingNamespaces.SERVICE,
         key: TransactionTestService.name,
       }),
@@ -187,7 +187,7 @@ export class RepositoryTestService extends BaseService {
 }
 ```
 
-`CrudTestService` and `TransactionTestService` carry `@service()` too. The DI container resolves the dependency graph automatically - registration order does not matter.
+`CRUDTestService` and `TransactionTestService` carry `@service()` too. The DI container resolves the dependency graph automatically - registration order does not matter.
 
 ---
 
@@ -196,8 +196,8 @@ export class RepositoryTestService extends BaseService {
 The following is representative of `examples/vert/src/services/authentication.service.ts`. It shows the complete pattern: multiple injected dependencies, method-scoped logging, error handling, and calling other services.
 
 ```typescript
-import { BaseService, IAuthService, inject, JWKSIssuerTokenService, service, TContext, BindingKeys } from '@venizia/ignis';
-import { getError, HTTP, CredentialUtility } from '@venizia/ignis-helpers';
+import { BaseService, IAuthService, inject, JWKSIssuerTokenService, service, TContext, BindingKey } from '@venizia/ignis';
+import { getError, HTTP, CredentialHash } from '@venizia/ignis-helpers';
 import { Env } from 'hono';
 
 @service()
@@ -207,11 +207,11 @@ export class AuthenticationService
 {
   constructor(
     // Inject a repository by string key
-    @inject({ key: BindingKeys.build<UserRepository>({ key: 'repositories.UserRepository' }) })
+    @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) })
     private userRepository: UserRepository,
 
     // Inject a built-in framework service by string key
-    @inject({ key: BindingKeys.build<JWKSIssuerTokenService>({ key: 'services.JWKSIssuerTokenService' }) })
+    @inject({ key: BindingKey.build<JWKSIssuerTokenService>({ key: 'services.JWKSIssuerTokenService' }) })
     private jwksTokenService: JWKSIssuerTokenService,
   ) {
     super({ scope: AuthenticationService.name });
@@ -229,7 +229,7 @@ export class AuthenticationService
       });
     }
 
-    const isValid = await CredentialUtility.verify({
+    const isValid = await CredentialHash.verify({
       password: opts.credential.value,
       hash: user.password,
     });
@@ -259,7 +259,7 @@ export class AuthenticationService
       });
     }
 
-    const hashedPassword = await CredentialUtility.hash({ password: opts.credential });
+    const hashedPassword = await CredentialHash.create({ password: opts.credential });
 
     await this.userRepository.create({ data: { username: opts.username, password: hashedPassword } });
 
@@ -279,13 +279,13 @@ Use a datasource reference to begin a transaction, then pass the transaction han
 ```typescript
 export class CheckoutService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
+    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     private dataSource: PostgresDataSource,
 
-    @inject({ key: BindingKeys.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
+    @inject({ key: BindingKey.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
     private orderRepository: OrderRepository,
 
-    @inject({ key: BindingKeys.build<InventoryRepository>({ key: 'repositories.InventoryRepository' }) })
+    @inject({ key: BindingKey.build<InventoryRepository>({ key: 'repositories.InventoryRepository' }) })
     private inventoryRepository: InventoryRepository,
   ) {
     super({ scope: CheckoutService.name });

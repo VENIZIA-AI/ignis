@@ -189,7 +189,7 @@ export declare class WinstonFormatFactory {
     static prep(opts: {
         label: string;
     }): winston.Logform.Format;
-    /** Drop-in replacement for `winston.format.splat()` that formats through {@link LogFormatUtility.formatMessage}; every transport reads `info.message`, so widening it here widens console, file and dgram at once. */
+    /** Drop-in replacement for `winston.format.splat()` that formats through {@link LogFormat.message}; every transport reads `info.message`, so widening it here widens console, file and dgram at once. */
     static deepSplat(): winston.Logform.Format;
     static textLine(): winston.Logform.Format;
     static json(opts: {

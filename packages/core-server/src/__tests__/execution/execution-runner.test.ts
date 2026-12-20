@@ -1,12 +1,13 @@
 import 'reflect-metadata';
 
-import { BaseApplication, type IApplicationConfigs } from '@/base/applications';
-import { ExecutionRunner } from '@/base/execution';
-import { useRequestContext } from '@/base/metadata';
-import { Execution, ExecutionModes } from '@/helpers';
+import { BaseApplication, type IApplicationConfigs } from '#src/applications/index';
+import { ExecutionRunner } from '#src/execution/index';
+import { Execution, ExecutionModes } from '#src/helpers/index';
+import { useRequestContext } from '#src/metadata/index';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { Authentication, RequestContextRegistry } from '@venizia/ignis-kernel';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 /** What the frame of the caller looks like, safe to answer as JSON. */
@@ -38,7 +39,12 @@ class FrameApplication extends BaseApplication {
 
     server.get('/frame', async (context) => {
       context.set(Authentication.AUDIT_USER_ID, Number(context.req.query('user')));
-      await Execution.sleep({ ms: Number(context.req.query('wait') ?? 0) });
+      await Execution.sleep({
+        duration: {
+          value: Number(context.req.query('wait') ?? 0),
+          unit: DurationUnits.MILLISECOND,
+        },
+      });
 
       return context.json(describeFrame());
     });
@@ -48,12 +54,16 @@ class FrameApplication extends BaseApplication {
       const system = Execution.run({
         mode: ExecutionModes.SYSTEM,
         reason: 'nested probe',
-        task: () => describeFrame(),
+        task: () => {
+          return describeFrame();
+        },
       });
       const root = Execution.run({
         mode: ExecutionModes.SCOPED,
         isRoot: true,
-        task: () => describeFrame(),
+        task: () => {
+          return describeFrame();
+        },
       });
 
       return context.json({ system, root, after: describeFrame() });
@@ -68,6 +78,7 @@ const configs: IApplicationConfigs = {
 };
 
 let application: FrameApplication;
+
 let origin: string;
 
 beforeAll(async () => {
@@ -125,7 +136,9 @@ describe('a web request is a frame', () => {
   });
 
   test('concurrent requests never read each other', async () => {
-    const users = Array.from({ length: 60 }, (_value, index) => index + 1);
+    const users = Array.from({ length: 60 }, (_value, index) => {
+      return index + 1;
+    });
     const seen = await Promise.all(
       users.map(async (user) => {
         const response = await fetch(`${origin}/frame?user=${user}&wait=${user % 7}`);
@@ -157,7 +170,9 @@ describe('a web request is a frame', () => {
     const frame = Execution.run({
       mode: ExecutionModes.SCOPED,
       userId: 'job-user',
-      task: () => describeFrame(),
+      task: () => {
+        return describeFrame();
+      },
     });
 
     expect(frame).toMatchObject({ mode: 'scoped', path: null, captured: 'job-user' });

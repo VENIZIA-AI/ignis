@@ -1,19 +1,19 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import type { BunPlugin } from 'bun';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PlatformaticKafkaPlugins } from '../../../modules/queue/kafka';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { PlatformaticKafkaPlugin } from '../../../modules/queue/kafka';
 
 const ENTRYPOINT = 'src/__tests__/kafka/fixtures/kafka-entrypoint.ts';
 
 /** `--all` registers the full plugin set: a binary needs every one of them to boot, so the wasm plugin alone cannot carry the boot case. */
 const resolvePlugins = (): BunPlugin[] => {
   if (process.argv.includes('--all')) {
-    return PlatformaticKafkaPlugins.build();
+    return PlatformaticKafkaPlugin.build();
   }
 
-  return process.argv.includes('--plugin') ? [PlatformaticKafkaPlugins.buildWasmPlugin()] : [];
+  return process.argv.includes('--plugin') ? [PlatformaticKafkaPlugin.buildWASM()] : [];
 };
 
 const probe = async (): Promise<void> => {
@@ -33,15 +33,15 @@ const probe = async (): Promise<void> => {
       console.log(
         JSON.stringify({
           success: built.success,
-          hasOnDiskWasmRead: code.includes('native.wasm'),
-          hasInlinedWasm: code.includes('atob'),
+          hasOnDiskWASMRead: code.includes('native.wasm'),
+          hasInlinedWASM: code.includes('atob'),
         }),
       );
 
       return;
     }
 
-    const executed = SpawnUtility.spawnSyncBounded({ cmd: [outfile] });
+    const executed = Spawn.syncBounded({ cmd: [outfile] });
     console.log(
       JSON.stringify({
         success: built.success,

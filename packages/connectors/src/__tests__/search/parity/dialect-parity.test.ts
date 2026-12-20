@@ -1,8 +1,8 @@
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 import { describe, expect, test } from 'bun:test';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
 
-/** Pins that both dialects agree on the byte-shared pagination/fields-CSV/operator-object helpers (search/repositories/common/dialect.utility), so the lift stays honest. */
+/** Pins that both dialects agree on the byte-shared pagination/fields-CSV/operator-object helpers (search/repositories/common/dialect), so the lift stays honest. */
 describe('search dialect parity - shared pagination / fields helpers', () => {
   const typesense = new TypesenseQueryDialect();
   const meilisearch = new MeilisearchQueryDialect();
@@ -32,14 +32,18 @@ describe('search dialect parity - shared pagination / fields helpers', () => {
     const filter = { limit: 10, skip: 15 };
 
     expect(typesense.build({ filter }).offset).toBe(15);
-    expect(() => meilisearch.build({ filter })).toThrow(/multiple of limit/);
+    expect(() => {
+      return meilisearch.build({ filter });
+    }).toThrow(/multiple of limit/);
   });
 
   test('a skip without a limit: typesense expresses it, meilisearch cannot', () => {
     const filter = { skip: 10 };
 
     expect(typesense.build({ filter }).offset).toBe(10);
-    expect(() => meilisearch.build({ filter })).toThrow(/requires limit/);
+    expect(() => {
+      return meilisearch.build({ filter });
+    }).toThrow(/requires limit/);
   });
 
   test('array fields -> the same include CSV in both dialects', () => {

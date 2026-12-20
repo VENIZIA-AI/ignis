@@ -1,4 +1,4 @@
-import type { TConstValue } from '@venizia/ignis-helpers/common';
+import type { IDuration, TConstValue } from '@venizia/ignis-helpers/common';
 import { ConstClass } from '@venizia/ignis-helpers/common';
 
 /** Meilisearch task lifecycle. Every write returns a task uid and is invisible to search until SUCCEEDED. */
@@ -31,16 +31,20 @@ export interface IMeilisearchConnectorOptions {
 
   /** Ceiling for awaiting a write task. The SDK's own `waitForTask` defaults to 5000 ms, far too short for a bulk import, so this connector never relies on that default.
    *
-   * @default 300_000
+   * @default { value: 5, unit: DurationUnits.MINUTE }
    */
-  taskTimeoutMs?: number;
+  taskTimeout?: IDuration;
+  /** Renamed `taskTimeout`: the old key is refused at compile time only. */
+  taskTimeoutMs?: never;
 
   /**
    * Starting poll interval while awaiting a task; it doubles up to a 1 s ceiling.
    *
-   * @default 50
+   * @default { value: 50, unit: DurationUnits.MILLISECOND }
    */
-  taskIntervalMs?: number;
+  taskInterval?: IDuration;
+  /** Renamed `taskInterval`: the old key is refused at compile time only. */
+  taskIntervalMs?: never;
 
   scope?: string;
   identifier?: string;
@@ -52,8 +56,12 @@ export interface IMeilisearchConnectorOptions {
 export interface IMeilisearchDataSourceSettings {
   host: string;
   apiKey?: string;
-  taskTimeoutMs?: number;
-  taskIntervalMs?: number;
+  taskTimeout?: IDuration;
+  /** Renamed `taskTimeout`: the old key is refused at compile time only. */
+  taskTimeoutMs?: never;
+  taskInterval?: IDuration;
+  /** Renamed `taskInterval`: the old key is refused at compile time only. */
+  taskIntervalMs?: never;
 }
 
 /** A Meilisearch task as a write call returns it (`getTask` answers {@link IMeilisearchPolledTask}); `status` is one of `MeilisearchTaskStatuses`. */
@@ -77,7 +85,7 @@ export interface IMeilisearchDocumentsPage {
 }
 
 /** Narrow structural view of the client surface this connector needs - the real client and the in-test fake both satisfy it. */
-export interface IMeilisearchIndexApi {
+export interface IMeilisearchIndexAPI {
   addDocuments(documents: unknown[], options?: unknown): Promise<IMeilisearchTask>;
   updateDocuments(documents: unknown[], options?: unknown): Promise<IMeilisearchTask>;
   getDocument(id: string, options?: unknown): Promise<unknown>;
@@ -94,7 +102,7 @@ export interface IMeilisearchIndexApi {
 
 /** Narrow structural view of the Meilisearch client the connector needs, so a test fake can stand in for the real client. */
 export interface IMeilisearchClientLike {
-  index(uid: string): IMeilisearchIndexApi;
+  index(uid: string): IMeilisearchIndexAPI;
   createIndex(uid: string, options?: { primaryKey?: string }): Promise<IMeilisearchTask>;
   getIndex(uid: string): Promise<unknown>;
   getIndexes(params?: unknown): Promise<{ results: unknown[] }>;

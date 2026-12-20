@@ -1,25 +1,28 @@
+import { DurationUnits } from '#src/common/constants/duration';
+import { Retry, RetryBackoffStrategies, RetryJitterModes } from '#src/modules/retry/index';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { RetryBackoffStrategies, RetryUtility, RetryJitterModes } from '@/modules/retry';
 
 const FIXED = {
   strategy: RetryBackoffStrategies.FIXED,
-  initialDelayMs: 5,
+  initialDelay: { value: 5, unit: DurationUnits.MILLISECOND },
   jitter: RetryJitterModes.NONE,
 } as const;
 
-describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wait', () => {
+describe('Retry.run - getDelay is a floor for the next wait', () => {
   test('a longer floor than the backoff is the delay that is slept and reported', async () => {
     const delays: number[] = [];
     let calls = 0;
 
-    const result = await RetryUtility.executeWithRetry({
+    const result = await Retry.run({
       operation: 'floor',
       maxAttempts: 2,
       backoff: FIXED,
-      getDelayMs: () => 40,
-      onRetry: ({ nextDelayMs }) => {
-        delays.push(nextDelayMs);
+      getDelay: () => {
+        return { value: 40, unit: DurationUnits.MILLISECOND };
+      },
+      onRetry: ({ nextDelay }) => {
+        delays.push(nextDelay.value);
       },
       execution: () => {
         calls += 1;
@@ -40,13 +43,15 @@ describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wai
     const delays: number[] = [];
     let calls = 0;
 
-    await RetryUtility.executeWithRetry({
+    await Retry.run({
       operation: 'shorter',
       maxAttempts: 3,
       backoff: FIXED,
-      getDelayMs: ({ attempt }) => (attempt === 1 ? 1 : undefined),
-      onRetry: ({ nextDelayMs }) => {
-        delays.push(nextDelayMs);
+      getDelay: ({ attempt }) => {
+        return attempt === 1 ? { value: 1, unit: DurationUnits.MILLISECOND } : undefined;
+      },
+      onRetry: ({ nextDelay }) => {
+        delays.push(nextDelay.value);
       },
       execution: () => {
         calls += 1;
@@ -65,13 +70,15 @@ describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wai
   test('a floor that does not fit the total budget ends the retries and rethrows the error', async () => {
     let calls = 0;
 
-    const failure = await RejectionUtility.rejectionOf({
-      task: RetryUtility.executeWithRetry({
+    const failure = await Rejection.of({
+      task: Retry.run({
         operation: 'budget',
         maxAttempts: 5,
-        maxTotalMs: 50,
+        maxTotal: { value: 50, unit: DurationUnits.MILLISECOND },
         backoff: FIXED,
-        getDelayMs: () => 10_000,
+        getDelay: () => {
+          return { value: 10, unit: DurationUnits.SECOND };
+        },
         execution: () => {
           calls += 1;
 
@@ -84,15 +91,15 @@ describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wai
     expect(calls).toBe(1);
   });
 
-  test('getDelayMs receives the attempt and the error', async () => {
+  test('getDelay receives the attempt and the error', async () => {
     const seen: Array<{ attempt: number; message: string }> = [];
     let calls = 0;
 
-    await RetryUtility.executeWithRetry({
+    await Retry.run({
       operation: 'context',
       maxAttempts: 2,
       backoff: FIXED,
-      getDelayMs: ({ attempt, error }) => {
+      getDelay: ({ attempt, error }) => {
         seen.push({ attempt, message: (error as Error).message });
 
         return undefined;

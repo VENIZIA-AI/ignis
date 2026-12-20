@@ -1,7 +1,7 @@
-import { getError } from '@venizia/ignis-helpers/core';
+import type { IMeilisearchClientLike } from '#src/search/meilisearch/connector/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import { MeilisearchApiError } from 'meilisearch';
-import type { IMeilisearchClientLike } from '@/search/meilisearch/connector';
 
 interface IFakeTask {
   taskUid: number;
@@ -81,7 +81,7 @@ export class FakeMeilisearchClient implements IMeilisearchClientLike {
     { statuses: string[]; error?: unknown; details?: Record<string, unknown> }
   >();
 
-  private nextTaskUid = 1;
+  private nextTaskUID = 1;
   private addDocumentsCallCount = 0;
 
   private readonly taskStatuses: string[];
@@ -115,14 +115,14 @@ export class FakeMeilisearchClient implements IMeilisearchClientLike {
   }
 
   private enqueue(details?: Record<string, unknown>): IFakeTask {
-    const taskUid = this.nextTaskUid++;
+    const taskUid = this.nextTaskUID++;
     this.tasks.set(taskUid, { statuses: [...this.taskStatuses], error: this.taskError, details });
 
     return { taskUid, status: 'enqueued' };
   }
 
   private enqueueFailed(): IFakeTask {
-    const taskUid = this.nextTaskUid++;
+    const taskUid = this.nextTaskUID++;
     this.tasks.set(taskUid, {
       statuses: ['failed'],
       error: { code: 'internal', message: 'batch failed' },
@@ -188,7 +188,11 @@ export class FakeMeilisearchClient implements IMeilisearchClientLike {
   }
 
   async getIndexes(): Promise<{ results: unknown[] }> {
-    return { results: [...this.indexes.values()].map((item) => ({ uid: item.uid })) };
+    return {
+      results: [...this.indexes.values()].map((item) => {
+        return { uid: item.uid };
+      }),
+    };
   }
 
   async deleteIndex(uid: string): Promise<IFakeTask> {
@@ -290,7 +294,9 @@ export class FakeMeilisearchClient implements IMeilisearchClientLike {
         let rows = [...index.documents.values()];
 
         if (filter) {
-          rows = rows.filter((document) => matchesFilter({ document, filter }));
+          rows = rows.filter((document) => {
+            return matchesFilter({ document, filter });
+          });
         }
 
         const total = rows.length;
@@ -299,11 +305,17 @@ export class FakeMeilisearchClient implements IMeilisearchClientLike {
         let page = rows.slice(start, end);
 
         if (fields?.length) {
-          page = page.map((document) =>
-            Object.fromEntries(
-              fields.filter((key) => key in document).map((key) => [key, document[key]]),
-            ),
-          );
+          page = page.map((document) => {
+            return Object.fromEntries(
+              fields
+                .filter((key) => {
+                  return key in document;
+                })
+                .map((key) => {
+                  return [key, document[key]];
+                }),
+            );
+          });
         }
 
         return { results: page, total };
@@ -352,15 +364,17 @@ export class FakeMeilisearchClient implements IMeilisearchClientLike {
         let rows = [...index.documents.values()];
 
         if (filter) {
-          rows = rows.filter((document) => matchesFilter({ document, filter }));
+          rows = rows.filter((document) => {
+            return matchesFilter({ document, filter });
+          });
         }
 
         if (query) {
-          rows = rows.filter((document) =>
-            Object.values(document).some(
-              (value) => typeof value === 'string' && value.includes(query),
-            ),
-          );
+          rows = rows.filter((document) => {
+            return Object.values(document).some((value) => {
+              return typeof value === 'string' && value.includes(query);
+            });
+          });
         }
 
         // `attributesToRetrieve` limits what comes back, `_formatted` included: it holds every RETRIEVED attribute.
@@ -369,16 +383,22 @@ export class FakeMeilisearchClient implements IMeilisearchClientLike {
             ?.attributesToRetrieve;
 
           return names
-            ? Object.fromEntries(Object.entries(document).filter(([key]) => names.includes(key)))
+            ? Object.fromEntries(
+                Object.entries(document).filter(([key]) => {
+                  return names.includes(key);
+                }),
+              )
             : document;
         };
 
         // Real hits carry engine metadata alongside the stored document.
-        const hits = rows.map((document) => ({
-          ...retrieve(document),
-          ['_rankingScore']: 0.9,
-          ['_formatted']: retrieve(document),
-        }));
+        const hits = rows.map((document) => {
+          return {
+            ...retrieve(document),
+            ['_rankingScore']: 0.9,
+            ['_formatted']: retrieve(document),
+          };
+        });
 
         self.searchCalls.push({ query, params });
 

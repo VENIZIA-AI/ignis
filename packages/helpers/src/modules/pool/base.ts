@@ -1,6 +1,6 @@
-import { type TValueOrPromise } from '@/common/types';
-import { AbstractPoolHelper } from './abstract';
-import { type IPoolOptions } from './common';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { AbstractPoolHelper } from './abstract.ts';
+import { type IPoolOptions } from './common/index.ts';
 
 /** Concrete object pool configured by callbacks ({@link IPoolOptions}); implements the AbstractPoolHelper lifecycle hooks by delegating to `create`/`validate`/`reset`/`destroy`. */
 export class BasePoolHelper<T> extends AbstractPoolHelper<T> {
@@ -9,7 +9,7 @@ export class BasePoolHelper<T> extends AbstractPoolHelper<T> {
   constructor(options: IPoolOptions<T>) {
     super({
       size: options.size,
-      acquireTimeoutMs: options.acquireTimeoutMs,
+      acquireTimeout: options.acquireTimeout,
       maxWaitingClients: options.maxWaitingClients,
       scope: options.scope ?? BasePoolHelper.name,
     });

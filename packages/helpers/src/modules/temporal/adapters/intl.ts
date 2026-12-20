@@ -1,6 +1,6 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import type { ITemporalAdapter } from '../common/types';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import type { ITemporalAdapter } from '../common/types.ts';
 
 /** One formatter per zone: building an `Intl.DateTimeFormat` costs far more than using one. */
 const MAX_CACHED_FORMATTERS = 256;
@@ -51,9 +51,9 @@ export class IntlTemporalAdapter implements ITemporalAdapter {
       });
     }
 
-    const commonEra = formatter
-      .formatToParts(new Date(0))
-      .find((part) => part.type === 'era')?.value;
+    const commonEra = formatter.formatToParts(new Date(0)).find((part) => {
+      return part.type === 'era';
+    })?.value;
 
     // Full: the oldest zone makes room, so zone 257 is not rebuilt on every call.
     if (IntlTemporalAdapter.formatters.size >= MAX_CACHED_FORMATTERS) {
@@ -78,7 +78,9 @@ export class IntlTemporalAdapter implements ITemporalAdapter {
     let isBeforeCommonEra = false;
     const { formatter, commonEra } = IntlTemporalAdapter.formatterOf({ tz });
 
-    for (const part of formatter.formatToParts(value)) {
+    const parts = formatter.formatToParts(value);
+
+    for (const part of parts) {
       if (part.type === 'era') {
         isBeforeCommonEra = commonEra !== undefined && part.value !== commonEra;
         continue;

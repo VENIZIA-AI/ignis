@@ -1,11 +1,11 @@
-import { ObjectUtility } from '@venizia/ignis-helpers/common';
 import type {
   ISearchCollectionDefinition,
   ISearchEmbedConfig,
   ISearchFieldDefinition,
   ISynonym,
-} from '@/search/core/models';
-import { SearchFieldTypes, VectorDistances } from '@/search/core/models';
+} from '#src/search/core/models/index';
+import { SearchFieldTypes, VectorDistances } from '#src/search/core/models/index';
+import { Value } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 
 /** Meilisearch's single reserved geo field. It is an object `{ lat, lng }`, not a named tuple. */
@@ -42,8 +42,12 @@ const buildEmbedder = (opts: {
     });
   }
 
-  const providerConfig = ObjectUtility.omit({ source: embed.model, keys: ['name'] });
-  const documentTemplate = embed.from.map((item) => `{{doc.${item}}}`).join(' ');
+  const providerConfig = Value.omit({ source: embed.model, keys: ['name'] });
+  const documentTemplate = embed.from
+    .map((item) => {
+      return `{{doc.${item}}}`;
+    })
+    .join(' ');
 
   return { source, model: modelParts.join('/'), ...providerConfig, documentTemplate };
 };
@@ -59,7 +63,9 @@ const buildSynonymDictionary = (opts: { synonyms: ISynonym[] }): Record<string, 
     }
 
     for (const term of entry.synonyms) {
-      dictionary[term] = entry.synonyms.filter((other) => other !== term);
+      dictionary[term] = entry.synonyms.filter((other) => {
+        return other !== term;
+      });
     }
   }
 
@@ -68,7 +74,9 @@ const buildSynonymDictionary = (opts: { synonyms: ISynonym[] }): Record<string, 
 
 const assertGeopoint = (opts: { definition: ISearchCollectionDefinition }): void => {
   const { definition } = opts;
-  const geoFields = definition.fields.filter((item) => item.type === SearchFieldTypes.GEOPOINT);
+  const geoFields = definition.fields.filter((item) => {
+    return item.type === SearchFieldTypes.GEOPOINT;
+  });
 
   if (geoFields.length === 0) {
     return;
@@ -76,7 +84,11 @@ const assertGeopoint = (opts: { definition: ISearchCollectionDefinition }): void
 
   if (geoFields.length > 1) {
     throw getError({
-      message: `[compileMeilisearchCollection] Meilisearch supports exactly one geo field | collection: ${definition.name} | found: ${geoFields.map((item) => item.name).join(', ')}`,
+      message: `[compileMeilisearchCollection] Meilisearch supports exactly one geo field | collection: ${definition.name} | found: ${geoFields
+        .map((item) => {
+          return item.name;
+        })
+        .join(', ')}`,
     });
   }
 

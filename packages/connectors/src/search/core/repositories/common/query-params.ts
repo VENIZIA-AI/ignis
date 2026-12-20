@@ -1,4 +1,4 @@
-import type { ISearchQuery } from './types';
+import type { ISearchQuery } from './types.ts';
 
 /** List-shaped friendly fields that are comma-joined into their single `ISearchQuery` wire form. */
 const MULTI_SEARCH_LIST_FIELDS = new Set([
@@ -13,9 +13,9 @@ const MULTI_SEARCH_LIST_FIELDS = new Set([
 ]);
 
 /** Static helpers that convert friendly (camelCase) search params into the connector's query shape. */
-export class SearchQueryParamsUtility {
+export class SearchQuery {
   /** Friendly multi-search params -> `ISearchQuery`: list fields comma-joined, the rest pass through; keeps `search()`, `multiSearch()` and `commonParams` on one friendly-to-wire path. */
-  static toSearchQueryParams(opts: { input: Record<string, unknown> }): Partial<ISearchQuery> {
+  static from(opts: { input: Record<string, unknown> }): Partial<ISearchQuery> {
     const { input } = opts;
     const params: Record<string, unknown> = {};
 

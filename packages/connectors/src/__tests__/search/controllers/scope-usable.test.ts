@@ -1,8 +1,12 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { TWhere } from '@venizia/ignis-kernel';
 import {
   controller as controllerDecorator,
@@ -10,13 +14,9 @@ import {
   repository,
   ScopeFilters,
 } from '@venizia/ignis-kernel';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import { MeilisearchDataSource } from '@/search/meilisearch';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client';
-import { FakeSearchDataSource } from '../repositories/fake-search-connector';
+import { describe, expect, test } from 'bun:test';
+import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 /** A search controller's `scope` is applied only when it is a usable `where`; any other value refuses the request. */
 @model({ type: 'entity', name: 'scope_usable_documents' })
@@ -54,7 +54,11 @@ const buildTypesense = async () => {
   return {
     repositoryClass: ScopeUsableTypesenseRepository,
     instance: new ScopeUsableTypesenseRepository(dataSource),
-    calls: () => dataSource.fakeConnector.searchCalls.map((call) => call.params),
+    calls: () => {
+      return dataSource.fakeConnector.searchCalls.map((call) => {
+        return call.params;
+      });
+    },
   };
 };
 
@@ -64,7 +68,7 @@ const buildMeilisearch = async () => {
   const connector = new MeilisearchConnector({
     name: `scope-usable-meilisearch-${sequence}`,
     host: 'http://localhost:7700',
-    taskIntervalMs: 1,
+    taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
     client,
   });
   await connector.collection.ensure({
@@ -80,7 +84,11 @@ const buildMeilisearch = async () => {
   return {
     repositoryClass: ScopeUsableMeilisearchRepository,
     instance: new ScopeUsableMeilisearchRepository(dataSource),
-    calls: () => client.searchCalls.map((call) => call.params),
+    calls: () => {
+      return client.searchCalls.map((call) => {
+        return call.params;
+      });
+    },
   };
 };
 
@@ -90,7 +98,9 @@ const searchWith = async (opts: { build: typeof buildTypesense; scope: TScope })
     repository: engine.repositoryClass,
     routes: { search: { use: true } },
     authenticate: { skip: true },
-    scope: () => opts.scope,
+    scope: () => {
+      return opts.scope;
+    },
   });
 
   @controllerDecorator({ path: `/scope-usable-${sequence}` })
@@ -99,12 +109,12 @@ const searchWith = async (opts: { build: typeof buildTypesense; scope: TScope })
   const controller = new Controller(engine.instance);
   await controller.configure();
   const router = controller.getRouter();
-  router.onError((error, context) =>
-    context.json(
+  router.onError((error, context) => {
+    return context.json(
       { error: error.message },
       'statusCode' in error && error.statusCode === 403 ? 403 : 500,
-    ),
-  );
+    );
+  });
 
   const response = await router.request('/search', {
     method: 'POST',

@@ -1,8 +1,8 @@
-import type { ITransaction } from '@venizia/ignis-kernel';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { PostgresTransactionDouble, RepositoryDouble, TransactionStates } from '@/testing';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { PostgresTransactionDouble, RepositoryDouble, TransactionStates } from '#src/testing/index';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { getError } from '@venizia/ignis-helpers/core';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import type { ITransaction } from '@venizia/ignis-kernel';
 import { describe, expect, mock, test } from 'bun:test';
 
 /**
@@ -12,7 +12,9 @@ import { describe, expect, mock, test } from 'bun:test';
 const buildRepository = () => {
   const transaction = new PostgresTransactionDouble();
   const create = mock(
-    async (opts: { data: { name: string }; options?: { transaction?: ITransaction } }) => opts.data,
+    async (opts: { data: { name: string }; options?: { transaction?: ITransaction } }) => {
+      return opts.data;
+    },
   );
   const repository = RepositoryDouble.withTransactions({
     repository: { create },
@@ -31,7 +33,9 @@ const createInTransaction = (opts: {
   const { repository, name } = opts;
 
   return repository.runInTransaction({
-    execute: ({ transaction }) => repository.create({ data: { name }, options: { transaction } }),
+    execute: ({ transaction }) => {
+      return repository.create({ data: { name }, options: { transaction } });
+    },
   });
 };
 
@@ -72,8 +76,9 @@ describe('RepositoryDouble.withTransactions', () => {
 
     await repository.runInTransaction({
       transaction: owner,
-      execute: ({ transaction }) =>
-        repository.create({ data: { name: 'b' }, options: { transaction } }),
+      execute: ({ transaction }) => {
+        return repository.create({ data: { name: 'b' }, options: { transaction } });
+      },
     });
 
     expect(create).toHaveBeenCalledWith({ data: { name: 'b' }, options: { transaction: owner } });
@@ -111,7 +116,7 @@ describe('RepositoryDouble.withTransactions', () => {
       const original = getError({ message: '[RepositoryDoubleTest] create failed' });
       create.mockRejectedValueOnce(original);
 
-      const result2 = await RejectionUtility.rejectionOf({
+      const result2 = await Rejection.of({
         task: createInTransaction({ repository, name: 'a' }),
       });
       expect(result2).toBe(original);
@@ -125,8 +130,9 @@ describe('RepositoryDouble.withTransactions', () => {
 
       await repository.runInTransaction({
         transaction: owner,
-        execute: ({ transaction }) =>
-          repository.create({ data: { name: 'b' }, options: { transaction } }),
+        execute: ({ transaction }) => {
+          return repository.create({ data: { name: 'b' }, options: { transaction } });
+        },
       });
 
       expect(owner.events).toEqual([]);
@@ -141,12 +147,14 @@ describe('RepositoryDouble.withTransactions', () => {
       const { repository, transaction } = buildRepository();
 
       await repository.runInTransaction({
-        execute: ({ transaction: owned }) =>
-          repository.runInTransaction({
+        execute: ({ transaction: owned }) => {
+          return repository.runInTransaction({
             transaction: owned,
-            execute: () =>
-              repository.create({ data: { name: 'c' }, options: { transaction: owned } }),
-          }),
+            execute: () => {
+              return repository.create({ data: { name: 'c' }, options: { transaction: owned } });
+            },
+          });
+        },
       });
 
       expect(transaction.events).toEqual(['begin', 'commit']);
@@ -157,7 +165,7 @@ describe('RepositoryDouble.withTransactions', () => {
 
       await transaction.commit();
       const before = transaction.events;
-      await RejectionUtility.expectRejection({ task: transaction.commit(), message: /.+/ });
+      await Rejection.expect({ task: transaction.commit(), message: /.+/ });
 
       expect(before).toEqual(['commit']);
       expect(transaction.events).toEqual(['commit']);
@@ -167,7 +175,7 @@ describe('RepositoryDouble.withTransactions', () => {
     test('a failed commit is recorded as a commit; the hooks and counters are unchanged', async () => {
       const failing = new PostgresTransactionDouble({ commitError: new Error('boom') });
 
-      await RejectionUtility.expectRejection({ task: failing.commit(), message: 'boom' });
+      await Rejection.expect({ task: failing.commit(), message: 'boom' });
 
       expect(failing.events).toEqual(['commit']);
       expect(failing.commitCount).toBe(1);

@@ -7,9 +7,9 @@ description: "Every export of @venizia/ignis-kernel/metadata, from the built dec
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-28 exports, 28 with TSDoc. 2 more are re-exported from other entries (listed at the end).
+33 exports, 33 with TSDoc. 2 more are re-exported from other entries (listed at the end).
 
-## `ArtifactBindingKeys`
+## `ArtifactBindingKey`
 
 *class*
 
@@ -17,7 +17,7 @@ The one place a binding key is derived for an artifact class - shared by the dec
 registration path and any framework that registers artifacts itself, so no copy drifts.
 
 ```ts
-export declare class ArtifactBindingKeys {
+export declare class ArtifactBindingKey {
     /**
      * The key a class registers under: the `binding` it pins, or `<namespace>.<ClassName>`. Only the
      * second is `isDerived` - it follows the class name, which a minified build renames.
@@ -68,7 +68,7 @@ export declare class ArtifactBindingKeys {
 }
 ```
 
-Source: `packages/kernel/src/base/metadata/artifact-keys.ts`
+Source: `packages/kernel/src/decorators/artifact-keys.ts`
 
 ## `ArtifactGroup`
 
@@ -95,7 +95,7 @@ export declare class ArtifactGroup implements IArtifactGroup {
         folder: string;
         content?: IArtifactIndex;
     }): ArtifactGroup;
-    /** Every decorated class of the calling package - an application's own artifacts, picked by its call site, so several applications in one process each get their own. `ignore` takes the globs `ignis-artifacts --ignore` takes, relative to the package `src`. `content` is written by the build plugin. */
+    /** Every decorated class of the calling package - an application's own artifacts, picked by its call site, so several applications in one process each get their own. `ignore` takes globs relative to the package `src`. `content` is written by the build plugin. */
     static application(opts?: {
         ignore?: ReadonlyArray<string>;
         content?: IArtifactIndex;
@@ -140,7 +140,7 @@ type TGroupResolver = (opts: {
 }) => Promise<IArtifactIndex>;
 ```
 
-Source: `packages/kernel/src/base/applications/artifact-group.ts`
+Source: `packages/kernel/src/applications/artifact-group.ts`
 
 ## `ArtifactNamespaces`
 
@@ -322,7 +322,7 @@ class AuditComponent extends BaseComponent {
 export declare const component: <ApplicationType = unknown>(opts?: IArtifactRegistrationOptions<ApplicationType>) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
 ## `configuration`
 
@@ -345,7 +345,34 @@ class IndexConfiguration extends BaseConfiguration {}
 export declare const configuration: <ApplicationType = unknown>(opts?: IArtifactRegistrationOptions<ApplicationType>) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
+
+## `controller`
+
+*const*
+
+Class decorator that registers the class as a controller artifact and stores its tags, transport and, for REST and gRPC, its `path`.
+The transport is REST by default, gRPC with a `service`, or IPC with a `contract` (no `path`; a server ignores it).
+
+**Example**
+```typescript
+import { BaseRESTController, controller } from '@venizia/ignis';
+
+export @controller({ path: '/orders', tags: ['Order'] })
+class OrderController extends BaseRESTController {
+  constructor() {
+    super({ scope: OrderController.name, path: '/orders' });
+  }
+
+  override binding(): void {}
+}
+```
+
+```ts
+export declare const controller: (metadata: TControllerMetadata) => ClassDecorator;
+```
+
+Source: `packages/kernel/src/decorators/routes/controller.ts`
 
 ## `ControllerRegistry`
 
@@ -355,8 +382,8 @@ The controllers: what `@controller` declared, and the routes and rpcs of each tr
 
 ```ts
 export declare class ControllerRegistry {
-    readonly rest: RestControllerRegistry;
-    readonly grpc: GrpcControllerRegistry;
+    readonly rest: RESTControllerRegistry;
+    readonly grpc: GRPCControllerRegistry;
     /** Merged over what the class already reads, so a subclass keeps what its parent declared. */
     setMetadata(opts: {
         target: object;
@@ -370,6 +397,23 @@ export declare class ControllerRegistry {
 ```
 
 Source: `packages/kernel/src/helpers/inversion/registries/controller.registry.ts`
+
+## `ControllerTransports`
+
+*class*
+
+Transport protocol constants for controllers.
+
+```ts
+export declare class ControllerTransports extends ConstClass {
+    static readonly REST = "rest";
+    static readonly GRPC = "grpc";
+    /** Served by the `IPCComponent` of ARDOR, never by an IGNIS server: a server ignores these controllers. */
+    static readonly IPC = "ipc";
+}
+```
+
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `datasource`
 
@@ -396,7 +440,7 @@ class AppDataSource extends BasePostgresDataSource<{ connectionString: string }>
 export declare const datasource: (metadata?: IDataSourceMetadata) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/persistents/datasource.ts`
+Source: `packages/kernel/src/decorators/persistents/datasource.ts`
 
 ## `DatasourceRegistry`
 
@@ -462,14 +506,14 @@ export declare class DatasourceRegistry {
 
 Source: `packages/kernel/src/helpers/inversion/registries/datasource.registry.ts`
 
-## `GrpcControllerRegistry`
+## `GRPCControllerRegistry`
 
 *class*
 
 The gRPC side of the controllers: what a gRPC controller declared and its rpcs.
 
 ```ts
-export declare class GrpcControllerRegistry {
+export declare class GRPCControllerRegistry {
     private readonly controllers;
     constructor(opts: {
         controllers: ControllerRegistry;
@@ -477,21 +521,21 @@ export declare class GrpcControllerRegistry {
     /** The metadata of a gRPC controller; `undefined` for any other. */
     metadata(opts: {
         target: object;
-    }): IGrpcControllerMetadata | undefined;
+    }): IGRPCControllerMetadata | undefined;
     rpcs(opts: {
         target: object;
-    }): Map<string | symbol, IRpcMetadata> | undefined;
+    }): Map<string | symbol, IRPCMetadata> | undefined;
     rpc(opts: {
         target: object;
         methodName: string | symbol;
-    }): IRpcMetadata | undefined;
+    }): IRPCMetadata | undefined;
     has(opts: {
         target: object;
     }): boolean;
-    addRpc(opts: {
+    addRPC(opts: {
         target: object;
         methodName: string | symbol;
-        configs: IRpcMetadata;
+        configs: IRPCMetadata;
     }): void;
 }
 ```
@@ -520,7 +564,7 @@ export interface IArtifactGroup extends Partial<Record<keyof IArtifactIndex, nev
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/artifacts.ts`
+Source: `packages/kernel/src/applications/common/types/artifacts.ts`
 
 ## `IArtifactIndex`
 
@@ -530,7 +574,7 @@ The shape `@venizia/ignis-boot`'s generator emits and `registerArtifacts()` cons
 
 ```ts
 export interface IArtifactIndex {
-    configurations?: ReadonlyArray<TClass<BaseConfiguration>>;
+    configurations?: ReadonlyArray<TClass<unknown>>;
     dataSources?: ReadonlyArray<TClass<IDataSource>>;
     components?: ReadonlyArray<TClass<BaseComponent>>;
     repositories?: ReadonlyArray<TClass<IBaseRepository>>;
@@ -541,7 +585,7 @@ export interface IArtifactIndex {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/artifacts.ts`
+Source: `packages/kernel/src/applications/common/types/artifacts.ts`
 
 ## `IArtifactMetadata`
 
@@ -585,6 +629,29 @@ export interface IArtifactRegistrationOptions<ApplicationType = unknown> {
 
 Source: `packages/kernel/src/helpers/inversion/common/types/artifact.ts`
 
+## `IIPCControllerMetadata`
+
+*interface*
+
+Metadata of an IPC controller, served by ARDOR's `IPCComponent`; `contract` is the contract it implements. It has no `path`:
+an IPC controller is not mounted on a router, and an IGNIS server ignores it.
+
+DRAFT: the type of `contract` may change when ARDOR's frame design lands.
+
+```ts
+export interface IIPCControllerMetadata<ContractType = unknown> extends IBaseControllerMetadata {
+    transport: typeof ControllerTransports.IPC;
+    contract: ContractType;
+}
+
+interface IBaseControllerMetadata extends IArtifactRegistrationOptions {
+    tags?: string[];
+    description?: string;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/controller.ts`
+
 ## `inject`
 
 *const*
@@ -597,7 +664,7 @@ Source: `packages/kernel/src/helpers/inversion/common/types/artifact.ts`
 export declare const inject: (opts: TInjectOptions) => (target: object, propertyName: string | symbol | undefined, parameterIndex?: number) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectors.ts`
+Source: `packages/kernel/src/decorators/injectors.ts`
 
 ## `injectable`
 
@@ -609,16 +676,16 @@ The root stereotype: marks a class as an artifact the application registers, wit
 export declare const injectable: <ApplicationType = unknown>(opts: IArtifactMetadata<ApplicationType>) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
-## `InjectableUtility`
+## `InjectableConfig`
 
 *class*
 
 Helpers of the stereotype decorators; the decorators themselves stay functions.
 
 ```ts
-export declare class InjectableUtility {
+export declare class InjectableConfig {
     /** The registration defaults a stereotype forwards to `@injectable`, copied field by field so an absent option stays absent. */
     static pickRegistrationOptions<ApplicationType = unknown>(opts: {
         metadata: IArtifactRegistrationOptions<ApplicationType>;
@@ -626,7 +693,7 @@ export declare class InjectableUtility {
 }
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
 ## `MetadataRegistry`
 
@@ -679,7 +746,7 @@ class Note extends ModelFactory.defineEntity({ table: noteTable }) {}
 export declare const model: (input?: IModelMetadata) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/persistents/model.ts`
+Source: `packages/kernel/src/decorators/persistents/model.ts`
 
 ## `ModelRegistry`
 
@@ -759,7 +826,7 @@ export declare const provide: (opts: {
 }) => MethodDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
 ## `repository`
 
@@ -782,7 +849,7 @@ class NoteRepository extends DefaultCRUDRepository<typeof noteTable> {}
 export declare const repository: <Model extends AbstractEntity = AbstractEntity, DataSource extends IDataSource = IDataSource>(metadata?: TRepositoryMetadata<Model, DataSource>) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/persistents/repository/index.ts`
+Source: `packages/kernel/src/decorators/persistents/repository/index.ts`
 
 ## `RepositoryRegistry`
 
@@ -823,22 +890,22 @@ export declare class RepositoryRegistry {
 
 Source: `packages/kernel/src/helpers/inversion/registries/repository.registry.ts`
 
-## `RestControllerRegistry`
+## `RESTControllerRegistry`
 
 *class*
 
 The REST side of the controllers: what a REST controller declared and its routes.
 
 ```ts
-export declare class RestControllerRegistry {
+export declare class RESTControllerRegistry {
     private readonly controllers;
     constructor(opts: {
         controllers: ControllerRegistry;
     });
-    /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC controller. */
+    /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC or an IPC controller. */
     metadata(opts: {
         target: object;
-    }): IRestControllerMetadata | undefined;
+    }): IRESTControllerMetadata | undefined;
     routes(opts: {
         target: object;
     }): Map<string | symbol, IAuthRouteConfig> | undefined;
@@ -881,7 +948,7 @@ class MailService extends BaseService {
 export declare const service: <ApplicationType = unknown>(opts?: IArtifactRegistrationOptions<ApplicationType>) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
 ## `TBindingNamespace`
 
@@ -895,7 +962,31 @@ export type TBindingNamespace = TConstValue<typeof BindingNamespaces>;
 
 Source: `packages/kernel/src/common/bindings.ts`
 
+## `TControllerMetadata`
+
+*type*
+
+Metadata accepted by `@controller`, discriminated on `transport`.
+
+```ts
+export type TControllerMetadata = IRESTControllerMetadata | IGRPCControllerMetadata | IIPCControllerMetadata;
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/controller.ts`
+
+## `TControllerTransport`
+
+*type*
+
+Union of the `ControllerTransports` values.
+
+```ts
+export type TControllerTransport = TConstValue<typeof ControllerTransports>;
+```
+
+Source: `packages/kernel/src/controllers/common/constants.ts`
+
 ## Re-exported
 
-- `BindingKeys` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `BindingKey` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TBindingScope` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)

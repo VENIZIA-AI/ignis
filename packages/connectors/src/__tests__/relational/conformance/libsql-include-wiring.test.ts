@@ -1,12 +1,13 @@
 /** The include wiring cases on libsql. */
+
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import { createClient } from '@libsql/client';
-import { rm } from 'node:fs/promises';
 import { customType, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { defineIncludeWiringCases } from './include-wiring-cases';
+import { rm } from 'node:fs/promises';
+import { defineIncludeWiringCases } from './include-wiring-cases.ts';
 
 defineIncludeWiringCases({
   context: {
@@ -14,13 +15,17 @@ defineIncludeWiringCases({
     tableOf: sqliteTable,
     integer,
     text,
-    custom: ({ name, fromDriver }) =>
-      customType<{ data: unknown; driverData: unknown }>({ dataType: () => 'text', fromDriver })(
-        name,
-      ),
+    custom: ({ name, fromDriver }) => {
+      return customType<{ data: unknown; driverData: unknown }>({
+        dataType: () => {
+          return 'text';
+        },
+        fromDriver,
+      })(name);
+    },
     Entity: BaseSqliteEntity,
     DataSource: BaseSqliteDataSource,
-    driver: LibSqlDriver,
+    driver: LibSQLDriver,
     Repository: DefaultSqliteRepository,
     open: async ({ setup, encoding }) => {
       // A file database, so that a transaction sees the same data.
@@ -40,9 +45,9 @@ defineIncludeWiringCases({
 
           // Only the files this database made.
           await Promise.all(
-            ['', '-wal', '-shm', '-journal'].map((suffix) =>
-              rm(`${path}${suffix}`, { force: true }),
-            ),
+            ['', '-wal', '-shm', '-journal'].map((suffix) => {
+              return rm(`${path}${suffix}`, { force: true });
+            }),
           );
         },
       };

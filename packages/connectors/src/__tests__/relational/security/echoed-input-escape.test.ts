@@ -1,7 +1,7 @@
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SearchDialect } from '#src/search/core/repositories/common/dialect';
 import type { TWhere } from '@venizia/ignis-filter';
 import { Sorts } from '@venizia/ignis-filter';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SearchDialectUtility } from '@/search/core/repositories/common/dialect.utility';
 import { describe, expect, test } from 'bun:test';
 import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 
@@ -17,6 +17,7 @@ const table = pgTable('echoed_input_escape', {
 });
 
 const dialect = new PostgresQueryDialect();
+
 const TABLE = 'echoed_input_escape';
 
 const UNSAFE: Array<{ label: string; raw: string; escaped: string }> = [
@@ -31,12 +32,13 @@ const UNSAFE: Array<{ label: string; raw: string; escaped: string }> = [
 ];
 
 /** Whether a message still carries a raw C0, DEL, C1, U+2028 or U+2029 character. */
-const hasUnsafeCharacter = (message: string): boolean =>
-  [...message].some((character) => {
+const hasUnsafeCharacter = (message: string): boolean => {
+  return [...message].some((character) => {
     const code = character.charCodeAt(0);
 
     return code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029;
   });
+};
 
 const messageOf = (run: () => unknown): string => {
   try {
@@ -57,72 +59,84 @@ describe.each(UNSAFE)(
   'a $label in a rejected key is escaped in the message',
   ({ raw, escaped }) => {
     test('toWhere: unknown column', () => {
-      const message = messageOf(() =>
-        dialect.toWhere({ tableName: TABLE, schema: table, where: { [`na${raw}me`]: 1 } }),
-      );
+      const message = messageOf(() => {
+        return dialect.toWhere({ tableName: TABLE, schema: table, where: { [`na${raw}me`]: 1 } });
+      });
       expectSafe({ message, escaped });
     });
 
     test('toWhere: unknown JSON column', () => {
-      const message = messageOf(() =>
-        dialect.toWhere({ tableName: TABLE, schema: table, where: { [`me${raw}ta.a`]: 1 } }),
-      );
+      const message = messageOf(() => {
+        return dialect.toWhere({ tableName: TABLE, schema: table, where: { [`me${raw}ta.a`]: 1 } });
+      });
       expectSafe({ message, escaped });
     });
 
     test('toWhere: invalid JSON path component', () => {
-      const message = messageOf(() =>
-        dialect.toWhere({ tableName: TABLE, schema: table, where: { [`metadata.a${raw}b`]: 1 } }),
-      );
+      const message = messageOf(() => {
+        return dialect.toWhere({
+          tableName: TABLE,
+          schema: table,
+          where: { [`metadata.a${raw}b`]: 1 },
+        });
+      });
       expectSafe({ message, escaped });
     });
 
     test('transformUpdate: unknown column', () => {
-      const message = messageOf(() =>
-        dialect.transformUpdate({ tableName: TABLE, schema: table, data: { [`na${raw}me`]: 1 } }),
-      );
+      const message = messageOf(() => {
+        return dialect.transformUpdate({
+          tableName: TABLE,
+          schema: table,
+          data: { [`na${raw}me`]: 1 },
+        });
+      });
       expectSafe({ message, escaped });
     });
 
     test('transformUpdate: unknown JSON column', () => {
-      const message = messageOf(() =>
-        dialect.transformUpdate({
+      const message = messageOf(() => {
+        return dialect.transformUpdate({
           tableName: TABLE,
           schema: table,
           data: { [`me${raw}ta.a`]: 1 },
-        }),
-      );
+        });
+      });
       expectSafe({ message, escaped });
     });
 
     test('search dialects: unknown field', () => {
-      const message = messageOf(() =>
-        SearchDialectUtility.assertKnownField({
+      const message = messageOf(() => {
+        return SearchDialect.assertKnownField({
           field: `na${raw}me`,
           engine: 'Typesense',
           capabilities: { fields: new Set(['name']) },
-        }),
-      );
+        });
+      });
       expectSafe({ message, escaped });
     });
   },
 );
 
 /** Order entries split on ASCII whitespace, so only characters that are not ASCII whitespace can reach the field. */
-const UNSAFE_IN_ORDER = UNSAFE.filter(({ raw }) => !/\s/.test(raw) || raw.charCodeAt(0) > 0x7f);
+const UNSAFE_IN_ORDER = UNSAFE.filter(({ raw }) => {
+  return !/\s/.test(raw) || raw.charCodeAt(0) > 0x7f;
+});
 
 describe.each(UNSAFE_IN_ORDER)(
   'a $label in an order entry is escaped in the message',
   ({ raw, escaped }) => {
     test('toOrderBy: unknown column', () => {
-      const message = messageOf(() =>
-        dialect.toOrderBy({ tableName: TABLE, schema: table, order: [`na${raw}me ASC`] }),
-      );
+      const message = messageOf(() => {
+        return dialect.toOrderBy({ tableName: TABLE, schema: table, order: [`na${raw}me ASC`] });
+      });
       expectSafe({ message, escaped });
     });
 
     test('Sorts.parseEntry: invalid direction', () => {
-      const message = messageOf(() => Sorts.parseEntry({ entry: `name AS${raw}C` }));
+      const message = messageOf(() => {
+        return Sorts.parseEntry({ entry: `name AS${raw}C` });
+      });
       expectSafe({ message, escaped });
     });
   },
@@ -130,6 +144,8 @@ describe.each(UNSAFE_IN_ORDER)(
 
 test('positive control: a safe key is quoted unchanged', () => {
   const where: TWhere = { nope: 1 };
-  const message = messageOf(() => dialect.toWhere({ tableName: TABLE, schema: table, where }));
+  const message = messageOf(() => {
+    return dialect.toWhere({ tableName: TABLE, schema: table, where });
+  });
   expect(message).toContain("key: 'nope'");
 });

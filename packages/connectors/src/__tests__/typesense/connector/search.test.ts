@@ -1,5 +1,6 @@
-import { describe, test, expect } from 'bun:test';
-import { makeHelper } from './fake-client';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
+import { makeHelper } from './fake-client.ts';
 
 describe('TypesenseConnector search', () => {
   test('search returns the raw engine result', async () => {
@@ -12,13 +13,15 @@ describe('TypesenseConnector search', () => {
     });
     expect(result.found).toBe(2);
     // One collection is still ONE call - it is simply the arity-1 case of the multi_search transport.
-    const call = fake.calls.find((c) => c.op === 'multiSearch.perform');
+    const call = fake.calls.find((c) => {
+      return c.op === 'multiSearch.perform';
+    });
     const [request] = (call?.args ?? []) as Array<{ searches: unknown[] }>;
     expect(request.searches).toEqual([{ q: 'shoe', collection: 'products' }]);
   });
 
   test('maps facet_counts/grouped_hits/text_match onto camelCase result fields', async () => {
-    // Wire-shaped fixture assembled via bracket assignment, never a snake_case TS identifier - same convention as TypesenseSearchWindows.buildEmptySearchResponse().
+    // Wire-shaped fixture assembled via bracket assignment, never a snake_case TS identifier - same convention as TypesenseSearchWindow.buildEmptySearchResponse().
     const facetCount: Record<string, unknown> = { counts: [{ value: 'nike', count: 1 }] };
     facetCount['field_name'] = 'brand';
     const groupedHit: Record<string, unknown> = { hits: [{ document: { id: '1' } }] };
@@ -39,7 +42,7 @@ describe('TypesenseConnector search', () => {
     });
 
     expect(result.outOf).toBe(10);
-    expect(result.searchTimeMs).toBe(3);
+    expect(result.searchTime).toEqual({ value: 3, unit: DurationUnits.MILLISECOND });
     expect(result.facetCounts).toEqual([
       { fieldName: 'brand', counts: [{ value: 'nike', count: 1 }] },
     ]);
@@ -135,7 +138,7 @@ describe('TypesenseConnector search', () => {
     expect(result.found).toBe(0);
     expect(result.hits).toEqual([]);
     expect(typeof result.outOf).toBe('number');
-    expect(typeof result.searchTimeMs).toBe('number');
+    expect(typeof result.searchTime?.value).toBe('number');
   });
 
   test('search rethrows sanitized 503 on real failure', async () => {
@@ -160,8 +163,14 @@ describe('TypesenseConnector search', () => {
       searches: [{ collection: 'products', q: 'x' }],
       commonParams: { q: 'x' },
     });
-    expect(fake.calls.some((c) => c.op === 'multiSearch.perform')).toBe(true);
-    const ms = fake.calls.find((c) => c.op === 'multiSearch.perform');
+    expect(
+      fake.calls.some((c) => {
+        return c.op === 'multiSearch.perform';
+      }),
+    ).toBe(true);
+    const ms = fake.calls.find((c) => {
+      return c.op === 'multiSearch.perform';
+    });
     expect((ms!.args[0] as { searches: unknown[] }).searches.length).toBe(1);
   });
 
@@ -175,7 +184,9 @@ describe('TypesenseConnector search', () => {
         { collection: 'categories', q: 'x' },
       ],
     });
-    const ms = fake.calls.find((c) => c.op === 'multiSearch.perform');
+    const ms = fake.calls.find((c) => {
+      return c.op === 'multiSearch.perform';
+    });
     expect(ms?.args[0]).toEqual({
       searches: [
         { collection: 'products', q: 'x' },
@@ -196,7 +207,9 @@ describe('TypesenseConnector search', () => {
       ],
       union: true,
     });
-    const ms = fake.calls.find((c) => c.op === 'multiSearch.perform');
+    const ms = fake.calls.find((c) => {
+      return c.op === 'multiSearch.perform';
+    });
     expect(ms?.args[0]).toEqual({
       union: true,
       searches: [
@@ -215,7 +228,9 @@ describe('TypesenseConnector search', () => {
       params: { q: 'x' },
       options: { cacheSearchResultsForSeconds: 60 },
     });
-    const call = fake.calls.find((c) => c.op === 'multiSearch.perform');
+    const call = fake.calls.find((c) => {
+      return c.op === 'multiSearch.perform';
+    });
     // record('multiSearch.perform', reqs, common, options) => args[2] is the options
     expect(call?.args[2]).toEqual({ cacheSearchResultsForSeconds: 60 });
   });
@@ -227,7 +242,9 @@ describe('TypesenseConnector search', () => {
       searches: [{ collection: 'products', q: 'x' }],
       options: { abortSignal: abortController.signal },
     });
-    const ms = fake.calls.find((c) => c.op === 'multiSearch.perform');
+    const ms = fake.calls.find((c) => {
+      return c.op === 'multiSearch.perform';
+    });
     expect((ms!.args[2] as { abortSignal: AbortSignal }).abortSignal).toBe(abortController.signal);
   });
 
@@ -239,7 +256,9 @@ describe('TypesenseConnector search', () => {
       params: { q: 'shoe', ['use_cache']: true, ['cache_ttl']: 30 } as never,
     });
 
-    const call = fake.calls.find((c) => c.op === 'multiSearch.perform');
+    const call = fake.calls.find((c) => {
+      return c.op === 'multiSearch.perform';
+    });
     const [request, common] = (call?.args ?? []) as [{ searches: unknown[] }, unknown];
     expect(request.searches).toEqual([{ q: 'shoe', collection: 'products' }]);
     expect(common).toEqual({ ['use_cache']: true, ['cache_ttl']: 30 });
@@ -253,7 +272,9 @@ describe('TypesenseConnector search', () => {
       params: { q: '*', ['per_page']: 500, ['use_cache']: true } as never,
     });
 
-    const call = fake.calls.find((c) => c.op === 'multiSearch.perform');
+    const call = fake.calls.find((c) => {
+      return c.op === 'multiSearch.perform';
+    });
     const [request, common] = (call?.args ?? []) as [
       { searches: Array<Record<string, unknown>> },
       unknown,

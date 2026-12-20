@@ -1,6 +1,6 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
-import { PACKAGE_ROOT } from '../package/package-root';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 
 /** `pino` is an optional peer behind the `/pino` sub-path - nothing reachable from the root or logger barrel may value-import it; a barrel re-export would still compile here but break consumers without pino installed. */
 const loadsPino = async (specifier: string): Promise<boolean> => {
@@ -11,7 +11,7 @@ const loadsPino = async (specifier: string): Promise<boolean> => {
     console.log(loaded ? 'PINO_LOADED' : 'PINO_ABSENT');
   `;
 
-  const result = SpawnUtility.spawnSyncBounded({
+  const result = Spawn.syncBounded({
     cmd: ['bun', '-e', probe],
     cwd: PACKAGE_ROOT,
     stdout: 'pipe',

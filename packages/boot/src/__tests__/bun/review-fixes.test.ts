@@ -1,20 +1,48 @@
-import './kernel-stub';
+import './kernel-stub.ts';
 import {
   ArtifactScanCache,
   ArtifactSources,
   GroupArtifactsResolver,
   IgnisArtifactsPlugin,
-} from '@/bun';
-import { ArtifactScanner } from '@/generator';
+} from '#src/bun/index';
+import { ArtifactScanner } from '#src/generator/index';
 import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 const CORE = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'groups', 'core');
+
 const GROUPS_FILE = resolve(CORE, 'src', 'groups.ts');
-const rewrite = (source: string) =>
-  IgnisArtifactsPlugin.rewriteGroups({ filePath: GROUPS_FILE, source });
+
+const rewrite = (source: string) => {
+  return IgnisArtifactsPlugin.rewriteGroups({ filePath: GROUPS_FILE, source });
+};
+
+describe('rewriteGroups - file start', () => {
+  const GROUP =
+    "import { ArtifactGroup } from '@venizia/ignis-kernel';\nexport const Own = ArtifactGroup.application();\n";
+
+  test('the added imports come after a shebang line', () => {
+    const output = rewrite('#!/usr/bin/env bun\n' + GROUP);
+
+    expect(output.startsWith('#!/usr/bin/env bun\nimport ')).toBe(true);
+    expect(() => {
+      return new Bun.Transpiler({ loader: 'ts' }).transformSync(output);
+    }).not.toThrow();
+  });
+
+  test('the added imports come after a byte order mark', () => {
+    const mark = String.fromCodePoint(0xfeff);
+    const output = rewrite(mark + GROUP);
+
+    expect(output.startsWith(mark + 'import ')).toBe(true);
+  });
+
+  test('a file with no shebang still gets them first', () => {
+    expect(rewrite(GROUP).startsWith('import ')).toBe(true);
+  });
+});
 
 describe('rewriteGroups - layouts and refusals', () => {
   test('a multi-line define with a trailing comma stays valid TypeScript', () => {
@@ -22,7 +50,9 @@ describe('rewriteGroups - layouts and refusals', () => {
       "import { ArtifactGroup } from '@venizia/ignis-kernel';\nexport const A = ArtifactGroup.define({\n  folder: 'commerce',\n});\n",
     );
     expect(output).not.toContain(',,');
-    expect(() => new Bun.Transpiler({ loader: 'ts' }).transformSync(output)).not.toThrow();
+    expect(() => {
+      return new Bun.Transpiler({ loader: 'ts' }).transformSync(output);
+    }).not.toThrow();
   });
 
   test('a define that already carries content is left alone', () => {
@@ -35,24 +65,24 @@ describe('rewriteGroups - layouts and refusals', () => {
     const output = rewrite(
       "import { ArtifactGroup } from '@venizia/ignis-kernel';\nexport const A = ArtifactGroup.define({ folder: 'duplicates' });\n",
     );
-    const locals = [...output.matchAll(/import \{ TwinService as (\w+) \}/g)].map(
-      (match) => match[1],
-    );
+    const locals = [...output.matchAll(/import \{ TwinService as (\w+) \}/g)].map((match) => {
+      return match[1];
+    });
     expect(locals).toHaveLength(2);
     expect(new Set(locals).size).toBe(2);
   });
 
   test('a define it cannot rewrite (aliased class, shorthand or computed folder) fails the build', () => {
-    expect(() =>
-      rewrite(
+    expect(() => {
+      return rewrite(
         "import { ArtifactGroup as G } from '@venizia/ignis-kernel';\nexport const A = G.define({ folder: 'commerce' });\n",
-      ),
-    ).toThrow(/cannot be rewritten/);
-    expect(() =>
-      rewrite(
+      );
+    }).toThrow(/cannot be rewritten/);
+    expect(() => {
+      return rewrite(
         "import { ArtifactGroup } from '@venizia/ignis-kernel';\nconst folder = 'commerce';\nexport const A = ArtifactGroup.define({ folder });\n",
-      ),
-    ).toThrow(/cannot be rewritten/);
+      );
+    }).toThrow(/cannot be rewritten/);
   });
 });
 
@@ -84,13 +114,17 @@ describe('groupDefinitionFiles - workspace layouts', () => {
       root: join(root, 'apps', 'web', 'src'),
     });
     expect(files).toContain(GROUPS_FILE);
-    expect(files.some((file) => file.endsWith('own-groups.ts'))).toBe(true);
+    expect(
+      files.some((file) => {
+        return file.endsWith('own-groups.ts');
+      }),
+    ).toBe(true);
   });
 });
 
 describe('GroupArtifactsResolver - a compiled tree with no compiled classes', () => {
   test('a group defined in a dist copy never falls back to the src classes', async () => {
-    expect(
+    return expect(
       GroupArtifactsResolver.resolve({
         group: { folder: 'inventory', site: resolve(CORE, 'dist', 'esm', 'groups.js') },
       }),

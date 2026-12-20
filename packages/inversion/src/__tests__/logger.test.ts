@@ -1,11 +1,14 @@
+import { Logger } from '#src/common/logger';
 import { describe, expect, test } from 'bun:test';
-import { Logger } from '@/common/logger';
 
 describe('Logger debug gate', () => {
   test('enableDebug turns output on and off', () => {
     const lines: Array<string> = [];
     const original = console.log;
-    console.log = (message: string) => lines.push(message);
+
+    console.log = (message: string) => {
+      return lines.push(message);
+    };
 
     try {
       Logger.enableDebug({ enabled: false });

@@ -5,9 +5,9 @@
  * confirming `tsc` reports an error at that line.
  */
 
+import { EntityId } from '#src/models/common/index';
+import type { TEntityId } from '#src/models/common/index';
 import { describe, expect, test } from 'bun:test';
-import { ModelUtility } from '@/base/models/common';
-import type { TEntityId } from '@/base/models/common';
 
 describe('TEntityId', () => {
   test('a plain string does not assign - the reason the type exists', () => {
@@ -19,18 +19,20 @@ describe('TEntityId', () => {
     expect(rejected as string).toBe('M1');
   });
 
-  test('ModelUtility.toEntityId is the way in, and the value survives unchanged', () => {
-    const id = ModelUtility.toEntityId({ value: 'M1' });
+  test('EntityId.from is the way in, and the value survives unchanged', () => {
+    const id = EntityId.from({ value: 'M1' });
 
     expect(id as string).toBe('M1');
   });
 
   test('an empty string is refused - it collapses a where clause to no condition', () => {
-    expect(() => ModelUtility.toEntityId({ value: '' })).toThrow();
+    expect(() => {
+      return EntityId.from({ value: '' });
+    }).toThrow();
   });
 
   test('a branded id still behaves as a string everywhere a string is expected', () => {
-    const id = ModelUtility.toEntityId({ value: 'M1' });
+    const id = EntityId.from({ value: 'M1' });
     const asString: string = id;
 
     expect(asString.toUpperCase()).toBe('M1');
@@ -39,8 +41,11 @@ describe('TEntityId', () => {
 
   /** The bug class this catches: both fields are strings at runtime, and only the brand separates them. */
   test('a name cannot be passed where an id is expected', () => {
-    const record = { id: ModelUtility.toEntityId({ value: 'M1' }), name: 'Cua hang A' };
-    const findById = (opts: { id: TEntityId }) => opts.id;
+    const record = { id: EntityId.from({ value: 'M1' }), name: 'Cua hang A' };
+
+    const findById = (opts: { id: TEntityId }) => {
+      return opts.id;
+    };
 
     expect(findById({ id: record.id }) as string).toBe('M1');
 

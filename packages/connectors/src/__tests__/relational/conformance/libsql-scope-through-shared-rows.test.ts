@@ -1,15 +1,15 @@
-import type { TScopeResolution } from './scope-resolution';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { many, ModelFactory, one, RelationDeclaration } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, ScopeThrough, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
+import type { TScopeResolution } from './scope-resolution.ts';
 
 /**
  * `access.through` on SQLite and the parent's `write.sharedRows`. The parent reads its own rows and the shared ones (merchant null);
@@ -17,7 +17,9 @@ import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
  * at one hop (Variant) and at two (Option through Variant through Product).
  */
 const PRODUCT_TABLE = 'lite_shared_through_product';
+
 const VARIANT_TABLE = 'lite_shared_through_variant';
+
 const OPTION_TABLE = 'lite_shared_through_option';
 
 const productTable = sqliteTable(PRODUCT_TABLE, {
@@ -30,7 +32,9 @@ const variantTable = sqliteTable(VARIANT_TABLE, {
   id: integer('id').primaryKey({ autoIncrement: true }),
   productId: integer('product_id')
     .notNull()
-    .references(() => productTable.id),
+    .references(() => {
+      return productTable.id;
+    }),
   name: text('name').notNull(),
 });
 
@@ -38,22 +42,29 @@ const optionTable = sqliteTable(OPTION_TABLE, {
   id: integer('id').primaryKey({ autoIncrement: true }),
   variantId: integer('variant_id')
     .notNull()
-    .references(() => variantTable.id),
+    .references(() => {
+      return variantTable.id;
+    }),
   name: text('name').notNull(),
 });
 
 const SHARED_SCOPE = { or: [{ merchantId: { inq: ['m1'] } }, { merchantId: null }] };
+
 let productScope: TScopeResolution = SHARED_SCOPE;
 
 /** The parent's `access`, held by reference so a test can flip `write.sharedRows` and the scope shape. */
 const productAccess = {
-  resolve: () => productScope,
+  resolve: () => {
+    return productScope;
+  },
   write: { sharedRows: false },
 };
 
 const ProductBase = ModelFactory.defineEntity({
   table: productTable,
-  relations: () => ({ variants: many(variantTable, { relationName: 'product' }) }),
+  relations: () => {
+    return { variants: many(variantTable, { relationName: 'product' }) };
+  },
 });
 
 @model({ type: 'entity', settings: { access: productAccess } })
@@ -61,10 +72,12 @@ class Product extends ProductBase {}
 
 const VariantBase = ModelFactory.defineEntity({
   table: variantTable,
-  relations: () => ({
-    product: one(productTable),
-    options: many(optionTable, { relationName: 'variant' }),
-  }),
+  relations: () => {
+    return {
+      product: one(productTable),
+      options: many(optionTable, { relationName: 'variant' }),
+    };
+  },
 });
 
 @model({
@@ -77,7 +90,9 @@ class Variant extends VariantBase {}
 
 const OptionBase = ModelFactory.defineEntity({
   table: optionTable,
-  relations: () => ({ variant: one(variantTable) }),
+  relations: () => {
+    return { variant: one(variantTable) };
+  },
 });
 
 @model({
@@ -92,19 +107,19 @@ const relationsOf = (opts: {
   source: typeof productTable | typeof variantTable | typeof optionTable;
   entity: {
     relationDefinitions:
-      | Parameters<typeof RelationDeclarations.toRelationConfigs>[0]['relations']
+      | Parameters<typeof RelationDeclaration.toConfigs>[0]['relations']
       | undefined;
   };
 }) => {
   return RelationsFactory.create({
     source: opts.source,
-    relations: RelationDeclarations.toRelationConfigs({
+    relations: RelationDeclaration.toConfigs({
       relations: opts.entity.relationDefinitions ?? {},
     }),
   }).relations;
 };
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class SharedThroughDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -132,8 +147,11 @@ class SharedThroughDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
+
 let products: DefaultSqliteRepository<typeof productTable>;
+
 let variants: DefaultSqliteRepository<typeof variantTable>;
+
 let options: DefaultSqliteRepository<typeof optionTable>;
 
 beforeAll(async () => {
@@ -175,12 +193,20 @@ beforeEach(async () => {
   `);
 });
 
-const names = (rows: Array<{ name: string }>): string[] => rows.map((row) => row.name).sort();
+const names = (rows: Array<{ name: string }>): string[] => {
+  return rows
+    .map((row) => {
+      return row.name;
+    })
+    .sort();
+};
 
 const tableNames = async (table: string): Promise<string[]> => {
   const { rows } = await client.execute(`SELECT name FROM ${table} ORDER BY id`);
 
-  return rows.map((row) => String(row.name));
+  return rows.map((row) => {
+    return String(row.name);
+  });
 };
 
 const parentOf = async (opts: { table: string; column: string; id: number }) => {
@@ -234,16 +260,22 @@ describe('without write.sharedRows a child of a shared parent cannot be written'
   });
 
   test('a shared child named by id is not updated or deleted', async () => {
-    await refusal(() => variants.updateById({ id: 2, data: { name: 'renamed' } }));
+    await refusal(() => {
+      return variants.updateById({ id: 2, data: { name: 'renamed' } });
+    });
     await client.execute(`DELETE FROM ${OPTION_TABLE}`);
-    await refusal(() => variants.deleteById({ id: 2 }));
+    await refusal(() => {
+      return variants.deleteById({ id: 2 });
+    });
 
     const result3 = await tableNames(VARIANT_TABLE);
     expect(result3).toEqual(['v1', 'v2', 'v3']);
   });
 
   test('create under a shared parent is refused; under an own parent it is written', async () => {
-    const shared = await refusal(() => variants.create({ data: { productId: 2, name: 'x' } }));
+    const shared = await refusal(() => {
+      return variants.create({ data: { productId: 2, name: 'x' } });
+    });
     await variants.create({ data: { productId: 1, name: 'own' } });
 
     expect(shared).toContain('write refused by the access scope');
@@ -252,7 +284,9 @@ describe('without write.sharedRows a child of a shared parent cannot be written'
   });
 
   test('moving a variant to a shared parent is refused; to an own parent it works', async () => {
-    const shared = await refusal(() => variants.updateById({ id: 1, data: { productId: 2 } }));
+    const shared = await refusal(() => {
+      return variants.updateById({ id: 1, data: { productId: 2 } });
+    });
 
     expect(shared).toContain('write refused by the access scope');
     const result5 = await parentOf({ table: VARIANT_TABLE, column: 'product_id', id: 1 });
@@ -260,8 +294,12 @@ describe('without write.sharedRows a child of a shared parent cannot be written'
   });
 
   test('two hops: an option under a shared product cannot be created, moved to, updated or deleted', async () => {
-    const created = await refusal(() => options.create({ data: { variantId: 2, name: 'x' } }));
-    const moved = await refusal(() => options.updateById({ id: 1, data: { variantId: 2 } }));
+    const created = await refusal(() => {
+      return options.create({ data: { variantId: 2, name: 'x' } });
+    });
+    const moved = await refusal(() => {
+      return options.updateById({ id: 1, data: { variantId: 2 } });
+    });
 
     expect(created).toContain('write refused by the access scope');
     expect(moved).toContain('write refused by the access scope');
@@ -314,7 +352,9 @@ describe('with write.sharedRows on the parent the same writes are allowed', () =
       data: { name: 'renamed' },
       options: { force: true, shouldReturn: false },
     });
-    const foreign = await refusal(() => options.create({ data: { variantId: 3, name: 'x' } }));
+    const foreign = await refusal(() => {
+      return options.create({ data: { variantId: 3, name: 'x' } });
+    });
 
     const result4 = await tableNames(OPTION_TABLE);
     expect(result4).toEqual(['renamed', 'renamed', 'o3', 'renamed']);
@@ -326,14 +366,16 @@ describe('other shapes of the parent scope', () => {
   test('a parent scope the write guard cannot read refuses the child write, and still reads', async () => {
     productScope = { or: [{ merchantId: 'm1' }, { name: 'p2' }] };
 
-    const created = await refusal(() => variants.create({ data: { productId: 1, name: 'x' } }));
-    const updated = await refusal(() =>
-      variants.updateBy({
+    const created = await refusal(() => {
+      return variants.create({ data: { productId: 1, name: 'x' } });
+    });
+    const updated = await refusal(() => {
+      return variants.updateBy({
         where: {},
         data: { name: 'renamed' },
         options: { force: true, shouldReturn: false },
-      }),
-    );
+      });
+    });
     const listed = await variants.find({ filter: {} });
 
     expect(created).toContain('cannot be verified');
@@ -347,7 +389,9 @@ describe('other shapes of the parent scope', () => {
     productScope = { merchantId: 'm1' };
 
     await variants.create({ data: { productId: 1, name: 'own' } });
-    const shared = await refusal(() => variants.create({ data: { productId: 2, name: 'x' } }));
+    const shared = await refusal(() => {
+      return variants.create({ data: { productId: 2, name: 'x' } });
+    });
     await variants.updateBy({
       where: {},
       data: { name: 'renamed' },
@@ -362,7 +406,9 @@ describe('other shapes of the parent scope', () => {
   test('a parent scope that allows only the shared rows leaves nothing writable without sharedRows', async () => {
     productScope = { merchantId: null };
 
-    const created = await refusal(() => variants.create({ data: { productId: 2, name: 'x' } }));
+    const created = await refusal(() => {
+      return variants.create({ data: { productId: 2, name: 'x' } });
+    });
     await variants.updateBy({
       where: {},
       data: { name: 'renamed' },

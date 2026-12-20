@@ -1,13 +1,13 @@
+import type { IRelationalDriver } from '#src/relational/core/drivers/index';
+import { RelationalMigrationRunner } from '#src/relational/core/migrations/index';
+import type { IMigration } from '#src/relational/core/migrations/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
 import { type PGlite } from '@electric-sql/pglite';
 import { createClient } from '@libsql/client';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import type { IRelationalDriver } from '@/relational/core/drivers';
-import { RelationalMigrationRunner } from '@/relational/core/migrations';
-import type { IMigration } from '@/relational/core/migrations';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 9.1 s here, in a parallel run on a small runner.
@@ -26,7 +26,9 @@ const MIGRATIONS: ReadonlyArray<IMigration> = [
 const closers: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
-  for (const close of closers.splice(0)) {
+  const pendingClosers = closers.splice(0);
+
+  for (const close of pendingClosers) {
     await close();
   }
 });
@@ -44,7 +46,7 @@ const openPglite = () => {
 
 const openLibsql = () => {
   const client = createClient({ url: ':memory:' });
-  const driver = new LibSqlDriver({ client });
+  const driver = new LibSQLDriver({ client });
 
   closers.push(async () => {
     await driver.end();
@@ -53,7 +55,11 @@ const openLibsql = () => {
   return { client, driver };
 };
 
-const namesOf = (rows: Array<{ name: string }>) => rows.map((row) => row.name);
+const namesOf = (rows: Array<{ name: string }>) => {
+  return rows.map((row) => {
+    return row.name;
+  });
+};
 
 describe('the ledger on Postgres (PGlite)', () => {
   test('the default ledger is the table ignis_migrations in the default schema', async () => {
@@ -130,7 +136,7 @@ describe('the ledger on Postgres (PGlite)', () => {
 
     const runner = new RelationalMigrationRunner({ driver, ledger: { schema: 'audit' } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({
         migrations: [MIGRATIONS[0]!, { name: '0002_bad', sql: 'CREATE TABLE notes (id integer)' }],
       }),
@@ -159,7 +165,7 @@ describe('the ledger on Postgres for a role that cannot create schemas (PGlite)'
     const { client } = openPglite();
     await restrictedRole(client);
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: client.exec('CREATE SCHEMA IF NOT EXISTS public'),
       message: /permission denied for database/,
     });
@@ -185,7 +191,7 @@ describe('the ledger on Postgres for a role that cannot create schemas (PGlite)'
 
     const runner = new RelationalMigrationRunner({ driver, ledger: { schema: 'audit' } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({ migrations: MIGRATIONS }),
       message: /permission denied for database/,
     });
@@ -227,9 +233,9 @@ describe('the ledger on SQLite (libsql)', () => {
     (schema) => {
       const { driver } = openLibsql();
 
-      expect(() => new RelationalMigrationRunner({ driver, ledger: { schema } })).toThrow(
-        /SQLite has only the schema "main"/,
-      );
+      expect(() => {
+        return new RelationalMigrationRunner({ driver, ledger: { schema } });
+      }).toThrow(/SQLite has only the schema "main"/);
     },
   );
 });

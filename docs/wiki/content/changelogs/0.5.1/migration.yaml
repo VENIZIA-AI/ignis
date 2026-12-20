@@ -1,0 +1,943 @@
+utilities-renamed-3:
+  symbols: [ObjectUtility, Value, ResolverUtility, Resolver, DataRangeUtility, DataRange, DataRangeUtility.buildDataRange, DataRange.build, ContextUtility, TypedContext, ContextUtility.asTypedContext, TypedContext.as, ModelUtility, EntityId, ModelUtility.toEntityId, EntityId.from, InjectableUtility, InjectableConfig, RedactUtility, Redact, RedactUtility.redactSecrets, Redact.secrets, RedactUtility.redactUrlCredentials, Redact.urlCredentials, CredentialUtility, CredentialHash, CredentialUtility.hash, CredentialHash.create, HookUtility, QueueHook, LoggerConfigUtility, LoggerConfig, LogFormatUtility, LogFormat, LogFormatUtility.formatMessage, LogFormat.message, StorageUtility, StorageResult, JsonPathUtility, JSONPath, JsonPathUtility.isJsonPath, JSONPath.is, JsonPathUtility.parseJsonPath, JSONPath.parse, JsonPathUtility.validateJsonPathComponents, JSONPath.validateComponents, JsonPathUtility.validateJsonColumnType, JSONPath.validateColumnType, RelationalEntityUtility, RelationalEntity, ScopeFilterUtility, ScopeFilter, ScopeFilterUtility.assertScopeFilterSupported, ScopeFilter.assertSupported, SearchQueryParamsUtility, SearchQuery, SearchQueryParamsUtility.toSearchQueryParams, SearchQuery.from, SearchSettingsUtility, SearchConfig, SearchControllerOptionsUtility, SearchControllerConfig, SearchResponseUtility, SearchResponse, SearchResponseUtility.isResponse, SearchResponse.is, GrpcStatusUtility, GRPCStatus, GrpcHeaderUtility, GRPCHeader, RejectionUtility, Rejection, RejectionUtility.rejectionOf, Rejection.of, RejectionUtility.expectRejection, Rejection.expect, SpawnUtility, Spawn, SpawnUtility.spawnSyncBounded, Spawn.syncBounded]
+  upgrade:
+    before: |-
+      import { RedactUtility, CredentialUtility } from '@venizia/ignis-helpers';
+
+      const safe = RedactUtility.redactSecrets({ value });
+      const hash = await CredentialUtility.hash({ password });
+    after: |-
+      import { Redact, CredentialHash } from '@venizia/ignis-helpers';
+
+      const safe = Redact.secrets({ value });
+      const hash = await CredentialHash.create({ password });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames each class listed above at the import and every use, and its renamed members with it (RedactUtility.redactSecrets to Redact.secrets, CredentialUtility.hash to CredentialHash.create, ModelUtility.toEntityId to EntityId.from, and so on). It reads an import from the package that owns the class: @venizia/ignis-inversion, @venizia/ignis-kernel, @venizia/ignis-helpers, @venizia/ignis-connectors, @venizia/ignis or @venizia/dev-configs/testing."
+      - "A destructured read such as const { hash } = CredentialUtility is renamed at the class only: write const { create } = CredentialHash by hand."
+      - "A test or log filter that matches an error message starting with [registerCors], [assertScopeFilterSupported] or [CredentialUtility.hash] now reads [Cors.register], [ScopeFilter.assertSupported] or [CredentialHash.create]."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives the Utility names and the old member names back)."
+  data: Nothing stored changes.
+retry-class-renamed:
+  symbols: [RetryUtility, Retry, RetryUtility.executeWithRetry, RetryUtility.executeWithRetryUntil, RetryUtility.computeBackoffDelayMs, RetryUtility.isRetryTimeoutError, RetryUtility.runWithTimeout]
+  upgrade:
+    before: |-
+      import { RetryUtility } from '@venizia/ignis-helpers';
+
+      const data = await RetryUtility.executeWithRetry({ operation: 'load', execution });
+      const delayMs = RetryUtility.computeBackoffDelayMs({ attempt: 2 });
+    after: |-
+      import { Retry } from '@venizia/ignis-helpers';
+
+      const data = await Retry.run({ operation: 'load', execution });
+      const delayMs = Retry.delayOf({ attempt: 2 });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames RetryUtility (and the older RetryHelper) to Retry at the import and every use, executeWithRetry to run, executeWithRetryUntil to until, computeBackoffDelayMs to delayOf and isRetryTimeoutError to isTimeout."
+      - "RetryUtility.runWithTimeout is removed. Run bun node_modules/.bin/devz codemod public-names (before or after class-renames) to list its uses; it rewrites none. Call Execution.withTimeout({ call, timeoutMs, message }) instead. It throws for a timeoutMs that is not positive, where runWithTimeout ran the call with no limit, and its timeout error carries status 504 and no marker: Retry.isTimeout is true only for the per-attempt timeout of Retry.run."
+      - "A destructured read such as const { executeWithRetry } = RetryUtility is renamed at the class only: write const { run } = Retry by hand."
+      - "A test or log filter that matches an error message starting with [executeWithRetry], [executeWithRetryUntil], [computeBackoffDelayMs] or [runWithTimeout] now reads [Retry.run], [Retry.until] or [Retry.delayOf]."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives RetryUtility back, with the old member names; put runWithTimeout calls back by hand)."
+  data: Nothing stored changes.
+utilities-renamed:
+  symbols: [AbortSignals, Cancellation, EchoUtility, FormBodyUtility, RequestUtility, ModuleUtility, PerformanceUtility, ModuleUtility.preload, PerformanceUtility.getCheckpoint, PerformanceUtility.getExecuted, RequestUtility.encodeRfc5987, SecretsHelperFactory, AbstractSecretsHelper, ISecretsHelper, ISecretsHelperOptions, IDotenvSecretsRegistration, IHashiCorpSecretsRegistration, ISystemEnvsSecretsRegistration, TSecretsRegistration, SystemEnvsHelper]
+  upgrade:
+    before: |-
+      import { ModuleUtility, PerformanceUtility, SecretsHelperFactory } from '@venizia/ignis-helpers';
+
+      const redis = ModuleUtility.loadSync({ module: 'ioredis' });
+      const user = await PerformanceUtility.executeWithMeasure({ scope: 'load', task });
+    after: |-
+      import { Modular, SecretHelperFactory, Timing } from '@venizia/ignis-helpers';
+
+      const redis = Modular.loadSync({ module: 'ioredis' });
+      const user = await Timing.measure({ scope: 'load', task });
+    steps:
+      - "Run the codemods from the project root: bun node_modules/.bin/devz codemod public-names, then bun node_modules/.bin/devz codemod class-renames --write --all. The first only lists (see below); the second renames EchoUtility to Echo (toSafeEcho to safe, toSafeText to text), FormBodyUtility to RequestReader (readFormBody to readForm), RequestUtility to Multipart (parseMultipartBody to read, buildContentDispositionHeader to contentDisposition), AbortSignals to Cancellation, ModuleUtility to Modular (setProjectRoot to setRoot, getProjectRoot to root), PerformanceUtility to Timing (executeWithMeasure to measure, getSeconds to seconds) and every Secrets name to its singular, at the import and every use."
+      - "public-names lists PerformanceUtility.getCheckpoint and getExecuted (read performance.now() and subtract), ModuleUtility.preload (call Modular.load for each module, then Modular.register({ modules }) once at the entrypoint) and RequestUtility.encodeRfc5987 (private now; build the header with Multipart.contentDisposition). It rewrites none."
+      - "A destructured read such as const { executeWithMeasure } = PerformanceUtility is renamed at the class only: write const { measure } = Timing by hand. A mock or a log filter that names toSafeEcho, readFormBody or [ModuleUtility.load] changes the same way; the error messages of Modular now start with [Modular.load], [Modular.loadSync] or [Modular.assertInstalled]."
+      - "An import from a package path under dist (@venizia/ignis-helpers/dist/esm/utilities/...) or modules/secrets must move to the package entry or to the unchanged sub-paths ./hashicorp-vault and ./dotenv-vault."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives the old class, member and type names back; put the removed getCheckpoint, getExecuted, preload and encodeRfc5987 calls back by hand)."
+  data: Nothing stored changes.
+
+utilities-renamed-2:
+  symbols: [MailMimeUtility, MailMIME, MailTypeUtility, MailGuard, DrizzleResultUtility, DrizzleResult, DrizzleResultUtility.readResultRows, DrizzleResult.rows, StaticAssetCommitTokenUtility, StaticAssetCommitToken, StaticAssetIngestUtility, StaticAssetIngest, StaticAssetObjectLinkUtility, StaticAssetObjectLink, QueryStringUtility, QueryString, RedisUtility, RedisConnection, MailAddressUtility.splitList, MailHeaderUtility.assert, MailHeaderUtility.assertValue, MailBodyUtility.assertIsText, MailMessage]
+  upgrade:
+    before: |-
+      import { MailTypeUtility } from '@venizia/ignis/mail';
+      import { DrizzleResultUtility } from '@venizia/ignis';
+      import { QueryStringUtility, RedisUtility } from '@venizia/ignis-helpers';
+
+      const isTransport = MailTypeUtility.isTransport(value);
+      const rows = DrizzleResultUtility.readResultRows({ result });
+      const query = QueryStringUtility.toQueryString({ params });
+      await RedisUtility.waitForReady({ client });
+    after: |-
+      import { MailGuard } from '@venizia/ignis/mail';
+      import { DrizzleResult } from '@venizia/ignis';
+      import { QueryString, RedisConnection } from '@venizia/ignis-helpers';
+
+      const isTransport = MailGuard.isTransport(value);
+      const rows = DrizzleResult.rows({ result });
+      const query = QueryString.toQueryString({ params });
+      await RedisConnection.waitForReady({ client });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames MailMimeUtility to MailMIME, MailTypeUtility to MailGuard, DrizzleResultUtility to DrizzleResult (readResultRows to rows), StaticAssetCommitTokenUtility to StaticAssetCommitToken, StaticAssetIngestUtility to StaticAssetIngest, StaticAssetObjectLinkUtility to StaticAssetObjectLink, QueryStringUtility to QueryString and RedisUtility to RedisConnection, at the import and every use."
+      - "MailAddressUtility, MailHeaderUtility and MailBodyUtility are removed. Run bun node_modules/.bin/devz codemod public-names to list their uses; it rewrites none. Call MailMessage.splitAddresses (was MailAddressUtility.splitList), MailMessage.assertHeaders (was MailHeaderUtility.assert), MailMessage.assertHeaderValue (was MailHeaderUtility.assertValue) and MailMessage.assertText (was MailBodyUtility.assertIsText) instead; the options are the same."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis and @venizia/ignis-helpers to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives the eight old class names back, with readResultRows; put the MailMessage calls back by hand)."
+  data: Nothing stored changes.
+
+plural-classes-renamed:
+  symbols: [OxlintConfigs, BaseLintConfig, BrowserOxlintConfigs, BrowserLintConfig, ReactOxlintConfigs, ReactLintConfig, BindingKeys, BindingKey, ArtifactBindingKeys, ArtifactBindingKey, OpenApiSchemas, OpenAPISchema, OpenApiResponses, OpenAPIResponse, ResponseExtras, ResponseExtra, FilterKeys, FilterKey, HttpBodies, HTTPBody, HttpHeaders, HTTPHeader, UrlSafetyRefusals, URLSafetyRefusal, PlatformaticKafkaPlugins, PlatformaticKafkaPlugin, CommitOutcomes, CommitOutcome, UniqueKeys, UniqueKey, RelationDeclarations, RelationDeclaration, AuthModelColumns, AuthModelColumn]
+  upgrade:
+    before: |-
+      import { OxlintConfigs } from '@venizia/dev-configs';
+      import { BindingKeys, HttpHeaders } from '@venizia/ignis';
+
+      const config = OxlintConfigs.create({ rules });
+      const key = BindingKeys.build<Mailer>({ key: 'services.Mailer' });
+    after: |-
+      import { BaseLintConfig } from '@venizia/dev-configs';
+      import { BindingKey, HTTPHeader } from '@venizia/ignis';
+
+      const config = BaseLintConfig.create({ rules });
+      const key = BindingKey.build<Mailer>({ key: 'services.Mailer' });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames each class at the import and every use, and the members OpenAPIResponse.htmlResponse, jsonResponse and errorResponses to html, json and errors, PlatformaticKafkaPlugin.buildRequirePlugin and buildWasmPlugin to buildRequire and buildWasm, and RelationDeclaration.toRelationConfigs to toConfigs. A lint config such as .configs/lints/oxlint.config.mts is a file like any other: the codemod renames OxlintConfigs there too."
+      - "A destructured read such as const { create } = OxlintConfigs is renamed at the class only: write const { create } = BaseLintConfig by hand. A config written for the 0.5.1 prereleases (BaseOxlintConfig, BrowserOxlintConfig, ReactOxlintConfig) is renamed to the same names. The import path of such a file still says @venizia/dev-configs/linters/oxlint, which bun lint removed: see linters-oxlint-subpath-removed."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives the plural class names and the old member names back)."
+  data: Nothing stored changes.
+
+http-uppercase:
+  symbols: [HttpRedirects, HTTPRedirect, HttpResponseReader, HTTPResponseReader, HttpRetry, HTTPRetry, HttpStatus, HTTPStatus, IHttpRetryOptions, IHTTPRetryOptions, THttpHeaders, THTTPHeaders, THttpMethod, THTTPMethod, THttpProtocol, THTTPProtocol, THttpResultCode, THTTPResultCode, HttpExtraRequest, HTTPExtraRequest, PreferHttpMethodRule, PreferHTTPMethodRule, HttpDataSource, HTTPDataSource, HttpReadShapes, HTTPReadShapes, HttpRepository, HTTPRepository, IHttpCallOptions, IHTTPCallOptions, IHttpDataSourceSettings, IHTTPDataSourceSettings, IHttpReadResult, IHTTPReadResult, IHttpRequestContext, IHTTPRequestContext, IHttpSearchResult, IHTTPSearchResult, IHttpUnauthorizedInfo, IHTTPUnauthorizedInfo, IHttpWriteResult, IHTTPWriteResult, THttpBody, THTTPBody, THttpExtraQuery, THTTPExtraQuery, THttpFetch, THTTPFetch, THttpReadShape, THTTPReadShape, THttpRepositoryPaths, THTTPRepositoryPaths]
+  upgrade:
+    before: |-
+      import { HttpRedirects, type THttpMethod } from '@venizia/ignis';
+
+      const method: THttpMethod = 'GET';
+    after: |-
+      import { HTTPRedirect, type THTTPMethod } from '@venizia/ignis';
+
+      const method: THTTPMethod = 'GET';
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames each name at the import and every use."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse."
+  data: Nothing stored changes.
+
+checks-fields-renamed:
+  symbols: [sizeBytes, size, milliseconds, time, slowestMilliseconds, slowestTime, totalMilliseconds, totalTime, IPurityResult, IPurityRowVerdict, ITestFileWeight, ITestWeightReport]
+  upgrade:
+    before: |-
+      const kb = result.sizeBytes / 1024;
+      const slowest = file.slowestMilliseconds;
+      const total = report.totalMilliseconds;
+    after: |-
+      const kb = result.size.value / 1024;
+      const slowest = file.slowestTime.value;
+      const total = report.totalTime.value;
+    steps:
+      - "Where you read the result of PurityProbe.probeEntry, a purity report row or TestWeightCheck.analyseJunit, rename sizeBytes to size, milliseconds to time, slowestMilliseconds to slowestTime and totalMilliseconds to totalTime (also perLabel[].milliseconds and lightFiles.milliseconds to time), and read .value: the unit is byte for a size and millisecond for a time. The devz check commands need no change."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0 and rename the fields back, reading the number directly."
+  data: Nothing stored changes.
+
+acronyms-uppercase:
+  symbols: [ICrudRepository, ICRUDRepository, TAuthenticationRestOptions, TAuthenticationRESTOptions, IRestComponentConfig, IRESTComponentConfig, RestBindingKeys, RESTBindingKeys, RestComponent, RESTComponent, AbstractRestController, AbstractRESTController, BaseRestController, BaseRESTController, CrudControllerFactory, CRUDControllerFactory, ReadableCrudController, ReadableCRUDController, PersistableCrudController, PersistableCRUDController, AbstractCrudController, AbstractCRUDController, RestPaths, RESTPaths, CrudRoutes, CRUDRoutes, TCrudRepositoryClass, TCRUDRepositoryClass, ICrudControllerOptions, ICRUDControllerOptions, TCrudRoutes, TCRUDRoutes, TJsonResponse, TJSONResponse, RestApplication, RESTApplication, IRestApplication, IRESTApplication, RestControllerRegistry, RESTControllerRegistry, GrpcControllerRegistry, GRPCControllerRegistry, IRestControllerMetadata, IRESTControllerMetadata, IGrpcControllerMetadata, IGRPCControllerMetadata, IRpcMetadata, IRPCMetadata, TBrowserApiMatch, TBrowserAPIMatch, IBrowserApiPattern, IBrowserAPIPattern, BrowserApiPatterns, BrowserAPIPatterns, NoTypedRequestJsonRule, NoTypedRequestJSONRule, TFrameworkApiMatch, TFrameworkAPIMatch, IFrameworkApiPattern, IFrameworkAPIPattern, FrameworkApiPatterns, FrameworkAPIPatterns, PreferFrameworkApiRule, PreferFrameworkAPIRule, JWKSUrlPolicy, JWKSURLPolicy, IUrlSafetyPolicy, IURLSafetyPolicy, IStaticAssetIngestFromUrlResult, IStaticAssetIngestFromURLResult, IStaticAssetIngestFromUrlOptions, IStaticAssetIngestFromURLOptions, IApiReferenceOptions, IAPIReferenceOptions, ApiReferenceComponent, APIReferenceComponent, TApiReferenceSecurityScheme, TAPIReferenceSecurityScheme, ApiReferenceBindingKeys, APIReferenceBindingKeys, HealthCheckRestPaths, HealthCheckRESTPaths, GrpcComponent, GRPCComponent, IGrpcComponentConfig, IGRPCComponentConfig, GrpcBindingKeys, GRPCBindingKeys, IAmazonSesMailOptions, IAmazonSESMailOptions, TAmazonSesConfig, TAmazonSESConfig, IAmazonSesClient, IAmazonSESClient, IAmazonSesSendEmailInput, IAmazonSESSendEmailInput, TAmazonSesModule, TAmazonSESModule, TAmazonSesClient, TAmazonSESClient, AmazonSesTransportHelper, AmazonSESTransportHelper, ServerInfoRestPaths, ServerInfoRESTPaths, TGrpcResultCode, TGRPCResultCode, AbstractGrpcController, AbstractGRPCController, GrpcRequestAdapter, GRPCRequestAdapter, BaseGrpcController, BaseGRPCController, GrpcTimeoutGuard, GRPCTimeoutGuard, IGrpcListenerOptions, IGRPCListenerOptions, GrpcListenerHelper, GRPCListenerHelper, GrpcNativeCallStore, GRPCNativeCallStore, GrpcNativeWriter, GRPCNativeWriter, TGrpcNativeTls, TGRPCNativeTLS, IGrpcNativeOptions, IGRPCNativeOptions, IGrpcNativeCall, IGRPCNativeCall, IGrpcNativeAnswer, IGRPCNativeAnswer, IConnectRpcModule, IConnectRPCModule, IGrpcNativeAdapterOptions, IGRPCNativeAdapterOptions, IGrpcLimits, IGRPCLimits, IGrpcControllerOptions, IGRPCControllerOptions, TRpcHandler, TRPCHandler, TRpcMiddleware, TRPCMiddleware, IRpcRegistration, IRPCRegistration, IGrpcDefineRouteOptions, IGRPCDefineRouteOptions, IGrpcBindRouteOptions, IGRPCBindRouteOptions, IGrpcController, IGRPCController, TGrpcMethod, TGRPCMethod, IMeilisearchIndexApi, IMeilisearchIndexAPI, RecursiveTreeSql, RecursiveTreeSQL, TLibSqlDriverOptions, TLibSQLDriverOptions, LibSqlDriver, LibSQLDriver, SupabaseRls, SupabaseRLS, TSqlFragment, TSQLFragment, TJsonColumnKey, TJSONColumnKey, TJsonPathKey, TJSONPathKey, WorkerBffTransport, WorkerBFFTransport, InProcessBffTransport, InProcessBFFTransport, IInstallBffFetchOptions, IInstallBFFFetchOptions, BffFetchBridge, BFFFetchBridge, IBffTransport, IBFFTransport, SharedBffTransport, SharedBFFTransport, BffRoles, BFFRoles, TBffRole, TBFFRole, ISharedBffTransportOptions, ISharedBFFTransportOptions, BffEnvelope, BFFEnvelope, IBffRequestEnvelope, IBFFRequestEnvelope, IBffResponseEnvelope, IBFFResponseEnvelope, IBffErrorEnvelope, IBFFErrorEnvelope, TokenUidHelper, TokenUIDHelper, NumericUidHelper, NumericUIDHelper, SnowflakeUidHelper, SnowflakeUIDHelper, OpaqueUidHelper, OpaqueUIDHelper, UuidV4Generator, UUIDV4Generator, UuidV7Generator, UUIDV7Generator, UuidV5Generator, UUIDV5Generator, UuidHelper, UUIDHelper, IUuidInspection, IUUIDInspection, UuidNamespaces, UUIDNamespaces, IUidSegment, IUIDSegment, IOpaqueUidOptions, IOpaqueUIDOptions, INextOpaqueUidOptions, INextOpaqueUIDOptions, ITokenUidOptions, ITokenUIDOptions, INextTokenUidOptions, INextTokenUIDOptions, INumericUidOptions, INumericUIDOptions, UidAlphabets, UIDAlphabets, UidCaseForms, UIDCaseForms, TUidCaseForm, TUIDCaseForm, UidTokenEncodings, UIDTokenEncodings, TUidTokenEncoding, TUIDTokenEncoding, IRedisJson, IRedisJSON, INetworkTcpClientProps, INetworkTCPClientProps, BaseNetworkTcpClient, BaseNetworkTCPClient, NetworkTlsTcpClient, NetworkTLSTCPClient, NetworkTcpClient, NetworkTCPClient, ITcpSocketServerOptions, ITCPSocketServerOptions, NetworkTcpServer, NetworkTCPServer, NetworkTlsTcpServer, NetworkTLSTCPServer, TcpClientStates, TCPClientStates, TTcpClientState, TTCPClientState, ITcpSocketClient, ITCPSocketClient, BaseNetworkTcpServer, BaseNetworkTCPServer, UrlBuilder, URLBuilder, UrlPolicy, URLPolicy, UrlGuard, URLGuard, UrlFetchError, URLFetchError, IUrlTrustedHosts, IURLTrustedHosts, UrlSchemes, URLSchemes, UrlSafetyDefaults, URLSafetyDefaults, PlatformaticWasmSpecifiers, PlatformaticWASMSpecifiers, TJsonPrimitive, TJSONPrimitive, TJsonValue, TJSONValue, MimeTypes, MIMETypes, TMimeTypes, TMIMETypes]
+  upgrade:
+    before: |-
+      import { BaseRestController } from '@venizia/ignis';
+      import { UrlBuilder, type TJsonValue } from '@venizia/ignis-helpers';
+
+      class NoteController extends BaseRestController {}
+    after: |-
+      import { BaseRESTController } from '@venizia/ignis';
+      import { URLBuilder, type TJSONValue } from '@venizia/ignis-helpers';
+
+      class NoteController extends BaseRESTController {}
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames each name at the import and every use."
+      - "A string that holds a class name is not touched by the codemod: search for the old name in log scopes, error prefixes and binding keys built from a class name (components.RestComponent is components.RESTComponent) and change it by hand."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse."
+  data: Nothing stored changes.
+
+acronyms-uppercase-values:
+  symbols: [UrlSafetyErrors, URLSafetyErrors, JWKSURLPolicy.assertUrl, JWKSURLPolicy.assertURL, StaticAssetIngest.fromUrl, StaticAssetIngest.fromURL, FilterKey.isJsonPath, FilterKey.isJSONPath, FilterKey.parseJsonPath, FilterKey.parseJSONPath, BFFEnvelope.toSyntheticUrl, BFFEnvelope.toSyntheticURL, URLPolicy.assertSafeUrl, URLPolicy.assertSafeURL, URLGuard.assertReachableUrl, URLGuard.assertReachableURL, HTTPHeader.withJsonDefault, HTTPHeader.withJSONDefault, HTTPResponseReader.readJson, HTTPResponseReader.readJSON, PlatformaticKafkaPlugin.buildWasm, PlatformaticKafkaPlugin.buildWASM, Redact.toJsonSafe, Redact.toJSONSafe]
+  upgrade:
+    before: |-
+      import { NativeFetcher, HttpResponseReader } from '@venizia/ignis-helpers';
+
+      const fetcher = new NativeFetcher({ name: 'api', baseUrl: 'https://api.example.com' });
+      const body = await HttpResponseReader.readJson({ response });
+    after: |-
+      import { NativeFetcher, HTTPResponseReader } from '@venizia/ignis-helpers';
+
+      const fetcher = new NativeFetcher({ name: 'api', baseURL: 'https://api.example.com' });
+      const body = await HTTPResponseReader.readJSON({ response });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames UrlSafetyErrors and the static members listed in symbols, at the import and at every call."
+      - "Rename the option keys by hand, in every object that is typed by one of these options: baseUrl to baseURL (BaseNetworkRequest, BaseFetcher, AxiosFetcher, NativeFetcher, IHTTPDataSourceSettings, IAxiosNetworkRequestOptions.networkOptions, INativeFetchNetworkRequestOptions.networkOptions, URLBuilder), cacheTtlSeconds to cacheTTL, an IDuration (ISecretHelperOptions, the secret registrations, IDotenvVaultHelperOptions, IHashiCorpVaultHelperOptions), cacheTtl to cacheTTL (ITypesenseTuning), cacheTtlMs to cacheTTL, an IDuration (devz codemod quantity-options does the three cacheTtl renames and wraps the value, see duration-options), and jwksUrl to jwksURL (IJWKSVerifierOptions). The old key is a type error, so bun check lists each place. Search for them with: rg -n '\\b(baseUrl|cacheTtl|cacheTtlSeconds|cacheTtlMs|jwksUrl)\\b' src"
+      - "Do not rename a key that belongs to another library: baseUrl of @connectrpc transports and openapi-fetch, allowAbsoluteUrls of axios, taskUid and indexUid of Meilisearch, inSql and ninSql of a filter."
+      - "Rename the members you override or call on an instance, which no codemod can find: this.baseUrl to this.baseURL (BaseNetworkRequest, BaseFetcher), getRequestUrl to getRequestURL, buildUrl to buildURL (HTTPDataSource, NativeFetcher, AxiosFetcher, AbstractNetworkFetchableHelper), readJsonBody to readJSONBody, getMimeType to getMIMEType (BaseStorageHelper, IStorageHelper), readJson to readJSON (IFetchExchange), addRpc to addRPC, connectRpcModule to connectRPCModule, buildRpcMiddlewares to buildRPCMiddlewares, registerRpcsFromRegistry to registerRPCsFromRegistry, the field this.cacheTtlSeconds of AbstractSecretHelper (private now, see duration-options), the isJsonBody parameter of HTTPDataSource.buildHeaders to isJSONBody, the key jwksUrl of a TServiceCallerEntry to jwksURL, and the protected hooks of a filter or update builder: composeJsonSet to composeJSONSet, validateJsonColumn to validateJSONColumn, buildJsonWhereCondition to buildJSONWhereCondition, buildJsonOrderBy to buildJSONOrderBy, buildJsonOrderValue to buildJSONOrderValue, toBareJsonOperators to toBareJSONOperators and buildJsonOperatorConditions to buildJSONOperatorConditions. Search for them with: rg -n '\\b(getRequestUrl|buildUrl|readJsonBody|getMimeType|readJson|isJsonBody|cacheTtlSeconds|jwksUrl|addRpc|connectRpcModule|buildRpcMiddlewares|registerRpcsFromRegistry|composeJsonSet|validateJsonColumn|buildJson[A-Za-z]+|toBareJsonOperators)\\b' src"
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0, run bun node_modules/.bin/devz codemod class-renames --write --all --reverse, then rename the option keys and the members listed above back by hand."
+  data: Nothing stored changes.
+
+typescript-6-required:
+  symbols: [typescript]
+  upgrade:
+    before: |-
+      "devDependencies": {
+        "typescript": "^5.0.0"
+      }
+    after: |-
+      "devDependencies": {
+        "typescript": "^6.0.0"
+      }
+    steps:
+      - "Upgrade typescript to ^6.0.0 in every package that depends on @venizia/ignis-boot or @venizia/dev-configs, then run your typecheck."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-boot and @venizia/dev-configs to 0.5.0, which accept TypeScript 5 and 6."
+  data: Nothing stored changes.
+size-options:
+  symbols: [maxBytes, maxSize, minBytes, minSize, maxAttachmentBytes, maxAttachmentSize, messageSize, maxMessageSize, maxPayloadLength, maxPayloadSize, partSize, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_SIZE, URLSafetyDefaults.MAX_BYTES, URLSafetyDefaults.MAX_SIZE, KafkaDefaults.MIN_BYTES, KafkaDefaults.MIN_SIZE, KafkaDefaults.MAX_BYTES, KafkaDefaults.MAX_SIZE, BodyLimits.DEFAULT_MAX_SIZE, SizeUnits, ISize, SizeMultipliers, TStaticAssetLimit, MAX_TOKEN_METADATA_BYTES, MIN_SECRET_BYTES, MIN_SECRET_SIZE]
+  upgrade:
+    before: |-
+      // static asset entry
+      serverUpload: { use: true, maxBytes: 10 * 1024 * 1024, maxFiles: 5 },
+      directUpload: { use: true, secretKey, maxBytes: 100 * 1024 * 1024 },
+
+      // application configs
+      server: { maxRequestBodySize: 64 * 1024 * 1024 },
+      middlewares: { bodyLimit: { maxSize: 2 * 1024 * 1024 } },
+
+      // one route
+      BodyLimits.route({ maxSize: 20 * 1024 * 1024 })
+
+      // gRPC component options
+      limits: { messageSize: 1024 * 1024 }
+
+      // mail component options
+      { maxAttachmentBytes: 10 * 1024 * 1024 }
+
+      // fetcher: defaults, a call, and the URL guard policy
+      new NativeFetcher({ defaults: { maxBytes: 1024 * 1024 } });
+      await fetcher.get({ url, maxBytes: 1024 * 1024, guard: { maxBytes: 5 * 1024 * 1024 } });
+
+      // Kafka consumer options
+      { minBytes: 1, maxBytes: 10 * 1024 * 1024 }
+
+      // storage: presigned POST, WebSocket server, S3 helper
+      await helper.presignPost({ bucket, object, maxBytes: 5 * 1024 * 1024 });
+      { maxPayloadLength: 128 * 1024, backpressureLimit: 1024 * 1024 }
+      new BunS3Helper({ partSize: 8 * 1024 * 1024 });
+    after: |-
+      import { SizeUnits } from '@venizia/ignis-helpers/common';
+
+      // static asset entry: a plain size
+      serverUpload: { use: true, maxSize: { value: 10, unit: SizeUnits.MEGABYTE }, maxFiles: 5 },
+      directUpload: { use: true, secretKey, maxSize: { value: 100, unit: SizeUnits.MEGABYTE } },
+
+      // static asset entry: a Promise of a size
+      serverUpload: { use: true, maxSize: loadLimit() },
+
+      // static asset entry: a resolver, called once per request
+      directUpload: {
+        use: true,
+        secretKey,
+        maxSize: ({ context }) => {
+          return context.get('plan') === 'pro'
+            ? { value: 500, unit: SizeUnits.MEGABYTE }
+            : { value: 50, unit: SizeUnits.MEGABYTE };
+        },
+        maxFiles: ({ context }) => {
+          return context.get('plan') === 'pro' ? 20 : 5;
+        },
+      },
+
+      // application configs
+      server: { maxRequestBodySize: { value: 64, unit: SizeUnits.MEGABYTE } },
+      middlewares: { bodyLimit: { maxSize: { value: 2, unit: SizeUnits.MEGABYTE } } },
+
+      // one route: a size, or a function of the request
+      BodyLimits.route({ maxSize: { value: 20, unit: SizeUnits.MEGABYTE } })
+      BodyLimits.route({ maxSize: (context) => planSizeOf(context) })
+
+      // gRPC component options
+      limits: { maxMessageSize: { value: 1, unit: SizeUnits.MEGABYTE } }
+
+      // mail component options
+      { maxAttachmentSize: { value: 10, unit: SizeUnits.MEGABYTE } }
+
+      // fetcher: defaults, a call, and the URL guard policy
+      new NativeFetcher({ defaults: { maxSize: { value: 1, unit: SizeUnits.MEGABYTE } } });
+      await fetcher.get({
+        url,
+        maxSize: { value: 1, unit: SizeUnits.MEGABYTE },
+        guard: { maxSize: { value: 5, unit: SizeUnits.MEGABYTE } },
+      });
+
+      // Kafka consumer options
+      { minSize: { value: 1, unit: SizeUnits.BYTE }, maxSize: { value: 10, unit: SizeUnits.MEGABYTE } }
+
+      // storage: presigned POST, WebSocket server, S3 helper
+      await helper.presignPost({ bucket, object, maxSize: { value: 5, unit: SizeUnits.MEGABYTE } });
+      { maxPayloadSize: { value: 128, unit: SizeUnits.KILOBYTE }, backpressureLimit: { value: 1, unit: SizeUnits.MEGABYTE } }
+      new BunS3Helper({ partSize: { value: 8, unit: SizeUnits.MEGABYTE } });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod quantity-options (a dry run), then bun node_modules/.bin/devz codemod quantity-options --write src (a path, or --all). It reads your types, so install 0.5.1 first. It renames the old keys and wraps their values as { value, unit } with the unit the old name had, wraps a number literal at a key that kept its name, and lists the rest with the line: a number that is not a literal, a key whose unit differed between options (unless the type still carries one retired key, which gives the unit), a negative number, a function and a value that can be undefined. Then run bun check."
+      - "Search the project for what the codemod listed or missed: maxBytes, minBytes, maxAttachmentBytes, messageSize, maxPayloadLength, MAX_ATTACHMENT_BYTES, URLSafetyDefaults.MAX_BYTES and KafkaDefaults.MIN_BYTES / MAX_BYTES. The old keys stay in the option types as never in 0.5.1, so the compiler lists the ones you missed."
+      - "Rename the option (maxBytes to maxSize, minBytes to minSize, maxAttachmentBytes to maxAttachmentSize, messageSize to maxMessageSize, maxPayloadLength to maxPayloadSize) and write the value as { value, unit: SizeUnits.X }. 10 * 1024 * 1024 is { value: 10, unit: SizeUnits.MEGABYTE }. backpressureLimit and partSize keep their names and take a size."
+      - "maxSize of BodyLimits.limiter and BodyLimits.route, bodyLimit.maxSize and maxRequestBodySize keep their names and take a size too. Code that read BodyLimits.DEFAULT_MAX_SIZE as a number: read SizeMultipliers.requireBytes({ size: BodyLimits.DEFAULT_MAX_SIZE, name: 'limit' })."
+      - "A class that implements IFetchExchange (keepBody, readJSON, capped) or presignPost: take { maxSize } where it took { maxBytes }."
+      - "The codemod also does these, so check its result: Execution.sleep({ ms: 50 }) is Execution.sleep({ duration: { value: 50, unit: DurationUnits.MILLISECOND } }); redis.expire({ key, seconds: 60 }) is redis.expire({ key, expiresIn: { value: 60, unit: DurationUnits.SECOND } }); the Kafka connectTimeout and requestTimeout take an IDuration (milliseconds before); the mail verification option tokenBytes is tokenLength, renamed only (a count of bytes, at least 16); a static asset route ceiling and a mail attachment limit take maxSize as an ISize. By hand: a value that is not a literal at a key that kept its name."
+      - "A custom secret provider changes the protected members it overrides: renewRaw({ leaseId, ttl }) takes the ttl as an IDuration and returns { ttl } as an IDuration, and fetchRaw returns a lease whose ttl is an IDuration. A custom TCP server reads authenticateOptions.duration as an IDuration, and a Kafka consumer subclass reads startLagMonitoring.interval as an IDuration (it is required now)."
+      - "The values handed to your callbacks changed: the retry context elapsedMs is elapsed, onRetry nextDelayMs is nextDelay, and onResponse durationMs is duration, each an IDuration; the JWKS keys cacheTTLMs, cooldownMs and cacheMaxAgeMs are cacheTTL, cooldown and cacheMaxAge; IGRPCListenerOptions.idleTimeoutMs is idleTimeout; GRPCTimeoutGuard.restore takes timeout, not seconds."
+      - "A test that matches an error message about maxBytes or messageSize now reads the new option name."
+      - "Optional: give serverUpload.maxSize, directUpload.maxSize or maxFiles a function ({ context }) => value when the limit depends on the caller, and BodyLimits.route({ maxSize }) a function of the context. A function that throws answers the client with its own error; a size it answers that is not valid is a 500."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0 and give each option its old name and a number of bytes by hand: there is no codemod for it. Do not run class-renames --reverse for this item."
+  data: Nothing stored changes.
+duration-options:
+  symbols: [IDuration, DurationUnits, DurationMultipliers.requireMilliseconds, DurationMultipliers.requireSeconds, Execution.sleep, ms, RedisHelper.expire, seconds, expiresIn, connectTimeout, requestTimeout, tokenBytes, tokenLength, maxSize, MAX_SEGMENT_BYTES, MAX_SEGMENT_SIZE, MAX_KEY_BYTES, MAX_KEY_SIZE, ServerShutdown.GRACE, ServerShutdown.MAX_TIMER, EventDispatchRetry.MAX_TOTAL_WINDOW, StaticAssetDefaults.MAX_TOKEN_METADATA_SIZE, ServiceAssertion.DEFAULT_JWKS_CACHE_MAX_AGE_MS, ServiceAssertion.DEFAULT_JWKS_CACHE_MAX_AGE, ServiceAssertion.DEFAULT_JWKS_COOLDOWN_MS, ServiceAssertion.DEFAULT_JWKS_COOLDOWN, DurationAliases, DurationMultipliers.parse, DurationMultipliers.parseToMilliseconds, DurationMultipliers.convert, DurationMultipliers.fromMilliseconds, elapsedMs, elapsed, nextDelayMs, nextDelay, durationMs, duration, cacheTTLMs, cooldownMs, cooldown, cacheMaxAgeMs, cacheMaxAge, idleTimeoutMs, idleTimeout, lockDuration, autocommit, renewRaw, fetchRaw, initialDelayMs, initialDelay, maxDelayMs, maxDelay, maxTotalMs, maxTotal, perAttemptTimeoutMs, perAttemptTimeout, scheduleMs, schedule, getDelayMs, getDelay, readRetryAfterMs, readRetryAfter, acquireTimeoutMs, acquireTimeout, cacheTTLSeconds, cacheTTL, reconnectDelayMs, reconnectDelay, baseDelayMs, baseDelay, dataSourceCloseTimeoutMs, dataSourceCloseTimeout, signLifetimeSeconds, signLifetime, acceptMaxAgeSeconds, acceptMaxAge, clockToleranceSeconds, clockTolerance, poolAcquireTimeoutMs, poolAcquireTimeout, expiresInMinutes, expiresIn, codeExpiryMinutes, codeExpiry, tokenExpiryHours, tokenExpiry, taskTimeoutMs, taskTimeout, taskIntervalMs, taskInterval, connectionTimeoutSeconds, connectionTimeout, searchTimeMs, searchTime, timeoutMs, timeout, RetryDefaults, KafkaDefaults, BullMQDefaults, URLSafetyDefaults.TIMEOUT, MailDefaults.BACKOFF_DELAY, ServerShutdown.DEFAULT_TIMEOUT]
+  upgrade:
+    before: |-
+      // retry and the fetchers
+      await Retry.run({
+        operation: 'sync',
+        execution,
+        maxTotalMs: 30_000,
+        perAttemptTimeoutMs: 5_000,
+        backoff: { initialDelayMs: 100, maxDelayMs: 5_000 },
+      });
+      new NativeFetcher({ defaults: { timeout: 5_000, retry: { maxTotalMs: 20_000 } } });
+      await Execution.withTimeout({ call, timeoutMs: 2_000 });
+
+      // pool, Redis, Kafka, secrets
+      new PGliteDriver({ acquireTimeoutMs: 10_000 });
+      await redis.set({ key, value, options: { expiresIn: 60_000 } });
+      consumer.start({ topics, reconnectDelayMs: 5_000 });
+      { sessionTimeout: 15_000, heartbeatInterval: 3_000 }
+      { cacheTTLSeconds: 300 }
+
+      // WebSocket, Socket.IO, BullMQ helpers
+      { heartbeatInterval: 20_000, heartbeatTimeout: 60_000, authTimeout: 5_000 }
+      { lockDuration: 90_000 }
+
+      // application configs
+      server: { idleTimeout: 60, shutdownTimeout: 15_000 },
+      middlewares: { cors: { maxAge: 600 } },
+      dataSourceCloseTimeoutMs: 10_000,
+      installShutdownSignals({ timeoutMs: 15_000 });
+
+      // datasource, event bus, repository read retry
+      @datasource({ open: { on: 'first-use', timeoutMs: 40_000 } })
+      bus.register({ retry: { baseDelayMs: 100 } });
+      repository.find({ filter, options: { retry: { maxTotalMs: 2_000 } } });
+
+      // authentication and authorization
+      { cacheTTLMs: 43_200_000, cooldownMs: 30_000 } // JWKS verifier
+      { signLifetimeSeconds: 60, acceptMaxAgeSeconds: 60, clockToleranceSeconds: 5 }
+      { poolAcquireTimeoutMs: 5_000 } // Casbin enforcer
+
+      // gRPC component options (native), mail queue options and verification options
+      native: { shutdownTimeout: 10_000 }
+      { delay: 1_000, backoff: { type, delay: 1_000 } } // IMailQueueOptions
+      { codeExpiryMinutes: 10, tokenExpiryHours: 24 } // IVerificationGenerationOptions
+
+      // connectors and worker transports
+      { taskTimeoutMs: 300_000, taskIntervalMs: 50 } // Meilisearch
+      { connectionTimeoutSeconds: 5, cacheTTL: 60 } // Typesense
+      new WorkerBFFTransport({ worker, timeoutMs: 5_000 });
+    after: |-
+      import { DurationUnits } from '@venizia/ignis-helpers/common';
+
+      // retry and the fetchers
+      await Retry.run({
+        operation: 'sync',
+        execution,
+        maxTotal: { value: 30, unit: DurationUnits.SECOND },
+        perAttemptTimeout: { value: 5, unit: DurationUnits.SECOND },
+        backoff: {
+          initialDelay: { value: 100, unit: DurationUnits.MILLISECOND },
+          maxDelay: { value: 5, unit: DurationUnits.SECOND },
+        },
+      });
+      new NativeFetcher({
+        defaults: {
+          timeout: { value: 5, unit: DurationUnits.SECOND },
+          retry: { maxTotal: { value: 20, unit: DurationUnits.SECOND } },
+        },
+      });
+      await Execution.withTimeout({ call, timeout: { value: 2, unit: DurationUnits.SECOND } });
+
+      // pool, Redis, Kafka, secrets
+      new PGliteDriver({ acquireTimeout: { value: 10, unit: DurationUnits.SECOND } });
+      await redis.set({ key, value, options: { expiresIn: { value: 1, unit: DurationUnits.MINUTE } } });
+      consumer.start({ topics, reconnectDelay: { value: 5, unit: DurationUnits.SECOND } });
+      { sessionTimeout: { value: 15, unit: DurationUnits.SECOND }, heartbeatInterval: { value: 3, unit: DurationUnits.SECOND } }
+      { cacheTTL: { value: 5, unit: DurationUnits.MINUTE } }
+
+      // WebSocket, Socket.IO, BullMQ helpers
+      {
+        heartbeatInterval: { value: 20, unit: DurationUnits.SECOND },
+        heartbeatTimeout: { value: 60, unit: DurationUnits.SECOND },
+        authTimeout: { value: 5, unit: DurationUnits.SECOND },
+      }
+      { lockDuration: { value: 90, unit: DurationUnits.SECOND } }
+
+      // application configs
+      server: {
+        idleTimeout: { value: 60, unit: DurationUnits.SECOND },
+        shutdownTimeout: { value: 15, unit: DurationUnits.SECOND },
+      },
+      middlewares: { cors: { maxAge: { value: 10, unit: DurationUnits.MINUTE } } },
+      dataSourceCloseTimeout: { value: 10, unit: DurationUnits.SECOND },
+      installShutdownSignals({ timeout: { value: 15, unit: DurationUnits.SECOND } });
+
+      // datasource, event bus, repository read retry
+      @datasource({ open: { on: 'first-use', timeout: { value: 40, unit: DurationUnits.SECOND } } })
+      bus.register({ retry: { baseDelay: { value: 100, unit: DurationUnits.MILLISECOND } } });
+      repository.find({ filter, options: { retry: { maxTotal: { value: 2, unit: DurationUnits.SECOND } } } });
+
+      // authentication and authorization
+      { cacheTTL: { value: 12, unit: DurationUnits.HOUR }, cooldown: { value: 30, unit: DurationUnits.SECOND } }
+      {
+        signLifetime: { value: 60, unit: DurationUnits.SECOND },
+        acceptMaxAge: { value: 60, unit: DurationUnits.SECOND },
+        clockTolerance: { value: 5, unit: DurationUnits.SECOND },
+      }
+      { poolAcquireTimeout: { value: 5, unit: DurationUnits.SECOND } }
+
+      // gRPC component options (native), mail queue options and verification options
+      native: { shutdownTimeout: { value: 10, unit: DurationUnits.SECOND } }
+      {
+        delay: { value: 1, unit: DurationUnits.SECOND },
+        backoff: { type, delay: { value: 1, unit: DurationUnits.SECOND } },
+      } // IMailQueueOptions
+      {
+        codeExpiry: { value: 10, unit: DurationUnits.MINUTE },
+        tokenExpiry: { value: 24, unit: DurationUnits.HOUR },
+      } // IVerificationGenerationOptions
+
+      // connectors and worker transports
+      { taskTimeout: { value: 5, unit: DurationUnits.MINUTE }, taskInterval: { value: 50, unit: DurationUnits.MILLISECOND } }
+      { connectionTimeout: { value: 5, unit: DurationUnits.SECOND }, cacheTTL: { value: 1, unit: DurationUnits.MINUTE } }
+      new WorkerBFFTransport({ worker, timeout: { value: 5, unit: DurationUnits.SECOND } });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod quantity-options (a dry run), then bun node_modules/.bin/devz codemod quantity-options --write src (a path, or --all). It reads your types, so install 0.5.1 first. It renames the old keys and wraps their values as { value, unit } with the unit the old name had, wraps a number literal at a key that kept its name, and lists the rest with the line: a number that is not a literal, a key whose unit differed between options (unless the type still carries one retired key, which gives the unit), a negative number, a function and a value that can be undefined. Then run bun check."
+      - "The options of these families changed too: Kafka retryDelay, sessionTimeout, heartbeatInterval, rebalanceTimeout, metadataMaxAge, maxWaitTime, shutdownTimeout, autocommit (boolean or an IDuration) and startLagMonitoring interval; Socket.IO authenticateTimeout and pingInterval; Typesense remoteEmbedding timeout; TCP server authenticateOptions duration."
+      - "Search the project for what the codemod listed or missed, the old keys: rg -n '(Ms|Seconds|Minutes|Hours)\\??:' src, then the names in the changelog item (timeoutMs, initialDelayMs, maxDelayMs, maxTotalMs, perAttemptTimeoutMs, scheduleMs, getDelayMs, acquireTimeoutMs, cacheTTLSeconds, reconnectDelayMs, signLifetimeSeconds, acceptMaxAgeSeconds, clockToleranceSeconds, expiresInMinutes, codeExpiryMinutes, tokenExpiryHours, searchTimeMs). The old keys stay in the option types as never in 0.5.1, so the compiler lists the ones you missed."
+      - "Rename the option (drop the unit from its name) and write the value as { value, unit: DurationUnits.X }: 5_000 milliseconds is { value: 5, unit: DurationUnits.SECOND }. An option that kept its name (idleTimeout, heartbeatInterval, delay, maxAge, expiresIn, lockDuration, cacheTTL of Typesense, the Kafka session and rebalance timeouts) changes type from number to IDuration; the compiler marks each one."
+      - "A default you read as a number is now a duration without the unit in its name: HTTPRetry.DEFAULT_MAX_DELAY_MS is gone (RetryDefaults.INITIAL_DELAY and MAX_DELAY), ServerShutdown.DEFAULT_TIMEOUT_MS, MailDefaults.BACKOFF_DELAY_MS, URLSafetyDefaults.TIMEOUT_MILLISECONDS, BullMQDefaults.LOCK_DURATION_MS, KafkaDefaults.RECONNECT_DELAY and the like, DEFAULT_SHUTDOWN_TIMEOUT_MS of the gRPC listener, GRPCTimeoutGuard.DEFAULT_IDLE_TIMEOUT_SECONDS, DataSourceOpenDefaults.TIMEOUT_MS, DataSourceCloseDefaults.TIMEOUT_MS, EventDispatchRetry.BASE_DELAY_MS, ServiceAssertion.DEFAULT_*_SECONDS and DEFAULT_JWKS_*_MS, and DEFAULT_ACQUIRE_TIMEOUT_MS of the PGlite and LibSQL drivers. Read one with DurationMultipliers.requireMilliseconds({ duration, name }) or toMilliseconds."
+      - "A custom class that implements or overrides a changed member takes the new shape: Retry getDelay returns an IDuration, HTTPRetry.readRetryAfter returns an IDuration, ISecretLease.ttl is an IDuration, IMailProcessorResult.expiresIn is an IDuration, the createClient callback of the Typesense connector receives { connectionTimeout }, and GRPCTimeoutGuard.restore takes { timeout }."
+      - "A negative maxTotal, perAttemptTimeout, expiresIn or acquireTimeout, a negative initialDelay, maxDelay or schedule entry, a negative dataSourceCloseTimeout, a negative TCP authenticateOptions duration and a non-numeric mail backoff delay used to mean no limit or no delay and now throw an error that names the option. A fractional millisecond is rounded. Where a library reads whole seconds (Bun idleTimeout, the signer and verifier lifetimes, Typesense cacheTTL) a positive duration is rounded to the nearest second and never to 0, which those libraries read as never."
+      - "Removed with no replacement: DurationAliases, DurationMultipliers.parse, DurationMultipliers.parseToMilliseconds, DurationMultipliers.convert and DurationMultipliers.fromMilliseconds. Replace parse and parseToMilliseconds with a literal { value, unit } and DurationMultipliers.toMilliseconds(duration); replace convert and fromMilliseconds with the arithmetic on DurationMultipliers.toMilliseconds(duration) and a constant such as DurationMultipliers.MINUTE. DurationMultipliers.MILLISECOND, MINUTE, HOUR, DAY, WEEK, MONTH, YEAR and BY_UNIT and DurationUnits.WEEK, MONTH and YEAR are kept."
+      - "The members that held the converted number are private now: AbstractSecretHelper cacheTTLSeconds (now cacheTTL), AbstractPoolHelper acquireTimeoutMs and BullMQHelper lockDuration. A subclass that read one reads its own option instead."
+      - "A test that matches an error message about one of the old option names now reads the new name."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0 and give each option its old name and a number by hand: there is no codemod for it. Do not run class-renames --reverse for this item."
+  data: Nothing stored changes.
+
+bun-1-5-required:
+  symbols: [BunRuntimeGuard, BunCompiler]
+  upgrade:
+    before: |-
+      "engines": { "bun": ">=1.4" }
+    after: |-
+      "engines": { "bun": ">=1.5" }
+    steps:
+      - "Install Bun 1.5.0 or newer (bun upgrade, or the oven/bun:1.5.0-alpine image) before you install this release. ServerApplication.start() refuses an older Bun with: IGNIS requires Bun >= 1.5."
+      - "In CI, set the setup-bun version to 1.5.0 and, in a Dockerfile, the base image to oven/bun:1.5.0-alpine. A binary stage that copies libstdc++ into a final alpine image takes alpine:3.24, the Alpine of that Bun image."
+      - "Bun.serve now runs in production mode unless the process starts with --hot or --watch: no error page, no hot reload (NODE_ENV=development does not turn it on). An IGNIS app calls init() and start() itself, so use --watch in the dev script, for example NODE_ENV=development bun --watch src/index.ts: --watch restarts the process, while --hot evaluates the modules again in the same process and the @model registry refuses the second registration. Several processes on one port need reusePort: true in a direct Bun.serve call (or a subclass that overrides getServerRuntimeOptions()), or the second fails with EADDRINUSE; configs.server has no such option."
+      - "bun build writes the production build whatever NODE_ENV is, so a bare process.env.NODE_ENV in a compiled binary was a build-time literal and is now always \"production\". BunCompiler (the preset's compile script) now keeps it a runtime read: a binary started with NODE_ENV=staging reads staging. A build of your own needs --env=disable or --define process.env.NODE_ENV=process.env.NODE_ENV on the CLI, and define: { 'process.env.NODE_ENV': 'process.env.NODE_ENV' } in Bun.build (its env: 'disable' alone does not). The price: the bundler cannot drop the NODE_ENV !== 'production' branches of dependencies (the preset app binary is 73,728 bytes larger of 165 MB); a caller who wants them dropped passes define: { 'process.env.NODE_ENV': '\"production\"' } to BunCompiler.compile."
+      - "A binary now reads NODE_ENV when it starts, and a container that does not set it takes the development branches. Add ENV NODE_ENV=production to the production stage of your Dockerfile (the preset does; docker run -e NODE_ENV=staging still overrides it)."
+      - "Executables from bun build --compile are bigger; pass --trim to make them smaller. child_process.fork('./worker.js') in a binary now runs that file; to start the program again use fork(process.argv[1])."
+      - "ca: [] now trusts no certificate (leave the option out for the default roots), and mutual TLS needs requestCert: true next to ca."
+      - "An app or a source-only library whose tsconfig.json sets noEmit but extends @venizia/dev-configs/tsconfig.common.json inherits declaration: true, and bun check on Bun 1.5 reports TS2883 on an exported member whose inferred type names a type of another package. Add \"declaration\": false and \"declarationMap\": false next to noEmit (the app and lib presets have them now). A package you publish keeps its declarations."
+      - "Update @types/bun to ^1.5.0: Bun.spawnSync().exitCode and the other exit codes are number | null, so a call that passes one on needs a fallback such as ?? 1."
+      - "If your tsconfig sets incremental or composite, bun check writes tsconfig.bun-check.tsbuildinfo next to it: add *.tsbuildinfo to .gitignore."
+      - "A suite that calls mock.module: run it with bun test --isolate=modules --parallel (plain --isolate works too, but is much slower on a big suite). Bun 1.5 undoes the mock after each test file and evaluates again every module that had imported it, so a @model class is registered twice and the registry refuses it with 'The name X is held by X'; other module state splits the same way. With the flag, a test that relied on an environment variable or a time zone that another file had set fails: set it in that file or in a preload."
+      - "Bun 1.5 carries ICU 79.1 (1.4.5: 78.3), so Intl output can change: vi-VN with CHF and narrowSymbol prints Fr. where it printed CHF. Check snapshots and receipts that print a currency."
+      - "Fake timers: advanceTimersByTime() and the other synchronous timer functions no longer run promise callbacks between timers (use advanceTimersByTimeAsync()), and top-level vi.mock() and jest.mock() calls are hoisted. Bun's own notes list the rest of the bun test, bun build and fetch changes: https://bun.com/blog/bun-v1.5"
+      - "In your own tests, await .resolves, .rejects and toThrow() on an async function: they no longer block until the promise settles, so the code after an unawaited one runs first. A lint rule that rejects await on them: return the promise from the test."
+      - "Compressed output has other bytes (gzip, deflate, Brotli, zstd) though it decompresses to the same data: a hash of it, such as the shasum of a tarball from bun pm pack, changes."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0 and use Bun 1.4 or newer."
+  data: Nothing stored changes.
+bun-lint:
+  symbols: [BaseLintConfig, BrowserLintConfig, ReactLintConfig]
+  upgrade:
+    before: |-
+      // package.json
+      "scripts": { "lint": "devz lint", "lint:fix": "devz lint --fix" },
+      "devDependencies": { "eslint": "...", "oxlint": "...", "oxlint-tsgolint": "..." }
+
+      // .configs/lints/oxlint.config.mts
+      import { defineConfig } from 'oxlint';
+      import { oxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+      export default defineConfig({ ...oxlintConfigs, rules: { ...oxlintConfigs.rules, 'typescript/no-deprecated': 'error' } });
+
+      // .configs/lints/eslint.config.mjs
+      import { houseConfigs } from '@venizia/dev-configs/linters';
+      export default houseConfigs;
+
+      // bunfig.toml
+      [fmt]
+      printWidth = 100
+      singleQuote = true
+      arrowParens = "always"
+      flavor = "oxfmt"
+    after: |-
+      // package.json
+      "scripts": {
+        "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
+        "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
+        "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script"
+      },
+      "devDependencies": { "@venizia/dev-configs": "...", "typescript": "..." }
+
+      # .configs/linters/lint.toml
+      [lint]
+      config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+
+      [lint.rules]
+      "typescript/no-deprecated" = "error"
+
+      # .configs/formatters/fmt.toml
+      [fmt]
+      printWidth = 100
+      singleQuote = true
+      arrowParens = "always"
+      flavor = "oxfmt"
+
+      # bunfig.toml keeps only telemetry and [test]
+    steps:
+      - "Upgrade Bun to 1.5.0 or newer. bun lint and bun fmt are part of Bun; nothing else installs a linter."
+      - "In every project, create .configs/linters/lint.toml with a [lint] table whose config is the preset your old oxlint config used: node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts for oxlintConfigs or BaseOxlintConfig, .../browser/oxlint.config.ts for BrowserOxlintConfig, .../react/oxlint.config.ts for ReactOxlintConfig (with reactHouseConfigs). In a hoisted monorepo a package has no node_modules/@venizia of its own: write ../../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts, one ../ per level. A config path that does not exist stops bun lint with exit 2."
+      - "Create .configs/formatters/fmt.toml holding the [fmt] table of your bunfig.toml, and delete that table from bunfig.toml. Keep telemetry and the [test] table in bunfig.toml: a bare bun test reads only ./bunfig.toml. A monorepo keeps one fmt.toml at its root: a package without its own file uses it by a relative path (../../.configs/formatters/fmt.toml), because a path that does not exist stops bun fmt with exit 2. An app made from the app preset ships its own fmt.toml, since it must work at any depth."
+      - "Rewrite the script lines with the codemod, from the repository root: bun node_modules/.bin/devz codemod lint-scripts (a dry run), then the same with --write --all. Per package.json it turns \"lint\": \"devz lint\" into bun --config=.configs/linters/lint.toml lint --no-script (anything before devz lint, such as bun run check:artifacts &&, stays), \"lint:fix\" into the same with --fix, and adds \"fmt\" when the package has none. The paths are relative to each package: its own lint.toml, and fmt.toml from the package or the nearest folder above it (../../.configs/formatters/fmt.toml). A package with no lint.toml, or with no fmt.toml anywhere above, is listed by name and its script is left alone: create the file (steps 2 and 3), then run it again. node_modules is skipped. --check exits 1 while work is left, for CI."
+      - "Move what you customised. A rule you changed in rules: { ... } goes under [lint.rules] as a toml line, with ALL its options repeated: a line replaces the preset's whole entry for that rule, so a bare severity drops the options (max-depth set to warn stops reporting depth 4). A per-folder change is a [[lint.overrides]] table with files and its own rules. A path you ignored (.configs/lints/.ignore, LintIgnore, the ignore option, --ignore-pattern) is ignorePatterns in lint.toml, and a path .configs/formatters/.ignore listed is ignorePatterns in fmt.toml; both are project paths with no **/ in front. A plugin of yours is plugins = [\"./your-plugin.mjs\"], relative to the folder of lint.toml, and it is added to the house plugin. A rule whose option is a list, or one built in code, goes in your own .configs/linters/oxlint.config.ts that exports BaseLintConfig.create({ jsPlugins, rules, overrides }), and config points at that file (keep the file name oxlint.config.ts: Bun reads any other name as an ESLint config and lints nothing)."
+      - "A rule you set applies to your test files too, over the preset's own test exemptions. To keep a rule off in tests, add an [[lint.overrides]] table with files = [\"**/__tests__/**\"] and the rule set to off."
+      - "Add ignorePatterns = [\"**/*.d.ts\"] to [lint] in lint.toml. The old tools skipped declaration files; bun lint does not read the ignorePatterns of a preset file, so without the line your .d.ts files (vite-env.d.ts, a generated schema.d.ts) are linted and the house rules report them. Bun skips what .gitignore names; add build/** and release/** to the list when .gitignore does not cover them."
+      - "Delete .configs/lints/ (oxlint.config.mts, eslint.config.mjs, .ignore) and .configs/formatters/.ignore. Remove the packages from every project that lists them: bun remove eslint oxlint oxlint-tsgolint (and @stylistic/eslint-plugin and jiti if only ESLint used them), and the entries from a root catalog. While package.json lists both eslint and oxlint, bun lint prints 'No config file found, and package.json depends on both eslint and oxlint' and still uses your config; the line goes away with them. Keep eslint and typescript-eslint only for devz codemod async-style and zod-schema-names: bun add -d eslint typescript-eslint."
+      - "Rename the disable comments of the two stylistic rules: @stylistic/padding-line-between-statements is @venizia/padding-line-between-statements and @stylistic/lines-between-class-members is @venizia/lines-between-class-members (a comment that names a rule that no longer exists suppresses nothing, and bun lint reports the line again). @venizia/no-unbraced-case is unicorn/switch-case-braces. eslint-disable and oxlint-disable comments for every other rule keep working, @typescript-eslint/naming-convention included."
+      - "Run CI and hooks as bun lint (add --max-warnings=0 to fail on a warning, as make lint does), bun fmt --check, and bun lint --staged in a pre-commit hook. Add --no-error-on-unmatched-pattern when a hook can pass only ignored files: without it bun lint exits 1 with 'No files found'. Put --config before the command: bun --config=<file> lint."
+      - "Read what bun lint does not cover: a semantic error such as a duplicate declaration is reported by the compiler, not by bun lint, and bun check reads only the files a tsconfig includes, so a .js or .mjs file outside one is checked by neither. react/display-name is on in the React preset: name the component first (const PanelView = ...; export const Panel = memo(PanelView);)."
+      - "In an editor, the Oxc extension reads an oxlint config file, not lint.toml: point oxc.configPath at the preset file, and trust bun lint where the two differ."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0, add eslint, oxlint and oxlint-tsgolint back to every project, restore .configs/lints/ and the [fmt] table of bunfig.toml, and set the lint and lint:fix scripts to devz lint and devz lint --fix."
+  data: Nothing stored changes.
+devz-lint-removed:
+  symbols: [BaseLintConfig]
+  upgrade:
+    before: |-
+      "lint": "devz lint",
+      "lint:fix": "devz lint --fix"
+    after: |-
+      "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
+      "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
+      "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script"
+    steps:
+      - "Follow the steps of bun-lint: they rewrite the script lines of every package.json with one command."
+      - "A script, hook or workflow that calls devz lint on files calls bun lint file.ts (add --no-error-on-unmatched-pattern when every file may be ignored), and bun lint --staged for the staged files. devz clean, devz check and devz codemod stay."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0 and set the scripts back to devz lint and devz lint --fix."
+  data: Nothing stored changes.
+linters-oxlint-subpath-removed:
+  symbols: [BaseLintConfig, BrowserLintConfig, ReactLintConfig, ILintPresetOptions, TLintRuleEntry, TLintSeverity, ILintConfig, ILintOverride]
+  upgrade:
+    before: |-
+      import { defineConfig } from 'oxlint';
+      import { BaseOxlintConfig, type TOxlintRuleEntry } from '@venizia/dev-configs/linters/oxlint';
+      export default defineConfig(BaseOxlintConfig.create());
+    after: |-
+      import { BaseLintConfig, type TLintRuleEntry } from '@venizia/dev-configs/linters';
+      export default BaseLintConfig.create();
+    steps:
+      - "Most projects have no import left: lint.toml points config at a preset file (see bun-lint). Import from @venizia/dev-configs/linters, never from /linters/oxlint, only in your own .configs/linters/oxlint.config.ts."
+      - "Rename: OxlintConfigs (0.5.0) and BaseOxlintConfig (a 0.5.1 prerelease) to BaseLintConfig, BrowserOxlintConfigs and BrowserOxlintConfig to BrowserLintConfig, ReactOxlintConfigs and ReactOxlintConfig to ReactLintConfig, IOxlintPresetOptions to ILintPresetOptions, TOxlintRuleEntry to TLintRuleEntry, TRuleSeverity to TLintSeverity. oxlintConfigs, houseConfigs, reactHouseConfigs, eslintConfigs, namingConventionConfigs, reactNamingConventionConfigs, paddingConfigs and LintIgnore have no replacement object: the preset file does their job."
+      - "Do not wrap the result in defineConfig from oxlint: create() already returns the config object."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0 and restore the imports."
+  data: Nothing stored changes.
+lenient-fallback-removed:
+  symbols: [BaseLintConfig]
+  upgrade:
+    before: |-
+      export default defineConfig(BaseOxlintConfig.create({ lenientFallback: true }));
+    after: |-
+      [lint.rules]
+      "typescript/prefer-nullish-coalescing" = ["error", { ignorePrimitives = { string = true, number = true } }]
+    steps:
+      - "Delete the lenientFallback option and write the rule with its options under [lint.rules] in lint.toml, as above. The string exception is in every preset already, so a project that never set the option changes nothing."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0 and set lenientFallback: true again."
+  data: Nothing stored changes.
+lint-ignore-removed:
+  symbols: [BaseLintConfig]
+  upgrade:
+    before: |-
+      // .configs/lints/.ignore
+      src/generated/**
+      // .configs/formatters/.ignore
+      migration/meta/**
+    after: |-
+      # .configs/linters/lint.toml
+      [lint]
+      ignorePatterns = ["src/generated/**"]
+
+      # .configs/formatters/fmt.toml
+      [fmt]
+      ignorePatterns = ["migration/meta/**"]
+    steps:
+      - "Move each line of .configs/lints/.ignore to ignorePatterns of lint.toml, and each line of .configs/formatters/.ignore to ignorePatterns of fmt.toml, written as project paths with no **/ in front. Replace LintIgnore.oxlint, LintIgnore.eslint and the ignore option of create() the same way. A Makefile that sets LINT_IGNORE keeps working."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0 and restore the .ignore files."
+  data: Nothing stored changes.
+middleware-options-removed:
+  symbols: [IRequestIdOptions, ICompressOptions, ICSRFOptions, TIsAllowedOriginHandler, TIsAllowedSecFetchSiteHandler, TSecFetchSite, SecFetchSiteValues, CompressEncodings, TCompressEncoding, IMiddlewareConfigs.requestId, IMiddlewareConfigs.compress, IMiddlewareConfigs.csrf, IMiddlewareConfigs.ipRestriction, IApplicationConfigs.requestId]
+  upgrade:
+    before: |-
+      middlewares: {
+        csrf: { origin: 'https://app.example.com' },
+        compress: { encoding: 'gzip' },
+      },
+    after: |-
+      import { getConnInfo } from '@hono/bun';
+      import { compress } from 'hono/compress';
+      import { csrf } from 'hono/csrf';
+      import { ipRestriction } from 'hono/ip-restriction';
+
+      override setupMiddlewares() {
+        const server = this.getServer();
+        server.use('/api/*', csrf({ origin: 'https://app.example.com' }));
+        server.use(compress({ encoding: 'gzip' }));
+        server.use('/admin/*', ipRestriction(getConnInfo, { allowList: ['10.0.0.0/8'] }));
+      }
+    steps:
+      - "Run bun check: a named type from the list is an error. A middlewares key such as csrf still compiles and does nothing, so search your configs for requestId, compress, csrf and ipRestriction under middlewares."
+      - "Delete each such key. If you wanted the middleware, install it in setupMiddlewares() as above: hono/csrf, hono/compress and hono/ip-restriction (ipRestriction(getConnInfo, { allowList })). The old path option becomes the path of server.use('/path/*', ...), and enable: false means you do not install it. Turning csrf on changes behaviour, because nothing checked before: Hono's csrf looks only at form-like content types (a JSON body is not checked) and lets a request through when either its origin or its Sec-Fetch-Site passes. Do not install hono/request-id: the framework installs it and puts the id in the response."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel to 0.5.0. The removed options did nothing there either."
+  data: Nothing stored changes.
+unused-mixin-interfaces-removed:
+  symbols: [IConfigurationMixin, IServerConfigMixin, IArtifactRegistrationMixin]
+  upgrade:
+    before: |-
+      declare const configurations: IConfigurationMixin;
+    after: |-
+      declare const configurations: Pick<ArtifactApplication, 'configuration'>;
+    steps:
+      - "Run bun check and replace each use of a removed name with ArtifactApplication, a Pick of it, or the one method you need."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel to 0.5.0."
+  data: Nothing stored changes.
+rest-component-config-removed:
+  symbols: [IRESTComponentConfig, RESTBindingKeys, IRestComponentConfig, RestBindingKeys]
+  upgrade:
+    before: |-
+      import { RESTBindingKeys } from '@venizia/ignis-kernel';
+
+      const key = RESTBindingKeys.REST_COMPONENT_OPTIONS;
+    after: |-
+      // Nothing: the key bound an empty object and nothing read it.
+    steps:
+      - "Delete the import and any read of RESTBindingKeys.REST_COMPONENT_OPTIONS or of IRESTComponentConfig. The class-renames codemod no longer renames IRestComponentConfig and RestBindingKeys."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel to 0.5.0."
+  data: Nothing stored changes.
+route-config-hono-again:
+  symbols: [IAuthRouteConfig]
+  upgrade:
+    before: |-
+      const route = {
+        method: 'post',
+        path: '/orders',
+        request: { body: { 'x-limit': 1, content: { 'application/json': { schema: Body, 'x-a': 1 } } } },
+        responses: { 200: { description: 'ok', 'x-b': 2 } },
+      } satisfies IAuthRouteConfig;
+    after: |-
+      const route = {
+        method: 'post',
+        path: '/orders',
+        'x-limit': 1,
+        request: { body: { content: { 'application/json': { schema: Body } } } },
+        responses: { 200: { description: 'ok' } },
+      } satisfies IAuthRouteConfig;
+    steps:
+      - "Run bun check. A route config with an x- member inside request.body, inside an entry of content or inside a response is a type error under satisfies IAuthRouteConfig."
+      - "Drop the member, or move it to the top level of the route config, where an x- member is still accepted."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel to 0.5.0."
+  data: Nothing stored changes.
+devz-test-checks-removed:
+  symbols: [TestWeightCheck, TestWeightCheck.analyseJunit, TestWeightCheck.formatReport, DeadTestCodeCheck, DeadTestCodeCheck.find, DeadTestCodeCandidateTypes, TestMutateCheck, TestMutateCheck.replayLedger, TestMutateCheck.formatLedgerResults, ILedger, ILedgerLine, ILedgerResult, IMutant, CandidateExpectations, IDeadTestCodeCandidate, ITestFileWeight, ITestWeightInput, ITestWeightReport, TCandidateExpectation, TDeadTestCodeCandidateType]
+  upgrade:
+    before: |-
+      # Makefile
+      test-weight:
+      	bun run devz check test-weight reports/*.xml
+      test-dead-code:
+      	bun run devz check test-dead-code
+    after: |-
+      # Makefile: delete both targets. The tools have no replacement in devz.
+    steps:
+      - "Who is hit: a repository that runs devz check test-weight, test-dead-code or test-mutate (a Makefile target, a script, a CI step), or imports their classes or types from @venizia/dev-configs/checks. Find it: grep -rn '@venizia/dev-configs/checks\\|test-weight\\|test-dead-code\\|test-mutate' package.json Makefile make .github scripts src. This replaces the TestWeightCheck, ITestFileWeight and ITestWeightReport part of checks-fields-renamed."
+      - "Delete each target, script or CI step that runs one of the three commands, and the ledger files that only test-mutate read."
+      - "Replace nothing: bun test --reporter=junit still writes the JUnit report that test-weight read, and bun test --coverage shows an unused line, but no devz command reads them for you."
+      - "devz check test-controls is unchanged: keep its registry and its make target."
+      - "devz codemod namespace-functions no longer rewrites findDeadTestCode, replayLedger, formatLedgerResults, analyseJunit and formatTestWeight: a 0.4 project deletes those calls."
+      - "A call of the removed classes in your own script: copy the class out of 0.5.0 of @venizia/dev-configs into your repository, or drop the call."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to 0.5.0 and put the targets back."
+  data: Nothing stored changes.
+ignis-artifacts-removed:
+  symbols: [ArtifactIndexGenerator, ArtifactIndexGenerator.generate, ArtifactIndexGenerator.check, IGenerateOptions, ArtifactIndexEmitter.render, ArtifactIndexEmitter.renderCommand, ArtifactIndexEmitter.renderHeader, ArtifactScanCache.read, ArtifactScanCache.write]
+  upgrade:
+    before: |-
+      // src/application.ts
+      import { GeneratedArtifacts } from './generated/artifacts';
+
+      export const configs: IApplicationConfigs = {
+        path: { base: '/api', isStrict: true },
+        artifacts: GeneratedArtifacts,
+      };
+    after: |-
+      // src/application.ts
+      import AutoArtifacts from '@venizia/ignis-boot/auto';
+
+      export const configs: IApplicationConfigs = {
+        path: { base: '/api', isStrict: true },
+        artifacts: AutoArtifacts,
+      };
+    steps:
+      - "Find it: grep -rn 'ignis-artifacts\\|generate:artifacts\\|check:artifacts\\|ArtifactIndexGenerator\\|IGenerateOptions\\|generateArtifactIndex\\|checkArtifactIndex\\|renderCommand\\|renderHeader\\|generated/artifacts' package.json Makefile make .github scripts src."
+      - "Pass AutoArtifacts as shown. A class the scan does not find is listed beside it: artifacts: [AutoArtifacts, { components: [YourComponent] }]. AutoArtifacts needs Bun."
+      - "A binary: add IgnisArtifactsPlugin.create() from @venizia/ignis-boot/bun to the plugins of BunCompiler.compile or Bun.build; a Vite build adds IgnisArtifactsVitePlugin.create() from @venizia/ignis-boot/vite."
+      - "--ignore a,b becomes ArtifactGroup.application({ ignore: ['a', 'b'] }) in the artifacts array (import ArtifactGroup from @venizia/ignis, and import '@venizia/ignis-boot/auto' once in the process). The globs are relative to src and must be string literals. The default ignore list is **/__tests__/**, **/*.test.{ts,tsx}, **/*.spec.{ts,tsx} and **/generated/**. A class left out by your globs is no longer listed in a warning."
+      - "Several --out files, or a --root other than src: AutoArtifacts scans the one src beside the entry. Use one ArtifactGroup.application({ ignore }) or ArtifactGroup.define({ folder }) per slice, or list the classes by hand."
+      - "--source-module: the scan follows named re-exports of the stereotype decorators that lead back to @venizia/ignis or @venizia/ignis-kernel. A decorator from anywhere else is not found: list those classes by hand, or scan with ArtifactScanner.getInstance().scanWithReport({ root, sourceModules })."
+      - "Delete src/generated/artifacts.ts, the generate:artifacts and check:artifacts scripts, the check:artifacts call in the lint script and any Makefile or CI step that runs the command. The drift check has no replacement: there is no file to go stale."
+      - "A Node start, a bundler other than Bun or Vite (no plugin runs there, and the /auto import fails to resolve: remove it), or a package built from dist with no src: list the classes by hand in artifacts, one array per kind (configurations, dataSources, components, repositories, services, controllers, custom)."
+      - "A script that called ArtifactIndexGenerator.generate or check: scan with ArtifactScanner.getInstance().scanWithReport({ root }), render with ArtifactIndexEmitter.render({ artifacts, outFile, exportName }) (drop the command option) and write the text with mkdirSync and writeFileSync. devz codemod namespace-functions no longer rewrites generateArtifactIndex and checkArtifactIndex."
+      - "ArtifactScanCache.read returns { artifacts, skipped } or undefined, and write takes skipped. The cache format moved to 3: an old entry under node_modules/.cache/ignis-artifacts misses once and is rewritten."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-boot, @venizia/ignis and the other @venizia packages to 0.5.0, put the generate:artifacts and check:artifacts scripts back, run bun run generate:artifacts, commit src/generated/artifacts.ts and set artifacts: GeneratedArtifacts. The scan cache misses once going back."
+  data: Nothing stored changes.
+plain-configuration-class:
+  symbols: [IArtifactIndex, ArtifactApplication.configuration]
+  upgrade:
+    before: |-
+      const configurations: ReadonlyArray<TClass<BaseConfiguration>> = index.configurations ?? [];
+      for (const target of configurations) {
+        await new target().configure();
+      }
+    after: |-
+      const configurations: ReadonlyArray<TClass<unknown>> = index.configurations ?? [];
+      // Narrow each class yourself before you call configure().
+    steps:
+      - "Find it: grep -rn '\\.configurations' src for code that reads IArtifactIndex.configurations. If it types the list as BaseConfiguration classes, type it as TClass<unknown> and narrow each class before you use it."
+      - "Registering a class that is not a @configuration() class and has no configure() method now throws '[configuration] <Class> is not a configuration | Decorate it with @configuration(), give it a configure(), or remove it from the list'. A class with only @provide methods, or a subclass of a decorated plain class, needs its own @configuration()."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to 0.5.0."
+  data: Nothing stored changes.
+controller-metadata-path-narrowed:
+  symbols: [TControllerMetadata, IIPCControllerMetadata]
+  upgrade:
+    before: |-
+      const path: string = metadata.path;
+    after: |-
+      if (metadata.transport !== ControllerTransports.IPC) {
+        const path: string = metadata.path;
+      }
+    steps:
+      - "Find it: bun check reports TS2339 on a read of path from a TControllerMetadata (grep -rn 'TControllerMetadata' src). Check metadata.transport !== ControllerTransports.IPC before you read path. REST and gRPC metadata keep path."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to 0.5.0."
+  data: Nothing stored changes.
+bun-1-5-test-changes:
+  symbols: [BunRuntimeGuard, BunCompiler]
+  upgrade:
+    before: |-
+      delete import.meta.env.DEV;
+      expect(isDevelopment()).toBe(false);
+    after: |-
+      const isDevelopment = (opts: { dev: boolean }): boolean => opts.dev;
+      expect(isDevelopment({ dev: false })).toBe(false);
+    steps:
+      - "On Bun 1.5.0, delete import.meta.env.DEV leaves it true (Bun 1.4.5: undefined). Make the code under test take the flag as an argument, as above, or set the value your code reads."
+      - "A timer function saved before useFakeTimers() is not faked on Bun 1.5.0 (const saved = setTimeout; jest.useFakeTimers(); saved(fn, 10) does not run under advanceTimersByTime; on Bun 1.4.5 it does). Save it after useFakeTimers(), or call the global."
+      - "setTimeout from node:timers/promises is not released by fake timers on Bun 1.5.0, so advanceTimersByTime() does not release it (Bun 1.4.5 does). Inject the wait, or use the global setTimeout."
+      - "With ICU 79.1 (Bun 1.4.5: 78.3), new Intl.NumberFormat('vi-VN', { style: 'unit', unit: 'hour', unitDisplay: 'long' }).format(2) reads 2 tiếng, not 2 giờ. Update a snapshot or an expected text that holds the older wording."
+  downgrade:
+    steps:
+      - "Use Bun 1.4 with the 0.5.0 packages. These are behaviours of Bun 1.5.0 and its ICU, not IGNIS API changes."
+  data: Nothing stored changes.
+bun-1-5-type-errors:
+  symbols: [BunRuntimeGuard, BunCompiler]
+  upgrade:
+    before: |-
+      const resolveWhere = <T extends { id: unknown }>(opts: { keyword?: string }): TWhere<T> => ({});
+
+      const load = async (): Promise<TWhere<Device> | null> => {
+        return resolveWhere({ keyword });
+      };
+    after: |-
+      const load = async (): Promise<TWhere<Device> | null> => {
+        return resolveWhere<Device>({ keyword });
+      };
+    steps:
+      - "Find it: bun check on Bun 1.5.0 reports TS2322 \"Type 'TWhere<{ id: unknown; }>' is not assignable to type 'TWhere<Device> | null'\". It appears in an async function whose return type holds TWhere<Model> and which returns a generic helper's result without its type argument. Pass the type argument, as above. The same call in a function that is not async, or with the argument passed, type checks on Bun 1.5.0, and the error is absent on Bun 1.4.5."
+      - "Find it: bun check on Bun 1.5.0 reports TS2344 \"Type 'TKnown & Operation' does not satisfy the constraint\" on a type like type R<Instance, Operation extends NameOf<Instance>> = ... when a conditional type (Operation extends TKnown ? R<Instance, Operation> : ...) passes the narrowed parameter on. Widen the parameter to Operation extends PropertyKey and index with Instance[Operation & keyof Instance]. Bun 1.4.5 reports no error."
+  downgrade:
+    steps:
+      - "Use Bun 1.4 with the 0.5.0 packages."
+  data: Nothing stored changes.
+execution-with-timeout-key:
+  symbols: [Execution.withTimeout]
+  upgrade:
+    before: |-
+      await Execution.withTimeout({ call, timeoutMs: 5000, message });
+    after: |-
+      await Execution.withTimeout({ call, timeout: { value: 5, unit: DurationUnits.SECOND }, message });
+    steps:
+      - "Execution.withTimeout takes timeout, an IDuration ({ value, unit }), not timeoutMs. Only that key changes in the RetryUtility.runWithTimeout step of retry-class-renamed; the rest of the step stays valid."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0 and use timeoutMs."
+  data: Nothing stored changes.
+retry-timeout-marker:
+  symbols: [Retry.run, Retry.isTimeout, Execution.withTimeout]
+  upgrade:
+    before: |-
+      try {
+        await RetryUtility.runWithTimeout({ operation: 'load', timeoutMs: 5000, execution });
+      } catch (error) {
+        if (RetryUtility.isRetryTimeoutError(error)) {
+          // handle the timeout
+        }
+      }
+    after: |-
+      import { Retry } from '@venizia/ignis-helpers';
+      import { DurationUnits } from '@venizia/ignis-helpers/common';
+
+      try {
+        await Retry.run({
+          operation: 'load',
+          maxAttempts: 1,
+          perAttemptTimeout: { value: 5, unit: DurationUnits.SECOND },
+          execution,
+        });
+      } catch (error) {
+        if (Retry.isTimeout(error)) {
+          // handle the timeout
+        }
+      }
+    steps:
+      - "This corrects the RetryUtility.runWithTimeout step of retry-class-renamed. Execution.withTimeout throws status 504 with no timeout marker, so Retry.isTimeout returns false on its error. It also throws for a zero or negative timeout, where runWithTimeout ran the call with no limit."
+      - "Search the project for each place that checks Retry.isTimeout (or isRetryTimeoutError before the rename): rg -n 'isTimeout|isRetryTimeoutError' src. If the error it checks came from runWithTimeout, call Retry.run({ operation, maxAttempts: 1, perAttemptTimeout: { value, unit }, execution }) there instead of Execution.withTimeout. It sets the marker, so Retry.isTimeout is true on the timeout error. The execution callback receives { attempt, signal }."
+      - "Keep Execution.withTimeout where nothing checks Retry.isTimeout: it needs only the timeout key of execution-with-timeout-key."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0 and call RetryUtility.runWithTimeout again."
+  data: Nothing stored changes.
+bun-lint-codemod-notes:
+  symbols: [BaseLintConfig]
+  upgrade:
+    before: |-
+      // package.json, with no .configs/linters/lint.toml in the package
+      "lint": "devz lint"
+    after: |-
+      // package.json: the codemod writes the script, and creates the two files below when they are missing
+      "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0"
+
+      # .configs/linters/lint.toml
+      # .configs/linters/oxlint.config.ts
+    steps:
+      - "This corrects the lint-scripts step of bun-lint. Before: a package with no lint.toml was listed by name and its script was left alone. Now devz codemod lint-scripts creates .configs/linters/lint.toml (and .configs/linters/oxlint.config.ts when it is also missing) when lint.toml is missing (if lint.toml exists without oxlint.config.ts, nothing is created), and writes --max-warnings=0 on the lint script by itself, so a warning fails bun lint. You no longer add that flag by hand for the lint script."
+      - "It rewrites a script that ends in devz lint or devz lint --fix (anything before stays, a runner such as bunx is dropped; devz lint --staged and other forms are listed, not rewritten). It now writes --fix --rule=arrow-body-style:off on lint:fix (see lint-fix-arrow-body-style)."
+      - "The codemod never touches a config file that exists. Write your custom lint.toml and oxlint.config.ts (the steps of bun-lint) before you run it, so it keeps them."
+      - "Run it from the repository root: bun node_modules/.bin/devz codemod lint-scripts (a dry run), then the same with --write --all. Check the new files before you commit them."
+  downgrade:
+    steps:
+      - "Follow the downgrade steps of bun-lint (on 0.5.0, devz lint is used)."
+  data: Nothing stored changes.
+bun-test-parallel-memory:
+  symbols: [BunRuntimeGuard]
+  upgrade:
+    before: |-
+      bun test --isolate=modules --parallel
+    after: |-
+      bun test --isolate=modules --parallel=4
+    steps:
+      - "This adds a memory note to the mock.module step of bun-1-5-required. On a large package each worker of bun test --isolate=modules --parallel uses 1.3 to 3 GB of memory, so several workers, or several suites at once, can exhaust a shared host."
+      - "Pass an explicit worker count, for example --parallel=4, and run one suite at a time on a shared host. Budget workers x 3 GB of memory: 4 workers need up to 12 GB."
+  downgrade:
+    steps:
+      - "Remove the worker count (bun test --isolate=modules --parallel). Nothing else changes."
+  data: Nothing stored changes.
+lint-fix-arrow-body-style:
+  symbols: [BaseLintConfig]
+  upgrade:
+    before: |-
+      "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix"
+    after: |-
+      "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off"
+    steps:
+      - "The lint:fix script written by devz codemod lint-scripts, the app, lib and shared presets, the examples and the make targets now passes --fix --rule=arrow-body-style:off. The lint script still reports arrow-body-style."
+      - "Why: with an oxlint.config.ts (or oxlint in package.json), Bun 1.5.0 fixes arrow-body-style with a fixer that drops as X and satisfies X after an object in parentheses, which changes the types."
+      - "A project that already ran devz codemod lint-scripts adds --rule=arrow-body-style:off to lint:fix by hand. A second run only rewrites devz lint --fix, not an existing bun ... lint script."
+      - "A bare bun lint --fix run by hand still drops casts. Always use bun run lint:fix."
+      - "For a first bulk pass of arrow-body-style, write a one-rule ESLint-format config, for example export default [{ files: ['**/*.ts', '**/*.tsx', '**/*.mts'], rules: { 'arrow-body-style': ['error', 'always'] } }]; and reference it from a temporary arrow.toml: a [lint] table with config = the absolute path of that file, and the ignorePatterns of the package."
+      - "Run bun --config=<path>/arrow.toml lint --no-script --fix . then bun run lint:fix, then bun check. This pass mis-writes ({ id } as T).id, which fails typecheck: fix those by hand. Delete arrow.toml when you are done."
+  downgrade:
+    steps:
+      - "Remove --rule=arrow-body-style:off from lint:fix. Nothing else changes."
+  data: Nothing stored changes.
+class-renames-linters-subpath:
+  symbols: [BaseLintConfig, BrowserLintConfig, ReactLintConfig]
+  upgrade:
+    before: |-
+      // .configs/lints/oxlint.config.ts, after devz codemod class-renames --write --all
+      import { BaseLintConfig } from '@venizia/dev-configs/linters/oxlint';
+    after: |-
+      // .configs/lints/oxlint.config.ts: change the module specifier by hand
+      import { BaseLintConfig } from '@venizia/dev-configs/linters';
+    steps:
+      - "devz codemod class-renames renames OxlintConfigs to BaseLintConfig, BrowserOxlintConfigs to BrowserLintConfig and ReactOxlintConfigs to ReactLintConfig in .configs/lints/oxlint.config.*, but does not rewrite the module specifier @venizia/dev-configs/linters/oxlint, which linters-oxlint-subpath-removed removed."
+      - "Find it: rg -n 'dev-configs/linters/oxlint' .configs. Change each to @venizia/dev-configs/linters by hand, or delete the old .configs/lints/ file when you move to .configs/linters/oxlint.config.ts."
+  downgrade:
+    steps:
+      - "Change @venizia/dev-configs/linters back to @venizia/dev-configs/linters/oxlint and pin @venizia/dev-configs to 0.5.0."
+  data: Nothing stored changes.

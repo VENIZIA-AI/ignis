@@ -1,11 +1,11 @@
-import { describe, expect, test } from 'bun:test';
-import { Hash } from '@/modules/crypto/algorithms';
+import { Hash } from '#src/modules/crypto/algorithms/index';
 import {
   HashAlgorithms,
   HashOutputEncodings,
   type THashAlgorithm,
   type THashOutputEncoding,
-} from '@/modules/crypto/common';
+} from '#src/modules/crypto/common/index';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * Digests and HMACs written by the `node:crypto` implementation of `Hash` (the code before it moved to
@@ -13,6 +13,7 @@ import {
  * parts, a binary key and a key longer than the block size. The moved implementation must give the same text.
  */
 const BIN_KEY = new Uint8Array([255, 254, 0, 128, 127, 1]);
+
 const LONG_KEY = 'x'.repeat(200);
 
 interface IRow {
@@ -245,12 +246,20 @@ const ROWS: ReadonlyArray<IRow> = [
 
 describe('Hash gives the same text as the node:crypto implementation did', () => {
   test('the table covers every accepted algorithm and encoding', () => {
-    expect(new Set<string>(ROWS.map((row) => row.algorithm))).toEqual(
-      new Set(HashAlgorithms.values()),
-    );
-    expect(new Set<string>(ROWS.map((row) => row.encoding))).toEqual(
-      new Set(HashOutputEncodings.values()),
-    );
+    expect(
+      new Set<string>(
+        ROWS.map((row) => {
+          return row.algorithm;
+        }),
+      ),
+    ).toEqual(new Set(HashAlgorithms.values()));
+    expect(
+      new Set<string>(
+        ROWS.map((row) => {
+          return row.encoding;
+        }),
+      ),
+    ).toEqual(new Set(HashOutputEncodings.values()));
   });
 
   for (const row of ROWS) {

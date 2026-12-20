@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'bun:test';
 import {
   AbstractRedisHelper,
+  type IRedisHelper,
   RedisClusterHelper,
   RedisSentinelHelper,
   RedisSingleHelper,
-  type IRedisHelper,
-} from '@/modules/redis';
+} from '#src/modules/redis/index';
+import { describe, expect, it } from 'bun:test';
 
 describe('redis interface conformance', () => {
   it('single, cluster, and sentinel helpers satisfy IRedisHelper and extend AbstractRedisHelper', () => {

@@ -19,6 +19,8 @@ PACKAGES := dev-configs inversion filter helpers boot kernel connectors core-wor
 export TMPDIR := $(CURDIR)/.agents/local/tmp
 # Node writes its compile cache to the system temp unless told otherwise.
 export NODE_COMPILE_CACHE := $(CURDIR)/.agents/local/cache/node-compile
+# Bun's own switch for what `telemetry = false` in a bunfig.toml sets.
+export DO_NOT_TRACK := 1
 $(shell mkdir -p $(TMPDIR))
 SYSTEM_TMPDIR := $(or $(IGNIS_SYSTEM_TMPDIR),/tmp)
 
@@ -29,7 +31,7 @@ PKG_NAME = $(shell sed -n 's/^  "name": "\(.*\)",$$/\1/p' packages/$(1)/package.
 # wiki links point into. The generated reference tables name symbols and paths of the code, not links, so the
 # link gate does not read them.
 WIKI_REPO := VENIZIA-AI/ignis
-WIKI_LINKS_FLAGS := --skip .agents/knowledge/reference/source-map.md,.agents/knowledge/reference/components.md,.agents/knowledge/reference/helpers.md,.agents/knowledge/reference/binding-keys.md,.agents/knowledge/reference/makefile-targets.md
+WIKI_LINKS_FLAGS := --skip .agents/knowledge/reference/public-surface.md,.agents/knowledge/reference/source-map.md,.agents/knowledge/reference/components.md,.agents/knowledge/reference/helpers.md,.agents/knowledge/reference/binding-keys.md,.agents/knowledge/reference/makefile-targets.md
 
 # The VULCAN binary every target runs: the copy this repository installed, by its path (VULCAN's own default; set here so
 # an install that has none, or an older one, does not leave the variable empty).

@@ -1,17 +1,18 @@
-import type { ISqliteTransaction } from '@/relational/sqlite/datasources/common';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
+import type { ISqliteTransaction } from '#src/relational/sqlite/datasources/common/index';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { IFindEveryHarness } from './find-every-conformance';
-import { runFindEveryConformance } from './find-every-conformance';
+import type { IFindEveryHarness } from './find-every-conformance.ts';
+import { runFindEveryConformance } from './find-every-conformance.ts';
 
 const ITEMS = 'libsql_find_every_items';
+
 const COMPOSITE = 'libsql_find_every_composite';
 
 const itemsTable = sqliteTable(ITEMS, {
@@ -25,7 +26,9 @@ const itemsTable = sqliteTable(ITEMS, {
 const compositeTable = sqliteTable(
   COMPOSITE,
   { id: integer('id').notNull(), tenant: text('tenant').notNull() },
-  (table) => [primaryKey({ columns: [table.id, table.tenant] })],
+  (table) => {
+    return [primaryKey({ columns: [table.id, table.tenant] })];
+  },
 );
 
 let currentTenant = 'a';
@@ -35,7 +38,11 @@ let currentTenant = 'a';
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
-    access: { resolve: () => ({ tenant: currentTenant }) },
+    access: {
+      resolve: () => {
+        return { tenant: currentTenant };
+      },
+    },
     query: { filter: { where: { deletedAt: null } } },
   },
 })
@@ -71,7 +78,7 @@ class CompositeItem extends BaseSqliteEntity<typeof compositeTable> {
   static override schema = compositeTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class FindEveryDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -92,6 +99,7 @@ class FindEveryDataSource extends BaseSqliteDataSource<
 }
 
 const client: Client = createClient({ url: ':memory:' });
+
 const dataSource = new FindEveryDataSource({ client });
 
 beforeAll(async () => {
@@ -117,7 +125,14 @@ const harness: IFindEveryHarness<ISqliteTransaction> = {
   reset: async () => {
     await client.batch([`DELETE FROM ${ITEMS}`, `DELETE FROM ${COMPOSITE}`]);
   },
-  beginTransaction: () => dataSource.beginTransaction(),
+  beginTransaction: () => {
+    return dataSource.beginTransaction();
+  },
 };
 
-runFindEveryConformance({ engine: 'sqlite (libsql :memory:)', build: () => harness });
+runFindEveryConformance({
+  engine: 'sqlite (libsql :memory:)',
+  build: () => {
+    return harness;
+  },
+});

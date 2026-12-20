@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -13,7 +13,7 @@ export class ScenariosCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 7] FOR UPDATE SKIP LOCKED - Skip already-locked rows');
 
-    const group = `LOCK_SKIP_${UuidHelper.getInstance().v4()}`;
+    const group = `LOCK_SKIP_${UUIDHelper.getInstance().v4()}`;
 
     await repo.createAll({
       data: [
@@ -51,7 +51,9 @@ export class ScenariosCases extends BaseTestCases {
         this.context.logger.error(
           '[CASE 7] FAILED - Expected 1 unlocked row, got: %d | codes: %j',
           results.length,
-          results.map((r) => r.code),
+          results.map((r) => {
+            return r.code;
+          }),
         );
       }
 
@@ -97,7 +99,7 @@ export class ScenariosCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 8] FOR UPDATE NOWAIT - Fail immediately when row locked');
 
-    const code = `LOCK_NOWAIT_${UuidHelper.getInstance().v4()}`;
+    const code = `LOCK_NOWAIT_${UUIDHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -176,7 +178,7 @@ export class ScenariosCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 12] Lock and update - Read-modify-write with FOR UPDATE');
 
-    const code = `LOCK_UPDATE_${UuidHelper.getInstance().v4()}`;
+    const code = `LOCK_UPDATE_${UUIDHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -244,8 +246,8 @@ export class ScenariosCases extends BaseTestCases {
     const productRepo = this.context.productRepository;
     this.context.logCase('[CASE 13] Lock across multiple repositories in same transaction');
 
-    const configCode = `LOCK_MULTI_CFG_${UuidHelper.getInstance().v4()}`;
-    const productCode = `LOCK_MULTI_PRD_${UuidHelper.getInstance().v4()}`;
+    const configCode = `LOCK_MULTI_CFG_${UUIDHelper.getInstance().v4()}`;
+    const productCode = `LOCK_MULTI_PRD_${UUIDHelper.getInstance().v4()}`;
 
     await configRepo.create({
       data: { code: configCode, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -325,7 +327,7 @@ export class ScenariosCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 14] FOR SHARE allows concurrent readers');
 
-    const code = `LOCK_SHARE_CONC_${UuidHelper.getInstance().v4()}`;
+    const code = `LOCK_SHARE_CONC_${UUIDHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },

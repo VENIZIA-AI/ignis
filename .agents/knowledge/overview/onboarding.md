@@ -59,13 +59,15 @@ make test-core-server   # or test-all, and one target per package
 
 Every package runs its tests from the TypeScript sources under `src/__tests__/`. Use the make
 targets, not a bare `bun test`: they are the one home of the test flags (`BUN_TEST_FLAGS`, default
-`--parallel=6`, which implies `--isolate`), and CI calls the same targets. Build first - a suite
+`--parallel=6`, which implies `--isolate`), and CI calls the same targets. To run a single file
+inside any package outside `make`, use `bun run test <file>` (its script carries the temp preload;
+a bare `bun test <file>` writes to the caller's `TMPDIR`). Build first - a suite
 resolves its sibling packages through `dist`, not `src`.
 
 ## 5. Know where knowledge lives
 
-An agent reads two homes, and neither restates the other. `.agents/rules.md` holds the behaviour
-rules - W write boundaries, S security, P process, B build and quality, C code and writing (the
+An agent reads two homes, and neither restates the other. `.agents/rules/` holds the behaviour
+rules, one file per rule - W write boundaries, S security, P process, B build and quality, C code and writing (the
 VULCAN base `V-C-*` plus IGNIS's C-03, C-04, C-05, C-18) -
 numbered so they are cited by ID in reviews and reports. The two that cost the most when skipped are
 P-09, every status message opens with the minimap, and B-05, a downstream test suite runs `dist`,

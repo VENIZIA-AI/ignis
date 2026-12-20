@@ -12,7 +12,7 @@ Backed by **ioredis** under the hood.
 
 **Files:**
 
-- [`packages/helpers/src/modules/redis/base/abstract.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/base/abstract.helper.ts) - `AbstractRedisHelper`
+- [`packages/helpers/src/modules/redis/abstract.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/abstract.helper.ts) - `AbstractRedisHelper`
 - [`packages/helpers/src/modules/redis/single/single.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/single/single.helper.ts) - `RedisSingleHelper`
 - [`packages/helpers/src/modules/redis/cluster/cluster.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/cluster/cluster.helper.ts) - `RedisClusterHelper`
 - [`packages/helpers/src/modules/redis/sentinel/sentinel.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/sentinel/sentinel.helper.ts) - `RedisSentinelHelper`
@@ -75,7 +75,7 @@ type TRedisClient = Redis | Cluster; // ioredis
 | `IRedisSet` | Sets - `sAdd`, `sRem`, `sMembers`, `sIsMember`, `sCard` |
 | `IRedisList` | Lists - `lPush`, `rPush`, `lPop`, `rPop`, `lRange`, `lLen` |
 | `IRedisPubSub` | Pub/Sub with optional zlib compression - `publish`, `subscribe`, `unsubscribe` |
-| `IRedisJson` | RedisJSON module operations - `jSet`, `jGet`, `jDelete`, `jNumberIncreaseBy`, `jStringAppend`, `jPush`, `jPop` |
+| `IRedisJSON` | RedisJSON module operations - `jSet`, `jGet`, `jDelete`, `jNumberIncreaseBy`, `jStringAppend`, `jPush`, `jPop` |
 | `IRedisCommand` | Raw escape hatch - `execute(command, params?)` |
 
 ## Construction - Single
@@ -139,7 +139,7 @@ Notes on the fields:
 
 ### Retry strategy
 
-All three helpers (single, sentinel and cluster) reconnect the same way. ioredis calls the strategy with `attempt` starting at `1`; the wait comes from `RetryUtility.computeBackoffDelayMs` with `RedisDefaults.RECONNECT_BACKOFF`: exponential from 1 s, doubling, capped at 30 s, with equal jitter (each wait is between half and all of the computed delay).
+All three helpers (single, sentinel and cluster) reconnect the same way. ioredis calls the strategy with `attempt` starting at `1`; the wait comes from `Retry.delayOf` with `RedisDefaults.RECONNECT_BACKOFF`: exponential from 1 s, doubling, capped at 30 s, with equal jitter (each wait is between half and all of the computed delay).
 
 | `attempt` | Delay |
 |---|---|
@@ -455,7 +455,7 @@ const sentinel = RedisHelperFactory.sentinel({
 
 ## Lifecycle and Events
 
-`Source ->` [`packages/helpers/src/modules/redis/base/abstract.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/base/abstract.helper.ts)
+`Source ->` [`packages/helpers/src/modules/redis/abstract.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/abstract.helper.ts)
 
 ### autoConnect and manual connect
 
@@ -512,7 +512,7 @@ const dedicated = redis.duplicateClient();
 
 ## Full Method Reference
 
-`Source ->` [`packages/helpers/src/modules/redis/common/interfaces.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/common/interfaces.ts) (signatures) and [`packages/helpers/src/modules/redis/base/abstract.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/base/abstract.helper.ts) (behavior)
+`Source ->` [`packages/helpers/src/modules/redis/common/interfaces.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/common/interfaces.ts) (signatures) and [`packages/helpers/src/modules/redis/abstract.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/abstract.helper.ts) (behavior)
 
 ### General notes (apply to all families)
 
@@ -537,7 +537,7 @@ const dedicated = redis.duplicateClient();
 
   | Field | Unit | ioredis command |
   |---|---|---|
-  | `set.options.expiresIn` | milliseconds | `PX` |
+  | `set.options.expiresIn` | `IDuration` (converted to milliseconds) | `PX` |
   | `expire.seconds` | seconds | `EXPIRE` |
   | `expireAt.atEpochSeconds` | Unix epoch seconds | `EXPIREAT` |
 
@@ -558,7 +558,7 @@ const dedicated = redis.duplicateClient();
 | Method | Signature | Behavior |
 |--------|-----------|----------|
 | `exists` | `(opts: { keys: string[] }): Promise<number>` | Returns the count of keys that exist; empty `keys` returns `0` without calling Redis |
-| `expire` | `(opts: { key: string; seconds: number }): Promise<boolean>` | Sets expiry in seconds; `true` if applied |
+| `expire` | `(opts: { key: string; expiresIn: IDuration }): Promise<boolean>` | Sets the expiry (whole seconds, a positive duration is at least 1 second); `true` if applied |
 | `expireAt` | `(opts: { key: string; atEpochSeconds: number }): Promise<boolean>` | Sets expiry at an epoch second timestamp; `true` if applied |
 | `ttl` | `(opts: { key: string }): Promise<number>` | Returns remaining TTL in seconds; `-1` = no expiry; `-2` = key missing |
 | `persist` | `(opts: { key: string }): Promise<boolean>` | Removes expiry; `true` if the timeout was removed |
@@ -571,7 +571,7 @@ const dedicated = redis.duplicateClient();
 
 | Method | Signature | Behavior |
 |--------|-----------|----------|
-| `set<T>` | `(opts: { key: string; value: T; options?: { log?: boolean; expiresIn?: number } }): Promise<void>` | JSON-serializes `value` and writes it; `expiresIn` is in **milliseconds** (uses `PX`); `log: true` emits an info log |
+| `set<T>` | `(opts: { key: string; value: T; options?: { log?: boolean; expiresIn?: IDuration } }): Promise<void>` | JSON-serializes `value` and writes it; `expiresIn` is an `IDuration` converted to milliseconds (uses `PX`); unset or `0` never expires the key, a negative one throws; `log: true` emits an info log |
 | `get` | `(opts: { key: string }): Promise<string \| null>`, or `get<T>(opts: { key: string; transform: (input: string) => T }): Promise<T \| null>` | Returns the raw string, or what `transform` answers; `null` if key missing |
 | `del` | `(opts: { keys: string[] }): Promise<number>` | Deletes one or more keys; empty `keys` returns `0` |
 | `keys` | `(opts: { key: string }): Promise<string[]>` | Runs Redis `KEYS` with a glob pattern; avoid on large keyspaces - prefer `SCAN` via `execute` |
@@ -644,7 +644,7 @@ subClient.getClient().on('message', (channel, message) => {
 await dataClient.set({ key: 'foo', value: 'bar' });
 ```
 
-### IRedisJson - RedisJSON module
+### IRedisJSON - RedisJSON module
 
 Requires the [RedisJSON module](https://redis.io/docs/stack/json/) on the server.
 
@@ -710,11 +710,11 @@ const queue = BullMQHelper.newInstance({
 
 ```typescript
 import { AbstractRedisHelper, RedisSentinelHelper } from '@venizia/ignis-helpers';
-import { BindingKeys } from '@venizia/ignis';
+import { BindingKey } from '@venizia/ignis';
 
 // In your Application preConfigure:
 const redis = new RedisSentinelHelper({ name: 'socket-redis', sentinel: { masterName: 'mymaster', nodes }, password });
-this.bind({ key: BindingKeys.build<AbstractRedisHelper>({ key: '@app/socket-io/redis-connection' }) }).toValue(redis);
+this.bind({ key: BindingKey.build<AbstractRedisHelper>({ key: '@app/socket-io/redis-connection' }) }).toValue(redis);
 ```
 
 See the Socket.IO component documentation for the full component registration and adapter setup.
@@ -727,10 +727,10 @@ See the Socket.IO component documentation for the full component registration an
 
 ```typescript
 import { AbstractRedisHelper, RedisClusterHelper } from '@venizia/ignis-helpers';
-import { BindingKeys } from '@venizia/ignis';
+import { BindingKey } from '@venizia/ignis';
 
 const redis = new RedisClusterHelper({ name: 'ws-redis', nodes });
-this.bind({ key: BindingKeys.build<AbstractRedisHelper>({ key: '@app/websocket/redis-connection' }) }).toValue(redis);
+this.bind({ key: BindingKey.build<AbstractRedisHelper>({ key: '@app/websocket/redis-connection' }) }).toValue(redis);
 ```
 
 See the WebSocket component documentation for the full component registration.
@@ -754,7 +754,7 @@ const cached = {
   driver: CasbinEnforcerCachedDrivers.REDIS,
   options: {
     connection: redis,
-    expiresIn: 300_000, // cached-policy TTL in milliseconds
+    expiresIn: { value: 5, unit: DurationUnits.MINUTE }, // cached-policy TTL
     keyFn: ({ user }) => `authz:policy:${user.id}`,
   },
 };
@@ -764,7 +764,7 @@ const cached = {
 
 ```typescript
 import { RedisSingleHelper } from '@venizia/ignis-helpers';
-import { BaseApplication, BindingKeys } from '@venizia/ignis';
+import { BaseApplication, BindingKey } from '@venizia/ignis';
 
 class MyApp extends BaseApplication {
   async preConfigure() {
@@ -776,7 +776,7 @@ class MyApp extends BaseApplication {
     });
 
     // Bind so components and services can resolve it
-    this.bind({ key: BindingKeys.build<RedisSingleHelper>({ key: 'helpers.RedisCache' }) }).toValue(redis);
+    this.bind({ key: BindingKey.build<RedisSingleHelper>({ key: 'helpers.RedisCache' }) }).toValue(redis);
   }
 }
 ```

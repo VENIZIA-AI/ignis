@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-import { LoggerFactory } from '@/modules/logger/factory';
+import { LoggerFactory } from '#src/modules/logger/factory/index';
 import {
   type IQueryStringOptions,
   NativeFetcher,
   NativeFetchNetworkRequest,
-} from '@/modules/network';
+} from '#src/modules/network/index';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
 
@@ -97,7 +97,7 @@ describe('NativeFetcher - worker', () => {
   test('and through a network request', () => {
     const request = new NativeFetchNetworkRequest({
       name: 'worker-test',
-      networkOptions: { baseUrl: 'http://example.test' },
+      networkOptions: { baseURL: 'http://example.test' },
     });
 
     expect(request.getWorker()).toBe(fetch);
@@ -133,13 +133,13 @@ describe('NativeFetcher - query string options', () => {
     const request = new NativeFetchNetworkRequest({
       name: 'qs-test',
       networkOptions: {
-        baseUrl: 'http://example.test',
+        baseURL: 'http://example.test',
         queryString: { nullish: 'skip', nested: 'json' },
       },
     });
 
     await request.getNetworkService().get({
-      url: request.getRequestUrl({ paths: ['items'] }),
+      url: request.getRequestURL({ paths: ['items'] }),
       params: { filter },
     });
 
@@ -155,9 +155,12 @@ describe('NativeFetcher - logging', () => {
     captureRequest();
     const lines: string[] = [];
     const logger = {
-      debug: (message: string, ...args: unknown[]) =>
-        lines.push(`${message} ${JSON.stringify(args)}`),
-      info: () => undefined,
+      debug: (message: string, ...args: unknown[]) => {
+        return lines.push(`${message} ${JSON.stringify(args)}`);
+      },
+      info: () => {
+        return undefined;
+      },
     };
 
     await buildFetcher().post(
@@ -179,8 +182,12 @@ describe('NativeFetcher - logging', () => {
     captureRequest();
     const lines: string[] = [];
     const logger = {
-      debug: (_message: string, ...args: unknown[]) => lines.push(JSON.stringify(args)),
-      info: () => undefined,
+      debug: (_message: string, ...args: unknown[]) => {
+        return lines.push(JSON.stringify(args));
+      },
+      info: () => {
+        return undefined;
+      },
     };
 
     // A header no key list would know: its value stays out because no value is written at all.
@@ -197,7 +204,11 @@ describe('NativeFetcher - logging', () => {
     captureRequest();
     let resolved = 0;
     const lines: Array<string> = [];
-    const record = (message: string) => lines.push(message);
+
+    const record = (message: string) => {
+      return lines.push(message);
+    };
+
     LoggerFactory.use({
       provider: {
         get: () => {
@@ -209,7 +220,9 @@ describe('NativeFetcher - logging', () => {
             warn: record,
             error: record,
             emerg: record,
-            log: (_level, message) => record(message),
+            log: (_level, message) => {
+              return record(message);
+            },
             for: () => {
               throw new Error('a request must not derive a logger');
             },
@@ -222,9 +235,9 @@ describe('NativeFetcher - logging', () => {
 
     const request = new NativeFetchNetworkRequest({
       name: 'no-logger',
-      networkOptions: { baseUrl: 'http://example.test', headers: { a: 'b' } },
+      networkOptions: { baseURL: 'http://example.test', headers: { a: 'b' } },
     });
-    await request.getNetworkService().send({ url: request.getRequestUrl({ paths: ['x'] }) });
+    await request.getNetworkService().send({ url: request.getRequestURL({ paths: ['x'] }) });
 
     expect(resolved).toBe(0);
     expect(lines).toEqual([]);

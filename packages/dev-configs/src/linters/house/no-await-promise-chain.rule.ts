@@ -1,5 +1,6 @@
 import type { Rule, Scope, SourceCode } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 import { AwaitSupport, STATEMENT_LISTS } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { PromiseChainSupport } from './promise-chain-support';
@@ -27,7 +28,10 @@ const collectValue = (opts: {
 }): boolean => {
   const { node, parameter, identifiers } = opts;
   const type = AstNode.getType({ node }) ?? '';
-  const value = (child: unknown) => collectValue({ node: child, parameter, identifiers });
+
+  const value = (child: unknown) => {
+    return collectValue({ node: child, parameter, identifiers });
+  };
 
   switch (type) {
     case AstNodeTypes.LITERAL: {
@@ -65,7 +69,10 @@ const collectValue = (opts: {
       const elements = AstNode.readField({ node, key: 'elements' });
 
       return (
-        Array.isArray(elements) && elements.every((element) => element === null || value(element))
+        Array.isArray(elements) &&
+        elements.every((element) => {
+          return element === null || value(element);
+        })
       );
     }
     case AstNodeTypes.OBJECT_EXPRESSION: {
@@ -73,14 +80,15 @@ const collectValue = (opts: {
 
       return (
         Array.isArray(properties) &&
-        properties.every(
-          (property) =>
+        properties.every((property) => {
+          return (
             AstNode.getType({ node: property }) === AstNodeTypes.PROPERTY &&
             AstNode.readField({ node: property, key: 'computed' }) !== true &&
             AstNode.readField({ node: property, key: 'method' }) !== true &&
             AstNode.readField({ node: property, key: 'kind' }) === 'init' &&
-            value(AstNode.readField({ node: property, key: 'value' })),
-        )
+            value(AstNode.readField({ node: property, key: 'value' }))
+          );
+        })
       );
     }
     default: {
@@ -189,7 +197,9 @@ const planFix = (opts: { awaitNode: Rule.Node; sourceCode: SourceCode }): IFixPl
 
   // `let x;` with no annotation takes its type from the assignments that follow, so TypeScript must see every
   // read in the same function: a read from a nested function, an export or a `typeof` makes it an implicit any.
-  const variable = sourceCode.getDeclaredVariables(declarator).find((entry) => entry.name === name);
+  const variable = sourceCode.getDeclaredVariables(declarator).find((entry) => {
+    return entry.name === name;
+  });
 
   if (!variable) {
     return undefined;
@@ -237,16 +247,22 @@ const planFix = (opts: { awaitNode: Rule.Node; sourceCode: SourceCode }): IFixPl
     return undefined;
   }
 
-  const parameterVariable = sourceCode
-    .getDeclaredVariables(handler)
-    .find((entry) => entry.name === parameterName);
+  const parameterVariable = sourceCode.getDeclaredVariables(handler).find((entry) => {
+    return entry.name === parameterName;
+  });
   const errorReads = new Set<unknown>(
-    parameterVariable?.references.map((reference) => reference.identifier) ?? [],
+    parameterVariable?.references.map((reference) => {
+      return reference.identifier;
+    }) ?? [],
   );
   const freeNames = new Set(
     identifiers
-      .filter((identifier) => !errorReads.has(identifier))
-      .map((identifier) => String(AstNode.readField({ node: identifier, key: 'name' }))),
+      .filter((identifier) => {
+        return !errorReads.has(identifier);
+      })
+      .map((identifier) => {
+        return String(AstNode.readField({ node: identifier, key: 'name' }));
+      }),
   );
 
   // The fallback is evaluated after the `let`: reading the declared name there would read `undefined`.
@@ -255,10 +271,15 @@ const planFix = (opts: { awaitNode: Rule.Node; sourceCode: SourceCode }): IFixPl
   }
 
   const scope = sourceCode.getScope(declaration);
-  const isTaken = (candidate: string) =>
-    candidate === name ||
-    freeNames.has(candidate) ||
-    (candidate !== parameterName && isDeclaredAround({ scope, name: candidate }));
+
+  const isTaken = (candidate: string) => {
+    return (
+      candidate === name ||
+      freeNames.has(candidate) ||
+      (candidate !== parameterName && isDeclaredAround({ scope, name: candidate }))
+    );
+  };
+
   const base = parameterName ?? CATCH_NAME;
   let catchName = base;
 
@@ -267,13 +288,17 @@ const planFix = (opts: { awaitNode: Rule.Node; sourceCode: SourceCode }): IFixPl
   }
 
   const comments = sourceCode.getCommentsInside(declaration);
-  const isInside = (range: [number, number] | undefined, inner: [number, number] | undefined) =>
-    range !== undefined && inner !== undefined && range[0] <= inner[0] && inner[1] <= range[1];
+
+  const isInside = (range: [number, number] | undefined, inner: [number, number] | undefined) => {
+    return (
+      range !== undefined && inner !== undefined && range[0] <= inner[0] && inner[1] <= range[1]
+    );
+  };
 
   if (
-    comments.some(
-      (comment) => !isInside(receiver.range, comment.range) && !isInside(body.range, comment.range),
-    )
+    comments.some((comment) => {
+      return !isInside(receiver.range, comment.range) && !isInside(body.range, comment.range);
+    })
   ) {
     return undefined;
   }
@@ -295,7 +320,9 @@ const planFix = (opts: { awaitNode: Rule.Node; sourceCode: SourceCode }): IFixPl
           text: isShorthand ? `${parameterName}: ${catchName}` : catchName,
         };
       })
-      .sort((left, right) => right.range[0] - left.range[0]);
+      .sort((left, right) => {
+        return right.range[0] - left.range[0];
+      });
 
     for (const edit of edits) {
       valueText =
@@ -334,7 +361,7 @@ const planFix = (opts: { awaitNode: Rule.Node; sourceCode: SourceCode }): IFixPl
 export class NoAwaitPromiseChainRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-await-promise-chain`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
@@ -389,9 +416,9 @@ export class NoAwaitPromiseChainRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

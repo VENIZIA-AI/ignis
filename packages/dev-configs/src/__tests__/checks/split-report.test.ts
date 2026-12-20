@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, describe, expect, test, spyOn } from 'bun:test';
-import { CliOutput } from '../../common/cli-output';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { SplitReport } from '../../checks/split-report';
+import { CLIOutput } from '../../common/cli-output';
 
 const tmpDirs: string[] = [];
 
@@ -22,10 +22,9 @@ const makeFixture = (opts: { files: Record<string, string> }): string => {
 };
 
 const typesFile = (opts: { count: number }): string => {
-  const lines = Array.from(
-    { length: opts.count },
-    (_, index) => `export type T${index + 1} = string;`,
-  );
+  const lines = Array.from({ length: opts.count }, (_, index) => {
+    return `export type T${index + 1} = string;`;
+  });
 
   return `${lines.join('\n')}\n`;
 };
@@ -34,7 +33,7 @@ const typesFile = (opts: { count: number }): string => {
 // it is exported and directly callable, so this is the report's programmatic API.
 const runReport = (opts: { packageDir: string }): string[] => {
   const lines: string[] = [];
-  const log = spyOn(CliOutput, 'log').mockImplementation((message) => {
+  const log = spyOn(CLIOutput, 'log').mockImplementation((message) => {
     lines.push(String(message));
   });
 

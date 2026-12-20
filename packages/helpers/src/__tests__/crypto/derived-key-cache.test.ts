@@ -1,13 +1,18 @@
-import { createHash } from 'node:crypto';
+import { DerivedKeyCache } from '#src/modules/crypto/algorithms/derived-key-cache';
 import { describe, expect, test } from 'bun:test';
-import { DerivedKeyCache } from '@/modules/crypto/algorithms/derived-key-cache';
+import { createHash } from 'node:crypto';
 
 describe('DerivedKeyCache', () => {
   test('is bounded: distinct keys past the limit evict the least recently used', async () => {
     const cache = new DerivedKeyCache();
 
     for (let index = 0; index < DerivedKeyCache.MAX_ENTRIES * 3; index += 1) {
-      await cache.deriveOnce({ key: `k${index}`, derive: async () => Buffer.from(String(index)) });
+      await cache.deriveOnce({
+        key: `k${index}`,
+        derive: async () => {
+          return Buffer.from(String(index));
+        },
+      });
     }
 
     expect(cache.size).toBe(DerivedKeyCache.MAX_ENTRIES);
@@ -46,7 +51,12 @@ describe('DerivedKeyCache', () => {
 
     for (let index = 0; index < DerivedKeyCache.MAX_ENTRIES * 2; index += 1) {
       await cache.deriveOnce({ key: 'hot', derive });
-      await cache.deriveOnce({ key: `other${index}`, derive: async () => Buffer.from('x') });
+      await cache.deriveOnce({
+        key: `other${index}`,
+        derive: async () => {
+          return Buffer.from('x');
+        },
+      });
     }
 
     expect(runs).toBe(1);
@@ -94,7 +104,13 @@ describe('DerivedKeyCache', () => {
   test('the key is keyed per process: it is stable here and is not the plain SHA-256 of the inputs', () => {
     const parts = ['sha256', 1, 32, 'salt', 'weak'];
     const plain = createHash('sha256')
-      .update(parts.map((part) => `${String(part).length}:${String(part)}`).join(''))
+      .update(
+        parts
+          .map((part) => {
+            return `${String(part).length}:${String(part)}`;
+          })
+          .join(''),
+      )
       .digest('hex');
 
     expect(DerivedKeyCache.keyOf({ parts })).toBe(DerivedKeyCache.keyOf({ parts }));

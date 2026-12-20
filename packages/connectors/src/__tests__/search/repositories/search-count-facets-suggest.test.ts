@@ -1,12 +1,13 @@
+import type { ISearchFacetCount } from '#src/search/core/index';
+import { ReadableSearchRepository } from '#src/search/typesense/repositories/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { ReadableSearchRepository } from '@/search/typesense/repositories';
-import type { ISearchFacetCount } from '@/search/core';
 import {
   FakeSearchDataSource,
   ProductDocument,
   ProductDocumentNoDefaultFilter,
   ProductDocumentWithDefaultQueryBy,
-} from './fake-search-connector';
+} from './fake-search-connector.ts';
 
 const wireOf = (dataSource: FakeSearchDataSource): Record<string, unknown> => {
   const [call] = dataSource.fakeConnector.searchCalls;
@@ -144,18 +145,22 @@ describe('ReadableSearchRepository - searchCount, facets and suggest', () => {
     });
 
     test('refuses an empty facetBy before any request', async () => {
-      const result2 = await failureOf(() => repository.facets({ facetBy: [] }));
+      const result2 = await failureOf(() => {
+        return repository.facets({ facetBy: [] });
+      });
       expect(result2).toMatch(/facetBy/);
-      const result3 = await failureOf(() => repository.facets({ facetBy: [' '] }));
+      const result3 = await failureOf(() => {
+        return repository.facets({ facetBy: [' '] });
+      });
       expect(result3).toMatch(/facetBy/);
       expect(dataSource.fakeConnector.searchCalls).toHaveLength(0);
     });
 
     test('refuses a maxFacetValues that is not a positive integer before any request', async () => {
       for (const maxFacetValues of [0, -1, 2.5, Number.NaN]) {
-        const result4 = await failureOf(() =>
-          repository.facets({ facetBy: ['status'], maxFacetValues }),
-        );
+        const result4 = await failureOf(() => {
+          return repository.facets({ facetBy: ['status'], maxFacetValues });
+        });
         expect(result4).toMatch(/maxFacetValues/);
       }
 
@@ -237,7 +242,9 @@ describe('ReadableSearchRepository - searchCount, facets and suggest', () => {
 
     test('refuses a limit that is not a positive integer before any request', async () => {
       for (const limit of [0, -1, 2.5, Number.NaN]) {
-        const result7 = await failureOf(() => repository.suggest({ query: 'sho', limit }));
+        const result7 = await failureOf(() => {
+          return repository.suggest({ query: 'sho', limit });
+        });
         expect(result7).toMatch(/limit/);
       }
 
@@ -247,45 +254,51 @@ describe('ReadableSearchRepository - searchCount, facets and suggest', () => {
 
   describe('hidden fields', () => {
     test('facets refuses a hidden field in facetBy, before any request', async () => {
-      const result8 = await failureOf(() => repository.facets({ facetBy: ['status', 'secret'] }));
+      const result8 = await failureOf(() => {
+        return repository.facets({ facetBy: ['status', 'secret'] });
+      });
       expect(result8).toMatch(/secret/);
       expect(dataSource.fakeConnector.searchCalls).toHaveLength(0);
     });
 
     test('facets refuses a hidden field named by facetQuery', async () => {
-      const result9 = await failureOf(() =>
-        repository.facets({ facetBy: ['status'], facetQuery: 'secret:ab' }),
-      );
+      const result9 = await failureOf(() => {
+        return repository.facets({ facetBy: ['status'], facetQuery: 'secret:ab' });
+      });
       expect(result9).toMatch(/secret/);
     });
 
     test('a hidden field is refused in queryBy on every call that takes one', async () => {
       const queryBy = ['title', 'secret'];
 
-      const result10 = await failureOf(() => repository.searchCount({ query: 'x', queryBy }));
+      const result10 = await failureOf(() => {
+        return repository.searchCount({ query: 'x', queryBy });
+      });
       expect(result10).toMatch(/secret/);
-      const result11 = await failureOf(() => repository.suggest({ query: 'x', queryBy }));
+      const result11 = await failureOf(() => {
+        return repository.suggest({ query: 'x', queryBy });
+      });
       expect(result11).toMatch(/secret/);
-      const result12 = await failureOf(() =>
-        repository.facets({ facetBy: ['status'], query: 'x', queryBy }),
-      );
+      const result12 = await failureOf(() => {
+        return repository.facets({ facetBy: ['status'], query: 'x', queryBy });
+      });
       expect(result12).toMatch(/secret/);
-      const result13 = await failureOf(() =>
-        repository.search({ mode: 'keyword', query: 'x', queryBy }),
-      );
+      const result13 = await failureOf(() => {
+        return repository.search({ mode: 'keyword', query: 'x', queryBy });
+      });
       expect(result13).toMatch(/secret/);
       expect(dataSource.fakeConnector.searchCalls).toHaveLength(0);
     });
 
     test('a hidden field is refused in groupBy, highlightFields and highlightFullFields', async () => {
       for (const param of ['groupBy', 'highlightFields', 'highlightFullFields']) {
-        const result14 = await failureOf(() =>
-          repository.search({
+        const result14 = await failureOf(() => {
+          return repository.search({
             mode: 'keyword',
             query: 'x',
             [param]: ['title', 'secret'],
-          } as never),
-        );
+          } as never);
+        });
         expect(result14).toMatch(new RegExp(param));
       }
 
@@ -317,7 +330,12 @@ describe('ReadableSearchRepository - searchCount, facets and suggest', () => {
   });
 
   describe('tuning through engineParams', () => {
-    const tuning = { numTypos: 0, useCache: true, cacheTtl: 30, maxCandidates: 4 };
+    const tuning = {
+      numTypos: 0,
+      useCache: true,
+      cacheTTL: { value: 30, unit: DurationUnits.SECOND },
+      maxCandidates: 4,
+    };
 
     const expectTuning = (wire: Record<string, unknown>) => {
       expect(wire['num_typos']).toBe(0);
@@ -359,9 +377,15 @@ describe('ReadableSearchRepository - searchCount, facets and suggest', () => {
     test('an invalid tuning value is refused before any request, on all three', async () => {
       const bad = { numTypos: -1 };
       const runs = [
-        () => repository.searchCount({ query: 'x', queryBy: ['title'], engineParams: bad }),
-        () => repository.facets({ facetBy: ['status'], engineParams: bad }),
-        () => repository.suggest({ query: 'x', queryBy: ['title'], engineParams: bad }),
+        () => {
+          return repository.searchCount({ query: 'x', queryBy: ['title'], engineParams: bad });
+        },
+        () => {
+          return repository.facets({ facetBy: ['status'], engineParams: bad });
+        },
+        () => {
+          return repository.suggest({ query: 'x', queryBy: ['title'], engineParams: bad });
+        },
       ];
 
       for (const run of runs) {
@@ -377,17 +401,35 @@ describe('ReadableSearchRepository - searchCount, facets and suggest', () => {
 
       test('search, searchCount, facets and suggest send it as sort_by', async () => {
         const runs = [
-          () =>
-            repository.search({
+          () => {
+            return repository.search({
               mode: 'keyword',
               query: 'cafe',
               queryBy: ['title'],
               engineParams: { sortBy },
-            }),
-          () =>
-            repository.searchCount({ query: 'cafe', queryBy: ['title'], engineParams: { sortBy } }),
-          () => repository.facets({ facetBy: ['status'], query: 'cafe', engineParams: { sortBy } }),
-          () => repository.suggest({ query: 'cafe', queryBy: ['title'], engineParams: { sortBy } }),
+            });
+          },
+          () => {
+            return repository.searchCount({
+              query: 'cafe',
+              queryBy: ['title'],
+              engineParams: { sortBy },
+            });
+          },
+          () => {
+            return repository.facets({
+              facetBy: ['status'],
+              query: 'cafe',
+              engineParams: { sortBy },
+            });
+          },
+          () => {
+            return repository.suggest({
+              query: 'cafe',
+              queryBy: ['title'],
+              engineParams: { sortBy },
+            });
+          },
         ];
 
         for (const run of runs) {
@@ -401,16 +443,23 @@ describe('ReadableSearchRepository - searchCount, facets and suggest', () => {
       test('a sortBy with four top-level entries is refused before any request, on all four', async () => {
         const engineParams = { sortBy: 'a:asc,b:asc,c:asc,d:asc' };
         const runs = [
-          () =>
-            repository.search({
+          () => {
+            return repository.search({
               mode: 'keyword',
               query: 'x',
               queryBy: ['title'],
               engineParams,
-            }),
-          () => repository.searchCount({ query: 'x', queryBy: ['title'], engineParams }),
-          () => repository.facets({ facetBy: ['status'], engineParams }),
-          () => repository.suggest({ query: 'x', queryBy: ['title'], engineParams }),
+            });
+          },
+          () => {
+            return repository.searchCount({ query: 'x', queryBy: ['title'], engineParams });
+          },
+          () => {
+            return repository.facets({ facetBy: ['status'], engineParams });
+          },
+          () => {
+            return repository.suggest({ query: 'x', queryBy: ['title'], engineParams });
+          },
         ];
 
         for (const run of runs) {

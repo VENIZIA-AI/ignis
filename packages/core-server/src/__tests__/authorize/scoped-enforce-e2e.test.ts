@@ -1,12 +1,12 @@
+import type { IScopedCasbinEntities } from '#src/components/auth/authorize/adapters/common/index';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
+import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
+import { AuthorizationPermissionBuilder } from '#src/components/auth/authorize/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { CasbinEnforcerModelDrivers, TypedContext } from '@venizia/ignis-kernel';
 import { describe, expect, spyOn, test } from 'bun:test';
-import { ContextUtility } from '@venizia/ignis-kernel';
-import { AuthorizationPermissionBuilder } from '@/components/auth/authorize';
-import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
-import { CasbinEnforcerModelDrivers } from '@venizia/ignis-kernel';
 import type { FilteredAdapter, Model } from 'casbin';
-import { ScopedCasbinAdapter } from '@/components/auth/authorize/adapters/scoped-casbin';
-import type { IScopedCasbinEntities } from '@/components/auth/authorize/adapters/common';
 import { type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
@@ -54,13 +54,13 @@ describe('CasbinAuthorizationEnforcer — scoped matchers', () => {
     await e.configure();
     const rules = await e.buildRules({
       user: { principalType: 'User', userId: 1 },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
 
     const decision = await e.evaluate({
       rules,
       request: { resource: 'Activation.findById', action: 'read', domain: 'Merchant_7' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     expect(decision).toBe('allow');
   });
@@ -75,12 +75,12 @@ describe('CasbinAuthorizationEnforcer — scoped matchers', () => {
     await superE.configure();
     const superRules = await superE.buildRules({
       user: { principalType: 'User', userId: 1 },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     const superDecision = await superE.evaluate({
       rules: superRules,
       request: { resource: 'Order', action: 'read' }, // no domain → defaults to SYSTEM_WIDE
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     expect(superDecision).toBe('allow');
 
@@ -93,12 +93,12 @@ describe('CasbinAuthorizationEnforcer — scoped matchers', () => {
     await memberE.configure();
     const memberRules = await memberE.buildRules({
       user: { principalType: 'User', userId: 2 },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     const memberDecision = await memberE.evaluate({
       rules: memberRules,
       request: { resource: 'Order', action: 'read' }, // no domain → SYSTEM_WIDE → only super-admin grants match
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     expect(memberDecision).toBe('deny');
   });
@@ -121,11 +121,9 @@ describe('CasbinAuthorizationEnforcer — scoped matchers', () => {
         const grantTarget = `Grant${moduleIndex}_${subjectIndex}`;
         lines.push(`g4, ${resourceCode}, ${grantTarget}`);
         lines.push(
-          ...Array.from(
-            { length: operationsPerSubject },
-            (_unused, operationIndex) =>
-              `p, Role_1, ANY_MEMBER, ${grantTarget}, op${operationIndex}, allow`,
-          ),
+          ...Array.from({ length: operationsPerSubject }, (_unused, operationIndex) => {
+            return `p, Role_1, ANY_MEMBER, ${grantTarget}, op${operationIndex}, allow`;
+          }),
         );
       }
     }
@@ -142,7 +140,7 @@ describe('CasbinAuthorizationEnforcer — scoped matchers', () => {
     await e.configure();
     const rules = await e.buildRules({
       user: { principalType: 'User', userId: 1 },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
 
     const request = { resource: 'Module3.Resource10.execute', action: 'op5', domain: 'Merchant_1' };
@@ -150,12 +148,12 @@ describe('CasbinAuthorizationEnforcer — scoped matchers', () => {
     const decision = await e.evaluate({
       rules,
       request,
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     expect(decision).toBe('allow');
 
     objectMatch.mockClear();
-    await e.evaluate({ rules, request, context: ContextUtility.asTypedContext({ context: {} }) });
+    await e.evaluate({ rules, request, context: TypedContext.as({ context: {} }) });
     const callsPerEvaluate = objectMatch.mock.calls.length;
     objectMatch.mockRestore();
 
@@ -254,18 +252,18 @@ describe('scoped RBAC — full stack (adapter + enforcer + evaluate)', () => {
     await e.configure();
     const rules = await e.buildRules({
       user: { principalType: 'User', userId: 'u1' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
 
     const allow = await e.evaluate({
       rules,
       request: { resource: 'Order', action: 'read', domain: 'Merchant_7' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     const deny = await e.evaluate({
       rules,
       request: { resource: 'Order', action: 'read', domain: 'Merchant_99' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
 
     expect(allow).toBe('allow');
@@ -277,13 +275,19 @@ describe('scoped + redis cache — cached payload completeness', () => {
   test('miss caches ALL line types (g/g4/g2/p); a subsequent cache HIT still enforces correctly', async () => {
     const store = new Map<string, string>();
     const client = {
-      get: async (k: string) => store.get(k) ?? null,
+      get: async (k: string) => {
+        return store.get(k) ?? null;
+      },
       set: async (k: string, v: string) => {
         store.set(k, v);
 
         return 'OK';
       },
-      del: async (...ks: string[]) => ks.reduce((n, k) => n + (store.delete(k) ? 1 : 0), 0),
+      del: async (...ks: string[]) => {
+        return ks.reduce((n, k) => {
+          return n + (store.delete(k) ? 1 : 0);
+        }, 0);
+      },
     };
 
     const adapter = new FixedScopedAdapter([
@@ -305,15 +309,24 @@ describe('scoped + redis cache — cached payload completeness', () => {
         driver: 'redis',
         options: {
           connection: {
-            getClient: () => client,
-            get: ({ key }: { key: string }) => client.get(key),
-            set: ({ key, value }: { key: string; value: unknown }) =>
-              client.set(key, JSON.stringify(value)),
-            del: ({ keys }: { keys: string[] }) => client.del(...keys),
+            getClient: () => {
+              return client;
+            },
+            get: ({ key }: { key: string }) => {
+              return client.get(key);
+            },
+            set: ({ key, value }: { key: string; value: unknown }) => {
+              return client.set(key, JSON.stringify(value));
+            },
+            del: ({ keys }: { keys: string[] }) => {
+              return client.del(...keys);
+            },
             // This fixture only exercises get/set/del out of IRedisHelper's dozens of methods.
           } as any,
-          expiresIn: 60_000,
-          keyFn: ({ user }) => `casbin:User:${user.userId}`,
+          expiresIn: { value: 60_000, unit: DurationUnits.MILLISECOND },
+          keyFn: ({ user }) => {
+            return `casbin:User:${user.userId}`;
+          },
         },
       },
     });
@@ -322,24 +335,28 @@ describe('scoped + redis cache — cached payload completeness', () => {
     // First build → cache miss → writes the cache.
     await enforcer.buildRules({
       user: { principalType: 'User', userId: 1 },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
 
     const cached = JSON.parse(store.get('casbin:User:1') ?? 'null') as string[];
     // Completeness: membership (g2) and the resource edge (g4) MUST survive the cache round-trip.
     expect(cached).toContain('g2, User_1, Merchant_7');
     expect(cached).toContain('g4, OrderItem, Order');
-    expect(cached.some((line) => line.startsWith('p,'))).toBe(true);
+    expect(
+      cached.some((line) => {
+        return line.startsWith('p,');
+      }),
+    ).toBe(true);
 
     // Second build → cache HIT → enforce nested resource (OrderItem ⊂ Order via g4) in member domain.
     const rules = await enforcer.buildRules({
       user: { principalType: 'User', userId: 1 },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     const decision = await enforcer.evaluate({
       rules,
       request: { resource: 'OrderItem', action: 'read', domain: 'Merchant_7' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
     expect(decision).toBe('allow');
   });
@@ -357,13 +374,13 @@ describe('scoped RBAC — explicit deny overrides allow (enforceExSync explain p
     await e.configure();
     const rules = await e.buildRules({
       user: { principalType: 'User', userId: 1 },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
 
     const decision = await e.evaluate({
       rules,
       request: { resource: 'Activation', action: 'read', domain: 'Merchant_7' },
-      context: ContextUtility.asTypedContext({ context: {} }),
+      context: TypedContext.as({ context: {} }),
     });
 
     // deny-override via casbin "allow-and-deny": the matched policy is the deny rule (non-empty explain).

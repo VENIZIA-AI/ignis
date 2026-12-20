@@ -1,12 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGlite } from '@electric-sql/pglite';
-import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import type { TWhere } from '@venizia/ignis-filter';
-import { datasource, model } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
-import { DefaultRelationalRepository } from '@venizia/ignis-connectors/relational';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
+import { DefaultRelationalRepository } from '@venizia/ignis-connectors/relational';
+import type { TWhere } from '@venizia/ignis-filter';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { datasource, model } from '@venizia/ignis-kernel';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 
 /**
  * Typing a JSON-path key in `TWhere<T>` changes no runtime path: a typed JSON-path where still
@@ -25,14 +25,14 @@ const table = pgTable(TABLE_NAME, {
 type TRow = typeof table.$inferSelect;
 
 @model({ name: TABLE_NAME, type: 'entity' })
-class JsonPathWhereEntity extends BasePostgresEntity<typeof table> {
+class JSONPathWhereEntity extends BasePostgresEntity<typeof table> {
   static override schema = table;
 }
 
 @datasource({ driver: PGliteDriver, autoDiscovery: false })
-class JsonPathWhereDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
+class JSONPathWhereDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
   constructor(opts: { client: PGlite }) {
-    super({ name: JsonPathWhereDataSource.name, config: {}, schema: { [TABLE_NAME]: table } });
+    super({ name: JSONPathWhereDataSource.name, config: {}, schema: { [TABLE_NAME]: table } });
     this.client = opts.client;
   }
 
@@ -48,7 +48,8 @@ class JsonPathWhereDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite>
   }
 }
 
-let dataSource: JsonPathWhereDataSource;
+let dataSource: JSONPathWhereDataSource;
+
 let repository: DefaultRelationalRepository<typeof table>;
 
 beforeAll(async () => {
@@ -58,9 +59,9 @@ beforeAll(async () => {
     `CREATE TABLE ${TABLE_NAME} (id serial primary key, name text not null, metadata jsonb, settings jsonb);`,
   );
 
-  dataSource = new JsonPathWhereDataSource({ client });
+  dataSource = new JSONPathWhereDataSource({ client });
   repository = new DefaultRelationalRepository<typeof table>(dataSource, {
-    entityClass: JsonPathWhereEntity,
+    entityClass: JSONPathWhereEntity,
   });
 
   await repository.createAll({
@@ -97,7 +98,11 @@ describe('a typed JSON-path where runs on PGlite', () => {
 
     const rows = await repository.find({ filter: { where } });
 
-    expect(rows.map((row) => row.name)).toEqual(['gamma']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['gamma']);
   });
 
   test('an inline JSON path on a typed jsonb column inside or, beside a regular column', async () => {
@@ -111,6 +116,10 @@ describe('a typed JSON-path where runs on PGlite', () => {
       },
     });
 
-    expect(rows.map((row) => row.name)).toEqual(['alpha', 'beta']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['alpha', 'beta']);
   });
 });

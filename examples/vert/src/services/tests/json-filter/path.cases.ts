@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -18,7 +18,7 @@ export class PathCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `JSON_FILTER_A_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_FILTER_A_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -29,7 +29,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_B_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_FILTER_B_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -40,7 +40,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_C_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_FILTER_C_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -51,7 +51,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_D_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_FILTER_D_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -62,7 +62,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_E_${UuidHelper.getInstance().v4()}`,
+            code: `JSON_FILTER_E_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -86,7 +86,7 @@ export class PathCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 2: Filter by simple JSON field (eq)
   // ----------------------------------------------------------------
-  async case2FilterBySimpleJsonField(): Promise<void> {
+  async case2FilterBySimpleJSONField(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 2] Filter by jValue.priority = 3');
 
@@ -115,7 +115,7 @@ export class PathCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 3: Filter by nested JSON field (eq)
   // ----------------------------------------------------------------
-  async case3FilterByNestedJsonField(): Promise<void> {
+  async case3FilterByNestedJSONField(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 3] Filter by jValue.metadata.level = "high"');
 
@@ -129,16 +129,22 @@ export class PathCases extends BaseTestCases {
       });
 
       if (results.length === 2) {
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-        const levels = results.map((r) => (r.jValue as any)?.metadata?.level);
-        const allHigh = levels.every((l) => l === 'high');
+        const levels = results.map((r) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+          return (r.jValue as any)?.metadata?.level;
+        });
+        const allHigh = levels.every((l) => {
+          return l === 'high';
+        });
 
         if (allHigh) {
           this.context.logger.info('[CASE 3] PASSED | Found 2 records with level = "high"');
           this.context.logger.info(
             '[CASE 3] Names: %j',
-            // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-            results.map((r) => (r.jValue as any)?.name),
+            results.map((r) => {
+              // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+              return (r.jValue as any)?.name;
+            }),
           );
         } else {
           this.context.logger.error('[CASE 3] FAILED | Not all results have level = "high"');
@@ -154,7 +160,7 @@ export class PathCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 15: Non-existent JSON path
   // ----------------------------------------------------------------
-  async case15NonExistentJsonPath(): Promise<void> {
+  async case15NonExistentJSONPath(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 15] Filter by non-existent path: jValue.nonExistent = "value"');
 
@@ -186,7 +192,7 @@ export class PathCases extends BaseTestCases {
   // CASE 17: Kebab-case JSON keys (Flaw 1 fix)
   // Previously: Regex /^[a-zA-Z_][a-zA-Z0-9_]*$/ blocked hyphens
   // ----------------------------------------------------------------
-  async case17KebabCaseJsonKeys(): Promise<void> {
+  async case17KebabCaseJSONKeys(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 17] Kebab-case JSON keys: jValue.user-id, jValue.api-key');
 
@@ -197,13 +203,13 @@ export class PathCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `KEBAB_A_${UuidHelper.getInstance().v4()}`,
+            code: `KEBAB_A_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { 'user-id': 'usr-001', 'api-key': 'key-abc', 'created-at': '2025-01-01' },
           },
           {
-            code: `KEBAB_B_${UuidHelper.getInstance().v4()}`,
+            code: `KEBAB_B_${UUIDHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { 'user-id': 'usr-002', 'api-key': 'key-xyz', 'created-at': '2025-01-02' },

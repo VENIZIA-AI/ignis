@@ -4,6 +4,8 @@
   "compilerOptions": {
     "module": "preserve",
     "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
     "moduleResolution": "bundler",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,

@@ -1,2 +1,2 @@
-export * from './signer.service';
-export * from './verifier.service';
+export * from './signer.service.ts';
+export * from './verifier.service.ts';

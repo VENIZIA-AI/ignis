@@ -1,14 +1,17 @@
 // Env-gated (skips unless APP_ENV_TYPESENSE_NODES / APP_ENV_TYPESENSE_API_KEY are set).
-import { describe, test, expect } from 'bun:test';
-import { TypesenseConnector } from '@/search/typesense/connector';
-import { TypesenseImportActions } from '@/search/typesense/common';
+
+import { TypesenseImportActions } from '#src/search/typesense/common/index';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { describe, expect, test } from 'bun:test';
 
 const rawNodes = process.env['APP_ENV_TYPESENSE_NODES'];
+
 const apiKey = process.env['APP_ENV_TYPESENSE_API_KEY'];
+
 const hasEnv = Boolean(rawNodes && apiKey);
 
-const parseNodes = (value: string) =>
-  value.split(',').map((part) => {
+const parseNodes = (value: string) => {
+  return value.split(',').map((part) => {
     const [protocol, host, port] = part.split(':');
 
     return {
@@ -17,6 +20,7 @@ const parseNodes = (value: string) =>
       port: parseInt(port || '8108', 10),
     };
   });
+};
 
 describe.if(hasEnv)('TypesenseConnector integration (live)', () => {
   const helper = new TypesenseConnector({

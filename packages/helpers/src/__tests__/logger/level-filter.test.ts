@@ -1,6 +1,3 @@
-import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
-import pino from 'pino';
-import type { Logger } from 'winston';
 import {
   AbstractLogger,
   ConsoleLogger,
@@ -10,9 +7,12 @@ import {
   LoggerFactory,
   LogLevels,
   type TLogLevel,
-} from '@/modules/logger';
-import { PINO_CUSTOM_LEVELS, PinoBackingLogger, PinoLogger } from '@/modules/logger/pino';
-import { WinstonLogger, WinstonLoggerFactory } from '@/modules/logger/winston';
+} from '#src/modules/logger/index';
+import { PINO_CUSTOM_LEVELS, PinoBackingLogger, PinoLogger } from '#src/modules/logger/pino/index';
+import { WinstonLogger, WinstonLoggerFactory } from '#src/modules/logger/winston/index';
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import pino from 'pino';
+import type { Logger } from 'winston';
 
 /** From the most to the least severe, the order every call below writes in. */
 const LEVELS: Array<TLogLevel> = [
@@ -80,30 +80,42 @@ class FakeProviderLogger extends AbstractLogger {
   }
 }
 
-const stripPrefix = (line: string) => line.replace(`[${SCOPE}] `, '');
+const stripPrefix = (line: string) => {
+  return line.replace(`[${SCOPE}] `, '');
+};
 
-const fakeFixture = (): IObservedProvider => ({
-  name: 'a fake provider',
-  provider: FakeProviderLogger,
-  hasOwnDebugGate: false,
-  drain: () => FakeProviderLogger.messages.splice(0),
-});
+const fakeFixture = (): IObservedProvider => {
+  return {
+    name: 'a fake provider',
+    provider: FakeProviderLogger,
+    hasOwnDebugGate: false,
+    drain: () => {
+      return FakeProviderLogger.messages.splice(0);
+    },
+  };
+};
 
 /** The console sinks, spied for the whole suite. */
 const consoleFixture = (): IObservedProvider & { restore(): void } => {
   const lines: Array<string> = [];
-  const spies = (['debug', 'log', 'warn', 'error'] as const).map((method) =>
-    spyOn(console, method).mockImplementation((line: string) => {
+  const spies = (['debug', 'log', 'warn', 'error'] as const).map((method) => {
+    return spyOn(console, method).mockImplementation((line: string) => {
       lines.push(stripPrefix(line));
-    }),
-  );
+    });
+  });
 
   return {
     name: 'ConsoleLogger',
     provider: ConsoleLogger,
     hasOwnDebugGate: true,
-    drain: () => lines.splice(0),
-    restore: () => spies.forEach((spy) => spy.mockRestore()),
+    drain: () => {
+      return lines.splice(0);
+    },
+    restore: () => {
+      return spies.forEach((spy) => {
+        return spy.mockRestore();
+      });
+    },
   };
 };
 
@@ -130,8 +142,12 @@ const winstonFixture = (): IObservedProvider & { restore(): void } => {
     name: 'WinstonLogger',
     provider: WinstonLogger,
     hasOwnDebugGate: true,
-    drain: () => lines.splice(0),
-    restore: () => spy.mockRestore(),
+    drain: () => {
+      return lines.splice(0);
+    },
+    restore: () => {
+      return spy.mockRestore();
+    },
   };
 };
 
@@ -153,7 +169,11 @@ const pinoFixture = (): IObservedProvider => {
     name: 'PinoLogger',
     provider: PinoLogger,
     hasOwnDebugGate: true,
-    drain: () => lines.splice(0).map((line) => stripPrefix(JSON.parse(line).msg)),
+    drain: () => {
+      return lines.splice(0).map((line) => {
+        return stripPrefix(JSON.parse(line).msg);
+      });
+    },
   };
 };
 

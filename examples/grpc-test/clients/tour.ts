@@ -1,4 +1,4 @@
-import { NotesService } from '@/generated/notes/v1/notes_pb';
+import { NotesService } from '#src/generated/notes/v1/notes_pb';
 import { Code, ConnectError, createClient, type Transport } from '@connectrpc/connect';
 
 /** What the tour needs: a way to build a transport, since only the caller knows the protocol and the address. */
@@ -32,7 +32,9 @@ export class NotesTour {
       {
         timeoutMs: 5_000,
         headers: { 'x-client-name': 'tour' },
-        onHeader: (headers) => log(`request id: ${headers.get('x-request-id')}`),
+        onHeader: (headers) => {
+          return log(`request id: ${headers.get('x-request-id')}`);
+        },
       },
     );
     log(`read: ${note?.title}`);
@@ -40,10 +42,16 @@ export class NotesTour {
     // 4. Server stream: one request, many answers, then trailers.
     let listed = 0;
 
-    for await (const answer of client.watchNotes(
+    const noteStream = client.watchNotes(
       {},
-      { onTrailer: (trailers) => log(`trailer x-notes-sent: ${trailers.get('x-notes-sent')}`) },
-    )) {
+      {
+        onTrailer: (trailers) => {
+          return log(`trailer x-notes-sent: ${trailers.get('x-notes-sent')}`);
+        },
+      },
+    );
+
+    for await (const answer of noteStream) {
       listed += answer.note ? 1 : 0;
     }
 
@@ -54,7 +62,9 @@ export class NotesTour {
     await NotesTour.expectCode({
       code: Code.Canceled,
       call: async () => {
-        for await (const _ of client.watchNotes({ follow: true }, { signal: cancel.signal })) {
+        const followedStream = client.watchNotes({ follow: true }, { signal: cancel.signal });
+
+        for await (const _ of followedStream) {
           cancel.abort();
         }
       },
@@ -64,7 +74,9 @@ export class NotesTour {
     await NotesTour.expectCode({
       code: Code.DeadlineExceeded,
       call: async () => {
-        for await (const _ of client.watchNotes({ follow: true }, { timeoutMs: 500 })) {
+        const followedStream = client.watchNotes({ follow: true }, { timeoutMs: 500 });
+
+        for await (const _ of followedStream) {
           // Reads until the deadline.
         }
       },
@@ -74,13 +86,17 @@ export class NotesTour {
     // 6. A coded error.
     await NotesTour.expectCode({
       code: Code.InvalidArgument,
-      call: () => client.getNote({ id: 'not-an-id' }),
+      call: () => {
+        return client.getNote({ id: 'not-an-id' });
+      },
     });
     log('an invalid id is invalid_argument');
 
     // 7. Bidirectional stream.
     if (opts.isBidi) {
-      for await (const answer of client.syncNotes(NotesTour.changes(), { timeoutMs: 5_000 })) {
+      const answers = client.syncNotes(NotesTour.changes(), { timeoutMs: 5_000 });
+
+      for await (const answer of answers) {
         log(`sync ${answer.clientRef}: ${answer.result.case}`);
       }
     }

@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { AuthorizationPermissionBuilder } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** `AuthorizationPermissionBuilder.objectMatch(requested, granted)` is true for a `*` grant (wildcard on the GRANT side only), an exact match, or requested being a dot-child of granted - direction matters, requested must fall UNDER granted. */
 describe('objectMatch — wildcard grant', () => {

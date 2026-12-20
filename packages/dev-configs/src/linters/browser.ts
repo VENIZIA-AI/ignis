@@ -1,34 +1,47 @@
-import type { OxlintConfig } from 'oxlint';
-import { LintIgnore } from './ignore';
-import { type IOxlintPresetOptions, OxlintConfigs } from './oxlint';
+import { NativeBasePreset } from './base';
+import type { ILintConfig } from './lint-types';
+import { type ILintPresetOptions, LintPreset } from './preset';
 import { NoRestrictedPropertiesRule } from './rules';
 
+/** The native rules of the browser preset, for the preset that builds on it. Internal: apps call `BrowserLintConfig.create`. */
+export class NativeBrowserPreset {
+  static build(): ILintConfig {
+    const baseConfigs = NativeBasePreset.build();
+
+    return {
+      ...baseConfigs,
+      rules: {
+        ...baseConfigs.rules,
+        [NoRestrictedPropertiesRule.NAME]: NoRestrictedPropertiesRule.build(),
+      },
+    };
+  }
+}
+
 /**
- * `oxlintConfigs` for code that runs in a browser, React or not: the base rules plus the
+ * `BaseLintConfig` for code that runs in a browser, React or not: the base rules plus the
  * secure-context ban (`crypto.randomUUID` is `undefined` on a plain-http origin). Nothing in the base
- * is relaxed. `ReactOxlintConfigs` builds on this preset. Takes the same options as `OxlintConfigs`.
+ * is relaxed. `ReactLintConfig` builds on this preset. Takes the same options as `BaseLintConfig.create`.
+ *
+ * ```toml
+ * # .configs/linters/lint.toml
+ * [lint]
+ * config = ".configs/linters/oxlint.config.ts"
+ * ```
  *
  * ```ts
- * // .configs/lints/oxlint.config.mts
- * import { defineConfig } from 'oxlint';
- * import { BrowserOxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+ * // .configs/linters/oxlint.config.ts
+ * import { BrowserLintConfig } from '@venizia/dev-configs/linters';
  *
- * export default defineConfig(BrowserOxlintConfigs.create());
+ * export default BrowserLintConfig.create();
  * ```
  */
-export class BrowserOxlintConfigs {
-  static create(opts: IOxlintPresetOptions = {}): OxlintConfig {
-    const baseConfigs = OxlintConfigs.create({ lenientFallback: opts.lenientFallback });
-
-    return LintIgnore.oxlint({
-      config: {
-        ...baseConfigs,
-        rules: {
-          ...baseConfigs.rules,
-          [NoRestrictedPropertiesRule.NAME]: NoRestrictedPropertiesRule.build(),
-        },
-      },
-      patterns: opts.ignore ?? [],
+export class BrowserLintConfig {
+  static create(opts: ILintPresetOptions = {}): ILintConfig {
+    return LintPreset.assemble({
+      config: NativeBrowserPreset.build(),
+      house: LintPreset.houseBase(),
+      options: opts,
     });
   }
 }

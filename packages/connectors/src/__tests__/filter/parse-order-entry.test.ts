@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { Sorts } from '@venizia/ignis-filter';
 import type { TParsedOrderEntry, TSortDirection } from '@venizia/ignis-filter';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * `Sorts` lives in `@venizia/ignis-filter`, which has no test runner of its own; it is
@@ -23,7 +23,9 @@ const captureError = (task: () => unknown): ApplicationError => {
   throw new Error('expected the call to throw, but it returned normally');
 };
 
-const parse = (entry: string): TParsedOrderEntry => Sorts.parseEntry({ entry });
+const parse = (entry: string): TParsedOrderEntry => {
+  return Sorts.parseEntry({ entry });
+};
 
 const FAST_PATH_SPELLINGS: Array<[string, TSortDirection]> = [
   ['name ASC', Sorts.ASC],
@@ -105,7 +107,9 @@ describe('Sorts.parseEntry - only ASCII whitespace separates tokens', () => {
 
 describe('Sorts.parseEntry - rejected entries are 400s', () => {
   test.each([[''], ['   '], ['\t']])('an entry with no field %p is a 400', (entry) => {
-    const error = captureError(() => parse(entry));
+    const error = captureError(() => {
+      return parse(entry);
+    });
 
     expect(error.statusCode).toBe(400);
   });
@@ -113,7 +117,9 @@ describe('Sorts.parseEntry - rejected entries are 400s', () => {
   test.each([['name sideways'], ['name ascending'], ['name DESCX'], ['name 1']])(
     'an invalid direction %p is a 400 naming the whole entry',
     (entry) => {
-      const error = captureError(() => parse(entry));
+      const error = captureError(() => {
+        return parse(entry);
+      });
 
       expect(error.statusCode).toBe(400);
       expect(error.message).toContain(entry);
@@ -123,7 +129,9 @@ describe('Sorts.parseEntry - rejected entries are 400s', () => {
   test.each([['name DESC NULLS LAST'], ['name ASC extra'], ['a b c']])(
     'more than two tokens %p is a 400 naming the whole entry, not a silent truncation',
     (entry) => {
-      const error = captureError(() => parse(entry));
+      const error = captureError(() => {
+        return parse(entry);
+      });
 
       expect(error.statusCode).toBe(400);
       expect(error.message).toContain(entry);
@@ -131,7 +139,9 @@ describe('Sorts.parseEntry - rejected entries are 400s', () => {
   );
 
   test('extra tokens separated by tabs are rejected the same way', () => {
-    const error = captureError(() => parse('name\tDESC\tNULLS'));
+    const error = captureError(() => {
+      return parse('name\tDESC\tNULLS');
+    });
 
     expect(error.statusCode).toBe(400);
   });
@@ -157,7 +167,9 @@ describe('Sorts.parseEntry - the entry is quoted with JSON.stringify in every me
     ['name \u001b[31mdesc', 'invalid direction carrying an ESC sequence'],
     ['name ASC\u0000', 'invalid direction carrying a NUL'],
   ])('%p (%s) is a single-line 400 with the entry escaped', (entry) => {
-    const error = captureError(() => parse(entry));
+    const error = captureError(() => {
+      return parse(entry);
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain(JSON.stringify(entry));
@@ -165,15 +177,31 @@ describe('Sorts.parseEntry - the entry is quoted with JSON.stringify in every me
   });
 
   test('the escapes appear literally, so a reader sees what was sent', () => {
-    expect(captureError(() => parse('a\nFAKE LOG LINE b')).message).toContain('\\n');
-    expect(captureError(() => parse('name \u001b[31mdesc')).message).toContain('\\u001b');
-    expect(captureError(() => parse('name ASC\u0000')).message).toContain('\\u0000');
+    expect(
+      captureError(() => {
+        return parse('a\nFAKE LOG LINE b');
+      }).message,
+    ).toContain('\\n');
+    expect(
+      captureError(() => {
+        return parse('name \u001b[31mdesc');
+      }).message,
+    ).toContain('\\u001b');
+    expect(
+      captureError(() => {
+        return parse('name ASC\u0000');
+      }).message,
+    ).toContain('\\u0000');
   });
 
   test.each([['name sideways'], ['name DESC NULLS LAST']])(
     'a plain entry %p is quoted as a JSON string',
     (entry) => {
-      expect(captureError(() => parse(entry)).message).toContain(`"${entry}"`);
+      expect(
+        captureError(() => {
+          return parse(entry);
+        }).message,
+      ).toContain(`"${entry}"`);
     },
   );
 });

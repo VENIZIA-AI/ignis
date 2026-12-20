@@ -1,11 +1,17 @@
-import { BodyLimits } from '@/base/applications';
-import { Hono } from 'hono';
+import { BodyLimits } from '#src/applications/index';
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
+import { Hono } from 'hono';
 
 /** An application with the limit of every route, one route that streams its body and one that does not. */
 const build = () => {
   const application = new Hono();
-  const limiter = BodyLimits.limiter({ maxSize: 4, onError: (context) => context.text('', 413) });
+  const limiter = BodyLimits.limiter({
+    maxSize: { value: 4, unit: SizeUnits.BYTE },
+    onError: (context) => {
+      return context.text('', 413);
+    },
+  });
 
   application.use('*', (context, next) => {
     return BodyLimits.hasRouteLimit(context) ? next() : limiter(context, next);
@@ -16,14 +22,20 @@ const build = () => {
 
     return context.json({ size, isStreamed: BodyLimits.isStreamed(context) });
   });
-  application.post('/own', BodyLimits.route({ maxSize: 8 }), (context) => {
-    return context.json({ isStreamed: BodyLimits.isStreamed(context) });
-  });
+  application.post(
+    '/own',
+    BodyLimits.route({ maxSize: { value: 8, unit: SizeUnits.BYTE } }),
+    (context) => {
+      return context.json({ isStreamed: BodyLimits.isStreamed(context) });
+    },
+  );
 
   return application;
 };
 
-const post = (path: string) => build().request(path, { method: 'POST', body: '123456' });
+const post = (path: string) => {
+  return build().request(path, { method: 'POST', body: '123456' });
+};
 
 describe('BodyLimits.stream', () => {
   test('the limit of every route steps aside for a streamed route', async () => {

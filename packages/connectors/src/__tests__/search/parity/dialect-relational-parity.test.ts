@@ -1,15 +1,15 @@
-import { describe, expect, test } from 'bun:test';
-import type { SQL } from 'drizzle-orm';
-import { PgDialect, boolean, integer, pgTable, text, varchar } from 'drizzle-orm/pg-core';
-import { QueryOperators, type TWhere } from '@venizia/ignis-filter';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
 import type {
   ISearchCompileCapabilities,
   ISearchQueryDialect,
-} from '@/search/core/repositories/common';
-import { SearchFilterOutcomes } from '@/search/core/repositories/common';
+} from '#src/search/core/repositories/common/index';
+import { SearchFilterOutcomes } from '#src/search/core/repositories/common/index';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
+import { QueryOperators, type TWhere } from '@venizia/ignis-filter';
+import { describe, expect, test } from 'bun:test';
+import type { SQL } from 'drizzle-orm';
+import { boolean, integer, PgDialect, pgTable, text, varchar } from 'drizzle-orm/pg-core';
 
 /**
  * `dialect-parity.test.ts` pins the two SEARCH dialects against each other. This file pins the
@@ -55,11 +55,15 @@ const COLLECTION_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 const CATALOGUED_UNKNOWN_FIELD = 'core.search_engine.unknown_field';
+
 const CATALOGUED_UNSUPPORTED_OPERATOR = 'core.search_engine.unsupported_operator';
 
 const relational = new PostgresFilterBuilder();
+
 const pg = new PgDialect();
+
 const typesense = new TypesenseQueryDialect();
+
 const meilisearch = new MeilisearchQueryDialect();
 
 type TThrown = Error & { statusCode?: number; normalized?: { code?: string } };
@@ -140,11 +144,20 @@ interface IDialectUnderTest {
 
 /** All three, for the semantic cases where every dialect must agree regardless of capability. */
 const DIALECTS: IDialectUnderTest[] = [
-  { name: 'relational', compile: (where) => relationalOutcome(where) },
-  ...SEARCH_DIALECTS.map(({ name, dialect }) => ({
-    name,
-    compile: (where: TWhere) => searchOutcome(dialect, where),
-  })),
+  {
+    name: 'relational',
+    compile: (where) => {
+      return relationalOutcome(where);
+    },
+  },
+  ...SEARCH_DIALECTS.map(({ name, dialect }) => {
+    return {
+      name,
+      compile: (where: TWhere) => {
+        return searchOutcome(dialect, where);
+      },
+    };
+  }),
 ];
 
 /**
@@ -250,7 +263,14 @@ describe('search <-> relational parity - absorbing semantics (no engine may opt 
 
       expectMatchesNothing(
         dialect.compile({
-          and: [{ status: 'published' }, { or: permittedOrgIds.map((orgId) => ({ orgId })) }],
+          and: [
+            { status: 'published' },
+            {
+              or: permittedOrgIds.map((orgId) => {
+                return { orgId };
+              }),
+            },
+          ],
         }),
         dialect.name,
       );
@@ -430,6 +450,7 @@ describe('search <-> relational parity - the deprecated toWhere cannot answer wr
       let caught: TThrown | undefined;
 
       try {
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- this test pins the deprecated method's refusal for as long as it ships
         dialect.toWhere({ where: { or: [] } });
       } catch (error) {
         caught = error as TThrown;
@@ -443,6 +464,7 @@ describe('search <-> relational parity - the deprecated toWhere cannot answer wr
     });
 
     test(`${name}: toWhere still returns a plain string for an ordinary where`, () => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- this test pins the deprecated method's result for as long as it ships
       expect(dialect.toWhere({ where: { status: 'active' } })).toBeTypeOf('string');
     });
   }

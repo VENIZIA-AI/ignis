@@ -1,4 +1,4 @@
-import { SingletonRealm } from '../../singleton-realm';
+import { SingletonRealm } from '../../singleton-realm.ts';
 
 /** What a read asks before it runs: may the current caller read the models named by these subjects? Throws when not. */
 export interface IReadPermissionChecker {
@@ -20,7 +20,9 @@ export class ReadPermissionRegistry {
   private static slot(): ICheckerSlot {
     return SingletonRealm.resolve({
       key: ReadPermissionRegistry.SINGLETON_REAL_KEY,
-      create: (): ICheckerSlot => ({ checker: undefined }),
+      create: (): ICheckerSlot => {
+        return { checker: undefined };
+      },
     });
   }
 

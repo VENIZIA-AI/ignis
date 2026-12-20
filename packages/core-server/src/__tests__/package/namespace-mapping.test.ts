@@ -7,6 +7,7 @@ import { join } from 'node:path';
  * old name is no longer exported from any entry the table lists.
  */
 const ROOT = join(__dirname, '../../../../..');
+
 const MAPPING_SOURCE = join(
   ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/core-server.ts',
@@ -23,14 +24,23 @@ interface IMappingEntry {
 }
 
 const mappingModule: Record<string, unknown> = await import(MAPPING_SOURCE);
+
 const CORE_SERVER_MAPPINGS = mappingModule.CORE_SERVER_MAPPINGS as ReadonlyArray<IMappingEntry>;
 
 /** Each module specifier the table names, mapped to the source entry that `exports` points at. */
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
-  '@venizia/ignis': () => import('../../index'),
-  '@venizia/ignis/mail': () => import('../../components/mail'),
-  '@venizia/ignis/static-asset': () => import('../../components/static-asset'),
-  '@venizia/ignis/testing': () => import('../../testing'),
+  '@venizia/ignis': () => {
+    return import('../../index.ts');
+  },
+  '@venizia/ignis/mail': () => {
+    return import('../../components/mail/index.ts');
+  },
+  '@venizia/ignis/static-asset': () => {
+    return import('../../components/static-asset/index.ts');
+  },
+  '@venizia/ignis/testing': () => {
+    return import('../../testing/index.ts');
+  },
 };
 
 const loadModule = async (specifier: string): Promise<Record<string, unknown>> => {

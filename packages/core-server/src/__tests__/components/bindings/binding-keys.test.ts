@@ -3,20 +3,20 @@
  * injects, so a changed one is a break; the `@ts-expect-error` lines pin the value types.
  */
 
-import { describe, expect, test } from 'bun:test';
-import { ApiReferenceBindingKeys } from '@/components/api-reference/common/keys';
-import { GrpcBindingKeys } from '@/components/controller/grpc/common/types';
-import { HealthCheckBindingKeys } from '@/components/health-check/common/keys';
-import { ServerInfoBindingKeys } from '@/components/server-info/common/keys';
-import { SocketIOBindingKeys } from '@/components/socket-io/common/keys';
-import { StaticAssetBindingKeys } from '@/components/static-asset/common/keys';
-import { WebSocketBindingKeys } from '@/components/websocket/common/keys';
+import { APIReferenceBindingKeys } from '#src/components/api-reference/common/keys';
+import { GRPCBindingKeys } from '#src/components/controller/grpc/common/types';
+import { HealthCheckBindingKeys } from '#src/components/health-check/common/keys';
+import { ServerInfoBindingKeys } from '#src/components/server-info/common/keys';
+import { SocketIOBindingKeys } from '#src/components/socket-io/common/keys';
+import { StaticAssetBindingKeys } from '#src/components/static-asset/common/keys';
+import { WebSocketBindingKeys } from '#src/components/websocket/common/keys';
 import { Container } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 describe('the component binding keys keep their strings', () => {
   test.each([
-    [ApiReferenceBindingKeys.API_REFERENCE_OPTIONS, '@app/api-reference/options'],
-    [GrpcBindingKeys.GRPC_COMPONENT_OPTIONS, '@app/grpc/options'],
+    [APIReferenceBindingKeys.API_REFERENCE_OPTIONS, '@app/api-reference/options'],
+    [GRPCBindingKeys.GRPC_COMPONENT_OPTIONS, '@app/grpc/options'],
     [HealthCheckBindingKeys.HEALTH_CHECK_OPTIONS, '@app/health-check/options'],
     [HealthCheckBindingKeys.APPLICATION_INFO, '@app/health-check/application-info'],
     [ServerInfoBindingKeys.SERVER_INFO_OPTIONS, '@app/server-info/options'],

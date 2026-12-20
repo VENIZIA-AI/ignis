@@ -1,58 +1,66 @@
-import { HTTP, type THttpMethod } from '@/common/constants/http';
-import { getError } from '@/modules/error';
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
+import { HTTP, type THTTPMethod } from '#src/common/constants/http';
+import { type ISize, SizeMultipliers, SizeUnits } from '#src/common/constants/size';
+import { getError } from '#src/modules/error/index';
+import { Cancellation } from '#src/modules/execution/cancellation';
 // The leaf file, never the logger BARREL: that barrel reaches `node:module` and would drag this
 // browser-pure fetcher contract with it.
-import type { ILogger } from '@/modules/logger/common/types';
-import { UrlSafetyDefaults } from '@/modules/network/utilities/url-safety/common/constants';
-import {
-  UrlFetchError,
-  UrlSafetyErrors,
-} from '@/modules/network/utilities/url-safety/common/errors';
-import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
-import { UrlBuilder } from '@/modules/network/utilities/url-builder';
-import { AbortSignals } from '@/utilities/abort-signals';
-import { RetryUtility } from '@/utilities/retry.utility';
+import type { ILogger } from '#src/modules/logger/common/types';
+import { URLSafetyDefaults } from '#src/modules/network/url/safety/common/constants';
+import { URLFetchError, URLSafetyErrors } from '#src/modules/network/url/safety/common/errors';
+import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
+import { URLBuilder } from '#src/modules/network/url/url-builder';
+import { RetryDefaults } from '#src/modules/retry/common/constants';
+import { Retry } from '#src/modules/retry/retry';
 import type { z } from 'zod';
-import { type TFetcherVariant } from '../common';
-import { BodyLimit } from './common/body-limit';
-import { FetchSchemaError } from './common/errors';
-import type { IFetchGuard, IFetchGuardHop, IFetchGuardRoute } from './common/guard';
-import { FetchRequestContext } from './common/request-context';
+import { type TFetcherVariant } from '../common/index.ts';
+import { BodyLimit } from './common/body-limit.ts';
+import { FetchSchemaError } from './common/errors.ts';
+import type { IFetchGuard, IFetchGuardHop, IFetchGuardRoute } from './common/guard.ts';
+import { FetchRequestContext } from './common/request-context.ts';
 import type {
-  IFetchParsed,
-  IHttpRetryOptions,
   IFetcherDefaults,
   IFetcherHooks,
-  THttpHeaders,
-} from './common/types';
-import { HttpHeaders, HttpRedirects, HttpRetry, HttpStatus } from './common/utilities';
+  IFetchParsed,
+  IHTTPRetryOptions,
+  THTTPHeaders,
+} from './common/types.ts';
+import { HTTPHeader, HTTPRedirect, HTTPRetry, HTTPStatus } from './common/utilities.ts';
 
 /** The attempts a call makes when its `retry` names no `maxAttempts` (the retry helper's own default). */
 const DEFAULT_MAX_ATTEMPTS = 3;
 
+/** The per-attempt timeout of a guarded call that names none, converted once. */
+const GUARD_TIMEOUT_MS = DurationMultipliers.requireMilliseconds({
+  duration: URLSafetyDefaults.TIMEOUT,
+  name: 'URLSafetyDefaults.TIMEOUT',
+});
+
 /** What a fetcher calls on the logger it is handed, so a host logger with only these two (a browser app's) is accepted as is. */
 export type TFetcherLogger = Pick<ILogger, 'debug' | 'info'>;
 
-/** Options every fetcher accepts. `timeout` is in milliseconds and counts per attempt; other keys pass through to the underlying client. */
+/** Options every fetcher accepts. `timeout` counts per attempt; other keys pass through to the underlying client. */
 export interface IRequestOptions {
   url: string;
-  method?: THttpMethod | (string & Record<never, never>);
+  method?: THTTPMethod | (string & Record<never, never>);
   params?: Record<string, unknown>;
   /** Merged over the fetcher's default headers, header by header; a `null` or `undefined` value removes a default. */
-  headers?: THttpHeaders;
+  headers?: THTTPHeaders;
   body?: unknown;
   signal?: AbortSignal;
-  timeout?: number;
+  timeout?: IDuration;
   /** Presence turns retrying on; replaces the fetcher's default retry whole. `{ maxAttempts: 1 }` stops it. */
-  retry?: IHttpRetryOptions;
+  retry?: IHTTPRetryOptions;
   /** Presence turns the url guard on (`{}` is the default policy). A fetcher default guard can be replaced here, never removed. */
-  guard?: IUrlSafetyPolicy;
-  /** The body is cut off, and the call fails, once it crosses this many bytes. */
-  maxBytes?: number;
-  /** Redirects followed by hand; `0` hands back the 3xx as a `UrlFetchError`. Unset: the client follows (a guard follows 3). */
+  guard?: IURLSafetyPolicy;
+  /** The body is cut off, and the call fails, once it crosses this size. */
+  maxSize?: ISize;
+  /** Renamed `maxSize`: the old key is refused instead of dropping the cap. */
+  maxBytes?: never;
+  /** Redirects followed by hand; `0` hands back the 3xx as a `URLFetchError`. Unset: the client follows (a guard follows 3). */
   maxRedirects?: number;
   /**
-   * Which statuses are an answer; any other throws a `UrlFetchError`. A list ADDS to 2xx (`[HTTP.ResultCodes.RS_4.NotFound]`
+   * Which statuses are an answer; any other throws a `URLFetchError`. A list ADDS to 2xx (`[HTTP.ResultCodes.RS_4.NotFound]`
    * is 2xx or 404); a function decides alone. Unset, only 2xx.
    */
   acceptStatus?: ReadonlyArray<number> | ((status: number) => boolean);
@@ -69,12 +77,12 @@ export interface IFetchExchange<RS> {
   headers: Headers;
   /** Frees the socket of a body nobody will read (a redirect). */
   discard(): Promise<void>;
-  /** The same answer with at most `maxBytes` of its body kept readable, the rest released: what a refused status hands back. */
-  keepBody(opts: { maxBytes: number }): Promise<RS>;
+  /** The same answer with at most `maxSize` of its body kept readable, the rest released: what a refused status hands back. */
+  keepBody(opts: { maxSize: ISize }): Promise<RS>;
   /** The body as JSON; throws a `SyntaxError` when it is not. */
-  readJson(opts: { maxBytes?: number }): Promise<unknown>;
-  /** The same answer with its body cut off at `maxBytes`. */
-  capped(opts: { maxBytes: number }): RS;
+  readJSON(opts: { maxSize?: ISize; maxBytes?: never }): Promise<unknown>;
+  /** The same answer with its body cut off at `maxSize`. */
+  capped(opts: { maxSize: ISize }): RS;
 }
 
 /** One request to the network, after the hooks and the guard have had their say. */
@@ -92,7 +100,7 @@ export interface IFetchExchangeRequest {
   proxy?: string;
   /** Do not follow a redirect: the pipeline reads the 3xx and walks it. */
   isManualRedirect: boolean;
-  maxBytes?: number;
+  maxSize?: ISize;
   /** What the call carried that is the client's own (`credentials`, `httpsAgent`, ...). */
   extra: Record<string | symbol, unknown>;
 }
@@ -160,12 +168,12 @@ interface IResolvedCall {
   headers: Headers;
   body: unknown;
   signal?: AbortSignal;
-  /** The call's own `timeout`. When unset, each attempt takes the guard policy's, then `defaultTimeout`, then (guarded) the 10 s default. */
-  timeout?: number;
-  defaultTimeout?: number;
-  retry?: IHttpRetryOptions;
-  guard?: IUrlSafetyPolicy;
-  maxBytes?: number;
+  /** The call's own `timeout`, in milliseconds. When unset, each attempt takes the guard policy's, then `defaultTimeoutMs`, then (guarded) the 10 s default. */
+  timeoutMs?: number;
+  defaultTimeoutMs?: number;
+  retry?: IHTTPRetryOptions;
+  guard?: IURLSafetyPolicy;
+  maxSize?: ISize;
   maxRedirects?: number;
   acceptStatus: (status: number) => boolean;
   schema?: z.ZodType;
@@ -190,7 +198,9 @@ export abstract class AbstractNetworkFetchableHelper<
   protected hooks: IFetcherHooks;
   protected guardEngine?: IFetchGuard;
   /** The base a relative call url is joined to; unset, a call url must be absolute. */
-  protected baseUrl?: string;
+  protected baseURL?: string;
+  /** `defaults.timeout` in milliseconds, converted once at construction. */
+  private readonly defaultTimeoutMs?: number;
 
   constructor(opts: {
     name: string;
@@ -198,17 +208,26 @@ export abstract class AbstractNetworkFetchableHelper<
     worker?: W;
     defaults?: IFetcherDefaults;
     hooks?: IFetcherHooks;
-    /** The server half of the url guard (`UrlGuard`); a call that passes `guard` needs it. */
+    /** The server half of the url guard (`URLGuard`); a call that passes `guard` needs it. */
     guardEngine?: IFetchGuard;
-    /** A relative call url is joined to it (`UrlBuilder.join`: no dot segment, stays under the base); an absolute call url is sent as it is. */
-    baseUrl?: string;
+    /** A relative call url is joined to it (`URLBuilder.join`: no dot segment, stays under the base); an absolute call url is sent as it is. */
+    baseURL?: string;
+    /** Renamed to `baseURL` in 0.5.1. */
+    baseUrl?: never;
   }) {
     this.name = opts.name;
     this.variant = opts.variant;
     this.defaults = opts.defaults ?? {};
     this.hooks = opts.hooks ?? {};
     this.guardEngine = opts.guardEngine;
-    this.baseUrl = opts.baseUrl;
+    this.baseURL = opts.baseURL;
+    this.defaultTimeoutMs =
+      this.defaults.timeout === undefined
+        ? undefined
+        : DurationMultipliers.requireMilliseconds({
+            duration: this.defaults.timeout,
+            name: 'defaults.timeout',
+          });
 
     if (opts.worker !== undefined) {
       this.worker = opts.worker;
@@ -222,7 +241,7 @@ export abstract class AbstractNetworkFetchableHelper<
   ): Promise<IFetchExchange<RS>>;
 
   /** The url of a call with its `params` written into the query string. */
-  protected abstract buildUrl(opts: { url: string; params?: Record<string, unknown> }): string;
+  protected abstract buildURL(opts: { url: string; params?: Record<string, unknown> }): string;
 
   /** Whether `body` can be sent again to a redirect target. */
   protected isReplayable(opts: { body: unknown }): boolean {
@@ -259,7 +278,7 @@ export abstract class AbstractNetworkFetchableHelper<
 
   /** Refuses a call the client cannot honour; `AxiosFetcher` refuses a guard it cannot pin. */
   protected assertCallSupported(_opts: {
-    guard?: IUrlSafetyPolicy;
+    guard?: IURLSafetyPolicy;
     extra: Record<string | symbol, unknown>;
   }): void {
     // Every call is supported by default.
@@ -276,11 +295,13 @@ export abstract class AbstractNetworkFetchableHelper<
     if (guard !== undefined && this.guardEngine === undefined) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${this.name}] A call with a guard needs the guard engine | pass guardEngine: UrlGuard (from @venizia/ignis-helpers) to the fetcher`,
+        message: `[${this.name}] A call with a guard needs the guard engine | pass guardEngine: URLGuard (from @venizia/ignis-helpers) to the fetcher`,
       });
     }
 
-    for (const [field, instead] of Object.entries(this.refusedCallFields)) {
+    const fieldEntries = Object.entries(this.refusedCallFields);
+
+    for (const [field, instead] of fieldEntries) {
       if (extra[field] !== undefined) {
         throw getError({
           message: `[${this.name}] '${field}' is not an option of a call | ${instead}`,
@@ -310,34 +331,43 @@ export abstract class AbstractNetworkFetchableHelper<
       });
     }
 
+    // A guarded call always caps what it reads: the fetcher reads the body itself on the schema path.
+    const maxSize =
+      request.maxSize ??
+      guard?.maxSize ??
+      this.defaults.maxSize ??
+      (guard === undefined ? undefined : URLSafetyDefaults.MAX_SIZE);
+
+    if (maxSize !== undefined) {
+      SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' });
+    }
+
     return {
       method,
-      url: this.buildUrl({
+      url: this.buildURL({
         url:
-          this.baseUrl === undefined || this.baseUrl === ''
+          this.baseURL === undefined || this.baseURL === ''
             ? request.url
-            : UrlBuilder.resolve({ baseUrl: this.baseUrl, url: request.url, scope: this.name }),
+            : URLBuilder.resolve({ baseURL: this.baseURL, url: request.url, scope: this.name }),
         params: request.params,
       }),
-      headers: HttpHeaders.forBody({
-        headers: HttpHeaders.merge({ layers: [this.defaults.headers, request.headers] }),
+      headers: HTTPHeader.forBody({
+        headers: HTTPHeader.merge({ layers: [this.defaults.headers, request.headers] }),
         call: request.headers,
         body: request.body,
       }),
       body: request.body,
       signal: request.signal,
-      timeout: request.timeout,
-      defaultTimeout: this.defaults.timeout,
+      timeoutMs:
+        request.timeout === undefined
+          ? undefined
+          : DurationMultipliers.requireMilliseconds({ duration: request.timeout, name: 'timeout' }),
+      defaultTimeoutMs: this.defaultTimeoutMs,
       retry,
       guard,
-      // A guarded call always caps what it reads: the fetcher reads the body itself on the schema path.
-      maxBytes:
-        request.maxBytes ??
-        guard?.maxBytes ??
-        this.defaults.maxBytes ??
-        (guard === undefined ? undefined : UrlSafetyDefaults.MAX_BYTES),
+      maxSize,
       maxRedirects: request.maxRedirects ?? guard?.maxRedirects,
-      acceptStatus: HttpStatus.toPredicate({ accept: request.acceptStatus }),
+      acceptStatus: HTTPStatus.toPredicate({ accept: request.acceptStatus }),
       schema: request.schema,
       extra,
     };
@@ -363,18 +393,20 @@ export abstract class AbstractNetworkFetchableHelper<
       return undefined;
     }
 
-    return signals.length === 1 ? signals[0] : AbortSignals.any({ signals });
+    return signals.length === 1 ? signals[0] : Cancellation.any({ signals });
   }
 
   /** The body of a refused status or a mismatch is gone; the typed error carries what is left of the answer. */
   private async refuseStatus<R>(opts: {
     exchange: IFetchExchange<R>;
     url: string;
-  }): Promise<UrlFetchError<R>> {
+  }): Promise<URLFetchError<R>> {
     const { exchange, url } = opts;
-    const response = await exchange.keepBody({ maxBytes: UrlFetchError.MAX_BODY_BYTES });
+    const response = await exchange.keepBody({
+      maxSize: { value: URLFetchError.MAX_BODY_BYTES, unit: SizeUnits.BYTE },
+    });
 
-    return new UrlFetchError<R>({
+    return new URLFetchError<R>({
       message: `[fetch] Request failed | status: ${exchange.status} | url: ${url}`,
       status: exchange.status,
       url,
@@ -423,18 +455,18 @@ export abstract class AbstractNetworkFetchableHelper<
       call.guard === undefined ? undefined : this.guardEngine?.createRoute({ policy: call.guard });
     // The call's own, else the guard policy's, else the fetcher's default; a guarded call always has one.
     const timeout =
-      call.timeout ??
+      call.timeoutMs ??
       route?.timeoutMs ??
-      call.defaultTimeout ??
-      (route === undefined ? undefined : UrlSafetyDefaults.TIMEOUT_MILLISECONDS);
+      call.defaultTimeoutMs ??
+      (route === undefined ? undefined : GUARD_TIMEOUT_MS);
     const signal = this.attemptSignal({ call, timeout });
     const isManual = route !== undefined || call.maxRedirects !== undefined;
-    const maxRedirects = call.maxRedirects ?? UrlSafetyDefaults.MAX_REDIRECTS;
+    const maxRedirects = call.maxRedirects ?? URLSafetyDefaults.MAX_REDIRECTS;
 
     let method = call.method;
     let body = call.body;
     let headers = request.headers;
-    let target = this.parseUrl({ url: request.url });
+    let target = this.parseURL({ url: request.url });
     let exchange: IFetchExchange<RS> | undefined;
 
     logger?.debug(
@@ -460,7 +492,7 @@ export abstract class AbstractNetworkFetchableHelper<
             tlsServerName: vetted.tlsServerName,
             proxy: call.guard?.proxy,
             isManualRedirect: isManual,
-            maxBytes: call.maxBytes,
+            maxSize: call.maxSize,
             extra: call.extra,
           },
           logger,
@@ -468,20 +500,22 @@ export abstract class AbstractNetworkFetchableHelper<
 
         exchange = sent;
 
-        if (!isManual || !HttpRedirects.isRedirect({ status: exchange.status })) {
+        if (!isManual || !HTTPRedirect.isRedirect({ status: exchange.status })) {
           break;
         }
 
         const location = exchange.headers.get(HTTP.Headers.LOCATION);
 
         // No redirect budget: the 3xx is the answer, unless the caller accepts that status as one.
-        if (hop === maxRedirects && maxRedirects === 0) {
-          if (call.acceptStatus(exchange.status)) {
-            break;
-          }
+        const isBudgetSpent = hop === maxRedirects && maxRedirects === 0;
 
+        if (isBudgetSpent && call.acceptStatus(exchange.status)) {
+          break;
+        }
+
+        if (isBudgetSpent) {
           await exchange.discard();
-          throw new UrlFetchError<RS>({
+          throw new URLFetchError<RS>({
             message: `[fetch] Redirect not followed | status: ${exchange.status} | maxRedirects: 0 | url: ${request.url}`,
             status: exchange.status,
             url: request.url,
@@ -495,14 +529,14 @@ export abstract class AbstractNetworkFetchableHelper<
 
         if (!location) {
           throw getError({
-            error: UrlSafetyErrors.URL_REFUSED,
+            error: URLSafetyErrors.URL_REFUSED,
             message: `[fetch] Redirect carried no location | url: ${request.url}`,
           });
         }
 
         if (hop === maxRedirects) {
           throw getError({
-            error: UrlSafetyErrors.URL_REFUSED,
+            error: URLSafetyErrors.URL_REFUSED,
             message: `[fetch] Too many redirects | max: ${maxRedirects} | url: ${request.url}`,
           });
         }
@@ -517,24 +551,24 @@ export abstract class AbstractNetworkFetchableHelper<
         });
         const isSameOrigin = next.origin === target.origin;
 
-        if (HttpRedirects.becomesGet({ status: exchange.status, method })) {
+        if (HTTPRedirect.becomesGet({ status: exchange.status, method })) {
           method = HTTP.Methods.GET.toUpperCase();
           body = undefined;
-          headers = HttpHeaders.without({ headers, names: HttpRedirects.BODY_HEADERS });
+          headers = HTTPHeader.without({ headers, names: HTTPRedirect.BODY_HEADERS });
         } else if (body !== undefined && !isSameOrigin) {
           throw getError({
-            error: UrlSafetyErrors.URL_REFUSED,
+            error: URLSafetyErrors.URL_REFUSED,
             message: `[fetch] Redirect would replay the request body to another origin | from: ${target.origin} | to: ${next.origin}`,
           });
         } else if (body !== undefined && !this.isReplayable({ body })) {
           throw getError({
-            error: UrlSafetyErrors.URL_REFUSED,
+            error: URLSafetyErrors.URL_REFUSED,
             message: `[fetch] Redirect would replay a body that cannot be sent twice | url: ${request.url}`,
           });
         }
 
         if (!isSameOrigin) {
-          headers = HttpHeaders.only({ headers, names: HttpRedirects.CROSS_ORIGIN_HEADERS });
+          headers = HTTPHeader.only({ headers, names: HTTPRedirect.CROSS_ORIGIN_HEADERS });
         }
 
         target = next;
@@ -557,7 +591,7 @@ export abstract class AbstractNetworkFetchableHelper<
         request,
         status: exchange.status,
         headers: exchange.headers,
-        durationMs: Date.now() - startedAt,
+        duration: { value: Date.now() - startedAt, unit: DurationUnits.MILLISECOND },
       });
     } catch (hookError) {
       // The hook failed the call; the body that was never read is released before the error goes on.
@@ -581,9 +615,10 @@ export abstract class AbstractNetworkFetchableHelper<
     url: string;
   }): Promise<TFetchSettled<RS>> {
     const { call, exchange, url } = opts;
-    const { maxBytes, schema } = call;
+    const { maxSize, schema } = call;
 
-    if (maxBytes !== undefined) {
+    if (maxSize !== undefined) {
+      const maxBytes = SizeMultipliers.requireBytes({ size: maxSize, name: 'maxSize' });
       const declaredLength = BodyLimit.readDeclaredLength({ headers: exchange.headers });
 
       if (declaredLength > maxBytes) {
@@ -593,13 +628,13 @@ export abstract class AbstractNetworkFetchableHelper<
     }
 
     if (schema === undefined) {
-      return maxBytes === undefined ? exchange.response : exchange.capped({ maxBytes });
+      return maxSize === undefined ? exchange.response : exchange.capped({ maxSize });
     }
 
     let value: unknown;
 
     try {
-      const parsed = await exchange.readJson({ maxBytes });
+      const parsed = await exchange.readJSON({ maxSize });
 
       value = parsed;
     } catch (error) {
@@ -628,13 +663,13 @@ export abstract class AbstractNetworkFetchableHelper<
     };
   }
 
-  private parseUrl(opts: { url: string }): URL {
+  private parseURL(opts: { url: string }): URL {
     try {
       return new URL(opts.url);
       // eslint-disable-next-line @venizia/no-silent-catch -- rethrown below as a typed refusal that names the url
     } catch {
       throw getError({
-        error: UrlSafetyErrors.URL_REFUSED,
+        error: URLSafetyErrors.URL_REFUSED,
         message: `[fetch] Malformed url | url: ${opts.url}`,
       });
     }
@@ -653,7 +688,7 @@ export abstract class AbstractNetworkFetchableHelper<
       return new URL(opts.location, opts.from);
       // eslint-disable-next-line @venizia/no-silent-catch -- rethrown below as a typed error that carries the raw Location
     } catch {
-      throw new UrlFetchError<RS>({
+      throw new URLFetchError<RS>({
         message: `[fetch] Redirect location is not a valid url | status: ${opts.status} | url: ${opts.url}`,
         status: opts.status,
         url: opts.url,
@@ -679,7 +714,7 @@ export abstract class AbstractNetworkFetchableHelper<
       timeout,
       retry,
       guard,
-      maxBytes,
+      maxSize,
       maxRedirects,
       acceptStatus,
       schema,
@@ -696,7 +731,7 @@ export abstract class AbstractNetworkFetchableHelper<
         timeout,
         retry,
         guard,
-        maxBytes,
+        maxSize,
         maxRedirects,
         acceptStatus,
         schema,
@@ -726,23 +761,29 @@ export abstract class AbstractNetworkFetchableHelper<
         return single;
       }
 
-      const { maxAttempts, maxTotalMs, backoff, shouldRetry, onRetry } = call.retry;
+      const { maxAttempts, maxTotal, backoff, shouldRetry, onRetry } = call.retry;
+      const maxDelayMs = DurationMultipliers.requireMilliseconds({
+        duration: backoff?.maxDelay ?? RetryDefaults.MAX_DELAY,
+        name: 'retry.backoff.maxDelay',
+      });
 
-      const retried = await RetryUtility.executeWithRetry({
+      const retried = await Retry.run({
         operation: `${this.name}.${call.method}`,
         signal: call.signal,
         maxAttempts,
-        maxTotalMs,
+        maxTotal,
         backoff,
         shouldRetry: async (context) => {
           // A server that asks for a longer wait than the backoff allows ends the retries: the last error is the answer.
-          const asked = HttpRetry.readRetryAfterMs({ error: context.error });
+          const asked = HTTPRetry.readRetryAfter({ error: context.error });
 
-          if (
-            asked !== undefined &&
-            asked > (backoff?.maxDelayMs ?? HttpRetry.DEFAULT_MAX_DELAY_MS)
-          ) {
-            return false;
+          if (asked !== undefined) {
+            // The header is the server's, not an option: a value past the safe range ends the retries (the HTTP error is the answer) instead of throwing an option error.
+            const askedMs = DurationMultipliers.toMilliseconds(asked);
+
+            if (askedMs === null || !Number.isSafeInteger(askedMs) || askedMs > maxDelayMs) {
+              return false;
+            }
           }
 
           if (shouldRetry) {
@@ -751,11 +792,15 @@ export abstract class AbstractNetworkFetchableHelper<
             return isAllowed;
           }
 
-          return HttpRetry.isRetryable({ error: context.error, signal: call.signal });
+          return HTTPRetry.isRetryable({ error: context.error, signal: call.signal });
         },
-        getDelayMs: ({ error }) => HttpRetry.readRetryAfterMs({ error }),
+        getDelay: ({ error }) => {
+          return HTTPRetry.readRetryAfter({ error });
+        },
         onRetry,
-        execution: ({ attempt }) => run(attempt),
+        execution: ({ attempt }) => {
+          return run(attempt);
+        },
       });
 
       return retried;

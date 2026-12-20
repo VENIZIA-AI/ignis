@@ -1,17 +1,16 @@
-import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
+import { join } from 'node:path';
 import tseslint from 'typescript-eslint';
-import {
-  houseConfigs,
-  houseEslintPlugin,
-  reactHouseConfigs,
-  RestrictExecutionCallSitesRule,
-} from '../linters/house';
+import { houseEslintPlugin, RestrictExecutionCallSitesRule } from '../linters/house';
+import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
 const NAME = RestrictExecutionCallSitesRule.NAME;
+
 const CWD = '/project';
+
 const CORE = "import { Execution } from '@venizia/ignis-helpers/core';";
+
 const FRAMES = "import { ExecutionFrames } from '@venizia/ignis-helpers/core';";
 
 const lint = (opts: { code: string; file?: string; allow?: string[]; allowRoot?: string[] }) => {
@@ -27,10 +26,13 @@ const lint = (opts: { code: string; file?: string; allow?: string[]; allowRoot?:
 
   return new Linter({ cwd: CWD })
     .verify(code, config, { filename: join(CWD, file) })
-    .map((finding) => finding.messageId ?? finding.message);
+    .map((finding) => {
+      return finding.messageId ?? finding.message;
+    });
 };
 
 const SCOPED = "Execution.run({ mode: 'scoped', task });";
+
 const ROOT = "Execution.run({ mode: 'scoped', isRoot: true, task });";
 
 describe('restrict-execution-call-sites: calls of the framework', () => {
@@ -59,7 +61,7 @@ describe('restrict-execution-call-sites: calls of the framework', () => {
   test.each([
     [
       'the other methods',
-      `${CORE}\nExecution.sleep({ ms: 1 });\nExecution.current();\nExecution.fireAndForget({ scope, execution });`,
+      `${CORE}\nExecution.sleep({ duration });\nExecution.current();\nExecution.fireAndForget({ scope, execution });`,
     ],
     ['the other frame methods', `${FRAMES}\nExecutionFrames.listener({ handler });`],
     ['another method written as a template', `${CORE}\nExecution[\`sleep\`]({ ms: 1 });`],
@@ -157,10 +159,12 @@ describe('restrict-execution-call-sites: the allow-lists', () => {
 
 describe('restrict-execution-call-sites: presets', () => {
   const code = `${CORE}\n${SCOPED}`;
-  const findings = (configs: Linter.Config[]) =>
-    new Linter()
-      .verify(code, configs, { filename: 'src/a.ts' })
-      .filter((finding) => finding.ruleId === NAME);
+
+  const findings = (configs: Linter.Config[]) => {
+    return new Linter().verify(code, configs, { filename: 'src/a.ts' }).filter((finding) => {
+      return finding.ruleId === NAME;
+    });
+  };
 
   test('is off in the presets, and an app turns it on', () => {
     const optIn: Linter.Config = {
@@ -170,7 +174,11 @@ describe('restrict-execution-call-sites: presets', () => {
 
     expect(findings(houseConfigs)).toHaveLength(0);
     expect(findings(reactHouseConfigs)).toHaveLength(0);
-    expect(findings([...houseConfigs, optIn]).map((finding) => finding.severity)).toEqual([2]);
+    expect(
+      findings([...houseConfigs, optIn]).map((finding) => {
+        return finding.severity;
+      }),
+    ).toEqual([2]);
   });
 });
 

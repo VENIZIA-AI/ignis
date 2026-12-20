@@ -1,7 +1,7 @@
-import { describe, test, expect } from 'bun:test';
+import { ReadableRepository } from '@venizia/ignis-connectors/postgres';
 import type { TFilter } from '@venizia/ignis-kernel';
 import { DEFAULT_LIMIT, FilterSchema } from '@venizia/ignis-kernel';
-import { ReadableRepository } from '@venizia/ignis-connectors/postgres';
+import { describe, expect, test } from 'bun:test';
 
 /** FilterSchema never injects a default limit - defaults are applied later at the query-building layer (ReadableRepository.find() top-level, FilterBuilder.toInclude for relations). */
 describe('FilterSchema - no default limit injection', () => {

@@ -1,20 +1,25 @@
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  many,
+  ModelFactory,
+  one,
+  RelationDeclaration,
+} from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   model,
   ScopeThrough,
-  type TScopeOperation,
   type TAnyDataSourceSchema,
+  type TScopeOperation,
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 /**
  * A child that points at a parent column which is NOT unique (`code` repeats across merchants): the write check
@@ -22,6 +27,7 @@ import { EmptyPGlite } from '../fixtures/empty-pglite';
  * parent that reads wide and writes narrow governs a child's writes by its write scope.
  */
 const PARENT_TABLE = 'through_key_parent';
+
 const CHILD_TABLE = 'through_key_child';
 
 const parentTable = pgTable(PARENT_TABLE, {
@@ -38,11 +44,14 @@ const childTable = pgTable(CHILD_TABLE, {
 
 /** The scope the parent resolves for reads, and for every other operation. */
 let readScope: string[] = [];
+
 let writeScope: string[] = [];
 
 const ParentBase = ModelFactory.defineEntity({
   table: parentTable,
-  relations: () => ({ children: many(childTable, { relationName: 'parent' }) }),
+  relations: () => {
+    return { children: many(childTable, { relationName: 'parent' }) };
+  },
 });
 
 @model({
@@ -59,9 +68,11 @@ class Parent extends ParentBase {}
 
 const ChildBase = ModelFactory.defineEntity({
   table: childTable,
-  relations: () => ({
-    parent: one(parentTable, { fields: [childTable.parentCode], references: [parentTable.code] }),
-  }),
+  relations: () => {
+    return {
+      parent: one(parentTable, { fields: [childTable.parentCode], references: [parentTable.code] }),
+    };
+  },
 });
 
 @model({
@@ -76,13 +87,13 @@ const relationsOf = (opts: {
   source: typeof parentTable | typeof childTable;
   entity: {
     relationDefinitions:
-      | Parameters<typeof RelationDeclarations.toRelationConfigs>[0]['relations']
+      | Parameters<typeof RelationDeclaration.toConfigs>[0]['relations']
       | undefined;
   };
 }) => {
   return RelationsFactory.create({
     source: opts.source,
-    relations: RelationDeclarations.toRelationConfigs({
+    relations: RelationDeclaration.toConfigs({
       relations: opts.entity.relationDefinitions ?? {},
     }),
   }).relations;
@@ -117,8 +128,11 @@ class KeyDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {},
 }
 
 let client: PGlite;
+
 let dataSource: KeyDataSource;
+
 let parents: PGliteDefaultRepository<typeof parentTable>;
+
 let children: PGliteDefaultRepository<typeof childTable>;
 
 beforeAll(async () => {
@@ -167,20 +181,22 @@ const childNames = async (): Promise<string[]> => {
     `SELECT name FROM ${CHILD_TABLE} ORDER BY id`,
   );
 
-  return rows.map((row) => row.name);
+  return rows.map((row) => {
+    return row.name;
+  });
 };
 
 describe('a parent column that is not unique', () => {
   test('a key that matches two parent rows does not hide a key that matches none', async () => {
     // A matches two rows (m1 and m2), B matches none in scope: two rows come back for two keys.
-    const message = await refusal(() =>
-      children.createAll({
+    const message = await refusal(() => {
+      return children.createAll({
         data: [
           { parentCode: 'A', name: 'a' },
           { parentCode: 'B', name: 'b' },
         ],
-      }),
-    );
+      });
+    });
     const written = await childNames();
 
     expect(message).toContain('write refused by the access scope');
@@ -205,7 +221,13 @@ describe('a parent that reads wide and writes narrow', () => {
     writeScope = ['m1'];
     const listed = await parents.find({ filter: {} });
 
-    expect(listed.map((row) => row.merchantId).sort()).toEqual(['m1', 'm2', 'm2']);
+    expect(
+      listed
+        .map((row) => {
+          return row.merchantId;
+        })
+        .sort(),
+    ).toEqual(['m1', 'm2', 'm2']);
   });
 
   test('the write scope governs the child writes, the read scope its reads', async () => {
@@ -213,11 +235,17 @@ describe('a parent that reads wide and writes narrow', () => {
     await client.exec(`INSERT INTO ${CHILD_TABLE} (parent_code, name) VALUES ('C', 'existing')`);
 
     const read = await children.find({ filter: {} });
-    const refused = await refusal(() => children.create({ data: { parentCode: 'C', name: 'x' } }));
+    const refused = await refusal(() => {
+      return children.create({ data: { parentCode: 'C', name: 'x' } });
+    });
     await children.create({ data: { parentCode: 'A', name: 'ok' } });
     const written = await childNames();
 
-    expect(read.map((row) => row.name)).toEqual(['existing']);
+    expect(
+      read.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['existing']);
     expect(refused).toContain('write refused by the access scope');
     expect(written).toEqual(['existing', 'ok']);
   });

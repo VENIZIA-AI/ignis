@@ -1,10 +1,12 @@
 /** A refused status keeps its body readable (up to 64 KiB), a fetcher can be given the sender, and an async `shouldRetry` decides a retry. */
 
+import { DurationUnits } from '#src/common/constants/duration';
+import { HTTP } from '#src/common/constants/http';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterAll, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { HTTP } from '@/common/constants/http';
-import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { UrlFetchError } from '@/modules/network/utilities/url-safety/common/errors';
 
 const server = Bun.serve({
   port: 0,
@@ -30,17 +32,21 @@ const server = Bun.serve({
 });
 
 const base = `http://127.0.0.1:${server.port}`;
-const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
+
+const FAST: IRetryBackoffOptions = {
+  initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+  maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+};
 
 afterAll(async () => {
   await server.stop(true);
 });
 
-const failure = async (task: Promise<unknown>): Promise<UrlFetchError<Response>> => {
-  const error = await RejectionUtility.rejectionOf({ task });
+const failure = async (task: Promise<unknown>): Promise<URLFetchError<Response>> => {
+  const error = await Rejection.of({ task });
 
-  if (!(error instanceof UrlFetchError)) {
-    throw new Error('expected a UrlFetchError');
+  if (!(error instanceof URLFetchError)) {
+    throw new Error('expected a URLFetchError');
   }
 
   return error;
@@ -60,14 +66,16 @@ describe('a refused status keeps its body', () => {
     const error = await failure(new NativeFetcher({ name: 'n' }).get({ url: `${base}/huge` }));
     const text = await error.response?.text();
 
-    expect(text?.length).toBe(UrlFetchError.MAX_BODY_BYTES);
+    expect(text?.length).toBe(URLFetchError.MAX_BODY_BYTES);
   });
 
   test('a status that has no body (304) still answers a response', async () => {
     const error = await failure(
       new NativeFetcher({ name: 'n' }).get({
         url: `${base}/not-modified`,
-        acceptStatus: () => false,
+        acceptStatus: () => {
+          return false;
+        },
       }),
     );
 
@@ -100,7 +108,9 @@ describe('the fetcher sender', () => {
     const original = globalThis.fetch;
     const fetcher = new NativeFetcher({ name: 'n' });
 
-    globalThis.fetch = (async () => new Response('swapped')) as unknown as typeof fetch;
+    globalThis.fetch = (async () => {
+      return new Response('swapped');
+    }) as unknown as typeof fetch;
 
     try {
       const response = await fetcher.get({ url: `${base}/x` });
@@ -146,7 +156,13 @@ describe('shouldRetry may be async', () => {
     await failure(
       fetcher.get({
         url: `${base}/x`,
-        retry: { maxAttempts: 3, backoff: FAST, shouldRetry: async () => false },
+        retry: {
+          maxAttempts: 3,
+          backoff: FAST,
+          shouldRetry: async () => {
+            return false;
+          },
+        },
       }),
     );
     expect(calls).toBe(1);
@@ -155,7 +171,13 @@ describe('shouldRetry may be async', () => {
     await failure(
       fetcher.get({
         url: `${base}/x`,
-        retry: { maxAttempts: 3, backoff: FAST, shouldRetry: async () => true },
+        retry: {
+          maxAttempts: 3,
+          backoff: FAST,
+          shouldRetry: async () => {
+            return true;
+          },
+        },
       }),
     );
     expect(calls).toBe(3);

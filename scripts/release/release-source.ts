@@ -14,7 +14,7 @@ export class ReleaseSource {
   private static git(opts: { args: string[]; cwd: string }): { stdout: string; exitCode: number } {
     const result = Bun.spawnSync(['git', ...opts.args], { cwd: opts.cwd });
 
-    return { stdout: result.stdout.toString().trim(), exitCode: result.exitCode };
+    return { stdout: result.stdout.toString().trim(), exitCode: result.exitCode ?? 1 };
   }
 
   private static require(opts: { args: string[]; cwd: string }): string {

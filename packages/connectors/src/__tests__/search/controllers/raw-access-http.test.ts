@@ -1,21 +1,19 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-import type { OpenAPIHono } from '@hono/zod-openapi';
-
-import { repository, controller as controllerDecorator } from '@venizia/ignis-kernel';
 import {
-  SearchControllerFactory,
   type ISearchControllerOptions,
-} from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-
+  SearchControllerFactory,
+} from '#src/search/core/controllers/factory';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { controller as controllerDecorator, repository } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 /**
  * Raw mode and multi-search are closed by default, and they stay closed through the real router: the JSON validator, route
@@ -23,7 +21,7 @@ import {
  * `raw-access.test.ts` call the handlers with a fake context, so they never reach the validator or the route table.
  */
 
-class HttpRawAccessDataSource extends FakeSearchDataSource {
+class HTTPRawAccessDataSource extends FakeSearchDataSource {
   multiSearchCalls: Array<unknown> = [];
 
   constructor(opts: { name: string; config?: {} }) {
@@ -39,18 +37,19 @@ class HttpRawAccessDataSource extends FakeSearchDataSource {
 }
 
 // Distinctly named: the model registry is keyed by class name across the whole test process.
-@repository({ model: ProductDocument, dataSource: HttpRawAccessDataSource })
-class HttpRawAccessProductRepository extends DefaultSearchRepository<TProductDocument> {}
+@repository({ model: ProductDocument, dataSource: HTTPRawAccessDataSource })
+class HTTPRawAccessProductRepository extends DefaultSearchRepository<TProductDocument> {}
 
 /** What a raw or multi-search request would ask the engine for: a filter the default filter and the model's visibility rules would never allow. */
 const FORBIDDEN_FILTER = 'isActive:false';
+
 const RAW_PARAMS = `{"q":"*","filter_by":"${FORBIDDEN_FILTER}"}`;
 
 let sequence = 0;
 
 /** The app's error middleware is not mounted here: a request the validator refuses (a ZodError) is a 400 there, and a refusal that carries a status keeps it. */
-const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) =>
-  router.onError((error, context) => {
+const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) => {
+  return router.onError((error, context) => {
     const { statusCode, status, name } = error as {
       statusCode?: number;
       status?: number;
@@ -60,11 +59,12 @@ const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) =>
 
     return context.json({ error: String(error.message) }, answered as never);
   });
+};
 
 const mount = async (opts: { modes?: unknown } = {}) => {
   sequence += 1;
 
-  const dataSource = new HttpRawAccessDataSource({
+  const dataSource = new HTTPRawAccessDataSource({
     name: `http-raw-access-ds-${sequence}`,
     config: {},
   });
@@ -75,7 +75,7 @@ const mount = async (opts: { modes?: unknown } = {}) => {
   } as never;
 
   const BuiltController = SearchControllerFactory.build({
-    repository: HttpRawAccessProductRepository,
+    repository: HTTPRawAccessProductRepository,
     routes: { search: { use: true }, multiSearch: { use: true } },
     authenticate: { skip: true },
     modes: opts.modes as never,
@@ -84,7 +84,7 @@ const mount = async (opts: { modes?: unknown } = {}) => {
   @controllerDecorator({ path: '/products' })
   class Controller extends BuiltController {}
 
-  const controller = new Controller(new HttpRawAccessProductRepository(dataSource));
+  const controller = new Controller(new HTTPRawAccessProductRepository(dataSource));
   await controller.configure();
 
   const router = controller.getRouter();
@@ -120,8 +120,11 @@ const send = async (
   return { status: response.status, text };
 };
 
-const searchParamsSeen = (dataSource: HttpRawAccessDataSource) =>
-  dataSource.fakeConnector.searchCalls.map((call) => JSON.stringify(call.params));
+const searchParamsSeen = (dataSource: HTTPRawAccessDataSource) => {
+  return dataSource.fakeConnector.searchCalls.map((call) => {
+    return JSON.stringify(call.params);
+  });
+};
 
 describe('a search controller that did not opt in', () => {
   /** [name, request, the status the router answers]. Every one of them must leave the engine untouched. */
@@ -298,8 +301,8 @@ describe('opting in', () => {
   test('changing the definition options after the controller is defined does not open raw mode', async () => {
     sequence += 1;
 
-    const definition: ISearchControllerOptions<typeof HttpRawAccessProductRepository> = {
-      repository: HttpRawAccessProductRepository,
+    const definition: ISearchControllerOptions<typeof HTTPRawAccessProductRepository> = {
+      repository: HTTPRawAccessProductRepository,
       routes: { search: { use: true } },
       authenticate: { skip: true },
     };
@@ -309,11 +312,11 @@ describe('opting in', () => {
     @controllerDecorator({ path: '/products' })
     class Controller extends BuiltController {}
 
-    const dataSource = new HttpRawAccessDataSource({
+    const dataSource = new HTTPRawAccessDataSource({
       name: `http-raw-access-late-${sequence}`,
       config: {},
     });
-    const controller = new Controller(new HttpRawAccessProductRepository(dataSource));
+    const controller = new Controller(new HTTPRawAccessProductRepository(dataSource));
     await controller.configure();
 
     const router = controller.getRouter();

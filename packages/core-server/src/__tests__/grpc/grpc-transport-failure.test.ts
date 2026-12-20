@@ -1,14 +1,14 @@
 import 'reflect-metadata';
-import { describe, expect, test } from 'bun:test';
+import { GRPCRequestAdapter } from '#src/controllers/grpc/adapter';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import { AppErrorMiddleware } from '#src/middlewares/app-error/app-error.middleware';
+import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import * as connect from '@connectrpc/connect';
 import * as protocol from '@connectrpc/connect/protocol';
-import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
-import { AppErrorMiddleware } from '@/base/middlewares/app-error/app-error.middleware';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import { GrpcRequestAdapter } from '@/base/controllers/grpc/adapter';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -20,11 +20,13 @@ const GreeterService = serviceDesc(
 
 /** A call whose ConnectRPC transport throws before the RPC handler runs: the application's error handler answers it. */
 const call = async (opts: { env: string }) => {
-  class GreeterController extends BaseGrpcController {
+  class GreeterController extends BaseGRPCController {
     override binding() {
       this.defineRoute({
         configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
-        handler: () => ({}),
+        handler: () => {
+          return {};
+        },
       });
     }
   }
@@ -33,7 +35,7 @@ const call = async (opts: { env: string }) => {
   controller.service = GreeterService;
   await controller.configure();
 
-  const adapter = await GrpcRequestAdapter.build({
+  const adapter = await GRPCRequestAdapter.build({
     controller,
     module: {
       connect,

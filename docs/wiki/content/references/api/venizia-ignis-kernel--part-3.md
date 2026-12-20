@@ -9,14 +9,14 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 3 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `CrudControllerFactory`
+## `CRUDControllerFactory`
 
 *class*
 
 Factory for generating typed CRUD controllers from entity definitions.
 
 ```ts
-export declare class CrudControllerFactory extends BaseHelper {
+export declare class CRUDControllerFactory extends BaseHelper {
     /** The generated routes that change data: the ones that must never be answered by a `read` permission. */
     private static readonly WRITE_VERBS;
     constructor();
@@ -31,53 +31,53 @@ export declare class CrudControllerFactory extends BaseHelper {
         factoryName: string;
         repositoryName: string;
     }): void;
-    static build<Repository extends TCrudRepositoryClass, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TRepositoryDataObject<InstanceType<Repository>>, TPersistObject extends object = TRepositoryPersistObject<InstanceType<Repository>>>(opts: ICrudControllerOptions<Repository>): {
+    static build<Repository extends TCRUDRepositoryClass, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TRepositoryDataObject<InstanceType<Repository>>, TPersistObject extends object = TRepositoryPersistObject<InstanceType<Repository>>>(opts: ICRUDControllerOptions<Repository>): {
         new (repositoryInstance: AbstractRepository<TDataObject, TPersistObject>): {
             /** The routes of a generated controller come from `routes`; a subclass adds its own here. */
             binding(): TValueOrPromise<void>;
             /** Registers each listed CRUD route, after `binding()`: a custom static path is never taken by `/{id}`. */
             bindDefaultRoutes(): TValueOrPromise<void>;
             create(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 201>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 201>>;
             assertNonEmptyUpdate(opts: {
                 scope: string;
                 data: object;
             }): void;
             updateById(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             updateBy(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
             }): Promise<Response>;
             deleteById(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             deleteBy(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
             }): Promise<Response>;
             restoreById(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             restoreBy(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
             }): Promise<Response>;
             getBaseWhere(_opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
             }): Promise<import("@venizia/ignis-filter").TWhere<TDataObject> | undefined>;
             count(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             find(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             findById(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
             findOne(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Promise<import("../index.js").TJsonResponse<unknown, 200>>;
-            repository: AbstractRepository<TDataObject, TPersistObject, import("../../repositories/index.js").IExtraOptions>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Promise<import("../index.ts").TJSONResponse<unknown, 200>>;
+            repository: AbstractRepository<TDataObject, TPersistObject, import("#src/repositories/index").IExtraOptions>;
             assertRequestFilter(opts: {
                 filter?: {
                     where?: unknown;
@@ -86,11 +86,11 @@ export declare class CrudControllerFactory extends BaseHelper {
                 };
             }): void;
             bulkWhereError(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
                 where?: object;
-            }): import("../index.js").TJsonResponse<unknown, 400> | undefined;
+            }): import("../index.ts").TJSONResponse<unknown, 400> | undefined;
             resolveBulkWhere<WhereType extends object>(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
                 where?: {
                     fromQuery?: WhereType | undefined;
                     fromBody?: WhereType | undefined;
@@ -107,7 +107,7 @@ export declare class CrudControllerFactory extends BaseHelper {
                 args: unknown;
                 task: () => Promise<R>;
             }): Promise<R>;
-            normalizeCountData<ResponseSchema, RequestContext extends import("../index.js").TRouteContext<RouteEnv> = import("../index.js").TRouteContext<RouteEnv>, ResponseData extends {
+            normalizeCountData<ResponseSchema, RequestContext extends import("../index.ts").TRouteContext<RouteEnv> = import("../index.ts").TRouteContext<RouteEnv>, ResponseData extends {
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<ResponseSchema>;
             } = {
@@ -118,29 +118,29 @@ export declare class CrudControllerFactory extends BaseHelper {
                 payload: ResponseData;
             }): ResponseData | NonNullable<ResponseSchema> | null;
             getRequestedExtras(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-            }): Array<import("../index.js").IRequestedExtra>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+            }): Array<import("../index.ts").IRequestedExtra>;
             respond<R>(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-                format: import("../index.js").TResponseFormat;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+                format: import("../index.ts").TResponseFormat;
                 payload: {
                     count: number;
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
                 };
-                range?: import("../../repositories/index.js").TDataRange;
+                range?: import("#src/repositories/index").TDataRange;
                 extra?: never;
             }): import("@venizia/ignis-inversion").TNullable<R | {
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
             }>;
-            respond<R, Extra extends Record<string, import("../index.js").TResponseExtra>>(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-                format: import("../index.js").TResponseFormat;
+            respond<R, Extra extends Record<string, import("../index.ts").TResponseExtra>>(opts: {
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+                format: import("../index.ts").TResponseFormat;
                 payload: {
                     count: number;
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
                 };
-                range?: import("../../repositories/index.js").TDataRange;
+                range?: import("#src/repositories/index").TDataRange;
                 extra: Extra;
             }): Promise<import("@venizia/ignis-inversion").TNullable<R | {
                 count: number;
@@ -151,26 +151,26 @@ export declare class CrudControllerFactory extends BaseHelper {
                 extra: Partial<Record<keyof Extra, unknown>>;
             }>>;
             respond<R>(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
-                format: import("../index.js").TResponseFormat;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
+                format: import("../index.ts").TResponseFormat;
                 payload: {
                     count: number;
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
                 };
-                range?: import("../../repositories/index.js").TDataRange;
-                extra?: Record<string, import("../index.js").TResponseExtra>;
+                range?: import("#src/repositories/index").TDataRange;
+                extra?: Record<string, import("../index.ts").TResponseExtra>;
             }): TValueOrPromise<import("@venizia/ignis-inversion").TNullable<R | {
                 count?: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
                 extra?: Record<string, unknown>;
             }>>;
             respondWithExtra<R>(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
                 payload: {
                     count: number;
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
                 };
-                extra: Record<string, import("../index.js").TResponseExtra>;
+                extra: Record<string, import("../index.ts").TResponseExtra>;
             }): Promise<{
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
@@ -184,52 +184,52 @@ export declare class CrudControllerFactory extends BaseHelper {
                 count?: undefined;
             } | null>;
             setListHeaders(opts: {
-                context: import("../index.js").TRouteContext<RouteEnv>;
+                context: import("../index.ts").TRouteContext<RouteEnv>;
                 count: number;
             } & ({
-                range: import("../../repositories/index.js").TDataRange;
+                range: import("#src/repositories/index").TDataRange;
             } | {
                 offset: number;
                 total: number;
             })): void;
-            toHonoHandler<RouteConfig extends import("../index.js").IAuthRouteConfig = import("../index.js").IAuthRouteConfig>(opts: {
-                handler: (context: import("../index.js").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
+            toHonoHandler<RouteConfig extends import("../index.ts").IAuthRouteConfig = import("../index.ts").IAuthRouteConfig>(opts: {
+                handler: (context: import("../index.ts").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
             }): import("hono").Handler<RouteEnv, string, import("hono").Input, (Response | Promise<Response>) | (import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig> | Promise<import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>>)>;
-            bindRoute<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            bindRoute<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
-            }): import("../index.js").IBindRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
-            defineRoute<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            }): import("../index.ts").IBindRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
+            defineRoute<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
-                handler: (context: import("../index.js").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
+                handler: (context: import("../index.ts").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
                 hook?: import("@hono/zod-openapi").Hook<any, RouteEnv, string, any> | undefined;
-            }): import("../index.js").IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
-            defineJSXRoute<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            }): import("../index.ts").IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
+            defineJSXRoute<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
-                handler: (context: import("../index.js").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
+                handler: (context: import("../index.ts").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
                 hook?: import("@hono/zod-openapi").Hook<any, RouteEnv, string, any> | undefined;
-            }): import("../index.js").IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
+            }): import("../index.ts").IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
             isConfigured: boolean;
             router: import("@hono/zod-openapi").OpenAPIHono<RouteEnv, RouteSchema, BasePath>;
             path: string;
-            definitions: Record<string, import("../index.js").IAuthRouteConfig>;
+            definitions: Record<string, import("../index.ts").IAuthRouteConfig>;
             getRouter(): import("@hono/zod-openapi").OpenAPIHono<RouteEnv, RouteSchema, BasePath>;
             registerRoutesFromRegistry(opts?: {
-                paths?: import("../index.js").TRoutePathScope;
+                paths?: import("../index.ts").TRoutePathScope;
             }): void;
             configure(opts?: ConfigurableOptions | undefined): Promise<import("@hono/zod-openapi").OpenAPIHono<RouteEnv, RouteSchema, BasePath>>;
-            buildRouteMiddlewares<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            buildRouteMiddlewares<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
             }): {
                 restConfig: Omit<RouteConfig, "authenticate" | "authorize">;
                 security: Record<string, string[]>[];
                 mws: import("hono").MiddlewareHandler<Env>[];
             };
-            getRouteConfigs<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            getRouteConfigs<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
             }): RouteConfig & import("@hono/zod-openapi").RouteConfig & {
                 getRoutingPath(): string;
             };
-            getJSXRouteConfigs<RouteConfig extends import("../index.js").IAuthRouteConfig>(opts: {
+            getJSXRouteConfigs<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
             }): RouteConfig & import("@hono/zod-openapi").RouteConfig & {
                 getRoutingPath(): string;
@@ -244,7 +244,6 @@ export declare class CrudControllerFactory extends BaseHelper {
     };
     /** A restore route needs a repository that has the restore methods; the types already refuse one, this is the backstop for an untyped caller. */
     private static assertRestoreRoutesSupported;
-    private static describeSpec;
     /**
      * Refuses a CRUD controller that lists a write verb which would inherit a controller-level `authorize`
      * that is only a `read` permission: the verb would then answer to anyone who may read.
@@ -256,21 +255,21 @@ export declare class CrudControllerFactory extends BaseHelper {
     static assertWriteVerbsDeclareAuthorize(opts: {
         repositoryName: string;
         authorize: IAuthorizationSpec | IAuthorizationSpec[] | undefined;
-        routes: TCrudRoutes | undefined;
+        routes: TCRUDRoutes | undefined;
     }): void;
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/controller.ts`
+Source: `packages/kernel/src/controllers/factory/controller.ts`
 
-## `CrudRoutes`
+## `CRUDRoutes`
 
 *class*
 
 Route groups to spread into the `routes` of a CRUD controller.
 
 ```ts
-export declare class CrudRoutes {
+export declare class CRUDRoutes {
     /** The four read routes: `count`, `find`, `findById` and `findOne`. */
     static readonly READ: {
         count: true;
@@ -281,11 +280,18 @@ export declare class CrudRoutes {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `DATA_SOURCE_BRAND`
 
 *const*
+
+Brands the datasource root so `@repository` can recognise a subclass WITHOUT `instanceof`.
+
+Two copies of this package give two `DataSourceRoot` classes, and `instanceof` across them is
+false - the same trap `ApplicationError.isApplicationError` exists to avoid for `ApplicationError`. `Symbol.for` is
+realm-keyed, so both copies produce this exact symbol, and a static is inherited by every
+subclass however deep.
 
 The key keeps its old name, `abstract-data-source`, so a copy of the package from before `DataSourceRoot` still recognises the
 classes of a newer one, and the other way round.
@@ -294,7 +300,7 @@ classes of a newer one, and the other way round.
 export declare const DATA_SOURCE_BRAND: unique symbol;
 ```
 
-Source: `packages/kernel/src/base/datasources/root.ts`
+Source: `packages/kernel/src/datasources/root.ts`
 
 ## `DatabaseErrorCodes`
 
@@ -318,7 +324,7 @@ export declare class DatabaseErrorCodes {
 }
 ```
 
-Source: `packages/kernel/src/base/middlewares/app-error/definition.ts`
+Source: `packages/kernel/src/middlewares/app-error/definition.ts`
 
 ## `DataSourceCloseDefaults`
 
@@ -328,12 +334,12 @@ Defaults of the close of a datasource when its application stops.
 
 ```ts
 export declare class DataSourceCloseDefaults {
-    /** How long `stop()` waits for one datasource's `close()` without `dataSourceCloseTimeoutMs` (ms). */
-    static readonly TIMEOUT_MS = 10000;
+    /** How long `stop()` waits for one datasource's `close()` without `dataSourceCloseTimeout`. */
+    static readonly TIMEOUT: IDuration;
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `DataSourceDrivers`
 
@@ -356,7 +362,7 @@ export declare class DataSourceDrivers {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `DataSourceOpenDefaults`
 
@@ -366,12 +372,12 @@ Defaults of the `open` option.
 
 ```ts
 export declare class DataSourceOpenDefaults {
-    /** How long a first use waits for the open before it gives up (ms): a WASM boot on a slow link fits, a `configure()` that waits on itself does not hang for ever. */
-    static readonly TIMEOUT_MS = 60000;
+    /** How long a first use waits for the open before it gives up: a WASM boot on a slow link fits, a `configure()` that waits on itself does not hang for ever. */
+    static readonly TIMEOUT: IDuration;
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `DataSourceOpenModes`
 
@@ -386,7 +392,7 @@ export declare class DataSourceOpenModes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `DefaultRequestHeadersSchema`
 
@@ -403,7 +409,7 @@ export declare const DefaultRequestHeadersSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/schemas.ts`
+Source: `packages/kernel/src/controllers/common/schemas.ts`
 
 ## `del`
 
@@ -412,12 +418,12 @@ Source: `packages/kernel/src/base/controllers/common/schemas.ts`
 DELETE route decorator. Equivalent to @api but automatically sets method to 'delete'.
 
 ```ts
-export declare const del: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
+export declare const del: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+Source: `packages/kernel/src/decorators/routes/rest.ts`
 
 ## `EmojiFaviconMiddleware`
 
@@ -434,7 +440,24 @@ export declare class EmojiFaviconMiddleware {
 }
 ```
 
-Source: `packages/kernel/src/base/middlewares/emoji-favicon/emoji-favicon.middleware.ts`
+Source: `packages/kernel/src/middlewares/emoji-favicon/emoji-favicon.middleware.ts`
+
+## `EntityId`
+
+*class*
+
+Conversions into the model types.
+
+```ts
+export declare class EntityId {
+    /** The only way into `TEntityId`. Rejects an empty string - an id that is `''` collapses a `where` to no condition. */
+    static from(opts: {
+        value: string;
+    }): TEntityId;
+}
+```
+
+Source: `packages/kernel/src/models/common/entity-id.ts`
 
 ## `ErrorSchema`
 
@@ -458,7 +481,7 @@ export declare const ErrorSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/models/common/schemas.ts`
+Source: `packages/kernel/src/models/common/schemas.ts`
 
 ## `EventBus`
 
@@ -531,10 +554,10 @@ export declare class EventBus<TPayloadMap extends object> extends BaseHelper {
      * once (`FUNCTION`) - see `buildHandlerInvoker` - so this method calls it uniformly. A handler that
      * throws synchronously is caught exactly like one that returns a rejected promise: `execution`
      * here is itself `async`, and JS converts a synchronous throw inside an async function body into a
-     * rejection of that function's own promise - `RetryUtility.executeWithRetry`'s attempt loop never
+     * rejection of that function's own promise - `Retry.run`'s attempt loop never
      * sees the difference.
      *
-     * `RetryUtility.executeWithRetry` is used without its own `logger` - its internal per-attempt/exhaustion
+     * `Retry.run` is used without its own `logger` - its internal per-attempt/exhaustion
      * logging knows nothing about the event name or `traceId`, so it cannot be the trace anyone
      * relies on. The one line below, logged only on final failure, is.
      */
@@ -542,20 +565,20 @@ export declare class EventBus<TPayloadMap extends object> extends BaseHelper {
 }
 ```
 
-Source: `packages/kernel/src/base/events/event-bus.ts`
+Source: `packages/kernel/src/events/event-bus.ts`
 
 ## `EventDispatchRetry`
 
 *class*
 
-Defaults and ceilings of event dispatch retry: the `*_CEILING` and `*_WINDOW_MS` values cap what `register` may ask for.
+Defaults and ceilings of event dispatch retry: the `*_CEILING` and `*_WINDOW` values cap what `register` may ask for.
 
 ```ts
 export declare class EventDispatchRetry {
     /** Attempts per dispatch when `register` gives no `retry.maxAttempts`. */
     static readonly MAX_ATTEMPTS = 3;
-    /** First backoff delay in ms when `register` gives no `retry.baseDelayMs`. */
-    static readonly BASE_DELAY_MS = 100;
+    /** First backoff delay when `register` gives no `retry.baseDelay`. */
+    static readonly BASE_DELAY: IDuration;
     /**
      * Ceiling on `register`'s `retry.maxAttempts`. Dispatch is fire-and-forget - nobody awaits it - so
      * an attempt count high enough to matter is already high enough to hammer a struggling downstream
@@ -564,17 +587,17 @@ export declare class EventDispatchRetry {
      */
     static readonly MAX_ATTEMPTS_CEILING = 10;
     /**
-     * Ceiling, in ms, on the total backoff window `register`'s `retry` can produce (the sum of every
+     * Ceiling on the total backoff window `register`'s `retry` can produce (the sum of every
      * inter-attempt delay, computed without jitter since jitter only shrinks it). Matches
-     * `RetryUtility`'s own default cap on a SINGLE delay: a dispatch holds a handler's resources - e.g.
+     * `Retry`'s own default cap on a SINGLE delay: a dispatch holds a handler's resources - e.g.
      * a database connection - for its entire retry window, so the sum across every attempt gets the
      * same "unreasonable beyond this" line the framework already draws for one attempt.
      */
-    static readonly MAX_TOTAL_WINDOW_MS = 30000;
+    static readonly MAX_TOTAL_WINDOW: IDuration;
 }
 ```
 
-Source: `packages/kernel/src/base/events/common/constants.ts`
+Source: `packages/kernel/src/events/common/constants.ts`
 
 ## `EventHandlerTypes`
 
@@ -595,7 +618,7 @@ export declare class EventHandlerTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/events/common/constants.ts`
+Source: `packages/kernel/src/events/common/constants.ts`
 
 ## `extractUserRoles`
 
@@ -609,7 +632,7 @@ export declare const extractUserRoles: (opts: {
 }) => string[];
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/providers/user-roles.ts`
+Source: `packages/kernel/src/auth/authorize/providers/user-roles.ts`
 
 ## `FieldsSchema`
 
@@ -621,7 +644,7 @@ Selected fields: an array of names to include, or a name-to-boolean map.
 export declare const FieldsSchema: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `FilterQuerySchema`
 
@@ -664,7 +687,7 @@ export declare const FilterQuerySchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `FilterSchema`
 
@@ -698,7 +721,7 @@ export declare const FilterSchema: z.ZodOptional<z.ZodUnion<readonly [z.ZodObjec
 }, z.core.$strict>>]>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `findResponseHeaders`
 
@@ -710,7 +733,7 @@ OpenAPI response headers of a list route: `commonResponseHeaders` plus `Content-
 export declare const findResponseHeaders: TResponseHeaders;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `get`
 
@@ -719,12 +742,12 @@ Source: `packages/kernel/src/base/controllers/common/constants.ts`
 GET route decorator. Equivalent to @api but automatically sets method to 'get'.
 
 ```ts
-export declare const get: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
+export declare const get: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+Source: `packages/kernel/src/decorators/routes/rest.ts`
 
 ## `GrantBuilder`
 
@@ -804,7 +827,7 @@ export declare class GrantBuilder extends BaseHelper {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/builders/grant.builder.ts`
+Source: `packages/kernel/src/auth/authorize/builders/grant.builder.ts`
 
 ## `IApplication`
 
@@ -823,7 +846,7 @@ export interface IApplication<AppEnv extends Env = Env, AppSchema extends Schema
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/application.ts`
+Source: `packages/kernel/src/applications/common/types/application.ts`
 
 ## `IApplicationConfigs`
 
@@ -832,7 +855,7 @@ Source: `packages/kernel/src/base/applications/common/types/application.ts`
 No `host`/`port`: a browser Worker has neither, and carrying them here made one silently configured with `localhost:3000`. `@venizia/ignis` widens this shape with both - see its `IServerApplicationConfigs`.
 
 ```ts
-export interface IApplicationConfigs {
+export interface IApplicationConfigs extends IArtifactApplicationConfigs {
     path: {
         base: string;
         /**
@@ -844,41 +867,11 @@ export interface IApplicationConfigs {
          */
         isStrict: boolean;
     };
-    requestId?: {
-        isStrict: boolean;
-    };
     favicon?: string;
     /** `environment` is the host's ambient environment name. Set it where there is none to read - a browser Worker - so the error middleware can tell "no ambient environment" from "misconfigured". Absent on a server, which reads `process.env.NODE_ENV`. */
     error?: {
         rootKey?: string;
         environment?: string;
-    };
-    /** Generated indexes to register before `preConfigure` - one, or an array composed from several packages. */
-    artifacts?: TArtifactIndexInput;
-    /**
-     * Registers every class a stereotype decorated, so an application lists none of its own. An absent
-     * `artifacts` keeps meaning "register nothing", never "register everything". Both together
-     * register the union, de-duplicated - which is how an application discovers its own classes and
-     * still composes a library index.
-     *
-     * @default false
-     */
-    discoverArtifacts?: boolean;
-    /** Boot-time checks. Without `binding`, nothing is verified, and hand registration and same-key override stay allowed. */
-    bootChecks?: {
-        binding?: {
-            doVerify: boolean;
-            allowManual: boolean;
-            /** @default true */
-            allowOverride: boolean;
-        };
-        /**
-         * Two different classes deriving one binding key from their class name fail registration: in a
-         * minified build the second would silently replace the first. A development setup that
-         * re-registers after a hot reload re-evaluates modules, which looks the same; `true` there turns
-         * the failure into a warning.
-         */
-        allowDerivedKeyCollision?: boolean;
     };
     /**
      * Controller transports to enable.
@@ -892,18 +885,11 @@ export interface IApplicationConfigs {
     };
     /** The framework installs `cors` (first) and `bodyLimit` (right after the request id). Every other key is typed only: wire it in `setupMiddlewares()`. */
     middlewares?: IMiddlewareConfigs;
-    /**
-     * How long `stop()` waits, in ms, for one datasource's `close()` before it logs and moves on; `0`
-     * waits without limit.
-     *
-     * @default 10_000
-     */
-    dataSourceCloseTimeoutMs?: number;
     [key: string]: unknown;
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/application.ts`
+Source: `packages/kernel/src/applications/common/types/application.ts`
 
 ## `IApplicationInfo`
 
@@ -925,21 +911,7 @@ export interface IApplicationInfo {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/application.ts`
-
-## `IArtifactRegistrationMixin`
-
-*interface*
-
-Mixin contract for registering every discovered artifact from an artifact index in one call.
-
-```ts
-export interface IArtifactRegistrationMixin {
-    registerArtifacts(index: TArtifactIndexInput): Promise<void>;
-}
-```
-
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/applications/common/types/application.ts`
 
 ## `IArtifactTypeDefinition`
 
@@ -966,14 +938,14 @@ The only file in this folder allowed more than one sibling import - it is their 
 
 ```ts
 export interface IAuthenticateOptions {
-    restOptions?: TAuthenticationRestOptions;
+    restOptions?: TAuthenticationRESTOptions;
     jwtOptions?: TJWTTokenServiceOptions;
     basicOptions?: TBasicTokenServiceOptions;
     serviceOptions?: IServiceAuthOptions;
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/options.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/options.ts`
 
 ## `IAuthenticationStrategy`
 
@@ -988,7 +960,7 @@ export interface IAuthenticationStrategy<E extends Env = Env> {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/strategy.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/strategy.ts`
 
 ## `IAuthorizationDomainSource`
 
@@ -1004,4 +976,41 @@ export interface IAuthorizationDomainSource {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
+
+## `IAuthorizationEnforcer`
+
+*interface*
+
+Builds rules and evaluates requests. Cache management (`invalidateUserCache`/`rebuildUserCache`) is OPTIONAL - only on per-user-caching enforcers; the registry feature-detects it at runtime.
+
+```ts
+export interface IAuthorizationEnforcer<E extends Env = Env, TAction = string, TResource = string, TRules = unknown, TBuildRulesReturn = TValueOrPromise<TRules>, TEvaluateReturn = TValueOrPromise<TAuthorizationDecision>> {
+    name: string;
+    configure(): TValueOrPromise<void>;
+    buildRules(opts: {
+        user: IAuthorizationUser;
+        context: TContext<E, string>;
+    }): TBuildRulesReturn;
+    evaluate(opts: {
+        rules: TRules;
+        request: IAuthorizationRequest<TAction, TResource>;
+        context: TContext<E, string>;
+    }): TEvaluateReturn;
+    /** Drop a user's cached policies. Implemented only by caching enforcers. */
+    invalidateUserCache?(opts: {
+        user: IAuthorizationUser;
+    }): Promise<{
+        invalidatedKeys: number;
+    }>;
+    /** Drop + rebuild a user's cached policies. Implemented only by caching enforcers. */
+    rebuildUserCache?(opts: {
+        user: IAuthorizationUser;
+    }): Promise<{
+        cacheKey: string;
+        lineCount: number;
+    }>;
+}
+```
+
+Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`

@@ -27,11 +27,11 @@ import { appendFileSync } from 'node:fs';
 import { GithubReleaseConstants } from './github-release';
 import { ReleaseChangelog } from './release-changelog';
 import { ReleaseModes, ReleaseOrder, type TReleaseMode } from './release-constants';
-import { ReleaseTracks, ReleaseTargets, type TReleaseTrack } from './release-track';
 import { type IPlanEntry, ReleasePlanInput } from './release-plan-input';
 import { ReleaseRegistry } from './release-registry';
-import { ReleaseVersion } from './release-version';
 import { ReleaseTarballs } from './release-tarballs';
+import { ReleaseTargets, ReleaseTracks, type TReleaseTrack } from './release-track';
+import { ReleaseVersion } from './release-version';
 
 /** How often moving `highest` is tried before the run reports it and goes on. */
 const HIGHEST_ATTEMPTS = 3;

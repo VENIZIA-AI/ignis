@@ -1,6 +1,6 @@
+import { Redact, REDACTED } from '#src/common/index';
+import { LogFormat } from '#src/modules/logger/index';
 import { describe, expect, test } from 'bun:test';
-import { LogFormatUtility } from '@/modules/logger';
-import { REDACTED, RedactUtility } from '@/common';
 
 /**
  * The `%s` path was already covered. These are the paths that were NOT, and each one leaked a live
@@ -9,7 +9,7 @@ import { REDACTED, RedactUtility } from '@/common';
 describe('formatLogMessage - the placeholders redaction used to miss', () => {
   /** `%o` is what the reference docs recommend for a data object, and it printed secrets verbatim. */
   test('%o redacts', () => {
-    const formatted = LogFormatUtility.formatMessage({
+    const formatted = LogFormat.message({
       message: 'login failed %o',
       args: [{ username: 'alice', password: 'DROP-ME' }],
     });
@@ -20,7 +20,7 @@ describe('formatLogMessage - the placeholders redaction used to miss', () => {
   });
 
   test('%O redacts', () => {
-    const formatted = LogFormatUtility.formatMessage({
+    const formatted = LogFormat.message({
       message: 'context %O',
       args: [{ apiKey: 'DROP-ME', requestId: 'req-1' }],
     });
@@ -31,7 +31,7 @@ describe('formatLogMessage - the placeholders redaction used to miss', () => {
 
   /** `util.format` appends an argument with no placeholder, which is the most ordinary call there is. */
   test('an argument with NO placeholder redacts', () => {
-    const formatted = LogFormatUtility.formatMessage({
+    const formatted = LogFormat.message({
       message: 'login failed',
       args: [{ username: 'alice', password: 'DROP-ME' }],
     });
@@ -46,7 +46,7 @@ describe('formatLogMessage - the placeholders redaction used to miss', () => {
    * the rendering is not changed.
    */
   test('%o still renders as an object, not a quoted string', () => {
-    const formatted = LogFormatUtility.formatMessage({
+    const formatted = LogFormat.message({
       message: 'payload %o',
       args: [{ safe: 'value' }],
     });
@@ -59,14 +59,12 @@ describe('formatLogMessage - the placeholders redaction used to miss', () => {
     const messages = ['plain %o', 'plain %O', 'plain'];
 
     for (const message of messages) {
-      expect(LogFormatUtility.formatMessage({ message, args: [{ requestId: 'req-9' }] })).toContain(
-        'req-9',
-      );
+      expect(LogFormat.message({ message, args: [{ requestId: 'req-9' }] })).toContain('req-9');
     }
   });
 });
 
-describe('redactSecrets - key spellings the pattern used to let through', () => {
+describe('Redact.secrets - key spellings the pattern used to let through', () => {
   const secretKeys = [
     // The `*Secret` counterpart the `*Token` rule always lacked.
     'clientSecret',
@@ -84,7 +82,7 @@ describe('redactSecrets - key spellings the pattern used to let through', () => 
 
   for (const key of secretKeys) {
     test(`${key} is redacted`, () => {
-      const redacted = RedactUtility.redactSecrets({
+      const redacted = Redact.secrets({
         value: { [key]: 'DROP-ME', keep: 'KEEP-ME' },
       }) as Record<string, unknown>;
 
@@ -95,7 +93,7 @@ describe('redactSecrets - key spellings the pattern used to let through', () => 
 
   /** The pattern keys on the WHOLE key, so an ordinary word that merely contains one is not eaten. */
   test('ordinary keys are not swallowed', () => {
-    const redacted = RedactUtility.redactSecrets({
+    const redacted = Redact.secrets({
       value: {
         secretary: 'KEEP-ME',
         passwordPolicy: 'KEEP-ME',
@@ -107,7 +105,7 @@ describe('redactSecrets - key spellings the pattern used to let through', () => 
   });
 });
 
-describe('redactSecrets - the depth bound', () => {
+describe('Redact.secrets - the depth bound', () => {
   const buildChain = (levels: number): Record<string, unknown> => {
     const root: Record<string, unknown> = { password: 'DROP-ME' };
     let node = root;
@@ -122,20 +120,14 @@ describe('redactSecrets - the depth bound', () => {
   };
 
   test('defaults to walking the whole graph', () => {
-    const redacted = RedactUtility.redactSecrets({ value: buildChain(6) }) as Record<
-      string,
-      unknown
-    >;
+    const redacted = Redact.secrets({ value: buildChain(6) }) as Record<string, unknown>;
 
     expect(redacted.password).toBe(REDACTED);
     expect((redacted.nested as Record<string, unknown>).nested).toBeDefined();
   });
 
   test('a bound stops the walk instead of doing work the renderer discards', () => {
-    const redacted = RedactUtility.redactSecrets({ value: buildChain(6), depth: 2 }) as Record<
-      string,
-      unknown
-    >;
+    const redacted = Redact.secrets({ value: buildChain(6), depth: 2 }) as Record<string, unknown>;
 
     // The levels within the bound are still redacted...
     expect(redacted.password).toBe(REDACTED);
@@ -150,7 +142,7 @@ describe('redactSecrets - the depth bound', () => {
    * unbounded walk overflows depends on the engine's stack size, so it is not asserted here.
    */
   test('a very deep chain is cut exactly at the bound', () => {
-    expect(RedactUtility.redactSecrets({ value: buildChain(100_000), depth: 3 })).toEqual({
+    expect(Redact.secrets({ value: buildChain(100_000), depth: 3 })).toEqual({
       password: REDACTED,
       nested: {
         password: REDACTED,
@@ -170,7 +162,9 @@ describe('redactSecrets - the depth bound', () => {
     const messages = ['deep %s', 'deep %o', 'deep %O', 'deep'];
 
     for (const message of messages) {
-      expect(() => LogFormatUtility.formatMessage({ message, args: [deep] })).not.toThrow();
+      expect(() => {
+        return LogFormat.message({ message, args: [deep] });
+      }).not.toThrow();
     }
   });
 });
@@ -184,7 +178,7 @@ describe('a long string is capped, and says how long it was', () => {
   const base64 = 'A'.repeat(5000);
 
   test('the marker carries the original length', () => {
-    const rs = RedactUtility.toJsonSafe({
+    const rs = Redact.toJSONSafe({
       value: { image: `data:image/png;base64,${base64}` },
     }) as {
       image: string;
@@ -195,13 +189,13 @@ describe('a long string is capped, and says how long it was', () => {
   });
 
   test('a short string is untouched', () => {
-    expect(RedactUtility.toJsonSafe({ value: { name: 'ordinary' } })).toEqual({ name: 'ordinary' });
+    expect(Redact.toJSONSafe({ value: { name: 'ordinary' } })).toEqual({ name: 'ordinary' });
   });
 
   /** A stack trace is the whole reason the line is being read. */
   test('a stack is never capped', () => {
     const stack = `Error: boom\n${'    at somewhere (file.ts:1:1)\n'.repeat(200)}`;
-    const rs = RedactUtility.toJsonSafe({ value: { stack } }) as { stack: string };
+    const rs = Redact.toJSONSafe({ value: { stack } }) as { stack: string };
 
     expect(rs.stack).toBe(stack);
   });
@@ -211,9 +205,9 @@ describe('a long string is capped, and says how long it was', () => {
     process.env.APP_ENV_LOGGER_DO_REDACT = 'false';
 
     try {
-      expect(
-        (RedactUtility.toJsonSafe({ value: { blob: base64 } }) as { blob: string }).blob,
-      ).toContain('[truncated');
+      expect((Redact.toJSONSafe({ value: { blob: base64 } }) as { blob: string }).blob).toContain(
+        '[truncated',
+      );
     } finally {
       process.env.APP_ENV_LOGGER_DO_REDACT = previous;
     }
@@ -224,7 +218,7 @@ describe('a long string is capped, and says how long it was', () => {
     process.env.APP_ENV_LOGGER_MAX_STRING_LENGTH = '0';
 
     try {
-      expect((RedactUtility.toJsonSafe({ value: { blob: base64 } }) as { blob: string }).blob).toBe(
+      expect((Redact.toJSONSafe({ value: { blob: base64 } }) as { blob: string }).blob).toBe(
         base64,
       );
     } finally {

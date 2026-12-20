@@ -19,7 +19,7 @@ Engine-neutral datasource root - NO SQL members. Every connector family extends 
 export declare abstract class AbstractDataSource<Settings extends object = {}, Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema, ConfigurableOptions extends object = {}> extends DataSourceRoot<Settings, Schema, ConfigurableOptions> {
     /** The `open.on` of `@datasource`, `start` when unset. */
     getOpenMode(): TDataSourceOpenMode;
-    /** The `open.timeoutMs` of `@datasource` (ms; `0` waits for ever), 60 s when unset. */
+    /** The `open.timeout` of `@datasource` in ms (`0` waits for ever), 60 s when unset. */
     getOpenTimeoutMs(): number;
     /** Model classes bound to this datasource via `@repository` metadata - paradigm-free (no schema/relation resolution). */
     protected getBoundModelClasses(): Array<TClass<unknown>>;
@@ -33,7 +33,7 @@ export declare abstract class AbstractDataSource<Settings extends object = {}, S
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/abstract.ts`
+Source: `packages/kernel/src/datasources/abstract.ts`
 
 ## `AbstractEntity`
 
@@ -57,7 +57,7 @@ export declare abstract class AbstractEntity<Schema = unknown> extends BaseHelpe
 }
 ```
 
-Source: `packages/kernel/src/base/models/base.ts`
+Source: `packages/kernel/src/models/base.ts`
 
 ## `AbstractRepository`
 
@@ -322,7 +322,7 @@ export declare abstract class AbstractRepository<TDataObject extends object, TPe
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/core/abstract.ts`
+Source: `packages/kernel/src/repositories/core/abstract.ts`
 
 ## `AuditFields`
 
@@ -340,18 +340,18 @@ export declare class AuditFields extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/models/common/constants.ts`
+Source: `packages/kernel/src/models/common/constants.ts`
 
-## `DataRangeUtility`
+## `DataRange`
 
 *class*
 
 The `Content-Range` of a page: building the range from a result, and writing it as a header value.
 
 ```ts
-export declare class DataRangeUtility {
+export declare class DataRange {
     /** Content-Range envelope with an inclusive `end` - an empty page collapses `end` onto `start`. */
-    static buildDataRange(opts: {
+    static build(opts: {
         skip?: number;
         offset?: number;
         dataLength: number;
@@ -365,7 +365,7 @@ export declare class DataRangeUtility {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/results.ts`
+Source: `packages/kernel/src/repositories/common/types/results.ts`
 
 ## `DataSourceRoot`
 
@@ -404,7 +404,7 @@ export declare abstract class DataSourceRoot<Settings extends object = {}, Schem
     /** How the datasource opens: `start` here. {@link AbstractDataSource} reads the `open.on` of `@datasource`. */
     getOpenMode(): TDataSourceOpenMode;
     isOpenDeferred(): boolean;
-    /** How long an open may take (ms; `0` waits for ever): 60 s here. {@link AbstractDataSource} reads the `open.timeoutMs` of `@datasource`. */
+    /** How long an open may take, in ms (`0` waits for ever): 60 s here. {@link AbstractDataSource} reads the `open.timeout` of `@datasource`. */
     getOpenTimeoutMs(): number;
     /**
      * Whether the datasource is open. One that opens on first use: after the first use has finished, until `close()`. One that
@@ -462,7 +462,7 @@ export declare abstract class DataSourceRoot<Settings extends object = {}, Schem
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/root.ts`
+Source: `packages/kernel/src/datasources/root.ts`
 
 ## `DEFAULT_LIMIT`
 
@@ -474,36 +474,30 @@ Default pagination limit for repository queries.
 export declare const DEFAULT_LIMIT = 10;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `DEFAULT_MAX_LIMIT`
 
 *const*
 
-Largest `limit` a caller may ask for when a model declares no `query.limit.max`.
-
-POLICY, not capacity - it sits far below what an engine can physically serve. It exists because
-removing an accidental guardrail without replacing it would leave the framework less safe than
-before: a search engine refused a page over 250 hits, so `limit: 5000` failed fast and cheap.
-Once that page is served, something has to decide when a page is unreasonable.
-
-1000 sits above any list screen and well below the physical ceiling, so reaching it means the
-caller is doing something unusual - and a model raises it by saying so explicitly.
+Largest `limit` a caller may ask for when a model declares no `query.limit.max`. POLICY, not capacity: it sits above any
+list screen and far below what an engine can serve, so reaching it means something unusual, and a model raises it by
+saying so explicitly.
 
 ```ts
 export declare const DEFAULT_MAX_LIMIT = 1000;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
-## `HttpExtraRequest`
+## `HTTPExtraRequest`
 
 *class*
 
 The client half of the list-extras contract: what goes in `x-request-extra`.
 
 ```ts
-export declare class HttpExtraRequest {
+export declare class HTTPExtraRequest {
     /**
      * The header value for what a call asks for - `name`, `-name`, `name(key,key)` - led by `-*` when
      * the call wants the rows alone, every default off. `undefined` when it asks for nothing.
@@ -517,7 +511,7 @@ export declare class HttpExtraRequest {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/extra-request.ts`
+Source: `packages/kernel/src/repositories/common/extra-request.ts`
 
 ## `IBaseRepository`
 
@@ -531,7 +525,7 @@ export interface IBaseRepository {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/base-repository.ts`
 
 ## `ICreatableRepository`
 
@@ -576,9 +570,9 @@ export interface ICreatableRepository<TDataObject extends object = object, TPers
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
-## `ICrudRepository`
+## `ICRUDRepository`
 
 *interface*
 
@@ -586,11 +580,11 @@ Alias for IPersistableRepository - the name both DefaultRelationalRepository and
 DefaultSearchRepository satisfy.
 
 ```ts
-export interface ICrudRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IPersistableRepository<TDataObject, TPersistObject, ExtraOptions> {
+export interface ICRUDRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IPersistableRepository<TDataObject, TPersistObject, ExtraOptions> {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
 ## `IDataSource`
 
@@ -620,7 +614,7 @@ export interface IDataSource<Settings extends object = {}, Schema extends TAnyDa
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `IDeletableRepository`
 
@@ -667,7 +661,7 @@ export interface IDeletableRepository<TDataObject extends object = object, Extra
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
 ## `IPersistableRepository`
 
@@ -680,7 +674,7 @@ export interface IPersistableRepository<TDataObject extends object = object, TPe
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
 ## `IReadableRepository`
 
@@ -718,7 +712,7 @@ export interface IReadableRepository<TDataObject extends object = object, ExtraO
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
 ## `IRepository`
 
@@ -734,7 +728,7 @@ export interface IRepository extends IBaseRepository {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
 ## `IRequestFilterJudge`
 
@@ -783,7 +777,7 @@ export interface IRequestFilterJudge {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
+Source: `packages/kernel/src/repositories/common/request-filter-guard.ts`
 
 ## `IRequestFilterShape`
 
@@ -800,7 +794,7 @@ export interface IRequestFilterShape {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
+Source: `packages/kernel/src/repositories/common/request-filter-guard.ts`
 
 ## `IUpdatableRepository`
 
@@ -851,7 +845,7 @@ export interface IUpdatableRepository<TDataObject extends object = object, TPers
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
 ## `RepositoryOperationScopes`
 
@@ -867,7 +861,7 @@ export declare class RepositoryOperationScopes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `RepositoryTypes`
 
@@ -883,7 +877,7 @@ export declare class RepositoryTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `RequestFilterParts`
 
@@ -899,7 +893,7 @@ export declare class RequestFilterParts {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
+Source: `packages/kernel/src/repositories/common/request-filter-guard.ts`
 
 ## `SchemaTypes`
 
@@ -916,7 +910,7 @@ export declare class SchemaTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/models/common/constants.ts`
+Source: `packages/kernel/src/models/common/constants.ts`
 
 ## `SearchErrorCodes`
 
@@ -947,7 +941,7 @@ export type TCount = {
 };
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/results.ts`
+Source: `packages/kernel/src/repositories/common/types/results.ts`
 
 ## `TDataRange`
 
@@ -963,7 +957,7 @@ export type TDataRange = {
 };
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/results.ts`
+Source: `packages/kernel/src/repositories/common/types/results.ts`
 
 ## `TDataWithRange`
 
@@ -979,7 +973,7 @@ export type TDataWithRange<R> = {
 };
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/results.ts`
+Source: `packages/kernel/src/repositories/common/types/results.ts`
 
 ## `TExtraRequest`
 
@@ -992,7 +986,7 @@ group (`facets: ['status', 'tag']`), `false` switches a default off.
 export type TExtraRequest = Record<string, boolean | ReadonlyArray<string>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/extra-request.ts`
+Source: `packages/kernel/src/repositories/common/extra-request.ts`
 
 ## `TExtraResult`
 
@@ -1007,7 +1001,7 @@ export type TExtraResult<Extra extends TExtraRequest> = {
 } & Record<string, unknown>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/extra-request.ts`
+Source: `packages/kernel/src/repositories/common/extra-request.ts`
 
 ## `TIdSchemaType`
 
@@ -1019,7 +1013,7 @@ Valid id schema type values.
 export type TIdSchemaType = TConstValue<typeof IdSchemaTypes>;
 ```
 
-Source: `packages/kernel/src/base/models/common/constants.ts`
+Source: `packages/kernel/src/models/common/constants.ts`
 
 ## `TRepositoryType`
 
@@ -1031,7 +1025,7 @@ Valid repository type values.
 export type TRepositoryType = TConstValue<typeof RepositoryTypes>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `TRequestFilterClause`
 
@@ -1050,7 +1044,7 @@ export declare class RequestFilterParts {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
+Source: `packages/kernel/src/repositories/common/request-filter-guard.ts`
 
 ## `TRequestFilterPart`
 
@@ -1062,7 +1056,7 @@ A part of a request filter: `where`, `order` or `include`.
 export type TRequestFilterPart = TConstValue<typeof RequestFilterParts>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
+Source: `packages/kernel/src/repositories/common/request-filter-guard.ts`
 
 ## `TRequestFilterPiece`
 
@@ -1090,7 +1084,7 @@ export declare class RequestFilterParts {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
+Source: `packages/kernel/src/repositories/common/request-filter-guard.ts`
 
 ## `TSchemaType`
 
@@ -1102,7 +1096,7 @@ Valid `SchemaTypes` values.
 export type TSchemaType = TConstValue<typeof SchemaTypes>;
 ```
 
-Source: `packages/kernel/src/base/models/common/constants.ts`
+Source: `packages/kernel/src/models/common/constants.ts`
 
 ## Re-exported
 

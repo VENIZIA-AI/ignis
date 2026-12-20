@@ -1,14 +1,17 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
-import { houseConfigs } from '../linters/house';
 import { NoRestrictedPropertiesRule } from '../linters/rules';
+import { houseConfigs } from './support/flat-configs';
 
 /** A lint message says what to use and writes the line that imports it. */
 describe('house messages write the framework import line', () => {
-  const messageOf = (opts: { ruleId: string; code: string }) =>
-    new Linter()
+  const messageOf = (opts: { ruleId: string; code: string }) => {
+    return new Linter()
       .verify(opts.code, houseConfigs, { filename: 'src/subject.ts' })
-      .find((finding) => finding.ruleId === opts.ruleId)?.message;
+      .find((finding) => {
+        return finding.ruleId === opts.ruleId;
+      })?.message;
+  };
 
   test.each([
     [
@@ -46,7 +49,7 @@ describe('house messages write the framework import line', () => {
 
   test('randomUUID names the generator and its import', () => {
     expect(NoRestrictedPropertiesRule.SECURE_CONTEXT[0]?.message).toContain(
-      `import { UuidV4Generator } from '@venizia/ignis-helpers/uuid';`,
+      `import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';`,
     );
   });
 });

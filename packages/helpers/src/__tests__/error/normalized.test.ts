@@ -1,7 +1,7 @@
+import { HTTP } from '#src/common/constants/index';
+import type { TErrorDefinition } from '#src/modules/error/index';
+import { ErrorScopes, getError, MessageCode } from '#src/modules/error/index';
 import { describe, expect, test } from 'bun:test';
-import { HTTP } from '@/common/constants';
-import type { TErrorDefinition } from '@/modules/error';
-import { ErrorScopes, getError, MessageCode } from '@/modules/error';
 
 const StockErrors = {
   RESERVE_UNAVAILABLE: {
@@ -81,7 +81,12 @@ describe('normalized - transform', () => {
   });
 
   test('transform never leaks into extra', () => {
-    const error = getError({ message: 'x', transform: () => ({ text: 't', code: 'c', args: {} }) });
+    const error = getError({
+      message: 'x',
+      transform: () => {
+        return { text: 't', code: 'c', args: {} };
+      },
+    });
 
     expect(error.extra).toBeUndefined();
   });

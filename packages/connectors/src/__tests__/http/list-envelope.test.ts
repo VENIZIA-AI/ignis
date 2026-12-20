@@ -1,24 +1,31 @@
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '#src/http/datasource';
+import { HTTPRepository } from '#src/http/repository';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { captureRejection } from '../meilisearch/connector/test-helpers';
+import { captureRejection } from '../meilisearch/connector/test-helpers.ts';
 
-describe('HttpRepository - a { count, data } list answer', () => {
+describe('HTTPRepository - a { count, data } list answer', () => {
   const spies: Array<{ mockRestore: () => void }> = [];
 
   afterEach(() => {
-    spies.splice(0).forEach((spy) => spy.mockRestore());
+    spies.splice(0).forEach((spy) => {
+      return spy.mockRestore();
+    });
   });
 
   const repositoryAnswering = (body: unknown) => {
     spies.push(
       spyOn(globalThis, 'fetch').mockImplementation(
-        Object.assign(async () => Response.json(body), { preconnect: () => {} }),
+        Object.assign(
+          async () => {
+            return Response.json(body);
+          },
+          { preconnect: () => {} },
+        ),
       ),
     );
 
-    return new HttpRepository<{ id: string }>({
-      dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+    return new HTTPRepository<{ id: string }>({
+      dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
       resource: 'items',
     });
   };
@@ -29,10 +36,18 @@ describe('HttpRepository - a { count, data } list answer', () => {
       const repository = repositoryAnswering({ count: 1, data });
 
       for (const read of [
-        () => repository.find({ filter: {} }),
-        () => repository.findOne({ filter: {} }),
-        () => repository.existsWith({ where: {} }),
-        () => repository.count({ where: {} }),
+        () => {
+          return repository.find({ filter: {} });
+        },
+        () => {
+          return repository.findOne({ filter: {} });
+        },
+        () => {
+          return repository.existsWith({ where: {} });
+        },
+        () => {
+          return repository.count({ where: {} });
+        },
       ]) {
         const error = await captureRejection(read);
 

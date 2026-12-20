@@ -1,14 +1,14 @@
-import { AuthorizationActions } from '@/base/auth/authorize/common/constants';
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import type { IAuthorizationSpec } from '@/base/auth/authorize/common/types';
-import { CrudRoutes } from '@/base/controllers/common';
-import type { TCrudRoutes } from '@/base/controllers/common';
-import { repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import { AuthorizationActions } from '#src/auth/authorize/common/constants/index';
+import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
+import { CRUDRoutes } from '#src/controllers/common/index';
+import type { TCRUDRoutes } from '#src/controllers/common/index';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import { repository } from '#src/decorators/index';
+import { AbstractEntity } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { RestorableStubRepository, StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { RestorableStubRepository, StubRepository } from './stub-repository.ts';
 
 const itemSchema = z.object({ id: z.string(), title: z.string() });
 
@@ -29,28 +29,37 @@ class ItemRepository extends StubRepository {}
 class SoftItemRepository extends RestorableStubRepository {}
 
 const READ = { action: AuthorizationActions.READ, resource: 'Item' };
+
 const WRITE = { action: AuthorizationActions.WRITE, resource: 'Item' };
+
 const WRITE_VERBS = ['create', 'updateById', 'updateBy', 'deleteById', 'deleteBy'] as const;
 
 const define = (opts: {
   authorize?: IAuthorizationSpec | IAuthorizationSpec[];
-  routes?: TCrudRoutes<ItemRepository>;
+  routes?: TCRUDRoutes<ItemRepository>;
 }) => {
-  return () =>
-    CrudControllerFactory.build({
+  return () => {
+    return CRUDControllerFactory.build({
       repository: ItemRepository,
       authorize: opts.authorize,
       routes: opts.routes,
     });
+  };
 };
 
-const listed = <Value>(opts: { value: Value; verbs?: ReadonlyArray<string> }) =>
-  Object.fromEntries((opts.verbs ?? WRITE_VERBS).map((verb) => [verb, opts.value]));
+const listed = <Value>(opts: { value: Value; verbs?: ReadonlyArray<string> }) => {
+  return Object.fromEntries(
+    (opts.verbs ?? WRITE_VERBS).map((verb) => {
+      return [verb, opts.value];
+    }),
+  );
+};
 
 const ALL_TRUE = listed({ value: true });
+
 const OVERRIDE_ALL = listed({ value: { authorize: WRITE } });
 
-describe('CrudControllerFactory.build - a write verb must not inherit a read-only authorize', () => {
+describe('CRUDControllerFactory.build - a write verb must not inherit a read-only authorize', () => {
   test('refuses all five write verbs when none declares its own authorize', () => {
     expect(define({ authorize: READ, routes: ALL_TRUE })).toThrow(
       /ItemRepository\.create.*ItemRepository\.updateById.*ItemRepository\.updateBy.*ItemRepository\.deleteById.*ItemRepository\.deleteBy/,
@@ -77,7 +86,9 @@ describe('CrudControllerFactory.build - a write verb must not inherit a read-onl
     const routes = {
       ...listed({
         value: { authorize: WRITE },
-        verbs: WRITE_VERBS.filter((other) => other !== verb),
+        verbs: WRITE_VERBS.filter((other) => {
+          return other !== verb;
+        }),
       }),
       [verb]: true,
     };
@@ -108,7 +119,7 @@ describe('CrudControllerFactory.build - a write verb must not inherit a read-onl
   });
 
   test('a read-only controller lists no write verb, so it is accepted', () => {
-    expect(define({ authorize: READ, routes: CrudRoutes.READ })).not.toThrow();
+    expect(define({ authorize: READ, routes: CRUDRoutes.READ })).not.toThrow();
     expect(define({ authorize: READ })).not.toThrow();
   });
 
@@ -129,17 +140,18 @@ describe('CrudControllerFactory.build - a write verb must not inherit a read-onl
 
   test('read routes may keep inheriting the read spec', () => {
     expect(
-      define({ authorize: READ, routes: { ...CrudRoutes.READ, ...OVERRIDE_ALL } }),
+      define({ authorize: READ, routes: { ...CRUDRoutes.READ, ...OVERRIDE_ALL } }),
     ).not.toThrow();
   });
 
   test('the restore routes are write verbs too', () => {
-    const attempt = () =>
-      CrudControllerFactory.build({
+    const attempt = () => {
+      return CRUDControllerFactory.build({
         repository: SoftItemRepository,
         authorize: READ,
         routes: { restoreById: true, restoreBy: { authorize: WRITE } },
       });
+    };
 
     expect(attempt).toThrow(/SoftItemRepository\.restoreById\b/);
     expect(attempt).not.toThrow(/SoftItemRepository\.restoreBy\b/);

@@ -1,18 +1,18 @@
-import {
-  datasource,
-  model,
-  type ITransaction,
-  type TAnyDataSourceSchema,
-} from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteSoftDeletableRepository } from './pglite-repositories';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  datasource,
+  type ITransaction,
+  model,
+  type TAnyDataSourceSchema,
+} from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteSoftDeletableRepository } from './pglite-repositories.ts';
 
 /**
  * `updateEach`: one update per row, each with its own data, in one transaction. Run against a real
@@ -31,7 +31,9 @@ const eachTable = pgTable(TABLE_NAME, {
   name: text('name').notNull(),
   price: integer('price').notNull(),
   secret: text('secret'),
-  modifiedBy: text('modified_by').$onUpdate(() => `stamp-${++stampCounter}`),
+  modifiedBy: text('modified_by').$onUpdate(() => {
+    return `stamp-${++stampCounter}`;
+  }),
   deletedAt: timestamp('deleted_at'),
 });
 
@@ -41,7 +43,9 @@ const eachTable = pgTable(TABLE_NAME, {
   settings: {
     properties: { hidden: ['secret'] },
     access: {
-      resolve: () => ({ merchantId: ME }),
+      resolve: () => {
+        return { merchantId: ME };
+      },
     },
     query: { filter: { where: { deletedAt: null } } },
   },
@@ -81,7 +85,9 @@ class RecordingRepository extends PGliteSoftDeletableRepository<typeof eachTable
 }
 
 let client: PGlite;
+
 let dataSource: EachDataSource;
+
 let repository: RecordingRepository;
 
 beforeAll(async () => {
@@ -164,10 +170,18 @@ describe('updateEach', () => {
     });
 
     expect(result.count).toBe(2);
-    expect(result.data?.map((row) => row?.name)).toEqual(['b2', 'a2']);
+    expect(
+      result.data?.map((row) => {
+        return row?.name;
+      }),
+    ).toEqual(['b2', 'a2']);
 
     const rows = await rawRows();
-    expect(rows.slice(0, 2).map((row) => [row.name, row.price])).toEqual([
+    expect(
+      rows.slice(0, 2).map((row) => {
+        return [row.name, row.price];
+      }),
+    ).toEqual([
       ['a2', 11],
       ['b2', 22],
     ]);
@@ -187,10 +201,18 @@ describe('updateEach', () => {
     });
 
     expect(result.count).toBe(1);
-    expect(result.data?.map((row) => row?.name ?? null)).toEqual(['a2', null, null, null]);
+    expect(
+      result.data?.map((row) => {
+        return row?.name ?? null;
+      }),
+    ).toEqual(['a2', null, null, null]);
 
     const rows = await rawRows();
-    expect(rows.map((row) => row.name)).toEqual(['a2', 'b', 'c', 'd']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a2', 'b', 'c', 'd']);
   });
 
   test('a payload outside the scope aborts the batch and nothing is written', async () => {
@@ -206,7 +228,11 @@ describe('updateEach', () => {
     expect(message).toContain('write refused by the access scope');
 
     const rows = await rawRows();
-    expect(rows.map((row) => row.name)).toEqual(['a', 'b', 'c', 'd']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a', 'b', 'c', 'd']);
     expect(rows[0].modifiedBy).toBeNull();
   });
 
@@ -256,7 +282,11 @@ describe('updateEach', () => {
     expect(message).toContain('id is null or undefined');
 
     const rows = await rawRows();
-    expect(rows.map((row) => row.name)).toEqual(['a', 'b', 'c', 'd']);
+    expect(
+      rows.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a', 'b', 'c', 'd']);
   });
 
   test('every row is routed through the one transaction the repository began', async () => {
@@ -327,6 +357,10 @@ describe('updateEach', () => {
     begin.mockRestore();
 
     const rows = await rawRows();
-    expect(rows.slice(0, 2).map((row) => row.name)).toEqual(['a2', 'b2']);
+    expect(
+      rows.slice(0, 2).map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a2', 'b2']);
   });
 });

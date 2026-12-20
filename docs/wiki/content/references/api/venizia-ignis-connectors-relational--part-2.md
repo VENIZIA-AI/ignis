@@ -252,7 +252,7 @@ Source: `packages/connectors/src/relational/core/query/common/update.ts`
 
 *interface*
 
-A unique index or unique constraint of one table, read from its Drizzle declaration by `UniqueKeys.of`. It carries the
+A unique index or unique constraint of one table, read from its Drizzle declaration by `UniqueKey.of`. It carries the
 table itself, so a key of one table does not type-check where another table's key is expected, even when the two
 tables share their column names.
 
@@ -319,25 +319,25 @@ export declare const JSON_PATH_PATTERN: RegExp;
 
 Source: `packages/connectors/src/relational/core/query/json-path.ts`
 
-## `JsonPathUtility`
+## `JSONPath`
 
 *class*
 
 Parses and validates JSON-path keys such as `meta.tags[0]` used in update data and filters.
 
 ```ts
-export declare class JsonPathUtility {
-    static isJsonPath(opts: {
+export declare class JSONPath {
+    static is(opts: {
         key: string;
     }): boolean;
-    static parseJsonPath(opts: {
+    static parse(opts: {
         key: string;
     }): {
         columnName: string;
         path: string[];
     };
     /** @throws Error if any path component is invalid. */
-    static validateJsonPathComponents(opts: {
+    static validateComponents(opts: {
         path: string[];
         tableName: string;
         methodName: string;
@@ -346,7 +346,7 @@ export declare class JsonPathUtility {
      * @throws Error if the column is not a JSON column. Names no engine type: `jsonb` is unreachable
      * off Postgres.
      */
-    static validateJsonColumnType(opts: {
+    static validateColumnType(opts: {
         column: {
             dataType: string;
         };
@@ -543,7 +543,7 @@ export declare class PersistableRelationalRepository<EntitySchema extends TTable
      * Inserts one row, or updates the row that already holds its key: one `INSERT ... ON CONFLICT (key) DO UPDATE`
      * statement, with no read before it.
      *
-     * - `on` is a key declared with `UniqueKeys.of`; omitted, the primary key. Every column of the key must hold a value
+     * - `on` is a key declared with `UniqueKey.of`; omitted, the primary key. Every column of the key must hold a value
      *   (a scope column `write.mode: 'assign'` fills counts); a null is refused with a 400 unless the key is
      *   `nullsNotDistinct`.
      * - `update` lists the columns the update branch writes, each one set in `data` and none of the key. Without it, every
@@ -555,7 +555,7 @@ export declare class PersistableRelationalRepository<EntitySchema extends TTable
      *   written but not returned.
      * @example
      * ```typescript
-     * import { UniqueKeys } from '@venizia/ignis-connectors/relational';
+     * import { UniqueKey } from '@venizia/ignis-connectors/relational';
      * import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
      * import { pgTable, serial, text, uniqueIndex } from 'drizzle-orm/pg-core';
      *
@@ -564,7 +564,7 @@ export declare class PersistableRelationalRepository<EntitySchema extends TTable
      *   { id: serial('id').primaryKey(), key: text('key').notNull(), value: text('value') },
      *   (t) => [uniqueIndex('setting_key').on(t.key)],
      * );
-     * const settingKey = UniqueKeys.of({ table: settings, index: 'setting_key' });
+     * const settingKey = UniqueKey.of({ table: settings, index: 'setting_key' });
      * declare const repo: DefaultCRUDRepository<typeof settings>;
      * const { data } = await repo.upsert({ data: { key: 'theme', value: 'dark' }, on: settingKey });
      * ```
@@ -1044,7 +1044,7 @@ export declare class RecursiveTreeDirections extends ConstClass {
 
 Source: `packages/connectors/src/relational/core/query/recursive-tree.ts`
 
-## `RecursiveTreeSql`
+## `RecursiveTreeSQL`
 
 *class*
 
@@ -1055,16 +1055,16 @@ which this class does not reject. Identifiers cannot be parameterized, so `name`
 `parentColumn`/`columns` are allowlist-checked before reaching a template.
 
 ```ts
-export declare class RecursiveTreeSql {
+export declare class RecursiveTreeSQL {
     private static assertValidIdentifier;
     static walk(opts: IRecursiveTreeOptions): SQL;
     /** The anchor's root match: one id keeps the SQL it always had; several ids are an IN list; none is every row without a parent; `start: 'all'` is every row. */
     private static compileRootCondition;
-    /** See {@link RecursiveTreeSql} for why there is no separate `engine` option. */
+    /** See {@link RecursiveTreeSQL} for why there is no separate `engine` option. */
     private static detectEngine;
     /** Postgres needs an explicit cast so the base and recursive terms agree on the `depth` column's type; SQLite's looser typing does not, but casts anyway for parity and to fail loudly on a non-numeric `startDepth`. */
     private static compileDepthCast;
-    /** See {@link RecursiveTreeSql} for why Postgres and SQLite need different `path`/`is_cycle` shapes. */
+    /** See {@link RecursiveTreeSQL} for why Postgres and SQLite need different `path`/`is_cycle` shapes. */
     private static compileCycleGuardFragments;
 }
 ```

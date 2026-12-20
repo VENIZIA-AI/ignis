@@ -1,7 +1,7 @@
-import { AbstractApplication, RestApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
-import { CoreBindings } from '@/common/bindings';
-import { Container } from '@/helpers/inversion/container';
+import { AbstractApplication, ArtifactApplication, RESTApplication } from '#src/applications/index';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
+import { CoreBindings } from '#src/common/bindings';
+import { Container } from '#src/helpers/inversion/container';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
@@ -18,20 +18,39 @@ const ABSTRACT_APPLICATION_MEMBERS = [
   'registerPostStopHook',
 ];
 
-/** What moved DOWN onto `RestApplication` when the kernel was carved out - the router surface, every artifact registration, and the default middleware stack every host shares. */
-const REST_APPLICATION_MEMBERS = [
-  'assertBodyLimitUnchanged',
+/** What `ArtifactApplication` owns: the registration flow of the six kinds, with no router and no Hono. */
+const ARTIFACT_APPLICATION_MEMBERS = [
   'assertNoBindingCollision',
   'bindProvidedKeys',
-  'buildErrorMiddleware',
   'closeDataSources',
   'component',
   'configuration',
   'constructor',
   'controller',
-  'createRouter',
   'dataSource',
   'drainByTag',
+  'getDefaultScope',
+  'registerArtifact',
+  'registerArtifacts',
+  'registerComponents',
+  'registerConfigurations',
+  'registerConfiguredArtifacts',
+  'registerContributedDataSources',
+  'registerDataSources',
+  'registerDiscoveredArtifacts',
+  'registerDynamicBindings',
+  'repository',
+  'runApplicationHook',
+  'service',
+  'trackHotReload',
+];
+
+/** What moved DOWN onto `RESTApplication` when the kernel was carved out - the router surface, every artifact registration, and the default middleware stack every host shares. */
+const REST_APPLICATION_MEMBERS = [
+  'assertBodyLimitUnchanged',
+  'buildErrorMiddleware',
+  'constructor',
+  'createRouter',
   'generateRequestId',
   'getBootSequence',
   'getRootRouter',
@@ -40,35 +59,23 @@ const REST_APPLICATION_MEMBERS = [
   'initialize',
   'inspectRoutes',
   'isSameBodyLimit',
-  'registerArtifact',
-  'registerArtifacts',
-  'registerComponents',
-  'registerConfigurations',
-  'registerConfiguredArtifacts',
-  'registerContributedDataSources',
   'registerControllers',
   'registerCoreBindings',
-  'registerDataSources',
   'registerDefaultMiddlewares',
-  'registerDiscoveredArtifacts',
-  'registerDynamicBindings',
-  'repository',
   'resolveBodyLimit',
-  'runApplicationHook',
   'runBootSequence',
-  'service',
   'toInstalledBodyLimit',
   'verifyBindings',
 ];
 
-/** Members `@venizia/ignis`'s `ServerApplication` owns. A browser Worker extends `RestApplication`, so neither kernel layer may carry any of them - inherited counts as carrying. */
+/** Members `@venizia/ignis`'s `ServerApplication` owns. A browser Worker extends `RESTApplication`, so neither kernel layer may carry any of them - inherited counts as carrying. */
 const SERVER_ONLY_MEMBERS = ['start', 'stop', 'getServerHost', 'getServerPort', 'getServerAddress'];
 
 const ownMembersOf = (target: object): Array<string> => {
   return Object.getOwnPropertyNames(target).sort();
 };
 
-class ConcreteRestApplication extends RestApplication {
+class ConcreteRESTApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'kernel-rest-app', version: '0.0.0', description: 'Router-only kernel app' };
   }
@@ -86,25 +93,30 @@ const buildConfigs = (opts?: Partial<IApplicationConfigs>): IApplicationConfigs 
 
 /** A member-PRESENT assertion cannot tell inherited from redeclared; only the exact own-member list catches the router surface being copied back onto `AbstractApplication`. */
 describe('the kernel application layering - what left, not only what arrived', () => {
-  test('RestApplication -> AbstractApplication -> Container, in that order', () => {
-    expect(Object.getPrototypeOf(RestApplication)).toBe(AbstractApplication);
-    expect(Object.getPrototypeOf(AbstractApplication)).toBe(Container);
+  test('RESTApplication -> AbstractApplication -> ArtifactApplication -> Container, in that order', () => {
+    expect(Object.getPrototypeOf(RESTApplication)).toBe(AbstractApplication);
+    expect(Object.getPrototypeOf(AbstractApplication)).toBe(ArtifactApplication);
+    expect(Object.getPrototypeOf(ArtifactApplication)).toBe(Container);
+  });
+
+  test('ArtifactApplication owns exactly the registration flow', () => {
+    expect(ownMembersOf(ArtifactApplication.prototype)).toEqual(ARTIFACT_APPLICATION_MEMBERS);
   });
 
   test('AbstractApplication owns exactly the container, config and hook plumbing', () => {
     expect(ownMembersOf(AbstractApplication.prototype)).toEqual(ABSTRACT_APPLICATION_MEMBERS);
   });
 
-  test('RestApplication owns exactly the router surface and the artifact registrations', () => {
-    expect(ownMembersOf(RestApplication.prototype)).toEqual(REST_APPLICATION_MEMBERS);
+  test('RESTApplication owns exactly the router surface and the artifact registrations', () => {
+    expect(ownMembersOf(RESTApplication.prototype)).toEqual(REST_APPLICATION_MEMBERS);
   });
 
   test('the two sets overlap only where an override is the point', () => {
-    const shared = ABSTRACT_APPLICATION_MEMBERS.filter((member) =>
-      REST_APPLICATION_MEMBERS.includes(member),
-    );
+    const shared = ABSTRACT_APPLICATION_MEMBERS.filter((member) => {
+      return REST_APPLICATION_MEMBERS.includes(member);
+    });
 
-    // `registerCoreBindings` is redeclared deliberately - RestApplication calls `super` and adds the
+    // `registerCoreBindings` is redeclared deliberately - RESTApplication calls `super` and adds the
     // server and root-router bindings on top. Any other name appearing here is a member that was
     // copied down instead of moved.
     expect(shared).toEqual(['constructor', 'registerCoreBindings']);
@@ -113,7 +125,7 @@ describe('the kernel application layering - what left, not only what arrived', (
   test('neither kernel layer carries a server member, inherited or own', () => {
     for (const member of SERVER_ONLY_MEMBERS) {
       expect(member in AbstractApplication.prototype).toBe(false);
-      expect(member in RestApplication.prototype).toBe(false);
+      expect(member in RESTApplication.prototype).toBe(false);
     }
   });
 
@@ -122,13 +134,15 @@ describe('the kernel application layering - what left, not only what arrived', (
     expect('getRootRouter' in AbstractApplication.prototype).toBe(false);
   });
 
-  test('a concrete RestApplication still INHERITS everything AbstractApplication kept', () => {
-    const application = new ConcreteRestApplication({
-      scope: ConcreteRestApplication.name,
+  test('a concrete RESTApplication still INHERITS everything AbstractApplication kept', () => {
+    const application = new ConcreteRESTApplication({
+      scope: ConcreteRESTApplication.name,
       config: buildConfigs(),
     });
 
-    const members = ABSTRACT_APPLICATION_MEMBERS.filter((name) => name !== 'constructor');
+    const members = ABSTRACT_APPLICATION_MEMBERS.filter((name) => {
+      return name !== 'constructor';
+    });
 
     for (const member of members) {
       expect(typeof (application as unknown as Record<string, unknown>)[member]).toBe('function');
@@ -138,9 +152,9 @@ describe('the kernel application layering - what left, not only what arrived', (
     expect(application.getServer()).not.toBe(application.getRootRouter());
   });
 
-  test('RestApplication binds the server and the root router; AbstractApplication binds neither', () => {
-    const application = new ConcreteRestApplication({
-      scope: ConcreteRestApplication.name,
+  test('RESTApplication binds the server and the root router; AbstractApplication binds neither', () => {
+    const application = new ConcreteRESTApplication({
+      scope: ConcreteRESTApplication.name,
       config: buildConfigs(),
     });
     application.init();

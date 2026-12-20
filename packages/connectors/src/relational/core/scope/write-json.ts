@@ -1,10 +1,10 @@
-import { FilterKeys } from '@venizia/ignis-filter';
+import { FilterKey } from '@venizia/ignis-filter';
 import { Parser } from '@venizia/ignis-helpers/core';
 import { ScopeOperations } from '@venizia/ignis-kernel';
 import type { TScopeOperation } from '@venizia/ignis-kernel';
 
 /** A scope key that names one member of a JSON column: `metadata.merchantId` or `metadata[merchantId]`. */
-export interface IScopeJsonKey {
+export interface IScopeJSONKey {
   column: string;
   member: string;
 }
@@ -15,7 +15,7 @@ export interface IScopeJsonKey {
  * the same "shared" case as an unowned row. `value` is what the payload sets the key to. `denied` is a payload the guard
  * will not read.
  */
-export type TScopeJsonRead =
+export type TScopeJSONRead =
   | { type: 'absent' }
   | { type: 'value'; value: unknown }
   | { type: 'denied'; detail: string };
@@ -28,7 +28,7 @@ export type TScopeJsonRead =
  * Deliberately narrow: ONE member of ONE column (depth 1), compared by `eq` or `in`. Anything else is not a scope the guard
  * can hold a payload to, and the write is refused instead.
  */
-export class ScopeJsonKey {
+export class ScopeJSONKey {
   /** A member name: an identifier or a kebab-case word. A numeric part is an array index, and an index is not a tenant key. */
   private static readonly MEMBER = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
 
@@ -36,8 +36,8 @@ export class ScopeJsonKey {
   private static readonly FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype']);
 
   /** `key` as a column and one member, or why the guard cannot hold a payload to it. */
-  static parse(opts: { key: string }): IScopeJsonKey | { reason: string } {
-    const { columnName, path } = FilterKeys.parseJsonPath(opts);
+  static parse(opts: { key: string }): IScopeJSONKey | { reason: string } {
+    const { columnName, path } = FilterKey.parseJSONPath(opts);
 
     if (path.length !== 1) {
       return {
@@ -49,8 +49,8 @@ export class ScopeJsonKey {
 
     if (
       member === undefined ||
-      !ScopeJsonKey.MEMBER.test(member) ||
-      ScopeJsonKey.FORBIDDEN.has(member)
+      !ScopeJSONKey.MEMBER.test(member) ||
+      ScopeJSONKey.FORBIDDEN.has(member)
     ) {
       return {
         reason: `the nested path '${opts.key}' cannot be checked on a write | '${member}' is not a plain member name`,
@@ -61,12 +61,12 @@ export class ScopeJsonKey {
   }
 
   /** The one spelling the guard keys its constraints by, whichever of the dot or bracket forms the resolver used. */
-  static canonical(opts: IScopeJsonKey): string {
+  static canonical(opts: IScopeJSONKey): string {
     return `${opts.column}.${opts.member}`;
   }
 
   /** The column and member of a canonical constraint key, `undefined` for a plain column. */
-  static split(opts: { constraint: string }): IScopeJsonKey | undefined {
+  static split(opts: { constraint: string }): IScopeJSONKey | undefined {
     const at = opts.constraint.indexOf('.');
 
     return at < 0
@@ -75,7 +75,7 @@ export class ScopeJsonKey {
   }
 
   /** What `value`, a JSON column as a payload carries it, says about `member`. */
-  private static readColumn(opts: { value: unknown; member: string }): TScopeJsonRead {
+  private static readColumn(opts: { value: unknown; member: string }): TScopeJSONRead {
     const { value, member } = opts;
 
     if (value === null || value === undefined) {
@@ -106,20 +106,22 @@ export class ScopeJsonKey {
     column: string;
     member: string;
     operation: TScopeOperation;
-  }): Array<TScopeJsonRead> {
+  }): Array<TScopeJSONRead> {
     const { row, column, member, operation } = opts;
 
     switch (operation) {
       case ScopeOperations.CREATE: {
         // Not an own-key read: the insert takes an inherited value too, so a column that comes from the prototype is judged like any other.
-        return [ScopeJsonKey.readColumn({ value: row[column], member })];
+        return [ScopeJSONKey.readColumn({ value: row[column], member })];
       }
 
       default: {
-        const keys = Object.keys(row).filter(
-          (key) => row[key] !== undefined && FilterKeys.columnOf({ key }) === column,
-        );
-        const paths = keys.filter((key) => key !== column);
+        const keys = Object.keys(row).filter((key) => {
+          return row[key] !== undefined && FilterKey.columnOf({ key }) === column;
+        });
+        const paths = keys.filter((key) => {
+          return key !== column;
+        });
 
         if (keys.length === 0) {
           return [];
@@ -132,11 +134,11 @@ export class ScopeJsonKey {
         }
 
         if (keys.includes(column)) {
-          return [ScopeJsonKey.readColumn({ value: row[column], member })];
+          return [ScopeJSONKey.readColumn({ value: row[column], member })];
         }
 
-        return paths.flatMap((key): Array<TScopeJsonRead> => {
-          const { path } = FilterKeys.parseJsonPath({ key });
+        return paths.flatMap((key): Array<TScopeJSONRead> => {
+          const { path } = FilterKey.parseJSONPath({ key });
           const [first] = path;
 
           if (first !== member) {

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
 
-export * from './applications';
-export * from './envelope';
-export * from './transport';
+export * from './applications/index.ts';
+export * from './envelope/index.ts';
+export * from './transport/index.ts';

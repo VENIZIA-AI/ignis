@@ -1,13 +1,16 @@
+import { MailTemplateFormats } from '#src/components/mail/common/index';
+import { TemplateEngineService } from '#src/components/mail/services/index';
 import { describe, expect, spyOn, test } from 'bun:test';
-import { MailTemplateFormats } from '@/components/mail/common';
-import { TemplateEngineService } from '@/components/mail/services';
 
 const engine = new TemplateEngineService();
+
 const render = (
   template: string,
   data: Record<string, unknown>,
   opts?: Parameters<TemplateEngineService['renderSimpleTemplate']>[2],
-) => engine.renderSimpleTemplate(template, data, opts);
+) => {
+  return engine.renderSimpleTemplate(template, data, opts);
+};
 
 const failure = (run: () => unknown): { message: string; messageCode?: string } => {
   try {
@@ -125,12 +128,24 @@ describe('what is never reached', () => {
   });
 
   test('a function value is refused, in a slot and as a section', () => {
-    expect(failure(() => render('{{fn}}', { fn: () => 'x' })).messageCode).toBe(
-      'core.mail.template_invalid',
-    );
-    expect(failure(() => render('{{#fn}}x{{/fn}}', { fn: () => 'x' })).message).toContain(
-      'function',
-    );
+    expect(
+      failure(() => {
+        return render('{{fn}}', {
+          fn: () => {
+            return 'x';
+          },
+        });
+      }).messageCode,
+    ).toBe('core.mail.template_invalid');
+    expect(
+      failure(() => {
+        return render('{{#fn}}x{{/fn}}', {
+          fn: () => {
+            return 'x';
+          },
+        });
+      }).message,
+    ).toContain('function');
   });
 
   test.each([
@@ -139,7 +154,9 @@ describe('what is never reached', () => {
     ['a comment', '{{! note }}'],
     ['an ampersand tag', '{{& raw}}'],
   ])('%s is refused, never rendered as text', (_name, template) => {
-    const error = failure(() => render(template, {}));
+    const error = failure(() => {
+      return render(template, {});
+    });
 
     expect(error.messageCode).toBe('core.mail.template_invalid');
     expect(error.message).toContain('Unsupported template tag');
@@ -152,16 +169,20 @@ describe('an object or a list in a text slot', () => {
     ['an array', { a: ['x'] }],
     ['a date', { a: new Date(0) }],
   ])('%s is a typed error, never [object Object]', (_name, data) => {
-    const error = failure(() => render('{{a}}', data));
+    const error = failure(() => {
+      return render('{{a}}', data);
+    });
 
     expect(error.messageCode).toBe('core.mail.template_invalid');
     expect(error.message).toContain('resolve it');
   });
 
   test('{{.}} of an object item is refused too', () => {
-    expect(failure(() => render('{{#rows}}{{.}}{{/rows}}', { rows: [{ a: 1 }] })).messageCode).toBe(
-      'core.mail.template_invalid',
-    );
+    expect(
+      failure(() => {
+        return render('{{#rows}}{{.}}{{/rows}}', { rows: [{ a: 1 }] });
+      }).messageCode,
+    ).toBe('core.mail.template_invalid');
   });
 });
 
@@ -177,7 +198,9 @@ describe('missing values', () => {
   });
 
   test("'throw' refuses at the first missing key, with the invalid-configuration code", () => {
-    const error = failure(() => render('{{a}}{{b}}', { a: 1 }, { missing: 'throw' }));
+    const error = failure(() => {
+      return render('{{a}}{{b}}', { a: 1 }, { missing: 'throw' });
+    });
 
     expect(error.message).toBe('Missing template data for keys: b');
     expect(error.messageCode).toBe('core.mail.invalid_configuration');
@@ -188,9 +211,9 @@ describe('missing values', () => {
   });
 
   test('requireValidate names every missing key up front, whatever missing says', () => {
-    const error = failure(() =>
-      render('{{a}}{{b}}', {}, { requireValidate: true, missing: 'empty' }),
-    );
+    const error = failure(() => {
+      return render('{{a}}{{b}}', {}, { requireValidate: true, missing: 'empty' });
+    });
 
     expect(error.message).toBe('Missing template data for keys: a, b');
   });
@@ -207,7 +230,9 @@ describe('malformed templates', () => {
     ['a mismatched closing tag', '{{#a}}{{#b}}x{{/a}}{{/b}}', '{{#b}} is open'],
     ['an inverted section left open', '{{^a}}x', 'leaves {{#a}} open'],
   ])('%s is a typed error', (_name, template, message) => {
-    const error = failure(() => render(template, { a: 1, b: 1 }));
+    const error = failure(() => {
+      return render(template, { a: 1, b: 1 });
+    });
 
     expect(error.messageCode).toBe('core.mail.template_invalid');
     expect(error.message).toContain(message);
@@ -232,7 +257,9 @@ describe('validateTemplateData reports section keys', () => {
 
   test('a malformed template is refused by the validation too', () => {
     expect(
-      failure(() => engine.validateTemplateData({ template: '{{#a}}', data: {} })).messageCode,
+      failure(() => {
+        return engine.validateTemplateData({ template: '{{#a}}', data: {} });
+      }).messageCode,
     ).toBe('core.mail.template_invalid');
   });
 });
@@ -247,15 +274,27 @@ describe('a template cannot make the renderer slow or deep', () => {
   });
 
   test('a refused tag is found at its start: a bracket inside it does not hide it', () => {
-    expect(failure(() => render('{{!a } b}}', {})).messageCode).toBe('core.mail.template_invalid');
-    expect(failure(() => render('{{! }}', {})).messageCode).toBe('core.mail.template_invalid');
+    expect(
+      failure(() => {
+        return render('{{!a } b}}', {});
+      }).messageCode,
+    ).toBe('core.mail.template_invalid');
+    expect(
+      failure(() => {
+        return render('{{! }}', {});
+      }).messageCode,
+    ).toBe('core.mail.template_invalid');
   });
 
   test('sections nest to 64 and no further: the 65th is a typed error', () => {
-    const nested = (depth: number) => `${'{{#a}}'.repeat(depth)}x${'{{/a}}'.repeat(depth)}`;
+    const nested = (depth: number) => {
+      return `${'{{#a}}'.repeat(depth)}x${'{{/a}}'.repeat(depth)}`;
+    };
 
     expect(render(nested(64), { a: true })).toBe('x');
-    const error = failure(() => render(nested(65), { a: true }));
+    const error = failure(() => {
+      return render(nested(65), { a: true });
+    });
 
     expect(error.messageCode).toBe('core.mail.template_invalid');
     expect(error.message).toContain('deeper than 64');
@@ -278,9 +317,9 @@ describe('what rendered empty is logged, keys only', () => {
   };
 
   test('one warn per render lists each empty key once, and never a value', () => {
-    const lines = capture((instance) =>
-      instance.renderSimpleTemplate('{{a}} {{a}} {{{b}}} {{c}}', { c: 'secret-value' }),
-    );
+    const lines = capture((instance) => {
+      return instance.renderSimpleTemplate('{{a}} {{a}} {{{b}}} {{c}}', { c: 'secret-value' });
+    });
 
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain('Keys: %s a, b');
@@ -288,9 +327,15 @@ describe('what rendered empty is logged, keys only', () => {
   });
 
   test("no warn when nothing is empty, or with missing: 'keep'", () => {
-    expect(capture((instance) => instance.renderSimpleTemplate('{{a}}', { a: 1 }))).toHaveLength(0);
     expect(
-      capture((instance) => instance.renderSimpleTemplate('{{a}}', {}, { missing: 'keep' })),
+      capture((instance) => {
+        return instance.renderSimpleTemplate('{{a}}', { a: 1 });
+      }),
+    ).toHaveLength(0);
+    expect(
+      capture((instance) => {
+        return instance.renderSimpleTemplate('{{a}}', {}, { missing: 'keep' });
+      }),
     ).toHaveLength(0);
   });
 });

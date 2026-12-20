@@ -1,8 +1,10 @@
 import type { INamespaceMapping } from '../mapping';
 
 const CHECKS = ['@venizia/dev-configs/checks'];
-const TESTING = ['@venizia/dev-configs/testing'];
+
 const LINTERS = ['@venizia/dev-configs', '@venizia/dev-configs/linters'];
+
+const TESTING = ['@venizia/dev-configs/testing'];
 
 /**
  * The functions of `@venizia/dev-configs` that moved into a class. An entry with `keepsOptions` is a
@@ -96,56 +98,17 @@ export const DEV_CONFIGS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     keepsOptions: true,
   },
   {
-    modules: CHECKS,
-    oldName: 'findDeadTestCode',
-    className: 'DeadTestCodeCheck',
-    method: 'find',
-    params: [],
-    keepsOptions: true,
-  },
-  {
-    modules: CHECKS,
-    oldName: 'replayLedger',
-    className: 'TestMutateCheck',
-    method: 'replayLedger',
-    params: [],
-    keepsOptions: true,
-  },
-  {
-    modules: CHECKS,
-    oldName: 'formatLedgerResults',
-    className: 'TestMutateCheck',
-    method: 'formatLedgerResults',
-    params: [{ key: 'results' }],
-  },
-  {
-    modules: CHECKS,
-    oldName: 'analyseJunit',
-    className: 'TestWeightCheck',
-    method: 'analyseJunit',
-    params: [],
-    keepsOptions: true,
-  },
-  {
-    modules: CHECKS,
-    oldName: 'formatTestWeight',
-    className: 'TestWeightCheck',
-    method: 'formatReport',
-    params: [],
-    keepsOptions: true,
-  },
-  {
     modules: TESTING,
     oldName: 'rejectionOf',
-    className: 'RejectionUtility',
-    method: 'rejectionOf',
+    className: 'Rejection',
+    method: 'of',
     params: [{ key: 'task' }],
   },
   {
     modules: TESTING,
     oldName: 'expectRejection',
-    className: 'RejectionUtility',
-    method: 'expectRejection',
+    className: 'Rejection',
+    method: 'expect',
     params: [],
     keepsOptions: true,
   },
@@ -167,8 +130,8 @@ export const DEV_CONFIGS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: TESTING,
     oldName: 'spawnSyncBounded',
-    className: 'SpawnUtility',
-    method: 'spawnSyncBounded',
+    className: 'Spawn',
+    method: 'syncBounded',
     params: [],
     keepsOptions: true,
   },

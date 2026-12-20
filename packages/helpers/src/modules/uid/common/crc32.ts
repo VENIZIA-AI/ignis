@@ -42,7 +42,9 @@ export class Crc32 {
     const table = Crc32.getTable();
     let crc = Crc32.INITIAL;
 
-    for (const byte of new TextEncoder().encode(opts.text)) {
+    const encodedBytes = new TextEncoder().encode(opts.text);
+
+    for (const byte of encodedBytes) {
       crc = table[(crc ^ byte) & 0xff] ^ (crc >>> Crc32.BITS_PER_BYTE);
     }
 

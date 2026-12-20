@@ -1,5 +1,6 @@
-import { ConstClass } from '@/common/const-class';
-import type { TConstValue } from '@/common';
+import { ConstClass } from '#src/common/const-class';
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
+import type { TConstValue } from '#src/common/index';
 
 /** How the retry delay grows between attempts. */
 export class RetryBackoffStrategies extends ConstClass {
@@ -7,7 +8,7 @@ export class RetryBackoffStrategies extends ConstClass {
   static readonly LINEAR = 'linear';
   static readonly EXPONENTIAL = 'exponential';
 
-  /** An explicit per-attempt cap schedule, e.g. [250, 1000, 4000]; the last entry repeats. */
+  /** An explicit per-attempt cap schedule, e.g. [{ value: 250, unit: 'millisecond' }, { value: 1, unit: 'second' }]; the last entry repeats. */
   static readonly SCHEDULE = 'schedule';
 }
 
@@ -28,3 +29,9 @@ export class RetryJitterModes extends ConstClass {
 
 /** Union of the `RetryJitterModes` values. */
 export type TRetryJitterMode = TConstValue<typeof RetryJitterModes>;
+
+/** The backoff delays used when `backoff` leaves one unset. */
+export class RetryDefaults {
+  static readonly INITIAL_DELAY: IDuration = { value: 250, unit: DurationUnits.MILLISECOND };
+  static readonly MAX_DELAY: IDuration = { value: 30, unit: DurationUnits.SECOND };
+}

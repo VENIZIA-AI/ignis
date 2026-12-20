@@ -1,21 +1,24 @@
+import { DuckTyping } from '#src/common/internal/index';
+import type { IDatabaseTransaction } from '#src/relational/postgres/datasources/common/index';
+import { SupabaseRLS } from '#src/relational/postgres/supabase/index';
 import { describe, expect, test } from 'bun:test';
-import { DuckTypingUtility } from '@/common/internal';
-import type { IDatabaseTransaction } from '@/relational/postgres/datasources/common';
-import { SupabaseRls } from '@/relational/postgres/supabase';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
 const dialect = new PgDialect();
 
 /** Renders a captured statement exactly as the driver would send it, params separated from text. */
-const compile = (statement: SQL) => dialect.sqlToQuery(statement);
+const compile = (statement: SQL) => {
+  return dialect.sqlToQuery(statement);
+};
 
 /** The members the fake transaction carries, stated as a guard so it can be handed over as one. */
-const isTransaction = (value: unknown): value is IDatabaseTransaction =>
-  DuckTypingUtility.hasMembers({
+const isTransaction = (value: unknown): value is IDatabaseTransaction => {
+  return DuckTyping.hasMembers({
     value,
     members: { isolationLevel: 'string', commit: 'function', rollback: 'function' },
   });
+};
 
 const buildTransaction = () => {
   const executed: SQL[] = [];
@@ -30,8 +33,12 @@ const buildTransaction = () => {
         return undefined;
       },
     },
-    commit: async () => undefined,
-    rollback: async () => undefined,
+    commit: async () => {
+      return undefined;
+    },
+    rollback: async () => {
+      return undefined;
+    },
   };
 
   if (!isTransaction(transaction)) {
@@ -41,11 +48,11 @@ const buildTransaction = () => {
   return { executed, transaction };
 };
 
-describe('SupabaseRls.withAuthContext', () => {
+describe('SupabaseRLS.withAuthContext', () => {
   test('issues set_config then set local role, inside the caller transaction', async () => {
     const { transaction, executed } = buildTransaction();
 
-    await SupabaseRls.withAuthContext({
+    await SupabaseRLS.withAuthContext({
       transaction,
       claims: { sub: 'user-1' },
       role: 'authenticated',
@@ -60,7 +67,7 @@ describe('SupabaseRls.withAuthContext', () => {
     const { transaction, executed } = buildTransaction();
     const claims = { sub: "u'1", role: 'authenticated' };
 
-    await SupabaseRls.withAuthContext({ transaction, claims, role: 'authenticated' });
+    await SupabaseRLS.withAuthContext({ transaction, claims, role: 'authenticated' });
 
     const { sql: text, params } = compile(executed[0]);
 
@@ -72,7 +79,7 @@ describe('SupabaseRls.withAuthContext', () => {
   test('the config is transaction-scoped (set_config is_local = true)', async () => {
     const { transaction, executed } = buildTransaction();
 
-    await SupabaseRls.withAuthContext({ transaction, claims: {}, role: 'authenticated' });
+    await SupabaseRLS.withAuthContext({ transaction, claims: {}, role: 'authenticated' });
 
     // Plain `SET` would leak the identity to the next borrower of a pooled connection.
     expect(compile(executed[0]).sql).toContain('true');
@@ -95,7 +102,7 @@ describe('SupabaseRls.withAuthContext', () => {
       let caught: unknown;
 
       try {
-        await SupabaseRls.withAuthContext({ transaction, claims: {}, role });
+        await SupabaseRLS.withAuthContext({ transaction, claims: {}, role });
       } catch (error) {
         caught = error;
       }
@@ -110,7 +117,7 @@ describe('SupabaseRls.withAuthContext', () => {
   test('role defaults to the claims role - PostgREST semantics', async () => {
     const { transaction, executed } = buildTransaction();
 
-    await SupabaseRls.withAuthContext({
+    await SupabaseRLS.withAuthContext({
       transaction,
       claims: { sub: 'user-1', role: 'service_role' },
     });
@@ -121,7 +128,7 @@ describe('SupabaseRls.withAuthContext', () => {
   test('an explicit role overrides the claims role', async () => {
     const { transaction, executed } = buildTransaction();
 
-    await SupabaseRls.withAuthContext({
+    await SupabaseRLS.withAuthContext({
       transaction,
       claims: { role: 'authenticated' },
       role: 'supabase_auth_admin',
@@ -139,7 +146,7 @@ describe('SupabaseRls.withAuthContext', () => {
       let caught: unknown;
 
       try {
-        await SupabaseRls.withAuthContext({
+        await SupabaseRLS.withAuthContext({
           transaction,
           claims: claims as Record<string, unknown>,
         });
@@ -158,7 +165,7 @@ describe('SupabaseRls.withAuthContext', () => {
     let caught: unknown;
 
     try {
-      await SupabaseRls.withAuthContext({
+      await SupabaseRLS.withAuthContext({
         transaction,
         claims: { role: 'anon; drop table users; --' },
       });
@@ -178,7 +185,7 @@ describe('SupabaseRls.withAuthContext', () => {
       name: 'Nguyễn Văn A',
     };
 
-    await SupabaseRls.withAuthContext({ transaction, claims });
+    await SupabaseRLS.withAuthContext({ transaction, claims });
 
     const { params } = compile(executed[0]);
     expect(JSON.parse(params[0] as string)).toEqual(claims);
@@ -190,7 +197,7 @@ describe('SupabaseRls.withAuthContext', () => {
     for (const role of roles) {
       const { transaction } = buildTransaction();
 
-      await SupabaseRls.withAuthContext({ transaction, claims: {}, role });
+      await SupabaseRLS.withAuthContext({ transaction, claims: {}, role });
     }
   });
 });

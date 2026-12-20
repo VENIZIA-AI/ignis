@@ -1,19 +1,19 @@
 /**
- * Executes `RecursiveTreeSql` against a real Postgres (PGlite, the same engine in WASM). Every other
+ * Executes `RecursiveTreeSQL` against a real Postgres (PGlite, the same engine in WASM). Every other
  * suite for this class asserts on generated SQL text, which proves the string is shaped as intended
  * and nothing about whether Postgres accepts it or returns the right rows. PGlite lives here rather
  * than in `kernel`, which carries no database devDependency.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGlite } from '@electric-sql/pglite';
+import { RecursiveTreeDirections, RecursiveTreeSQL } from '@venizia/ignis-connectors/postgres';
+import type { IRecursiveTreeOptions } from '@venizia/ignis-connectors/postgres';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { PgDialect, pgTable, text } from 'drizzle-orm/pg-core';
-import { RecursiveTreeDirections, RecursiveTreeSql } from '@venizia/ignis-connectors/postgres';
-import type { IRecursiveTreeOptions } from '@venizia/ignis-connectors/postgres';
 
 // String-literal keys, not identifiers: these are database column names crossing the wire boundary,
-// and `RecursiveTreeSql` emits them verbatim - renaming either to camelCase would test a schema the
+// and `RecursiveTreeSQL` emits them verbatim - renaming either to camelCase would test a schema the
 // generated SQL never queries.
 const merchants = pgTable('merchants', {
   id: text('id').primaryKey(),
@@ -25,7 +25,7 @@ type TWalkRow = { id: string; depth: number; ['is_cycle']?: boolean };
 let database: PGlite;
 
 const walk = async (opts: Omit<IRecursiveTreeOptions, 'name' | 'table'>): Promise<TWalkRow[]> => {
-  const cte = RecursiveTreeSql.walk({ name: 'tree', table: merchants, ...opts });
+  const cte = RecursiveTreeSQL.walk({ name: 'tree', table: merchants, ...opts });
   const query = new PgDialect().sqlToQuery(cte);
 
   // `is_cycle` only exists when `trackPath` emitted it - selecting it otherwise is a Postgres error.
@@ -56,18 +56,30 @@ afterAll(async () => {
   await database?.close();
 });
 
-describe('RecursiveTreeSql against a real Postgres', () => {
+describe('RecursiveTreeSQL against a real Postgres', () => {
   test('walks UP to the root', async () => {
     const rows = await walk({ rootId: 'C', direction: RecursiveTreeDirections.UP, maxDepth: 32 });
 
-    expect(rows.map((row) => row.id)).toEqual(['C', 'B', 'A']);
-    expect(rows.map((row) => row.depth)).toEqual([0, 1, 2]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual(['C', 'B', 'A']);
+    expect(
+      rows.map((row) => {
+        return row.depth;
+      }),
+    ).toEqual([0, 1, 2]);
   });
 
   test('walks DOWN to the leaves', async () => {
     const rows = await walk({ rootId: 'A', direction: RecursiveTreeDirections.DOWN, maxDepth: 32 });
 
-    expect(rows.map((row) => row.id)).toEqual(['A', 'B', 'C']);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual(['A', 'B', 'C']);
   });
 
   /** The production shape that used to hang: an unbounded upward walk over a schema that permits A -> B -> A. */
@@ -79,17 +91,33 @@ describe('RecursiveTreeSql against a real Postgres', () => {
       trackPath: true,
     });
 
-    expect(rows.map((row) => row.id)).toEqual(['X', 'Y', 'X']);
-    expect(rows.map((row) => row.is_cycle)).toEqual([false, false, true]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual(['X', 'Y', 'X']);
+    expect(
+      rows.map((row) => {
+        return row.is_cycle;
+      }),
+    ).toEqual([false, false, true]);
   });
 
   /** `maxDepth` counts EDGES, not rows: the root sits at depth 0, so `maxDepth: N` yields N+1 rows. */
   test('maxDepth bounds the walk by depth, root included', async () => {
     const shallow = await walk({ rootId: 'C', direction: RecursiveTreeDirections.UP, maxDepth: 1 });
-    expect(shallow.map((row) => row.id)).toEqual(['C', 'B']);
+    expect(
+      shallow.map((row) => {
+        return row.id;
+      }),
+    ).toEqual(['C', 'B']);
 
     const full = await walk({ rootId: 'C', direction: RecursiveTreeDirections.UP, maxDepth: 2 });
-    expect(full.map((row) => row.id)).toEqual(['C', 'B', 'A']);
+    expect(
+      full.map((row) => {
+        return row.id;
+      }),
+    ).toEqual(['C', 'B', 'A']);
   });
 
   /** `maxDepth` alone terminates a cycle; `trackPath` only adds the flag and the early cut. */
@@ -97,7 +125,11 @@ describe('RecursiveTreeSql against a real Postgres', () => {
     const rows = await walk({ rootId: 'X', direction: RecursiveTreeDirections.UP, maxDepth: 4 });
 
     expect(rows.length).toBe(5);
-    expect(rows.map((row) => row.id)).toEqual(['X', 'Y', 'X', 'Y', 'X']);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual(['X', 'Y', 'X', 'Y', 'X']);
   });
 
   test('an unknown root returns no rows rather than erroring', async () => {
@@ -111,7 +143,7 @@ describe('RecursiveTreeSql against a real Postgres', () => {
   });
 });
 
-describe('RecursiveTreeSql against a real Postgres - several roots, no root, one filter for both terms', () => {
+describe('RecursiveTreeSQL against a real Postgres - several roots, no root, one filter for both terms', () => {
   test('several roots: the walk starts from each of them', async () => {
     const rows = await walk({
       rootId: ['A', 'R'],
@@ -119,11 +151,21 @@ describe('RecursiveTreeSql against a real Postgres - several roots, no root, one
       maxDepth: 32,
     });
 
-    expect(rows.map((row) => row.id).sort()).toEqual(['A', 'B', 'C', 'R', 'S']);
     expect(
       rows
-        .filter((row) => row.depth === 0)
-        .map((row) => row.id)
+        .map((row) => {
+          return row.id;
+        })
+        .sort(),
+    ).toEqual(['A', 'B', 'C', 'R', 'S']);
+    expect(
+      rows
+        .filter((row) => {
+          return row.depth === 0;
+        })
+        .map((row) => {
+          return row.id;
+        })
         .sort(),
     ).toEqual(['A', 'R']);
   });
@@ -146,33 +188,43 @@ describe('RecursiveTreeSql against a real Postgres - several roots, no root, one
   test('no root: a DOWN walk starts from every row that has no parent', async () => {
     const rows = await walk({ direction: RecursiveTreeDirections.DOWN, maxDepth: 32 });
 
-    expect(rows.map((row) => row.id).sort()).toEqual(['A', 'B', 'C', 'R', 'S']);
     expect(
       rows
-        .filter((row) => row.depth === 0)
-        .map((row) => row.id)
+        .map((row) => {
+          return row.id;
+        })
+        .sort(),
+    ).toEqual(['A', 'B', 'C', 'R', 'S']);
+    expect(
+      rows
+        .filter((row) => {
+          return row.depth === 0;
+        })
+        .map((row) => {
+          return row.id;
+        })
         .sort(),
     ).toEqual(['A', 'R']);
   });
 
   test('no root on an UP walk, and an empty list of roots, are refused', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'tree',
         table: merchants,
         direction: RecursiveTreeDirections.UP,
         maxDepth: 32,
-      }),
-    ).toThrow(/needs at least one root/);
-    expect(() =>
-      RecursiveTreeSql.walk({
+      });
+    }).toThrow(/needs at least one root/);
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'tree',
         table: merchants,
         rootId: [],
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 32,
-      }),
-    ).toThrow(/empty list of roots/);
+      });
+    }).toThrow(/empty list of roots/);
   });
 
   test('filter is applied to both terms: a rejected row is out of the walk and its subtree is cut off', async () => {
@@ -183,7 +235,11 @@ describe('RecursiveTreeSql against a real Postgres - several roots, no root, one
       filter: sql`t.id <> 'B'`,
     });
 
-    expect(rows.map((row) => row.id)).toEqual(['A']);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual(['A']);
 
     const rejectedRoot = await walk({
       rootId: 'A',
@@ -210,11 +266,17 @@ describe('RecursiveTreeSql against a real Postgres - several roots, no root, one
     });
 
     expect(once).toEqual(twice);
-    expect(once.map((row) => row.id).sort()).toEqual(['A', 'B', 'R', 'S']);
+    expect(
+      once
+        .map((row) => {
+          return row.id;
+        })
+        .sort(),
+    ).toEqual(['A', 'B', 'R', 'S']);
   });
 
   test('the walk is a CTE the caller can join: name is the alias', async () => {
-    const cte = RecursiveTreeSql.walk({
+    const cte = RecursiveTreeSQL.walk({
       name: 'subtree',
       table: merchants,
       rootId: 'A',

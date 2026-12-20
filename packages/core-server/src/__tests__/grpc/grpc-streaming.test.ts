@@ -1,23 +1,33 @@
 import 'reflect-metadata';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { connect as connectTcp } from 'node:net';
+import { BaseApplication } from '#src/applications/index';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import { controller, useRequestContext } from '#src/metadata/index';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError, Execution } from '@venizia/ignis-helpers/core';
+import type { HandlerContext } from '@connectrpc/connect';
+import {
+  DurationUnits,
+  HTTP,
+  type IDuration,
+  SizeUnits,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
+import { Execution, getError } from '@venizia/ignis-helpers/core';
 import {
   AuthenticationStrategyRegistry,
   bidiStream,
   clientStream,
-  serverStream,
-  unary,
   Container,
   ControllerTransports,
+  serverStream,
+  unary,
 } from '@venizia/ignis-kernel';
 import type { IApplicationInfo, IAuthenticationStrategy, TContext } from '@venizia/ignis-kernel';
-import type { HandlerContext } from '@connectrpc/connect';
-import { BaseApplication } from '@/base/applications';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import { controller, useRequestContext } from '@/base/metadata';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { connect as connectTCP } from 'node:net';
+
+const millis = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
 
 /** `greeter.v1.GreeterService`: unary `SayHello`, `ListHellos` (server), `Collect` (client), `Chat` (bidi). */
 const GreeterService = serviceDesc(
@@ -55,10 +65,12 @@ const seen: { received: string[]; started: number; released: string[] } = {
   released: [],
 };
 
-const nameOf = (request: unknown) => String(Reflect.get(Object(request), 'name'));
+const nameOf = (request: unknown) => {
+  return String(Reflect.get(Object(request), 'name'));
+};
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
-class GreeterController extends BaseGrpcController {
+class GreeterController extends BaseGRPCController {
   constructor() {
     super({ scope: 'GreeterController' });
   }
@@ -71,7 +83,7 @@ class GreeterController extends BaseGrpcController {
       throw getError({ statusCode: HTTP.ResultCodes.RS_4.Conflict, message: 'Already there' });
     }
 
-    await Execution.sleep({ ms: Number(nameOf(opts.request)) });
+    await Execution.sleep({ duration: millis(Number(nameOf(opts.request))) });
 
     return { message: 'done' };
   }
@@ -81,7 +93,9 @@ class GreeterController extends BaseGrpcController {
     seen.started += 1;
 
     if (nameOf(opts.request) === 'forever') {
-      opts.rpc.signal.addEventListener('abort', () => seen.released.push('signal'));
+      opts.rpc.signal.addEventListener('abort', () => {
+        return seen.released.push('signal');
+      });
 
       try {
         for (;;) {
@@ -100,7 +114,7 @@ class GreeterController extends BaseGrpcController {
       throw getError({ statusCode: HTTP.ResultCodes.RS_4.Conflict, message: 'Changed meanwhile' });
     }
 
-    await Execution.sleep({ ms: Number(nameOf(opts.request)) });
+    await Execution.sleep({ duration: millis(Number(nameOf(opts.request))) });
     yield { message: `second context=${useRequestContext() !== undefined}` };
   }
 
@@ -125,7 +139,7 @@ class GreeterController extends BaseGrpcController {
 
 /** The same server stream with no gate: a public method. */
 @controller({ path: '/open', transport: ControllerTransports.GRPC, service: GreeterService })
-class OpenController extends BaseGrpcController {
+class OpenController extends BaseGRPCController {
   constructor() {
     super({ scope: 'OpenController' });
   }
@@ -135,14 +149,16 @@ class OpenController extends BaseGrpcController {
   @serverStream({ configs: { name: 'listHellos' } })
   async *listHellos(opts: { request: unknown }) {
     yield { message: 'first' };
-    await Execution.sleep({ ms: Number(nameOf(opts.request)) });
+    await Execution.sleep({ duration: millis(Number(nameOf(opts.request))) });
     yield { message: 'second' };
   }
 }
 
 const IDLE_SECONDS = 1;
+
 /** Longer than the idle timeout by more than Bun's timer granularity. */
 const QUIET_MS = 6_000;
+
 const MAX_BODY = 2_000;
 
 class StreamApplication extends BaseApplication {
@@ -169,7 +185,10 @@ const application = new StreamApplication({
     port: 0,
     path: { base: '/api', isStrict: false },
     transports: [ControllerTransports.REST, ControllerTransports.GRPC],
-    server: { idleTimeout: IDLE_SECONDS, maxRequestBodySize: MAX_BODY },
+    server: {
+      idleTimeout: { value: IDLE_SECONDS, unit: DurationUnits.SECOND },
+      maxRequestBodySize: { value: MAX_BODY, unit: SizeUnits.BYTE },
+    },
   },
 });
 
@@ -232,7 +251,10 @@ const send = (opts: {
   return fetch(`http://${application.getServerAddress()}/api${opts.path}`, init);
 };
 
-const method = (name: string) => `/grpc/greeter.v1.GreeterService/${name}`;
+const method = (name: string) => {
+  return `/grpc/greeter.v1.GreeterService/${name}`;
+};
+
 const SIGNED_IN = { [KEY]: 'ok' };
 
 const listHellos = async (opts: {
@@ -254,7 +276,7 @@ const paced = (opts: { pauseMs: number; onPause?: () => void }) => {
   return new ReadableStream<Uint8Array>({
     async start(source) {
       source.enqueue(envelope({ name: 'a' }));
-      await Execution.sleep({ ms: opts.pauseMs });
+      await Execution.sleep({ duration: millis(opts.pauseMs) });
       opts.onPause?.();
       source.enqueue(envelope({ name: 'b' }));
       source.close();
@@ -295,7 +317,7 @@ describe('gRPC streaming on the application port', () => {
     );
     await response.body?.getReader().read();
     abort.abort();
-    await Execution.sleep({ ms: 500 });
+    await Execution.sleep({ duration: millis(500) });
 
     expect(seen.released).toEqual(['signal', 'finally']);
   });
@@ -306,7 +328,12 @@ describe('gRPC streaming on the application port', () => {
     const response = await send({
       path: method('Collect'),
       headers: SIGNED_IN,
-      body: paced({ pauseMs: 300, onPause: () => (atPause = [...seen.received]) }),
+      body: paced({
+        pauseMs: 300,
+        onPause: () => {
+          return (atPause = [...seen.received]);
+        },
+      }),
     });
     const result = await readStream(response);
 
@@ -409,20 +436,26 @@ describe('gRPC streaming on the application port', () => {
         '',
         '',
       ].join('\r\n');
-      const socket = connectTcp({ host: '127.0.0.1', port: application.getServerPort() });
+      const socket = connectTCP({ host: '127.0.0.1', port: application.getServerPort() });
       let answer = '';
       socket.on('data', (chunk) => {
         answer += chunk.toString();
       });
-      const closed = new Promise<boolean>((resolve) => socket.once('close', () => resolve(true)));
+      const closed = new Promise<boolean>((resolve) => {
+        return socket.once('close', () => {
+          return resolve(true);
+        });
+      });
       socket.write(head);
       socket.write(payload);
       // The answer is in, then the start of a second request that never finishes.
-      await Execution.sleep({ ms: 500 });
+      await Execution.sleep({ duration: millis(500) });
       socket.write('POST /api HTTP/1.1\r\nhost: localhost\r\n');
       const isClosed = await Promise.race([
         closed,
-        Execution.sleep({ ms: QUIET_MS }).then(() => false),
+        Execution.sleep({ duration: millis(QUIET_MS) }).then(() => {
+          return false;
+        }),
       ]);
       socket.destroy();
 

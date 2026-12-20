@@ -1,23 +1,24 @@
-import { describe, test, expect } from 'bun:test';
+import { BaseHelper } from '@venizia/ignis-helpers/core';
 import {
   Authentication,
   Authorization,
   AuthorizationDecisions,
+  AuthorizationEnforcerRegistry,
   AuthorizationEnforcerTypes,
+  authorize,
   AuthorizeBindingKeys,
   Container,
-  authorize,
+  MetadataRegistry,
 } from '@venizia/ignis-kernel';
 import type {
-  IAuthUser,
   IAuthorizationEnforcer,
   IAuthorizationRequest,
   IAuthorizeOptions,
+  IAuthUser,
   TAuthorizationDecision,
   TContext,
 } from '@venizia/ignis-kernel';
-import { AuthorizationEnforcerRegistry, MetadataRegistry } from '@venizia/ignis-kernel';
-import { BaseHelper } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 import { Context, type Env, type MiddlewareHandler } from 'hono';
 
 /**
@@ -68,7 +69,9 @@ const createRecordingEnforcer = (opts: {
      */
     async configure(): Promise<void> {
       state.configureCalls += 1;
-      await new Promise((resolve) => setTimeout(resolve, opts.configureDelayMs ?? 5));
+      await new Promise((resolve) => {
+        return setTimeout(resolve, opts.configureDelayMs ?? 5);
+      });
     }
 
     async buildRules(): Promise<IProbeRules> {
@@ -228,7 +231,9 @@ describe('per-request authorization state is not shared across specs', () => {
       spec: {
         action: 'read',
         resource: 'User',
-        domain: () => ({ type: 'Merchant', id: 7 }),
+        domain: () => {
+          return { type: 'Merchant', id: 7 };
+        },
       },
       enforcerName: 'domain',
     });
@@ -278,7 +283,11 @@ describe('AuthorizationEnforcerRegistry warms an enforcer once', () => {
       ],
     });
 
-    await Promise.all(Array.from({ length: 40 }, () => registry.resolveEnforcer({ name: 'slow' })));
+    await Promise.all(
+      Array.from({ length: 40 }, () => {
+        return registry.resolveEnforcer({ name: 'slow' });
+      }),
+    );
 
     expect(slow.state.configureCalls).toBe(1);
 
@@ -311,7 +320,9 @@ describe('AuthorizationEnforcerRegistry warms an enforcer once', () => {
 
       async configure(): Promise<void> {
         attempts += 1;
-        await new Promise((resolve) => setTimeout(resolve, 1));
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 1);
+        });
 
         if (attempts === 1) {
           throw new Error('warmup failed');

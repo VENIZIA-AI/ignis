@@ -1,5 +1,5 @@
+import { Environment } from '#src/modules/env/index';
 import { describe, expect, test } from 'bun:test';
-import { Environment } from '@/modules/env';
 
 /** `DEVELOPMENT_ENVS` is the allowlist the error middleware consults before letting a response carry a stack trace, SQL constraint name, or raw driver message - anything not in it is treated as production. */
 describe('Environment.DEVELOPMENT_ENVS - who may see an unsanitized error', () => {

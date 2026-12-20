@@ -1,22 +1,22 @@
+import type { Container } from '#src/helpers/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { BaseProvider } from '@venizia/ignis-kernel';
-import type { Container } from '@/helpers';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
+import { BaseProvider } from '@venizia/ignis-kernel';
+import { MailGuard } from '../common/guard.ts';
 import type {
-  IAmazonSesMailOptions,
+  IAmazonSESMailOptions,
   ICustomMailOptions,
   IMailgunMailOptions,
   IMailTransport,
   INodemailerMailOptions,
   TMailOptions,
-} from '../common';
-import { MailErrors, MailProviders } from '../common';
+} from '../common/index.ts';
+import { MailErrors, MailProviders } from '../common/index.ts';
 import {
-  AmazonSesTransportHelper,
+  AmazonSESTransportHelper,
   MailgunTransportHelper,
   NodemailerTransportHelper,
-} from '../helpers';
-import { MailTypeUtility } from '../utilities';
+} from '../helpers/index.ts';
 
 /** Builds the transport for the given mail options; throws on an unsupported provider. */
 export type TGetMailTransportFn = (options: TMailOptions) => IMailTransport;
@@ -43,7 +43,7 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
         }
 
         case MailProviders.AMAZON_SES: {
-          return this.createAmazonSesTransport(options);
+          return this.createAmazonSESTransport(options);
         }
 
         case MailProviders.CUSTOM: {
@@ -91,11 +91,11 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
     });
   }
 
-  private createAmazonSesTransport(options: TMailOptions): AmazonSesTransportHelper {
-    if (this.isAmazonSesOptions(options)) {
-      this.logger.for(this.createAmazonSesTransport.name).info('Initializing Amazon SES transport');
+  private createAmazonSESTransport(options: TMailOptions): AmazonSESTransportHelper {
+    if (this.isAmazonSESOptions(options)) {
+      this.logger.for(this.createAmazonSESTransport.name).info('Initializing Amazon SES transport');
 
-      return new AmazonSesTransportHelper({ config: options.config, module: options.module });
+      return new AmazonSESTransportHelper({ config: options.config, module: options.module });
     }
 
     throw getError({
@@ -114,11 +114,11 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
       });
     }
 
-    if (!MailTypeUtility.isTransport(options.config)) {
+    if (!MailGuard.isTransport(options.config)) {
       const config: unknown = options.config;
-      const missingMethods = ['send', 'verify'].filter(
-        (method) => !Parser.isRecord(config) || typeof config[method] !== 'function',
-      );
+      const missingMethods = ['send', 'verify'].filter((method) => {
+        return !Parser.isRecord(config) || typeof config[method] !== 'function';
+      });
 
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -140,7 +140,7 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
     return options.provider === MailProviders.MAILGUN && 'config' in options;
   }
 
-  private isAmazonSesOptions(options: TMailOptions): options is IAmazonSesMailOptions {
+  private isAmazonSESOptions(options: TMailOptions): options is IAmazonSESMailOptions {
     return options.provider === MailProviders.AMAZON_SES && 'config' in options;
   }
 

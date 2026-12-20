@@ -1,6 +1,6 @@
-import type { IDatabaseTransaction } from '@/relational/postgres/datasources';
-import type { TRelationalConnector } from '@/relational/postgres/drivers';
-import type { IRelationalExtraOptions } from '@/relational/core/repositories/common';
+import type { IRelationalExtraOptions } from '#src/relational/core/repositories/common/index';
+import type { IDatabaseTransaction } from '#src/relational/postgres/datasources/index';
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
 
 /**
  * Postgres's `IRelationalExtraOptions`: narrows `transaction` to `IDatabaseTransaction` so

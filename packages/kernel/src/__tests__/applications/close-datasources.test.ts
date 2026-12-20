@@ -1,11 +1,12 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { AbstractDataSource } from '@/base/datasources';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { AbstractDataSource, DataSourceCloseDefaults } from '#src/datasources/index';
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { ProbeDataSource } from '../support/artifact-fixtures';
-import { RecordingLogger } from '../support/recording-logger';
+import { ProbeDataSource } from '../support/artifact-fixtures.ts';
+import { RecordingLogger } from '../support/recording-logger.ts';
 
 /** What each fixture did, in order, across the whole application. */
 class DataSourceJournal {
@@ -16,7 +17,7 @@ class DataSourceJournal {
   }
 }
 
-class StoppableApplication extends RestApplication {
+class StoppableApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'close-datasources-app', version: '0.0.0', description: '' };
   }
@@ -76,21 +77,23 @@ class HangingDataSource extends JournalDataSource {
   }
 }
 
-const buildConfigs = (opts?: { dataSourceCloseTimeoutMs?: number }): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-  ...opts,
-});
+const buildConfigs = (opts?: { dataSourceCloseTimeout?: IDuration }): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+    ...opts,
+  };
+};
 
-const buildApplication = (opts?: { dataSourceCloseTimeoutMs?: number }): StoppableApplication => {
+const buildApplication = (opts?: { dataSourceCloseTimeout?: IDuration }): StoppableApplication => {
   return new StoppableApplication({
     scope: StoppableApplication.name,
     config: buildConfigs(opts),
   });
 };
 
-describe('RestApplication.closeDataSources', () => {
+describe('RESTApplication.closeDataSources', () => {
   beforeEach(() => {
     DataSourceJournal.reset();
   });
@@ -104,11 +107,11 @@ describe('RestApplication.closeDataSources', () => {
 
     await application.stop();
 
-    expect(DataSourceJournal.entries.filter((entry) => entry.startsWith('close:'))).toEqual([
-      'close:OrdersDataSource',
-      'close:BrokenDataSource',
-      'close:AuditDataSource',
-    ]);
+    expect(
+      DataSourceJournal.entries.filter((entry) => {
+        return entry.startsWith('close:');
+      }),
+    ).toEqual(['close:OrdersDataSource', 'close:BrokenDataSource', 'close:AuditDataSource']);
   });
 
   test('a datasource that was registered but never configured is not even constructed', async () => {
@@ -139,7 +142,11 @@ describe('RestApplication.closeDataSources', () => {
     await application.stop();
     await application.stop();
 
-    expect(DataSourceJournal.entries.filter((entry) => entry.startsWith('close:')).length).toBe(2);
+    expect(
+      DataSourceJournal.entries.filter((entry) => {
+        return entry.startsWith('close:');
+      }).length,
+    ).toBe(2);
   });
 
   test('the engine-neutral root has nothing to release', async () => {
@@ -148,8 +155,60 @@ describe('RestApplication.closeDataSources', () => {
     expect(result).toBeUndefined();
   });
 
+  test.each([2 ** 31, 0])(
+    'a timeout of %p ms waits for close() without a limit and logs no failure',
+    async (value) => {
+      const application = buildApplication({
+        dataSourceCloseTimeout: { value, unit: DurationUnits.MILLISECOND },
+      });
+      const logger = new RecordingLogger();
+      application.logger = logger;
+      application.dataSource(OrdersDataSource);
+      await application.registerDataSources();
+
+      await application.stop();
+
+      expect(
+        logger.calls.filter((call) => {
+          return call.message.startsWith('Closed datasource');
+        }),
+      ).toHaveLength(1);
+      expect(
+        logger.calls.filter((call) => {
+          return (
+            call.message.startsWith('Failed to close') || call.message.startsWith('Close timed out')
+          );
+        }),
+      ).toEqual([]);
+    },
+  );
+
+  test.each([-1, Infinity])(
+    'a timeout of %p ms is refused when the application is constructed, so stop() never meets it',
+    (value) => {
+      expect(() => {
+        return buildApplication({
+          dataSourceCloseTimeout: { value, unit: DurationUnits.MILLISECOND },
+        });
+      }).toThrow(/configs\.dataSourceCloseTimeout/);
+    },
+  );
+
+  test('the old dataSourceCloseTimeoutMs key is refused by the types', () => {
+    // @ts-expect-error dataSourceCloseTimeoutMs was renamed dataSourceCloseTimeout
+    const configs: IApplicationConfigs = { ...buildConfigs(), dataSourceCloseTimeoutMs: 50 };
+
+    expect(configs.port).toBe(0);
+  });
+
+  test('the default close timeout is still 10 s', () => {
+    expect(DurationMultipliers.toMilliseconds(DataSourceCloseDefaults.TIMEOUT)).toBe(10_000);
+  });
+
   test('a close() that never settles is given up on, and the next datasource still closes', async () => {
-    const application = buildApplication({ dataSourceCloseTimeoutMs: 50 });
+    const application = buildApplication({
+      dataSourceCloseTimeout: { value: 50, unit: DurationUnits.MILLISECOND },
+    });
     const logger = new RecordingLogger();
     application.logger = logger;
     application.dataSource(HangingDataSource);
@@ -158,19 +217,28 @@ describe('RestApplication.closeDataSources', () => {
 
     await application.stop();
 
-    expect(DataSourceJournal.entries.filter((entry) => entry.startsWith('close:'))).toEqual([
-      'close:HangingDataSource',
-      'close:OrdersDataSource',
-    ]);
+    expect(
+      DataSourceJournal.entries.filter((entry) => {
+        return entry.startsWith('close:');
+      }),
+    ).toEqual(['close:HangingDataSource', 'close:OrdersDataSource']);
     expect(
       logger.calls
-        .filter((call) => call.message.startsWith('Close timed out'))
-        .map((call) => ({ level: call.level, key: call.args[0], timeoutMs: call.args[1] })),
+        .filter((call) => {
+          return call.message.startsWith('Close timed out');
+        })
+        .map((call) => {
+          return { level: call.level, key: call.args[0], timeoutMs: call.args[1] };
+        }),
     ).toEqual([{ level: 'error', key: 'datasources.HangingDataSource', timeoutMs: 50 }]);
     expect(
       logger.calls
-        .filter((call) => call.message.startsWith('Closed datasource'))
-        .map((call) => call.args[0]),
+        .filter((call) => {
+          return call.message.startsWith('Closed datasource');
+        })
+        .map((call) => {
+          return call.args[0];
+        }),
     ).toEqual(['datasources.OrdersDataSource']);
   });
 });

@@ -1,11 +1,14 @@
+import type { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PostgresIdEnricher } from '#src/relational/postgres/models/index';
+import {
+  DefaultCRUDRepository,
+  PGliteCRUDRepository,
+} from '#src/relational/postgres/repositories/index';
+import type { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
 import type { PGlite } from '@electric-sql/pglite';
 import { describe, expect, test } from 'bun:test';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 import type { Pool } from 'pg';
-import type { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { PostgresIdEnricher } from '@/relational/postgres/models';
-import type { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { DefaultCRUDRepository, PGliteCRUDRepository } from '@/relational/postgres/repositories';
 
 /**
  * `tsc --noEmit` (`make typecheck`) is the real gate for this file: `bun test` strips types. The short form
@@ -18,10 +21,13 @@ const noteTable = pgTable('Note927', {
 });
 
 declare const pgliteDataSource: BasePostgresDataSource<{}, {}, {}, PGlite>;
+
 declare const poolDataSource: BasePostgresDataSource<{}, {}, {}, Pool>;
+
 declare const sqliteDataSource: BaseSqliteDataSource;
 
 class PGliteNoteRepository extends PGliteCRUDRepository<typeof noteTable> {}
+
 class PoolNoteRepository extends DefaultCRUDRepository<typeof noteTable> {}
 
 type TIsAny<T> = 0 extends 1 & T ? true : false;

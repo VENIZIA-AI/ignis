@@ -1,13 +1,13 @@
-import { ArticleRepository } from '@/repositories/article.repository';
-import { controller, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { ArticleRepository } from '#src/repositories/article.repository';
+import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/articles';
 
 /** Generates GET /count, GET /, GET /find-one, GET /:id, POST /, PATCH /:id, PATCH /, DELETE /:id, DELETE /. */
-const BaseCrudController = CrudControllerFactory.build({
+const BaseCRUDController = CRUDControllerFactory.build({
   repository: ArticleRepository,
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: true,
     updateById: true,
     updateBy: true,
@@ -17,4 +17,4 @@ const BaseCrudController = CrudControllerFactory.build({
 });
 
 @controller({ path: BASE_PATH })
-export class ArticleController extends BaseCrudController {}
+export class ArticleController extends BaseCRUDController {}

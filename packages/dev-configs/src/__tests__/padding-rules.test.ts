@@ -1,16 +1,18 @@
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
-import {
-  eslintConfigs,
-  houseConfigs,
-  namingConventionConfigs,
-  paddingConfigs,
-  reactHouseConfigs,
-} from '../linters';
-import { LinesBetweenClassMembersRule, PaddingLineBetweenStatementsRule } from '../linters/rules';
+import { LinesBetweenClassMembersRule, PaddingLineBetweenStatementsRule } from '../linters/house';
+import { FlatConfigs, houseConfigs, reactHouseConfigs } from './support/flat-configs';
 
-/** The padding configs ride on the TypeScript parser of the naming configs, as they do inside `houseConfigs`. */
-const CONFIGS = [...namingConventionConfigs, ...paddingConfigs];
+/** The two padding rules alone, on the TypeScript parser, as the house preset sets them. */
+const CONFIGS = FlatConfigs.fromOverrides([
+  {
+    files: ['**/*.{ts,tsx,mts,cts}'],
+    rules: {
+      [PaddingLineBetweenStatementsRule.NAME]: PaddingLineBetweenStatementsRule.build(),
+      [LinesBetweenClassMembersRule.NAME]: LinesBetweenClassMembersRule.build(),
+    },
+  },
+]);
 
 /** Runs the padding configs on `code` with `--fix` semantics and returns the fixed source. */
 const fixed = (code: string): string => {
@@ -24,7 +26,9 @@ const leftover = (code: string): string[] => {
   const output = fixed(code);
   const messages = new Linter().verify(output, CONFIGS, { filename: 'src/subject.ts' });
 
-  return messages.map((message) => `${message.ruleId}: ${message.message}`);
+  return messages.map((message) => {
+    return `${message.ruleId}: ${message.message}`;
+  });
 };
 
 describe('a blank line after the import block', () => {
@@ -120,7 +124,11 @@ describe('a blank line around a block-like statement', () => {
     ].join('\n');
     const output = fixed(before);
 
-    expect(output.split('\n').filter((line) => line === '')).toHaveLength(8);
+    expect(
+      output.split('\n').filter((line) => {
+        return line === '';
+      }),
+    ).toHaveLength(8);
     expect(leftover(before)).toEqual([]);
   });
 
@@ -171,6 +179,15 @@ describe('a blank line around a block-like statement', () => {
     expect(fixed(code)).toBe(code);
   });
 
+  test('a labelled loop is padded from its label, whatever stands between the label and the loop', () => {
+    const before =
+      'function f(xs: number[]) {\n  a();\n  outer:\n\n  for (const x of xs) {\n    b(x);\n  }\n}\n';
+
+    expect(fixed(before)).toBe(
+      'function f(xs: number[]) {\n  a();\n\n  outer:\n\n  for (const x of xs) {\n    b(x);\n  }\n}\n',
+    );
+  });
+
   test('no blank line is needed at the start or the end of a block', () => {
     const code = `function f(a: boolean) {\n  if (a) {\n    g();\n  }\n}\n`;
 
@@ -218,16 +235,18 @@ describe('where the rules are wired', () => {
   const ruleNames = [PaddingLineBetweenStatementsRule.NAME, LinesBetweenClassMembersRule.NAME];
 
   for (const [name, configs] of [
-    ['paddingConfigs', paddingConfigs],
     ['houseConfigs', houseConfigs],
     ['reactHouseConfigs', reactHouseConfigs],
-    ['eslintConfigs', eslintConfigs],
   ] as const) {
     test(`${name} turns both rules on as errors`, () => {
-      const rules = configs.flatMap((config) => Object.entries(config.rules ?? {}));
+      const rules = configs.flatMap((config) => {
+        return Object.entries(config.rules ?? {});
+      });
 
       for (const ruleName of ruleNames) {
-        const entry = rules.find(([key]) => key === ruleName)?.[1];
+        const entry = rules.find(([key]) => {
+          return key === ruleName;
+        })?.[1];
         const severity = Array.isArray(entry) ? entry[0] : entry;
 
         expect(severity).toBe('error');
@@ -235,10 +254,10 @@ describe('where the rules are wired', () => {
     });
   }
 
-  test('the rule names are the @stylistic ones', () => {
+  test('the rule names are the house ones', () => {
     expect(ruleNames).toEqual([
-      '@stylistic/padding-line-between-statements',
-      '@stylistic/lines-between-class-members',
+      '@venizia/padding-line-between-statements',
+      '@venizia/lines-between-class-members',
     ]);
   });
 });

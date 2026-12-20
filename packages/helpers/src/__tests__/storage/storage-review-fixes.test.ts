@@ -1,13 +1,13 @@
 /** The behaviours the storage review changed: bounded concurrency, an honest `maxKeys`, and a copied container. */
 
+import { StorageConcurrency } from '#src/modules/storage/common/index';
+import type { IUploadFile } from '#src/modules/storage/common/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
+import { MemoryStorageHelper } from '#src/modules/storage/in-memory/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DiskHelper } from '@/modules/storage/disk';
-import { MemoryStorageHelper } from '@/modules/storage/in-memory';
-import { StorageConcurrency } from '@/modules/storage/common';
-import type { IUploadFile } from '@/modules/storage/common';
 
 const roots: string[] = [];
 
@@ -19,12 +19,14 @@ const buildDisk = (): { root: string; helper: DiskHelper } => {
   return { root, helper: new DiskHelper({ basePath: root }) };
 };
 
-const buildFile = (name: string): IUploadFile => ({
-  originalName: name,
-  mimetype: 'image/png',
-  buffer: Buffer.from('x'),
-  size: 1,
-});
+const buildFile = (name: string): IUploadFile => {
+  return {
+    originalName: name,
+    mimetype: 'image/png',
+    buffer: Buffer.from('x'),
+    size: 1,
+  };
+};
 
 afterEach(() => {
   const rootsList = roots.splice(0);
@@ -38,7 +40,9 @@ describe('upload runs with bounded concurrency', () => {
   /** Unbounded, 200 files meant 200 simultaneous writes; the ceiling is what keeps sockets and handles finite. */
   test('never exceeds the configured limit, and still writes every file', async () => {
     const { helper } = buildDisk();
-    const files = Array.from({ length: 200 }, (_, index) => buildFile(`file-${index}.png`));
+    const files = Array.from({ length: 200 }, (_, index) => {
+      return buildFile(`file-${index}.png`);
+    });
 
     let inFlight = 0;
     let peak = 0;
@@ -62,12 +66,20 @@ describe('upload runs with bounded concurrency', () => {
 
   test('results keep the order of the input, not the order they finished', async () => {
     const { helper } = buildDisk();
-    const files = Array.from({ length: 40 }, (_, index) => buildFile(`ordered-${index}.png`));
+    const files = Array.from({ length: 40 }, (_, index) => {
+      return buildFile(`ordered-${index}.png`);
+    });
 
     const results = await helper.upload({ bucket: { name: 'images' }, files });
 
-    expect(results.map((result) => result.object.key)).toEqual(
-      files.map((file) => file.originalName.toLowerCase()),
+    expect(
+      results.map((result) => {
+        return result.object.key;
+      }),
+    ).toEqual(
+      files.map((file) => {
+        return file.originalName.toLowerCase();
+      }),
     );
   });
 });

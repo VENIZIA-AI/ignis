@@ -5,7 +5,7 @@ export class KafkaBundlerPluginNames {
 }
 
 /** Module specifiers and filter the WASM plugin matches for `@platformatic/wasm-utils`. */
-export class PlatformaticWasmSpecifiers {
+export class PlatformaticWASMSpecifiers {
   static readonly ENTRYPOINT = '@platformatic/wasm-utils';
   static readonly BUNDLED_ENTRYPOINT = '@platformatic/wasm-utils/bundled';
   static readonly ENTRYPOINT_FILTER = /^@platformatic\/wasm-utils$/;

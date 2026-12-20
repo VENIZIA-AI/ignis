@@ -1,30 +1,35 @@
-import { afterEach, describe, test, expect } from 'bun:test';
-import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { getError } from '@venizia/ignis-helpers/core';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-
-import { datasource, model, repository } from '@venizia/ignis-kernel';
-import { DuckTypingUtility } from '@/common/internal';
-import { BaseSearchDataSource } from '@/search/core/datasources';
-import { type ISearchConnector } from '@/search/core';
-import { type ISearchDataSourceOptions } from '@/search/core/datasources';
-import { BasePostgresEntity } from '@/relational/postgres/models';
+import { DuckTyping } from '#src/common/internal/index';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import {
+  BaseSearchDataSource,
+  type ISearchDataSourceOptions,
+} from '#src/search/core/datasources/index';
+import { type ISearchConnector } from '#src/search/core/index';
 import {
   BaseSearchEntity,
-  SearchCollectionFactory,
   field,
   type ISearchCollectionDefinition,
-} from '@/search/core/models';
-import { type ISearchQueryDialect, SearchFilterOutcomes } from '@/search/core/repositories/common';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
+  SearchCollectionFactory,
+} from '#src/search/core/models/index';
+import {
+  type ISearchQueryDialect,
+  SearchFilterOutcomes,
+} from '#src/search/core/repositories/common/index';
+import { getError } from '@venizia/ignis-helpers/core';
+import { datasource, MetadataRegistry, model, repository } from '@venizia/ignis-kernel';
+import { afterEach, describe, expect, test } from 'bun:test';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** A fake that carries only the members a test reaches, stated as a guard so it can be handed over as the connector. */
-const hasMultiSearch = (value: unknown): value is ISearchConnector =>
-  DuckTypingUtility.hasMembers({ value, members: { multiSearch: 'function' } });
+const hasMultiSearch = (value: unknown): value is ISearchConnector => {
+  return DuckTyping.hasMembers({ value, members: { multiSearch: 'function' } });
+};
 
-const isNamedConnector = (value: unknown): value is ISearchConnector =>
-  DuckTypingUtility.hasMembers({ value, members: { name: 'string' } });
+const isNamedConnector = (value: unknown): value is ISearchConnector => {
+  return DuckTyping.hasMembers({ value, members: { name: 'string' } });
+};
 
 const buildNamedConnector = (name: string): ISearchConnector => {
   const connector = { name };
@@ -51,15 +56,34 @@ class FakeSearchDataSource extends BaseSearchDataSource<{}> {
   getQueryDialect(): ISearchQueryDialect {
     // The neutral datasource tier never calls the dialect; a stub keeps this test engine-free.
     return {
-      build: () => ({ query: '*' }),
-      toWhere: () => '',
-      compileWhere: () => ({ outcome: SearchFilterOutcomes.MATCH_ALL }),
-      fieldNotFoundError: (opts) => new Error(opts.field),
-      includeNotSupportedError: () => new Error('include'),
-      canExpress: () => true,
-      conjoin: () => ({ outcome: SearchFilterOutcomes.MATCH_ALL }),
-      applySearchInput: () => undefined,
-      toWireParams: () => ({}),
+      build: () => {
+        return { query: '*' };
+      },
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- the interface still requires the deprecated `toWhere`, so the stub must define it
+      toWhere: () => {
+        return '';
+      },
+      compileWhere: () => {
+        return { outcome: SearchFilterOutcomes.MATCH_ALL };
+      },
+      fieldNotFoundError: (opts) => {
+        return new Error(opts.field);
+      },
+      includeNotSupportedError: () => {
+        return new Error('include');
+      },
+      canExpress: () => {
+        return true;
+      },
+      conjoin: () => {
+        return { outcome: SearchFilterOutcomes.MATCH_ALL };
+      },
+      applySearchInput: () => {
+        return undefined;
+      },
+      toWireParams: () => {
+        return {};
+      },
     };
   }
 
@@ -74,6 +98,7 @@ class FakeSearchDataSource extends BaseSearchDataSource<{}> {
 
 // Distinct class identities per describe block - keeps registry entries isolated, since the model registry is a process-wide singleton.
 class DiscoveryDataSource extends FakeSearchDataSource {}
+
 class ProvisionDataSource extends FakeSearchDataSource {}
 
 describe('BaseSearchDataSource - discoverCollections / getSchema', () => {
@@ -144,7 +169,9 @@ describe('BaseSearchDataSource - discoverCollections / getSchema', () => {
   });
 
   test('a class with neither static is skipped, not thrown', () => {
-    expect(() => dataSource.getSchema()).not.toThrow();
+    expect(() => {
+      return dataSource.getSchema();
+    }).not.toThrow();
   });
 
   test('@repository bindings were registered for every fixture repository', () => {
@@ -212,9 +239,13 @@ describe('BaseSearchDataSource - provisionCollections', () => {
 
     await dataSource['provisionCollections']();
 
-    expect(dataSource.ensureCalls.map((item) => item.name).sort()).toEqual(
-      ['gadgets', 'widgets'].sort(),
-    );
+    expect(
+      dataSource.ensureCalls
+        .map((item) => {
+          return item.name;
+        })
+        .sort(),
+    ).toEqual(['gadgets', 'widgets'].sort());
   });
 
   test('provisionCollections() is skipped entirely when autoProvision is false', async () => {
@@ -301,16 +332,35 @@ describe('BaseSearchDataSource - multiSearch injects @model hidden fields into e
 
     override getQueryDialect(): ISearchQueryDialect {
       return {
-        build: () => ({ query: '*' }),
-        toWhere: () => '',
-        compileWhere: () => ({ outcome: SearchFilterOutcomes.MATCH_ALL }),
-        fieldNotFoundError: (opts) => new Error(opts.field),
-        includeNotSupportedError: () => new Error('include'),
-        canExpress: () => true,
-        conjoin: () => ({ outcome: SearchFilterOutcomes.MATCH_ALL }),
-        applySearchInput: () => undefined,
+        build: () => {
+          return { query: '*' };
+        },
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- the interface still requires the deprecated `toWhere`, so the stub must define it
+        toWhere: () => {
+          return '';
+        },
+        compileWhere: () => {
+          return { outcome: SearchFilterOutcomes.MATCH_ALL };
+        },
+        fieldNotFoundError: (opts) => {
+          return new Error(opts.field);
+        },
+        includeNotSupportedError: () => {
+          return new Error('include');
+        },
+        canExpress: () => {
+          return true;
+        },
+        conjoin: () => {
+          return { outcome: SearchFilterOutcomes.MATCH_ALL };
+        },
+        applySearchInput: () => {
+          return undefined;
+        },
         // Echo the neutral query verbatim so the merged excludeFields is observable on the captured entry.
-        toWireParams: ({ query }) => ({ ...query }),
+        toWireParams: ({ query }) => {
+          return { ...query };
+        },
       };
     }
 
@@ -362,7 +412,7 @@ describe('BaseSearchDataSource - multiSearch injects @model hidden fields into e
       ],
     });
 
-    // SearchQueryParamsUtility.toSearchQueryParams comma-joins excludeFields; the injected 'secret' unions with caller 'other'.
+    // SearchQuery.from comma-joins excludeFields; the injected 'secret' unions with caller 'other'.
     const known = dataSource.capturedSearches[0];
     expect(String(known['excludeFields']).split(',').sort()).toEqual(['other', 'secret']);
 
@@ -428,8 +478,12 @@ describe('BaseSearchDataSource - duplicate collection name (loud, not silent las
   test('getSchema() throws naming both offending classes', () => {
     const dataSource = new DuplicateNameDataSource({ name: 'duplicate-name-ds', config: {} });
 
-    expect(() => dataSource.getSchema()).toThrow(/shared-collection-name/);
-    expect(() => dataSource.getSchema()).toThrow(/FirstDocument/);
+    expect(() => {
+      return dataSource.getSchema();
+    }).toThrow(/shared-collection-name/);
+    expect(() => {
+      return dataSource.getSchema();
+    }).toThrow(/FirstDocument/);
   });
 });
 
@@ -450,9 +504,15 @@ describe('BaseSearchDataSource - connector lifecycle (shared by every engine dat
   test('getConnector() before configure() throws the not-initialized error', () => {
     const dataSource = new LifecycleDataSource({ name: 'lifecycle-ds', config: {} });
 
-    expect(() => dataSource.getConnector()).toThrow(/Connector not initialized/);
-    expect(() => dataSource.getConnector()).toThrow(/Call configure\(\) first/);
-    expect(() => dataSource.getConnector()).toThrow(/lifecycle-ds/);
+    expect(() => {
+      return dataSource.getConnector();
+    }).toThrow(/Connector not initialized/);
+    expect(() => {
+      return dataSource.getConnector();
+    }).toThrow(/Call configure\(\) first/);
+    expect(() => {
+      return dataSource.getConnector();
+    }).toThrow(/lifecycle-ds/);
   });
 
   test('an injected connector is used verbatim - createConnector() is never called', async () => {
@@ -546,8 +606,9 @@ describe('BaseSearchDataSource - APP_ENV_AUTO_PROVISION_COLLECTION', () => {
     }
   }
 
-  const build = (autoProvision?: boolean) =>
-    new EnvDataSource({ name: EnvDataSource.name, config: {}, autoProvision });
+  const build = (autoProvision?: boolean) => {
+    return new EnvDataSource({ name: EnvDataSource.name, config: {}, autoProvision });
+  };
 
   test('a true word provisions', () => {
     process.env[KEY] = 'yes';
@@ -558,7 +619,9 @@ describe('BaseSearchDataSource - APP_ENV_AUTO_PROVISION_COLLECTION', () => {
   test('a value that is no boolean word is refused, with the name of the setting', () => {
     process.env[KEY] = 'maybe';
 
-    expect(() => build()).toThrow(`[toBoolean] ${KEY}: "maybe" is not a boolean`);
+    expect(() => {
+      return build();
+    }).toThrow(`[toBoolean] ${KEY}: "maybe" is not a boolean`);
   });
 
   test('the autoProvision option wins, and the setting is not read', () => {

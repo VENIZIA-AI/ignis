@@ -9,6 +9,43 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 3 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `IRedisPubSub`
+
+*interface*
+
+Publish to many topics and subscribe on the helper client. `publish` serialises the payload as JSON and deflates it when `useCompress` is set.
+
+```ts
+export interface IRedisPubSub {
+    publish<T>(opts: {
+        topics: Array<string>;
+        payload: T;
+        useCompress?: boolean;
+    }): Promise<void>;
+    subscribe(opts: {
+        topic: string;
+    }): void;
+    unsubscribe(opts: {
+        topic: string;
+    }): void;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
+
+## `IRedisSentinelHelperOptions`
+
+*interface*
+
+Options for `RedisSentinelHelper`: connection props, lifecycle callbacks and an optional `ioredis` module.
+
+```ts
+export interface IRedisSentinelHelperOptions extends IRedisSentinelHelperProps, IRedisHelperCallbacks, IRedisModuleOption {
+}
+```
+
+Source: `packages/helpers/src/modules/redis/sentinel/types.ts`
+
 ## `IRedisSentinelHelperProps`
 
 *interface*
@@ -136,98 +173,16 @@ export interface IRequestedRemark {
 }
 ```
 
-Source: `packages/helpers/src/utilities/request.utility.ts`
+Source: `packages/helpers/src/modules/request/multipart.ts`
 
-## `ISecretHydrateEntry`
-
-*interface*
-
-A bundle at `path` to copy into environment variables; keys map by `prefix` or by explicit `keys`.
-
-```ts
-export interface ISecretHydrateEntry {
-    path: string;
-    prefix?: string;
-    /** Explicit vaultKey -> envKey overrides. Takes precedence over `prefix`. */
-    keys?: Record<string, string>;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
-
-## `ISecretLease`
-
-*interface*
-
-A dynamic, lease-bearing secret (e.g. Vault `database/creds/...`).
-
-```ts
-export interface ISecretLease {
-    value: Record<string, string>;
-    leaseId: string;
-    ttlSeconds: number;
-    renewable: boolean;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/lease.ts`
-
-## `ISecretLeaseEntry`
-
-*interface*
-
-A leased secret at `path`, registered under the consumer binding `key`.
-
-```ts
-export interface ISecretLeaseEntry {
-    /** Logical/binding key of the consuming datasource, e.g. 'datasources.postgres'. */
-    key: string;
-    path: string;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
-
-## `ISecretRotatable`
-
-*interface*
-
-A live consumer (pool holder) that rebuilds gracefully when its secret rotates.
-
-```ts
-export interface ISecretRotatable {
-    onSecretRotated(opts: {
-        key: string;
-        secret: Record<string, string>;
-    }): Promise<void>;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/lease.ts`
-
-## `ISecretRotationEvent`
-
-*interface*
-
-Passed to rotation handlers: the `key` that rotated and its new lease.
-
-```ts
-export interface ISecretRotationEvent {
-    key: string;
-    lease: ISecretLease;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/lease.ts`
-
-## `ISecretsHelper`
+## `ISecretHelper`
 
 *interface*
 
 Contract of a secrets provider: cached reads, dynamic leases with rotation handlers, and shutdown.
 
 ```ts
-export interface ISecretsHelper extends IConfigurable {
+export interface ISecretHelper extends IConfigurable {
     /** The string under `key`, or `undefined`. */
     get(opts: {
         path: string;
@@ -263,24 +218,28 @@ export interface ISecretsHelper extends IConfigurable {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/helper.ts`
+Source: `packages/helpers/src/modules/secret/common/types/helper.ts`
 
-## `ISecretsHelperOptions`
+## `ISecretHelperOptions`
 
 *interface*
 
 Constructor options of a secrets provider. `clock` and `timers` can be replaced in tests.
 
 ```ts
-export interface ISecretsHelperOptions {
+export interface ISecretHelperOptions {
     scope: string;
     identifier?: string;
     /**
-     * TTL in seconds of the get/getBundle cache.
+     * TTL of the get/getBundle cache.
      *
-     * @default 300
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    cacheTtlSeconds?: number;
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
+    cacheTtlSeconds?: never;
     /**
      * Renew a lease at ttl * ratio; must be within (0, 1].
      *
@@ -292,7 +251,89 @@ export interface ISecretsHelperOptions {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/helper.ts`
+Source: `packages/helpers/src/modules/secret/common/types/helper.ts`
+
+## `ISecretHydrateEntry`
+
+*interface*
+
+A bundle at `path` to copy into environment variables; keys map by `prefix` or by explicit `keys`.
+
+```ts
+export interface ISecretHydrateEntry {
+    path: string;
+    prefix?: string;
+    /** Explicit vaultKey -> envKey overrides. Takes precedence over `prefix`. */
+    keys?: Record<string, string>;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
+
+## `ISecretLease`
+
+*interface*
+
+A dynamic, lease-bearing secret (e.g. Vault `database/creds/...`).
+
+```ts
+export interface ISecretLease {
+    value: Record<string, string>;
+    leaseId: string;
+    ttl: IDuration;
+    renewable: boolean;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/lease.ts`
+
+## `ISecretLeaseEntry`
+
+*interface*
+
+A leased secret at `path`, registered under the consumer binding `key`.
+
+```ts
+export interface ISecretLeaseEntry {
+    /** Logical/binding key of the consuming datasource, e.g. 'datasources.postgres'. */
+    key: string;
+    path: string;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
+
+## `ISecretRotatable`
+
+*interface*
+
+A live consumer (pool holder) that rebuilds gracefully when its secret rotates.
+
+```ts
+export interface ISecretRotatable {
+    onSecretRotated(opts: {
+        key: string;
+        secret: Record<string, string>;
+    }): Promise<void>;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/lease.ts`
+
+## `ISecretRotationEvent`
+
+*interface*
+
+Passed to rotation handlers: the `key` that rotated and its new lease.
+
+```ts
+export interface ISecretRotationEvent {
+    key: string;
+    lease: ISecretLease;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/lease.ts`
 
 ## `IStorageHelper`
 
@@ -364,7 +405,7 @@ export interface IStorageHelper {
     getMediaType(opts: {
         mimeType: string;
     }): string;
-    getMimeType(opts: {
+    getMIMEType(opts: {
         filename: string;
     }): string;
 }
@@ -402,20 +443,20 @@ export interface IStorageReadCondition {
 
 Source: `packages/helpers/src/modules/storage/common/types.ts`
 
-## `ISystemEnvsSecretsRegistration`
+## `ISystemEnvSecretRegistration`
 
 *interface*
 
 Registers the process environment as the provider; it takes no `config`.
 
 ```ts
-export interface ISystemEnvsSecretsRegistration extends IBaseSecretsRegistration {
+export interface ISystemEnvSecretRegistration extends IBaseSecretRegistration {
     provider: typeof SecretProviders.SYSTEM_ENVS;
     config?: undefined;
 }
 
 /** What every registration carries, whatever its provider. */
-interface IBaseSecretsRegistration {
+interface IBaseSecretRegistration {
     hydrate?: Array<ISecretHydrateEntry>;
     lease?: Array<ISecretLeaseEntry>;
     /**
@@ -425,27 +466,31 @@ interface IBaseSecretsRegistration {
      */
     renewBeforeRatio?: number;
     /**
-     * TTL (seconds) for the static get/getBundle cache.
+     * TTL for the static get/getBundle cache.
      *
-     * @default 300
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    cacheTtlSeconds?: number;
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
+    cacheTtlSeconds?: never;
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
 
-## `ITcpSocketClient`
+## `ITCPSocketClient`
 
 *interface*
 
-A client connected to `BaseNetworkTcpServer`: its `id`, `socket`, authentication `state`, `subscriptions` and `storage` (connect and authenticate times, the pending authenticate timer).
+A client connected to `BaseNetworkTCPServer`: its `id`, `socket`, authentication `state`, `subscriptions` and `storage` (connect and authenticate times, the pending authenticate timer).
 
 ```ts
-export interface ITcpSocketClient<SocketClientType> {
+export interface ITCPSocketClient<SocketClientType> {
     id: string;
     socket: SocketClientType;
-    state: TTcpClientState;
+    state: TTCPClientState;
     subscriptions: Set<string>;
     storage: {
         connectedAt: Date;
@@ -458,21 +503,21 @@ export interface ITcpSocketClient<SocketClientType> {
 
 Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`
 
-## `ITcpSocketServerOptions`
+## `ITCPSocketServerOptions`
 
 *interface*
 
-Options of `BaseNetworkTcpServer`. With `authenticateOptions.required`, `duration` (milliseconds, greater than 0) is how long a client has to authenticate before its socket is ended; the constructor throws without it. `createServerFn` builds the server, so one class serves plain and TLS.
+Options of `BaseNetworkTCPServer`. With `authenticateOptions.required`, `duration` (greater than 0) is how long a client has to authenticate before its socket is ended; the constructor throws without it. `createServerFn` builds the server, so one class serves plain and TLS.
 
 ```ts
-export interface ITcpSocketServerOptions<SocketServerOptions extends ServerOpts = ServerOpts, SocketServerType extends SocketServer = SocketServer, SocketClientType extends SocketClient = SocketClient> {
+export interface ITCPSocketServerOptions<SocketServerOptions extends ServerOpts = ServerOpts, SocketServerType extends SocketServer = SocketServer, SocketClientType extends SocketClient = SocketClient> {
     scope?: string;
     identifier: string;
     serverOptions: Partial<SocketServerOptions>;
     listenOptions: Partial<ListenOptions>;
     authenticateOptions: {
         required: boolean;
-        duration?: number;
+        duration?: IDuration;
     };
     extraEvents?: Record<string, (opts: {
         id: string;
@@ -523,7 +568,7 @@ export interface ITimerAdapter {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/timer.ts`
+Source: `packages/helpers/src/modules/secret/common/types/timer.ts`
 
 ## `IUploadFile`
 
@@ -741,7 +786,7 @@ Source: `packages/helpers/src/modules/socket/websocket/common/types/hooks.ts`
 
 *interface*
 
-The options of `WebSocketServerHelper` that do not concern authentication. Timeouts and intervals are milliseconds.
+The options of `WebSocketServerHelper` that do not concern authentication. Timeouts and intervals are `IDuration`.
 
 ```ts
 export interface IWebSocketServerBaseOptions<MetadataType extends Record<string, unknown> = Record<string, unknown>> {
@@ -756,21 +801,21 @@ export interface IWebSocketServerBaseOptions<MetadataType extends Record<string,
     /**
      * Time a client has to authenticate before it is disconnected.
      *
-     * @default 5_000
+     * @default WebSocketDefaults.AUTH_TIMEOUT
      */
-    authTimeout?: number;
+    authTimeout?: IDuration;
     /**
      * Time between heartbeats.
      *
-     * @default 30_000
+     * @default WebSocketDefaults.HEARTBEAT_INTERVAL
      */
-    heartbeatInterval?: number;
+    heartbeatInterval?: IDuration;
     /**
      * Time without a heartbeat before the client is disconnected (3 missed heartbeats at the default interval).
      *
-     * @default 90_000
+     * @default WebSocketDefaults.HEARTBEAT_TIMEOUT
      */
-    heartbeatTimeout?: number;
+    heartbeatTimeout?: IDuration;
     /**
      * Maximum concurrent encryption operations.
      *
@@ -918,18 +963,18 @@ export declare const LEADING_OR_TRAILING_HYPHENS_PATTERN: RegExp;
 
 Source: `packages/helpers/src/modules/slug/common/constants.ts`
 
-## `LogFormatUtility`
+## `LogFormat`
 
 *class*
 
 Renders a log message and its arguments to one string, redacting secret keys and inspecting objects to a bounded depth (`APP_ENV_LOGGER_INSPECT_DEPTH`, default 5).
 
 ```ts
-export declare class LogFormatUtility {
+export declare class LogFormat {
     private static resolveDepth;
     private static buildInspectOptions;
     /** Formats like `util.format`, but `%s` inspects to configured depth instead of Node's hard-coded `depth: 0` (no inspect option overrides that), and `%j` is projected into a JSON-safe shape first. Per-placeholder only - handing `%j` the widened STRING would emit a JSON-quoted inspect dump instead of an object. */
-    static formatMessage(opts: {
+    static message(opts: {
         message: string;
         args: Array<unknown>;
         inspectOptions?: util.InspectOptions;
@@ -939,14 +984,14 @@ export declare class LogFormatUtility {
 
 Source: `packages/helpers/src/modules/logger/formatting/deep-splat.ts`
 
-## `LoggerConfigUtility`
+## `LoggerConfig`
 
 *class*
 
 Resolves logger settings (level, color) from configured values and the environment.
 
 ```ts
-export declare class LoggerConfigUtility {
+export declare class LoggerConfig {
     /** The logger's own level, below which a line never reaches ANY transport. Defaults to `debug` - level gating belongs to the wrapper and each transport, and a stricter default here would silently drop lines the wrapper already let through. */
     static resolveLevel(opts: {
         configured?: string;
@@ -1084,14 +1129,14 @@ export declare const MINIMUM_RSA_MODULUS_BITS = 2048;
 
 Source: `packages/helpers/src/modules/crypto/common/constants.ts`
 
-## `ModuleUtility`
+## `Modular`
 
 *class*
 
 Loads an optional peer without letting `Bun.build` see it: every specifier stays a parameter, so there is no literal (nor a `minify.syntax`-folded const) for the bundler to resolve.
 
 ```ts
-export declare class ModuleUtility {
+export declare class Modular {
     /**
      * Peers handed over by the application, keyed by specifier. Checked before any filesystem lookup. The map lives in a globalThis slot because a process (or a compiled bundle) can carry two copies of this module, and a peer registered through one copy must be found by the other.
      *
@@ -1100,12 +1145,14 @@ export declare class ModuleUtility {
     private static readonly registered;
     private static sharedRegistry;
     /** Called by the application once it knows its root (`configs.projectRoot` or the cwd); every peer lookup below follows it. Delegates to `ProjectRootRegistry`, which a browser Worker host reaches too through `/core` - the two must share ONE slot. */
-    static setProjectRoot(opts: {
+    static setRoot(opts: {
         projectRoot: string;
     }): void;
-    static getProjectRoot(): string;
+    static root(): string;
     /** Resolves peers against the APP's node_modules (under the project root), not this package's own `dist/` location. */
     private static appRequire;
+    /** True in a `bun build --compile` binary. Bun serves its modules from a virtual folder: `/$bunfs/` on Linux and macOS, `B:/~BUN/` on Windows (the Windows form is from Bun's source, not run here). */
+    private static isCompiled;
     private static fail;
     /**
      * Hands the framework a peer the application already holds, so no filesystem lookup is needed.
@@ -1130,25 +1177,16 @@ export declare class ModuleUtility {
      * Loads the module as an ES module, resolved from the project root: a peer that ships both builds
      * (`bullmq`, `socket.io-client`) is loaded as the copy the application's own `import` gets, not a second
      * one. A module handed over with {@link register} wins; one that does not resolve from the project root is
-     * imported by name as before. Use this everywhere except a constructor, which cannot await - see {@link preload}.
+     * imported by name as before. Use this everywhere except a constructor, which cannot await - see {@link loadSync}.
      */
     static load<T = unknown>(opts: {
         module: string;
     }): Promise<T>;
     /**
-     * The explicit register path for what a constructor needs: loads each module with {@link load} and
-     * registers it, so the synchronous {@link loadSync} returns that ES module copy afterwards. Call it once
-     * at the entrypoint, before the helpers are constructed. A module already registered is kept; every module
-     * is loaded before any is registered, so one that is missing registers nothing.
-     */
-    static preload(opts: {
-        modules: Array<string>;
-    }): Promise<void>;
-    /**
      * Sync twin of {@link load}, for a constructor or any path that cannot await. It resolves with
      * `require`, so a peer that ships both builds comes back as its CommonJS copy - a second instance next to
-     * the one an application's `import` holds, and `instanceof` across the two fails. `await preload(...)` at the
-     * entrypoint registers the ES module copy first, and this returns that.
+     * the one an application's `import` holds, and `instanceof` across the two fails. `register` at the
+     * entrypoint hands over the ES module copy first, and this returns that.
      */
     static loadSync<T = unknown>(opts: {
         module: string;
@@ -1169,13 +1207,57 @@ export declare class ModuleUtility {
 }
 ```
 
-Source: `packages/helpers/src/utilities/module.utility.ts`
+Source: `packages/helpers/src/modules/modular/modular.ts`
+
+## `Multipart`
+
+*class*
+
+Multipart body parsing and `Content-Disposition` header building and parsing for requests and uploads.
+
+```ts
+export declare class Multipart {
+    /** Built on first use: a helper opens a logger, which is work an import alone should not do. */
+    private static uploadTokens?;
+    /** Uniqueness for a spooled filename, not a secret; the helper's 16-byte floor is the shortest it makes. */
+    private static getUploadTokens;
+    static read<C extends IMultipartContext = IMultipartContext>(opts: IParseMultipartOptions<C>): Promise<IParsedMultipartBody>;
+    private static removeSpooled;
+    private static readParts;
+    /** Sanitizes a filename by removing path components and dangerous characters. The result is printable ASCII. */
+    static sanitizeFilename(opts: {
+        filename: string;
+    }): string;
+    private static encodeRfc5987;
+    static contentDisposition(opts: {
+        filename: string;
+        type: TContentDispositionType;
+    }): string;
+}
+
+/** The part of a request context a multipart body is read from: its `formData()`. A Hono context satisfies it. */
+interface IMultipartContext {
+    req: {
+        formData: () => Promise<FormData>;
+    };
+}
+
+interface IParseMultipartOptions<C extends IMultipartContext = IMultipartContext> {
+    storage?: TMultipartStorage;
+    uploadDir?: string;
+    /** The most file parts one request may carry; more is refused (413) before anything is spooled. Unset: no limit. */
+    maxFiles?: number;
+    context: C;
+}
+```
+
+Source: `packages/helpers/src/modules/request/multipart.ts`
 
 ## `MultipartStorages`
 
 *class*
 
-Where `RequestUtility.parseMultipartBody` keeps an uploaded file: MEMORY (a buffer) or DISK (spooled to `uploadDir`).
+Where `Multipart.read` keeps an uploaded file: MEMORY (a buffer) or DISK (spooled to `uploadDir`).
 
 ```ts
 export declare class MultipartStorages extends ConstClass {
@@ -1184,66 +1266,66 @@ export declare class MultipartStorages extends ConstClass {
 }
 ```
 
-Source: `packages/helpers/src/utilities/request.utility.ts`
+Source: `packages/helpers/src/modules/request/multipart.ts`
 
-## `NetworkTcpClient`
+## `NetworkTCPClient`
 
 *class*
 
-`BaseNetworkTcpClient` over a plain `node:net` socket.
+`BaseNetworkTCPClient` over a plain `node:net` socket.
 
 ```ts
-export declare class NetworkTcpClient extends BaseNetworkTcpClient<TcpSocketConnectOpts, Socket> {
-    constructor(opts: Omit<INetworkTcpClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>);
-    static newInstance(opts: Omit<INetworkTcpClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>): NetworkTcpClient;
+export declare class NetworkTCPClient extends BaseNetworkTCPClient<TcpSocketConnectOpts, Socket> {
+    constructor(opts: Omit<INetworkTCPClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>);
+    static newInstance(opts: Omit<INetworkTCPClientProps<TcpSocketConnectOpts, Socket>, 'createClientFn'>): NetworkTCPClient;
 }
 ```
 
 Source: `packages/helpers/src/modules/network/tcp-socket/network-tcp-client.ts`
 
-## `NetworkTcpServer`
+## `NetworkTCPServer`
 
 *class*
 
 Plain TCP server (`node:net`) on top of the shared base server; adds no behavior of its own.
 
 ```ts
-export declare class NetworkTcpServer extends BaseNetworkTcpServer<ServerOpts, SocketServer, SocketClient> {
-    constructor(opts: Omit<ITcpSocketServerOptions, 'createServerFn'>);
-    static newInstance(opts: Omit<ITcpSocketServerOptions, 'createServerFn'>): NetworkTcpServer;
+export declare class NetworkTCPServer extends BaseNetworkTCPServer<ServerOpts, SocketServer, SocketClient> {
+    constructor(opts: Omit<ITCPSocketServerOptions, 'createServerFn'>);
+    static newInstance(opts: Omit<ITCPSocketServerOptions, 'createServerFn'>): NetworkTCPServer;
 }
 ```
 
 Source: `packages/helpers/src/modules/network/tcp-socket/network-tcp-server.ts`
 
-## `NetworkTlsTcpClient`
+## `NetworkTLSTCPClient`
 
 *class*
 
 TLS TCP client (`node:tls` `connect`) on top of the shared base client; `options` are `tls.ConnectionOptions`.
 
 ```ts
-export declare class NetworkTlsTcpClient extends BaseNetworkTcpClient<ConnectionOptions, TLSSocket> {
-    constructor(opts: Omit<INetworkTcpClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>);
-    static newInstance(opts: Omit<INetworkTcpClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>): NetworkTlsTcpClient;
+export declare class NetworkTLSTCPClient extends BaseNetworkTCPClient<ConnectionOptions, TLSSocket> {
+    constructor(opts: Omit<INetworkTCPClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>);
+    static newInstance(opts: Omit<INetworkTCPClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>): NetworkTLSTCPClient;
 }
 ```
 
 Source: `packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts`
 
-## `NetworkTlsTcpServer`
+## `NetworkTLSTCPServer`
 
 *class*
 
 TLS TCP server (`node:tls`) on top of the shared base server; `serverOptions` are `tls.TlsOptions`.
 
 ```ts
-export declare class NetworkTlsTcpServer extends BaseNetworkTcpServer<TlsOptions, Server, SocketClient> {
-    constructor(opts: TTlsTcpServerOptions);
-    static newInstance(opts: TTlsTcpServerOptions): NetworkTlsTcpServer;
+export declare class NetworkTLSTCPServer extends BaseNetworkTCPServer<TlsOptions, Server, SocketClient> {
+    constructor(opts: TTLSTCPServerOptions);
+    static newInstance(opts: TTLSTCPServerOptions): NetworkTLSTCPServer;
 }
 
-type TTlsTcpServerOptions = Omit<ITcpSocketServerOptions<TlsOptions, Server, SocketClient>, 'createServerFn'>;
+type TTLSTCPServerOptions = Omit<ITCPSocketServerOptions<TlsOptions, Server, SocketClient>, 'createServerFn'>;
 ```
 
 Source: `packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts`
@@ -1354,106 +1436,3 @@ Kept out of the `./common` barrel because `hono/jsx` types reach DOM-dependent J
 ```ts
 type PropsWithChildren<P = unknown> = P & { children?: Child | undefined; }
 ```
-
-## `QueueStatuses`
-
-*class*
-
-Lifecycle states of a sequential queue; the numeric prefix orders them.
-
-```ts
-export declare class QueueStatuses {
-    static readonly WAITING = "000_WAITING";
-    static readonly PROCESSING = "100_PROCESSING";
-    static readonly LOCKED = "200_LOCKED";
-    static readonly SETTLED = "300_SETTLED";
-}
-```
-
-Source: `packages/helpers/src/modules/queue/internal/sequential/common/types.ts`
-
-## `REDIS_HELPER_BRAND`
-
-*const*
-
-Registry symbol that marks an instance as a Redis helper; `AbstractRedisHelper.isRedisHelper` tests for it.
-
-```ts
-export declare const REDIS_HELPER_BRAND: unique symbol;
-```
-
-Source: `packages/helpers/src/modules/redis/base/abstract.helper.ts`
-
-## `RedisClusterHelper`
-
-*class*
-
-Redis helper over an ioredis `Cluster`. `autoConnect: false` creates the client with `lazyConnect`; `clusterOptions` is applied last and overrides the defaults.
-
-```ts
-export declare class RedisClusterHelper extends AbstractRedisHelper<Cluster> {
-    private startupNodes;
-    private clusterOpts;
-    private ioredis;
-    constructor(opts: IRedisClusterHelperOptions);
-    duplicateClient(): Cluster;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/cluster/cluster.helper.ts`
-
-## `RedisConcurrency`
-
-*class*
-
-Ceiling on a caller-sized fan-out over one connection; a burst larger than this queues rather than piles up.
-
-```ts
-export declare class RedisConcurrency {
-    static readonly PUBLISH_LIMIT = 32;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/common/constants.ts`
-
-## `RedisDefaults`
-
-*class*
-
-Reconnect defaults of a Redis helper.
-
-```ts
-export declare class RedisDefaults {
-    /** The port of a data node when none is given. */
-    static readonly PORT = 6379;
-    /** Reconnect attempts before the helper gives up: `0` never reconnects, `RETRY_FOREVER` never stops. */
-    static readonly MAX_RETRY = 5;
-    static readonly RETRY_FOREVER = -1;
-    /** The wait before reconnect attempt N, computed by `RetryUtility.computeBackoffDelayMs`. */
-    static readonly RECONNECT_BACKOFF: {
-        strategy: "exponential";
-        initialDelayMs: number;
-        multiplier: number;
-        maxDelayMs: number;
-        jitter: "equal";
-    };
-}
-```
-
-Source: `packages/helpers/src/modules/redis/common/constants.ts`
-
-## `RedisHelperFactory`
-
-*class*
-
-Creates the Redis helper of one topology: `single`, `cluster` or `sentinel`. Each returns its concrete helper type.
-
-```ts
-export declare class RedisHelperFactory {
-    static single(opts: IRedisSingleHelperOptions): RedisSingleHelper;
-    static cluster(opts: IRedisClusterHelperOptions): RedisClusterHelper;
-    static sentinel(opts: IRedisSentinelHelperOptions): RedisSentinelHelper;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/factory/factory.ts`

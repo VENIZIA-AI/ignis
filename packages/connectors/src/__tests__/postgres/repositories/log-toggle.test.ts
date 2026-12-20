@@ -1,11 +1,11 @@
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { PersistableRepository } from '#src/relational/postgres/repositories/index';
+import type { TRepositoryLogOptions } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-import type { TRepositoryLogOptions } from '@venizia/ignis-kernel';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PersistableRepository } from '@/relational/postgres/repositories';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { buildFakeConnector } from './fake-connector';
-import { StubDataSource } from './stub-data-source';
+import { buildFakeConnector } from './fake-connector.ts';
+import { StubDataSource } from './stub-data-source.ts';
 
 const table = pgTable('log_toggle_fixture', {
   id: serial('id').primaryKey(),
@@ -19,7 +19,9 @@ class LogToggleFixtureEntity extends BasePostgresEntity {
 const buildRepository = () => {
   const connector = buildFakeConnector({ result: { rows: [], rowCount: 1 } });
   const dataSource = new StubDataSource({
-    connector: () => connector,
+    connector: () => {
+      return connector;
+    },
     dialect: new PostgresQueryDialect(),
   });
 
@@ -33,16 +35,38 @@ const writes = (log: TRepositoryLogOptions | undefined) => {
   const options = { shouldReturn: false, log } as const;
 
   return [
-    ['create', () => repository.create({ data: { name: 'x' }, options })],
-    ['upsert', () => repository.upsert({ data: { id: 1, name: 'x' }, options })],
-    ['updateBy', () => repository.updateBy({ data: { name: 'x' }, where, options })],
-    ['deleteBy', () => repository.deleteBy({ where, options })],
+    [
+      'create',
+      () => {
+        return repository.create({ data: { name: 'x' }, options });
+      },
+    ],
+    [
+      'upsert',
+      () => {
+        return repository.upsert({ data: { id: 1, name: 'x' }, options });
+      },
+    ],
+    [
+      'updateBy',
+      () => {
+        return repository.updateBy({ data: { name: 'x' }, where, options });
+      },
+    ],
+    [
+      'deleteBy',
+      () => {
+        return repository.deleteBy({ where, options });
+      },
+    ],
   ] as const;
 };
 
 describe('PersistableRepository - the log toggle', () => {
   test('every write refuses a use that is not a boolean', async () => {
-    for (const [verb, write] of writes(JSON.parse('{"use":"false"}'))) {
+    const refusedWrites = writes(JSON.parse('{"use":"false"}'));
+
+    for (const [verb, write] of refusedWrites) {
       const [outcome] = await Promise.allSettled([write()]);
 
       expect({ verb, outcome }).toMatchObject({

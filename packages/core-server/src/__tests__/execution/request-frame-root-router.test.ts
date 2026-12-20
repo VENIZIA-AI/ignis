@@ -1,7 +1,7 @@
-import { RequestFrameMiddleware } from '@/base/execution';
-import { useRequestContext } from '@/base/metadata/request-context';
-import { BaseApplication, BaseRestController, controller } from '@/index';
-import { ExecutionTestHarness } from '@/testing';
+import { RequestFrameMiddleware } from '#src/execution/index';
+import { BaseApplication, BaseRESTController, controller } from '#src/index';
+import { useRequestContext } from '#src/metadata/request-context';
+import { ExecutionTestHarness } from '#src/testing/index';
 import { Execution, ExecutionModes, type IExecutionFrame } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
@@ -14,7 +14,7 @@ const read = (frame: IExecutionFrame | undefined) => {
 };
 
 @controller({ path: '/frames' })
-class FrameController extends BaseRestController {
+class FrameController extends BaseRESTController {
   constructor() {
     super({ scope: FrameController.name });
   }
@@ -88,7 +88,9 @@ describe('the root router of a booted application', () => {
     application.init();
     await application.initialize();
 
-    const body = await asCaller(() => application.getRootRouter().request('/frames'));
+    const body = await asCaller(() => {
+      return application.getRootRouter().request('/frames');
+    });
 
     expect(body).toEqual(OWN_FRAME);
   });
@@ -107,13 +109,17 @@ describe('a started application', () => {
   });
 
   test('frames a request sent to the root router', async () => {
-    const body = await asCaller(() => application.getRootRouter().request('/frames'));
+    const body = await asCaller(() => {
+      return application.getRootRouter().request('/frames');
+    });
 
     expect(body).toEqual(OWN_FRAME);
   });
 
   test('frames a request sent through the server', async () => {
-    const body = await asCaller(() => fetch(`http://${application.getServerAddress()}/api/frames`));
+    const body = await asCaller(() => {
+      return fetch(`http://${application.getServerAddress()}/api/frames`);
+    });
 
     expect(body).toEqual(OWN_FRAME);
   });

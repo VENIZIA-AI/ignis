@@ -1,8 +1,11 @@
+import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
+import {
+  AuthorizationDomainScopes,
+  CasbinEnforcerModelDrivers,
+  TypedContext,
+} from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { ContextUtility } from '@venizia/ignis-kernel';
-import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
-import { AuthorizationDomainScopes, CasbinEnforcerModelDrivers } from '@venizia/ignis-kernel';
 import type { FilteredAdapter, Model } from 'casbin';
 
 // Adapter that loads a fixed set of scoped lines for any filter - same shape as scoped-enforce-e2e.test.ts.
@@ -40,13 +43,14 @@ const HIERARCHY_LINES = [
   'g3, Merchant_9, Organizer_B',
 ];
 
-const scopedEnforcer = (opts: { lines: string[] }) =>
-  new CasbinAuthorizationEnforcer({
+const scopedEnforcer = (opts: { lines: string[] }) => {
+  return new CasbinAuthorizationEnforcer({
     model: { driver: CasbinEnforcerModelDrivers.TEXT, definition: CASBIN_RBAC_DOMAIN_SCOPED_MODEL },
     cached: { use: false },
     adapter: new FixedScopedAdapter(opts.lines),
     isScoped: true,
   });
+};
 
 const decide = async (opts: {
   enforcer: CasbinAuthorizationEnforcer;
@@ -58,14 +62,14 @@ const decide = async (opts: {
   const { enforcer, userId, resource, action, domain } = opts;
   const rules = await enforcer.buildRules({
     user: { principalType: 'User', userId },
-    context: ContextUtility.asTypedContext({ context: {} }),
+    context: TypedContext.as({ context: {} }),
   });
   const request = domain ? { resource, action, domain } : { resource, action };
 
   return enforcer.evaluate({
     rules,
     request,
-    context: ContextUtility.asTypedContext({ context: {} }),
+    context: TypedContext.as({ context: {} }),
   });
 };
 

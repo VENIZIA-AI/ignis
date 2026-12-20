@@ -1,18 +1,17 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
-import { ControllerTransports } from '@venizia/ignis-kernel';
-import { controller } from '@/base/metadata';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
-import { RequestTrackerComponent } from '@/components/request-tracker';
+import { BaseApplication } from '#src/applications/index';
+import { RequestTrackerComponent } from '#src/components/request-tracker/index';
+import type { TRouteContext } from '#src/controllers/index';
+import { BaseRESTController } from '#src/controllers/index';
+import { controller } from '#src/metadata/index';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { RequestUtility } from '@venizia/ignis-helpers';
+import { Multipart } from '@venizia/ignis-helpers';
+import { HTTP, SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
+import { ControllerTransports, OpenAPIResponse } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { readJson } from '../../helpers/json-shape';
+import { readJSON } from '../../helpers/json-shape.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',
@@ -22,7 +21,7 @@ const TEST_CONFIGS: IApplicationConfigs = {
 };
 
 @controller({ path: '/echo' })
-class EchoController extends BaseRestController {
+class EchoController extends BaseRESTController {
   constructor() {
     super({ scope: EchoController.name, path: '/echo', isStrict: false });
   }
@@ -32,7 +31,7 @@ class EchoController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           schema: z.object({ requestId: z.string() }),
           description: 'Echo request id',
         }),
@@ -48,12 +47,12 @@ class EchoController extends BaseRestController {
         method: HTTP.Methods.POST,
         path: '/',
         request: {
-          body: OpenApiResponses.jsonContent({
+          body: OpenAPIResponse.jsonContent({
             description: 'Echo body',
             schema: z.object({ name: z.string() }),
           }),
         },
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           schema: z.object({ name: z.string() }),
           description: 'Echo body back',
         }),
@@ -70,16 +69,23 @@ class EchoController extends BaseRestController {
       configs: {
         method: HTTP.Methods.POST,
         path: '/upload',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           schema: z.object({ names: z.array(z.string()) }),
           description: 'Echo uploaded file names',
         }),
       },
     }).to({
       handler: async (context: TRouteContext) => {
-        const { files } = await RequestUtility.parseMultipartBody({ context });
+        const { files } = await Multipart.read({ context });
 
-        return context.json({ names: files.map((file) => file.originalname) }, 200);
+        return context.json(
+          {
+            names: files.map((file) => {
+              return file.originalname;
+            }),
+          },
+          200,
+        );
       },
     });
   }
@@ -183,7 +189,7 @@ describe('RequestTrackerComponent — body parsing', () => {
     });
     expect(response.status).toBe(400);
 
-    const responseBody = await readJson<{ message?: string }>(response);
+    const responseBody = await readJSON<{ message?: string }>(response);
     expect(responseBody.message).toBe('Malformed Body Payload');
   });
 
@@ -197,7 +203,7 @@ describe('RequestTrackerComponent — body parsing', () => {
     });
 
     // `content-length: 0` short-circuits the spy, so the status comes from the downstream route validator, not an unhandled throw inside the middleware.
-    const responseBody = await readJson<{ message?: string }>(response);
+    const responseBody = await readJSON<{ message?: string }>(response);
     expect(responseBody.message).not.toBe('Malformed Body Payload');
   });
 
@@ -216,7 +222,7 @@ describe('RequestTrackerComponent — body parsing', () => {
     });
 
     // The spy itself must not reject a non-JSON payload; the route (JSON body) decides.
-    const responseBody = await readJson<{ message?: string }>(response);
+    const responseBody = await readJSON<{ message?: string }>(response);
     expect(responseBody.message).not.toBe('Malformed Body Payload');
   });
 
@@ -260,7 +266,11 @@ describe('configs.middlewares.bodyLimit runs before the spy reads a body', () =>
   test('a body over the limit is a 413 before the spy parses it', async () => {
     process.env.NODE_ENV = 'development';
     const router = await bootTrackedApplication({
-      config: { middlewares: { bodyLimit: { enable: true, maxSize: 1024 } } },
+      config: {
+        middlewares: {
+          bodyLimit: { enable: true, maxSize: { value: 1024, unit: SizeUnits.BYTE } },
+        },
+      },
     });
 
     const response = await router.request('/echo/upload', MALFORMED_FORM);

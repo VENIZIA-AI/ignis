@@ -1,15 +1,15 @@
-import { type TContext } from '@venizia/ignis-kernel';
-import { inject } from '@venizia/ignis-kernel';
-import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
-import { BindingKeys } from '@venizia/ignis-inversion';
-import { type Env } from 'hono';
+import { BindingKey } from '@venizia/ignis-inversion';
 import {
   Authentication,
-  type IAuthUser,
+  BindingNamespaces,
   type IAuthenticationStrategy,
+  type IAuthUser,
+  inject,
+  type TContext,
 } from '@venizia/ignis-kernel';
-import { BasicTokenService } from '../services';
+import { type Env } from 'hono';
+import { BasicTokenService } from '../services/index.ts';
 
 /** HTTP Basic Authentication strategy using Authorization header credentials. */
 export class BasicAuthenticationStrategy<E extends Env = Env>
@@ -20,7 +20,7 @@ export class BasicAuthenticationStrategy<E extends Env = Env>
 
   constructor(
     @inject({
-      key: BindingKeys.build<BasicTokenService>({
+      key: BindingKey.build<BasicTokenService>({
         namespace: BindingNamespaces.SERVICE,
         key: BasicTokenService.name,
       }),

@@ -1,18 +1,17 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { BaseComponent } from '@/base/components';
-import type { IDataSource } from '@/base/datasources';
-import { component, provide, service } from '@/base/metadata';
-import type { IBaseRepository } from '@/base/repositories';
-import type { IService } from '@/base/services';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingScopes } from '@/helpers/inversion';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { BindingNamespaces } from '#src/common/bindings';
+import { BaseComponent } from '#src/components/index';
+import type { IDataSource } from '#src/datasources/index';
+import { component, provide, service } from '#src/decorators/index';
+import { BindingKey, BindingScopes } from '#src/helpers/inversion/index';
+import type { IBaseRepository } from '#src/repositories/index';
+import type { IService } from '#src/services/index';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
-import { BindingKeys } from '@/helpers/inversion';
+import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures.ts';
 
-class RecordingApplication extends RestApplication {
+class RecordingApplication extends RESTApplication {
   readonly calls: string[] = [];
   runMode = 'startup';
 
@@ -57,13 +56,17 @@ class RecordingApplication extends RestApplication {
   }
 }
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
-const buildApplication = () =>
-  new RecordingApplication({ scope: RecordingApplication.name, config: buildConfigs() });
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
+
+const buildApplication = () => {
+  return new RecordingApplication({ scope: RecordingApplication.name, config: buildConfigs() });
+};
 
 class Cmp extends BaseComponent {
   constructor() {
@@ -72,10 +75,12 @@ class Cmp extends BaseComponent {
 
   override binding(): TValueOrPromise<void> {}
 }
+
 class Svc {}
+
 class Ctl {}
 
-describe('RestApplication.registerArtifacts', () => {
+describe('RESTApplication.registerArtifacts', () => {
   test('registers every kind in dependency order regardless of the order the index lists them', async () => {
     const application = buildApplication();
 
@@ -114,11 +119,15 @@ describe('RestApplication.registerArtifacts', () => {
 
   test('when: false skips the class; when reads the live application and may be async', async () => {
     @service<RecordingApplication>({
-      when: ({ application }) => application.runMode !== 'migrate',
+      when: ({ application }) => {
+        return application.runMode !== 'migrate';
+      },
     })
     class OnlyOutsideMigrate {}
     @service<RecordingApplication>({
-      when: async ({ application }) => application.runMode === 'migrate',
+      when: async ({ application }) => {
+        return application.runMode === 'migrate';
+      },
     })
     class OnlyInMigrate {}
     const application = buildApplication();
@@ -157,7 +166,7 @@ describe('RestApplication.registerArtifacts', () => {
         super({ scope: OptionsComponent.name });
       }
 
-      @provide({ key: BindingKeys.build<unknown>({ key: 'options.greeting' }) })
+      @provide({ key: BindingKey.build<unknown>({ key: 'options.greeting' }) })
       greeting(): { text: string } {
         OptionsComponent.built += 1;
 
@@ -165,7 +174,7 @@ describe('RestApplication.registerArtifacts', () => {
       }
 
       @provide({
-        key: BindingKeys.build<unknown>({ key: 'options.stamp' }),
+        key: BindingKey.build<unknown>({ key: 'options.stamp' }),
         scope: BindingScopes.TRANSIENT,
       })
       stamp(): { at: number } {
@@ -180,20 +189,20 @@ describe('RestApplication.registerArtifacts', () => {
 
     expect(OptionsComponent.built).toBe(0);
     expect(
-      application.get({ key: BindingKeys.build<{ text: string }>({ key: 'options.greeting' }) }),
+      application.get({ key: BindingKey.build<{ text: string }>({ key: 'options.greeting' }) }),
     ).toEqual({
       text: 'hello',
     });
     expect(
-      application.get({ key: BindingKeys.build<{ text: string }>({ key: 'options.greeting' }) }),
+      application.get({ key: BindingKey.build<{ text: string }>({ key: 'options.greeting' }) }),
     ).toBe(
-      application.get({ key: BindingKeys.build<{ text: string }>({ key: 'options.greeting' }) }),
+      application.get({ key: BindingKey.build<{ text: string }>({ key: 'options.greeting' }) }),
     );
     expect(OptionsComponent.built).toBe(1);
     expect(
-      application.get({ key: BindingKeys.build<{ at: number }>({ key: 'options.stamp' }) }),
+      application.get({ key: BindingKey.build<{ at: number }>({ key: 'options.stamp' }) }),
     ).not.toBe(
-      application.get({ key: BindingKeys.build<{ at: number }>({ key: 'options.stamp' }) }),
+      application.get({ key: BindingKey.build<{ at: number }>({ key: 'options.stamp' }) }),
     );
   });
 
@@ -206,9 +215,9 @@ describe('RestApplication.registerArtifacts', () => {
     await application.registerArtifacts({ controllers: [Second, First] });
 
     expect(
-      application
-        .findByTag({ tag: BindingNamespaces.CONTROLLER })
-        .map((binding) => String(binding.key)),
+      application.findByTag({ tag: BindingNamespaces.CONTROLLER }).map((binding) => {
+        return String(binding.key);
+      }),
     ).toEqual([`${BindingNamespaces.CONTROLLER}.First`, `${BindingNamespaces.CONTROLLER}.Second`]);
   });
 });

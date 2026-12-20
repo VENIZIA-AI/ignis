@@ -1,27 +1,27 @@
-import { Permissions } from '@/common/roles';
-import { NoteSchemas } from '@/controllers/note.schemas';
+import { Permissions } from '#src/common/roles';
+import { NoteSchemas } from '#src/controllers/note.schemas';
 import {
+  type GetNoteRequest,
   GetNoteResponseSchema,
+  type ImportNotesRequest,
   ImportNotesResponseSchema,
   NoteSchema,
   NotesService,
-  SignInResponseSchema,
-  SyncNotesResponseSchema,
-  WatchNotesResponseSchema,
-  type GetNoteRequest,
-  type ImportNotesRequest,
   type SignInRequest,
+  SignInResponseSchema,
   type SyncNotesRequest,
+  SyncNotesResponseSchema,
   type WatchNotesRequest,
-} from '@/generated/notes/v1/notes_pb';
-import type { TNote } from '@/models/note.model';
-import { AuthService } from '@/services/auth.service';
-import { NoteService, type INoteDraft } from '@/services/note.service';
+  WatchNotesResponseSchema,
+} from '#src/generated/notes/v1/notes_pb';
+import type { TNote } from '#src/models/note.model';
+import { AuthService } from '#src/services/auth.service';
+import { type INoteDraft, NoteService } from '#src/services/note.service';
 import { create } from '@bufbuild/protobuf';
 import type { HandlerContext } from '@connectrpc/connect';
 import {
   Authentication,
-  BaseGrpcController,
+  BaseGRPCController,
   bidiStream,
   clientStream,
   controller,
@@ -36,7 +36,9 @@ import { getError, HTTP } from '@venizia/ignis-helpers';
 const MAX_IMPORT = 100;
 
 const SIGNED_IN = { authenticate: { strategies: [Authentication.STRATEGY_JWT] } };
+
 const MAY_READ = { ...SIGNED_IN, authorize: Permissions.NOTE_READ };
+
 const MAY_CREATE = { ...SIGNED_IN, authorize: Permissions.NOTE_CREATE };
 
 /**
@@ -44,7 +46,7 @@ const MAY_CREATE = { ...SIGNED_IN, authorize: Permissions.NOTE_CREATE };
  * rules live in the services. `authenticate` and `authorize` run before a method does.
  */
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: NotesService })
-export class NotesController extends BaseGrpcController {
+export class NotesController extends BaseGRPCController {
   constructor(
     @inject({ target: AuthService }) private readonly authService: AuthService,
     @inject({ target: NoteService }) private readonly noteService: NoteService,
@@ -85,7 +87,9 @@ export class NotesController extends BaseGrpcController {
     const { follow } = request;
     let sent = 0;
 
-    for await (const note of this.noteService.watch({ follow, signal: rpc.signal })) {
+    const notes = this.noteService.watch({ follow, signal: rpc.signal });
+
+    for await (const note of notes) {
       yield create(WatchNotesResponseSchema, { note: this.toMessage({ note }) });
       sent += 1;
     }
@@ -121,7 +125,11 @@ export class NotesController extends BaseGrpcController {
 
     const notes = await this.noteService.create({ drafts });
 
-    return create(ImportNotesResponseSchema, { ids: notes.map((note) => note.id) });
+    return create(ImportNotesResponseSchema, {
+      ids: notes.map((note) => {
+        return note.id;
+      }),
+    });
   }
 
   @bidiStream({ configs: { name: 'syncNotes', ...MAY_CREATE } })

@@ -14,7 +14,7 @@ export class Application extends BaseApplication {
     this.service(TokenService);
     this.service(AuthService);
     this.controller(AuthController);
-    this.bind({ key: BindingKeys.build<unknown>({ key: 'auth.secret' }) }).toValue(process.env.JWT_SECRET);
+    this.bind({ key: BindingKey.build<unknown>({ key: 'auth.secret' }) }).toValue(process.env.JWT_SECRET);
 
     // Health check - copied to every project
     this.controller(HealthController);
@@ -129,12 +129,12 @@ export class NotificationService extends BaseService {
 ```typescript
 // src/components/notification/controllers/controller.ts
 import {
-  BaseRestController,
+  BaseRESTController,
   controller,
   post,
   inject,
-  OpenApiResponses,
-  TRouteContext, BindingKeys,
+  OpenAPIResponse,
+  TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
@@ -144,7 +144,7 @@ const NotificationRoutes = {
   SEND: {
     path: '/send',
     request: {
-      body: OpenApiResponses.jsonContent({
+      body: OpenAPIResponse.jsonContent({
         description: 'Notification to send',
         schema: z.object({
           userId: z.string(),
@@ -152,16 +152,16 @@ const NotificationRoutes = {
         }),
       }),
     },
-    responses: OpenApiResponses.jsonResponse({
+    responses: OpenAPIResponse.json({
       schema: z.object({ success: z.boolean() }),
     }),
   },
 } as const;
 
 @controller({ path: '/notifications' })
-export class NotificationController extends BaseRestController {
+export class NotificationController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<NotificationService>({ key: 'services.NotificationService' }) })
+    @inject({ key: BindingKey.build<NotificationService>({ key: 'services.NotificationService' }) })
     private _notificationService: NotificationService,
   ) {
     super({ scope: NotificationController.name });

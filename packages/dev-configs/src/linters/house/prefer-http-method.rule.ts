@@ -1,12 +1,13 @@
+import type { Rule } from 'eslint';
 import { dirname } from 'node:path';
-import type { Linter, Rule } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { FrameworkExports } from './framework-exports';
 import { ImportSupport } from './import-support';
 
 /** What makes a string a place where an HTTP method is written, read from the syntax around it. */
-class HttpMethodSites {
+class HTTPMethodSites {
   /** The values of `HTTP.Methods`, in any case. */
   static readonly VERB = /^(?:get|post|put|patch|delete|head|options|query)$/i;
 
@@ -15,7 +16,7 @@ class HttpMethodSites {
 
   /** A property beside `method` that makes its object a route config or a request, not a table of method names. */
   static readonly REQUEST_KEYS: ReadonlySet<string> = new Set([
-    'baseUrl',
+    'baseURL',
     'body',
     'configs',
     'data',
@@ -36,7 +37,7 @@ class HttpMethodSites {
   static readonly SENDERS: ReadonlySet<string> = new Set(['execute', 'request', 'send']);
 
   /** The properties that say where a request goes. */
-  static readonly TARGET_KEYS: ReadonlySet<string> = new Set(['baseUrl', 'path', 'paths', 'url']);
+  static readonly TARGET_KEYS: ReadonlySet<string> = new Set(['baseURL', 'path', 'paths', 'url']);
 
   /** HTTP clients that send a method as written: in a file that imports one, a request call is not the framework's. */
   static readonly FOREIGN_CLIENTS: ReadonlySet<string> = new Set([
@@ -57,7 +58,7 @@ class HttpMethodSites {
   }
 
   static nameOf(node: unknown): string | undefined {
-    const name = HttpMethodSites.field(node, 'name') ?? HttpMethodSites.field(node, 'value');
+    const name = HTTPMethodSites.field(node, 'name') ?? HTTPMethodSites.field(node, 'value');
 
     return typeof name === 'string' ? name : undefined;
   }
@@ -71,49 +72,49 @@ class HttpMethodSites {
     }
 
     if (type === AstNodeTypes.CONDITIONAL_EXPRESSION) {
-      return ['consequent', 'alternate'].flatMap((key) =>
-        HttpMethodSites.literalsOf(HttpMethodSites.field(node, key)),
-      );
+      return ['consequent', 'alternate'].flatMap((key) => {
+        return HTTPMethodSites.literalsOf(HTTPMethodSites.field(node, key));
+      });
     }
 
     if (type === AstNodeTypes.LOGICAL_EXPRESSION) {
-      return ['left', 'right'].flatMap((key) =>
-        HttpMethodSites.literalsOf(HttpMethodSites.field(node, key)),
-      );
+      return ['left', 'right'].flatMap((key) => {
+        return HTTPMethodSites.literalsOf(HTTPMethodSites.field(node, key));
+      });
     }
 
     const isWrapped =
       type === AstNodeTypes.AS_EXPRESSION || type === AstNodeTypes.SATISFIES_EXPRESSION;
 
-    return isWrapped ? HttpMethodSites.literalsOf(HttpMethodSites.field(node, 'expression')) : [];
+    return isWrapped ? HTTPMethodSites.literalsOf(HTTPMethodSites.field(node, 'expression')) : [];
   }
 
   /** What a fix replaces: the literal, or its `as const`, which TypeScript refuses on a member reference (TS1355). */
   static replaced(node: Rule.Node): Rule.Node {
-    const parent = HttpMethodSites.field(node, 'parent');
-    const annotation = HttpMethodSites.field(parent, 'typeAnnotation');
-    const asserted = HttpMethodSites.nameOf(HttpMethodSites.field(annotation, 'typeName'));
+    const parent = HTTPMethodSites.field(node, 'parent');
+    const annotation = HTTPMethodSites.field(parent, 'typeAnnotation');
+    const asserted = HTTPMethodSites.nameOf(HTTPMethodSites.field(annotation, 'typeName'));
 
     return asserted === 'const' && AstNode.isNode(parent) ? parent : node;
   }
 
   static keysOf(object: unknown): string[] {
-    const properties = HttpMethodSites.field(object, 'properties');
+    const properties = HTTPMethodSites.field(object, 'properties');
 
     if (!Array.isArray(properties)) {
       return [];
     }
 
     return properties.flatMap((property) => {
-      return HttpMethodSites.nameOf(HttpMethodSites.field(property, 'key')) ?? [];
+      return HTTPMethodSites.nameOf(HTTPMethodSites.field(property, 'key')) ?? [];
     });
   }
 
   static importsForeignClient(context: Rule.RuleContext): boolean {
     return context.sourceCode.ast.body.some((statement) => {
-      const source = HttpMethodSites.field(HttpMethodSites.field(statement, 'source'), 'value');
+      const source = HTTPMethodSites.field(HTTPMethodSites.field(statement, 'source'), 'value');
 
-      return typeof source === 'string' && HttpMethodSites.FOREIGN_CLIENTS.has(source);
+      return typeof source === 'string' && HTTPMethodSites.FOREIGN_CLIENTS.has(source);
     });
   }
 
@@ -128,36 +129,36 @@ class HttpMethodSites {
       'TSAsExpression',
       'TSSatisfiesExpression',
     ]);
-    let current = HttpMethodSites.field(object, 'parent');
+    let current = HTTPMethodSites.field(object, 'parent');
 
     while (AstNode.isNode(current) && wrappers.has(current.type)) {
-      current = HttpMethodSites.field(current, 'parent');
+      current = HTTPMethodSites.field(current, 'parent');
     }
 
     return current;
   }
 
   static calleeName(call: unknown): string | undefined {
-    const callee = HttpMethodSites.field(call, 'callee');
+    const callee = HTTPMethodSites.field(call, 'callee');
 
-    return HttpMethodSites.nameOf(HttpMethodSites.field(callee, 'property') ?? callee);
+    return HTTPMethodSites.nameOf(HTTPMethodSites.field(callee, 'property') ?? callee);
   }
 
   /** The `params` of a `send` that names a `resource`: how a data provider is told the method. */
   static isSendParams(object: unknown): boolean {
-    const property = HttpMethodSites.field(object, 'parent');
+    const property = HTTPMethodSites.field(object, 'parent');
 
-    if (HttpMethodSites.nameOf(HttpMethodSites.field(property, 'key')) !== 'params') {
+    if (HTTPMethodSites.nameOf(HTTPMethodSites.field(property, 'key')) !== 'params') {
       return false;
     }
 
-    const argument = HttpMethodSites.field(property, 'parent');
-    const call = HttpMethodSites.field(argument, 'parent');
-    const callee = HttpMethodSites.field(call, 'callee');
+    const argument = HTTPMethodSites.field(property, 'parent');
+    const call = HTTPMethodSites.field(argument, 'parent');
+    const callee = HTTPMethodSites.field(call, 'callee');
 
     return (
-      HttpMethodSites.nameOf(HttpMethodSites.field(callee, 'property')) === 'send' &&
-      HttpMethodSites.keysOf(argument).includes('resource')
+      HTTPMethodSites.nameOf(HTTPMethodSites.field(callee, 'property')) === 'send' &&
+      HTTPMethodSites.keysOf(argument).includes('resource')
     );
   }
 
@@ -170,60 +171,62 @@ class HttpMethodSites {
    */
   static isFrameworkRead(opts: { object: unknown; context: Rule.RuleContext }): boolean {
     const { object, context } = opts;
-    const enclosing = HttpMethodSites.calleeName(HttpMethodSites.enclosingCall(object));
+    const enclosing = HTTPMethodSites.calleeName(HTTPMethodSites.enclosingCall(object));
 
-    if (enclosing !== undefined && HttpMethodSites.REQUEST_CALLEE.test(enclosing)) {
+    if (enclosing !== undefined && HTTPMethodSites.REQUEST_CALLEE.test(enclosing)) {
       return false;
     }
 
-    const keys = HttpMethodSites.keysOf(object);
-    const parent = HttpMethodSites.field(object, 'parent');
-    const annotation = HttpMethodSites.field(parent, 'typeAnnotation');
-    const typeName = HttpMethodSites.nameOf(HttpMethodSites.field(annotation, 'typeName'));
-    const heldAs = HttpMethodSites.nameOf(HttpMethodSites.field(parent, 'key'));
+    const keys = HTTPMethodSites.keysOf(object);
+    const parent = HTTPMethodSites.field(object, 'parent');
+    const annotation = HTTPMethodSites.field(parent, 'typeAnnotation');
+    const typeName = HTTPMethodSites.nameOf(HTTPMethodSites.field(annotation, 'typeName'));
+    const heldAs = HTTPMethodSites.nameOf(HTTPMethodSites.field(parent, 'key'));
 
     if (keys.includes('responses') || typeName === 'IAuthRouteConfig' || heldAs === 'configs') {
       return true;
     }
 
-    if (HttpMethodSites.importsForeignClient(context)) {
+    if (HTTPMethodSites.importsForeignClient(context)) {
       return false;
     }
 
-    if (HttpMethodSites.isSendParams(object)) {
+    if (HTTPMethodSites.isSendParams(object)) {
       return true;
     }
 
-    const callee = HttpMethodSites.field(parent, 'callee');
-    const called = HttpMethodSites.nameOf(HttpMethodSites.field(callee, 'property'));
+    const callee = HTTPMethodSites.field(parent, 'callee');
+    const called = HTTPMethodSites.nameOf(HTTPMethodSites.field(callee, 'property'));
 
     return (
       called !== undefined &&
-      HttpMethodSites.SENDERS.has(called) &&
-      keys.some((key) => HttpMethodSites.TARGET_KEYS.has(key))
+      HTTPMethodSites.SENDERS.has(called) &&
+      keys.some((key) => {
+        return HTTPMethodSites.TARGET_KEYS.has(key);
+      })
     );
   }
 
   /** Whether an object literal is a route config or a request: by a sibling property, or by the call it is passed to. */
   static isRequest(object: unknown): boolean {
-    const properties = HttpMethodSites.field(object, 'properties');
+    const properties = HTTPMethodSites.field(object, 'properties');
     const hasSibling =
       Array.isArray(properties) &&
       properties.some((property) => {
-        const key = HttpMethodSites.nameOf(HttpMethodSites.field(property, 'key'));
+        const key = HTTPMethodSites.nameOf(HTTPMethodSites.field(property, 'key'));
 
-        return key !== undefined && HttpMethodSites.REQUEST_KEYS.has(key);
+        return key !== undefined && HTTPMethodSites.REQUEST_KEYS.has(key);
       });
 
     if (hasSibling) {
       return true;
     }
 
-    const parent = HttpMethodSites.field(object, 'parent');
-    const callee = HttpMethodSites.field(parent, 'callee');
-    const name = HttpMethodSites.nameOf(HttpMethodSites.field(callee, 'property') ?? callee);
+    const parent = HTTPMethodSites.field(object, 'parent');
+    const callee = HTTPMethodSites.field(parent, 'callee');
+    const name = HTTPMethodSites.nameOf(HTTPMethodSites.field(callee, 'property') ?? callee);
 
-    return name !== undefined && HttpMethodSites.REQUEST_CALLEE.test(name);
+    return name !== undefined && HTTPMethodSites.REQUEST_CALLEE.test(name);
   }
 }
 
@@ -240,12 +243,12 @@ class HttpMethodSites {
  * is not seen, and neither is a `send` on a client socket that carries a `path`: check the diff `--fix` makes. It applies in a project that depends on an IGNIS
  * package. `source` is where `HTTP` is imported from; `null` turns the import, and so the fix, off.
  */
-export class PreferHttpMethodRule {
+export class PreferHTTPMethodRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/prefer-http-method`;
 
   static readonly DEFAULT_SOURCE = '@venizia/ignis-helpers/common';
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       fixable: 'code',
@@ -265,7 +268,9 @@ export class PreferHttpMethodRule {
     },
     create: (context) => {
       const manifest = FrameworkExports.manifestFor({ directory: dirname(context.filename) });
-      const isIgnis = manifest?.dependencies.some((name) => name.startsWith('@venizia/ignis'));
+      const isIgnis = manifest?.dependencies.some((name) => {
+        return name.startsWith('@venizia/ignis');
+      });
 
       if (isIgnis !== true) {
         return {};
@@ -273,17 +278,19 @@ export class PreferHttpMethodRule {
 
       const configured = AstNode.readField({ node: context.options[0], key: 'source' });
       const source =
-        typeof configured === 'string' ? configured : PreferHttpMethodRule.DEFAULT_SOURCE;
+        typeof configured === 'string' ? configured : PreferHTTPMethodRule.DEFAULT_SOURCE;
       // A package does not import itself by name.
       const isOwner = source.startsWith(`${manifest?.name}/`);
 
       const check = (value: unknown, opts: { isFrameworkRead: boolean }) => {
-        for (const node of HttpMethodSites.literalsOf(value)) {
-          const written = HttpMethodSites.field(node, 'value');
+        const literalNodes = HTTPMethodSites.literalsOf(value);
+
+        for (const node of literalNodes) {
+          const written = HTTPMethodSites.field(node, 'value');
 
           if (
             typeof written !== 'string' ||
-            !HttpMethodSites.VERB.test(written) ||
+            !HTTPMethodSites.VERB.test(written) ||
             !AstNode.isNode(node)
           ) {
             continue;
@@ -316,7 +323,7 @@ export class PreferHttpMethodRule {
 
               return imports
                 ? [
-                    fixer.replaceText(HttpMethodSites.replaced(node), `${local}.Methods.${member}`),
+                    fixer.replaceText(HTTPMethodSites.replaced(node), `${local}.Methods.${member}`),
                     ...imports,
                   ]
                 : null;
@@ -326,38 +333,44 @@ export class PreferHttpMethodRule {
       };
 
       const checkNamed = (name: unknown, value: unknown, opts = { isFrameworkRead: false }) => {
-        const held = HttpMethodSites.nameOf(name);
+        const held = HTTPMethodSites.nameOf(name);
 
-        if (held !== undefined && HttpMethodSites.NAMES.has(held)) {
+        if (held !== undefined && HTTPMethodSites.NAMES.has(held)) {
           check(value, opts);
         }
       };
 
       return {
         [AstNodeTypes.PROPERTY]: (node: Rule.Node) => {
-          const object = HttpMethodSites.field(node, 'parent');
-          const isFrameworkRead = HttpMethodSites.isFrameworkRead({ object, context });
+          const key = HTTPMethodSites.field(node, 'key');
+          const held = HTTPMethodSites.nameOf(key);
 
-          if (isFrameworkRead || HttpMethodSites.isRequest(object)) {
-            checkNamed(HttpMethodSites.field(node, 'key'), HttpMethodSites.field(node, 'value'), {
-              isFrameworkRead,
-            });
+          // The object checks read every key of the object: only a property that holds a method pays for them.
+          if (held === undefined || !HTTPMethodSites.NAMES.has(held)) {
+            return;
+          }
+
+          const object = HTTPMethodSites.field(node, 'parent');
+          const isFrameworkRead = HTTPMethodSites.isFrameworkRead({ object, context });
+
+          if (isFrameworkRead || HTTPMethodSites.isRequest(object)) {
+            checkNamed(key, HTTPMethodSites.field(node, 'value'), { isFrameworkRead });
           }
         },
         [AstNodeTypes.VARIABLE_DECLARATOR]: (node: Rule.Node) => {
-          checkNamed(HttpMethodSites.field(node, 'id'), HttpMethodSites.field(node, 'init'));
+          checkNamed(HTTPMethodSites.field(node, 'id'), HTTPMethodSites.field(node, 'init'));
         },
         [AstNodeTypes.ASSIGNMENT_EXPRESSION]: (node: Rule.Node) => {
-          checkNamed(HttpMethodSites.field(node, 'left'), HttpMethodSites.field(node, 'right'));
+          checkNamed(HTTPMethodSites.field(node, 'left'), HTTPMethodSites.field(node, 'right'));
         },
         [AstNodeTypes.ASSIGNMENT_PATTERN]: (node: Rule.Node) => {
-          checkNamed(HttpMethodSites.field(node, 'left'), HttpMethodSites.field(node, 'right'));
+          checkNamed(HTTPMethodSites.field(node, 'left'), HTTPMethodSites.field(node, 'right'));
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity; source?: string | null } = {}): Linter.RuleEntry {
+  static build(opts: { severity?: TLintSeverity; source?: string | null } = {}): TLintRuleEntry {
     const { severity = 'error', source } = opts;
 
     return source === undefined ? [severity] : [severity, { source }];

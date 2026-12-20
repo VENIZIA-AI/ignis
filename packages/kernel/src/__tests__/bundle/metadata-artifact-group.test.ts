@@ -1,4 +1,4 @@
-import { ArtifactGroup } from '@/metadata';
+import { ArtifactGroup } from '#src/metadata';
 import { describe, expect, test } from 'bun:test';
 
 describe('@venizia/ignis-kernel/metadata', () => {

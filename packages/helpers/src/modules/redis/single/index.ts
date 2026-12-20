@@ -1,2 +1,2 @@
-export * from './types';
-export * from './single.helper';
+export * from './types.ts';
+export * from './single.helper.ts';

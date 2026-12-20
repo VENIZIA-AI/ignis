@@ -1,14 +1,14 @@
 import * as connect from '@connectrpc/connect';
 import 'reflect-metadata';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import type { IConnectRPCModule } from '#src/controllers/grpc/common/types';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { describe, test } from 'bun:test';
 import type { ConnectRouter } from '@connectrpc/connect';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { GRPC, type TGrpcMethod } from '@venizia/ignis-helpers/common';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import type { IConnectRpcModule } from '@/base/controllers/grpc/common/types';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { GRPC, type TGRPCMethod } from '@venizia/ignis-helpers/common';
+import { describe, test } from 'bun:test';
 
-const buildModule = (): IConnectRpcModule => {
+const buildModule = (): IConnectRPCModule => {
   const router: ConnectRouter = {
     handlers: [],
     service() {
@@ -21,38 +21,46 @@ const buildModule = (): IConnectRpcModule => {
 
   return {
     connect: {
-      createConnectRouter: () => router,
+      createConnectRouter: () => {
+        return router;
+      },
       createContextKey: connect.createContextKey,
       createContextValues: connect.createContextValues,
     },
     protocol: {
-      universalServerRequestFromFetch: () => ({
-        httpVersion: '1.1',
-        url: 'http://localhost/grpc',
-        method: 'POST',
-        header: new Headers(),
-        body: {},
-        signal: new AbortController().signal,
-      }),
-      universalServerResponseToFetch: () => new Response(),
+      universalServerRequestFromFetch: () => {
+        return {
+          httpVersion: '1.1',
+          url: 'http://localhost/grpc',
+          method: 'POST',
+          header: new Headers(),
+          body: {},
+          signal: new AbortController().signal,
+        };
+      },
+      universalServerResponseToFetch: () => {
+        return new Response();
+      },
     },
   };
 };
 
 /** Configures a controller of a service that declares `sayHello` and `sayBye`, with one RPC registered under `name`. */
 const configureWith = async (opts: { name: string; service: object }) => {
-  class ProbeController extends BaseGrpcController {
+  class ProbeController extends BaseGRPCController {
     override binding() {
       this.defineRoute({
         configs: { name: opts.name, method: GRPC.Methods.UNARY },
-        handler: () => ({}),
+        handler: () => {
+          return {};
+        },
       });
     }
   }
 
   const controller = new ProbeController({ scope: 'ProbeController', path: '/grpc' });
   controller.service = opts.service;
-  controller.connectRpcModule = buildModule();
+  controller.connectRPCModule = buildModule();
 
   await controller.configure();
 };
@@ -64,7 +72,7 @@ const SERVICE = {
 
 describe('gRPC controller - an RPC name the service does not declare', () => {
   test('stops configure(), naming the service, the name and the declared ones', async () => {
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: configureWith({ name: 'sayHelo', service: SERVICE }),
       message:
         /\[ProbeController\] probe\.Greeter declares no RPC "sayHelo" \| declared: sayHello, sayBye/,
@@ -96,10 +104,15 @@ const KINDS = [
 ];
 
 /** Configures a controller that declares one RPC of the service as `method`. */
-const declare = async (opts: { name: string; method: TGrpcMethod }) => {
-  class KindController extends BaseGrpcController {
+const declare = async (opts: { name: string; method: TGRPCMethod }) => {
+  class KindController extends BaseGRPCController {
     override binding() {
-      this.defineRoute({ configs: opts, handler: () => ({}) });
+      this.defineRoute({
+        configs: opts,
+        handler: () => {
+          return {};
+        },
+      });
     }
   }
 
@@ -119,7 +132,7 @@ describe('gRPC controller - an RPC declared as another kind than the service say
       }
 
       test(`${rpc.name} declared ${other.kind} stops configure()`, async () => {
-        await RejectionUtility.expectRejection({
+        await Rejection.expect({
           task: declare({ name: rpc.name, method: other.kind }),
           message: new RegExp(
             `greeter\\.v1\\.GreeterService\\.${rpc.name} is ${rpc.kind}, declared ${other.kind} \\| declare it with ${rpc.decorator}`,

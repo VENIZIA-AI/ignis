@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from 'bun:test';
-import { AES } from '../../modules/crypto/algorithms/aes.algorithm';
-import { Rejection } from './rejection';
+import { AES } from '../../modules/crypto/algorithms/aes.algorithm.ts';
+import { Rejection } from './rejection.ts';
 
 describe('AES: an IV of the caller is refused when writing', () => {
   for (const algorithm of ['aes-256-cbc', 'aes-256-gcm'] as const) {
@@ -23,8 +23,11 @@ describe('AES: an IV of the caller is refused when writing', () => {
 
 describe('AES: a stored envelope that is cut short is refused, not read', () => {
   const SECRET = 'a-secret-of-thirty-two-chars!!!';
+
   /** The bytes before the IV: the version byte, the id length byte and the id. */
-  const headerLength = (raw: Buffer) => 2 + (raw[1] ?? 0);
+  const headerLength = (raw: Buffer) => {
+    return 2 + (raw[1] ?? 0);
+  };
 
   test('a GCM envelope whose tag is shorter than 16 bytes is refused before anything is decrypted', async () => {
     const sealed = await AES.withAlgorithm('aes-256-gcm').encrypt({ message: 'x', secret: SECRET });

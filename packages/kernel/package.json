@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis-kernel",
-  "version": "0.5.0",
+  "version": "0.5.1-10",
   "description": "Browser-pure kernel of the IGNIS framework: dependency injection, lifecycle, REST controllers, repository and datasource abstractions, and the authentication and authorization seams. No node builtin and no server-only peer, so the same kernel serves a Bun server and a browser Worker.",
   "keywords": [
     "authentication",
@@ -47,18 +47,37 @@
   ],
   "main": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/esm/index.d.ts",
       "default": "./dist/esm/index.js"
     },
+    "./application": {
+      "types": "./dist/esm/applications/artifact-application.d.ts",
+      "default": "./dist/esm/applications/artifact-application.js"
+    },
+    "./component": {
+      "types": "./dist/esm/components/index.d.ts",
+      "default": "./dist/esm/components/index.js"
+    },
     "./metadata": {
       "types": "./dist/esm/metadata.d.ts",
       "default": "./dist/esm/metadata.js"
     },
+    "./provider": {
+      "types": "./dist/esm/providers/index.d.ts",
+      "default": "./dist/esm/providers/index.js"
+    },
     "./repository": {
       "types": "./dist/esm/repository.d.ts",
       "default": "./dist/esm/repository.js"
+    },
+    "./service": {
+      "types": "./dist/esm/services/index.d.ts",
+      "default": "./dist/esm/services/index.js"
     },
     "./statuses": {
       "types": "./dist/esm/statuses.d.ts",
@@ -70,7 +89,8 @@
     "access": "public"
   },
   "scripts": {
-    "force-update": "sh ../../scripts/build/force-update.sh"
+    "force-update": "sh ../../scripts/build/force-update.sh",
+    "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload --max-concurrency=6 --path-ignore-patterns='**/dist/**'"
   },
   "dependencies": {
     "@venizia/ignis-filter": "workspace:*",
@@ -82,10 +102,6 @@
     "@types/bun": "catalog:",
     "@venizia/dev-configs": "workspace:*",
     "casbin": "^5.51.1",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
@@ -113,6 +129,6 @@
     }
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

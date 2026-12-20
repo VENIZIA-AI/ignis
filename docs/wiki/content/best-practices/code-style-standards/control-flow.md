@@ -259,8 +259,8 @@ import { Hono } from 'hono';
 
 // 3. Internal absolute imports (by domain/package)
 import { getError } from '@venizia/ignis-helpers';
-import { AbstractEntity } from '@/base/models';
-import { UserService } from '@/services';
+import { AbstractEntity } from '#src/base/models';
+import { UserService } from '#src/services';
 
 // 4. Relative imports (same feature) - LAST
 import { AbstractRepository } from './base';

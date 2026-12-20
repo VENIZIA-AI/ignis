@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import { SqliteFilterBuilder } from '#src/relational/sqlite/query/index';
 import type { TWhere } from '@venizia/ignis-kernel';
-import { SqliteFilterBuilder } from '@/relational/sqlite/query';
+import { describe, expect, test } from 'bun:test';
 
 const merge = (defaultWhere: TWhere, userWhere: TWhere) => {
   return new SqliteFilterBuilder().mergeFilter({
@@ -20,7 +20,9 @@ describe('and groups that cannot be joined are refused', () => {
   ];
 
   test.each(cases)('%s', (_label, defaultWhere, userWhere) => {
-    expect(() => merge(defaultWhere, userWhere)).toThrow("'and' must be a list");
+    expect(() => {
+      return merge(defaultWhere, userWhere);
+    }).toThrow("'and' must be a list");
   });
 
   test('two lists are joined, and an object that meets nothing is kept', () => {

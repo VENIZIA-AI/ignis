@@ -1,5 +1,6 @@
+import { DurationUnits } from '#src/common/constants/duration';
+import { NativeFetcher } from '#src/modules/network/index';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { NativeFetcher } from '@/modules/network';
 
 const originalFetch = globalThis.fetch;
 
@@ -83,7 +84,7 @@ describe('NativeFetcher - abort signal', () => {
 
     await buildFetcher().send({
       url: 'http://example.test/a',
-      timeout: 60_000,
+      timeout: { value: 60_000, unit: DurationUnits.MILLISECOND },
       signal: caller.signal,
     });
 
@@ -102,16 +103,25 @@ describe('NativeFetcher - abort signal', () => {
       capturedSignal = init?.signal ?? undefined;
 
       return new Promise<Response>((_resolve, reject) => {
-        capturedSignal?.addEventListener('abort', () => reject(new Error('aborted')), {
-          once: true,
-        });
+        capturedSignal?.addEventListener(
+          'abort',
+          () => {
+            return reject(new Error('aborted'));
+          },
+          {
+            once: true,
+          },
+        );
       });
     });
 
     let caught: unknown;
 
     try {
-      await buildFetcher().send({ url: 'http://example.test/a', timeout: 5 });
+      await buildFetcher().send({
+        url: 'http://example.test/a',
+        timeout: { value: 5, unit: DurationUnits.MILLISECOND },
+      });
     } catch (error) {
       caught = error;
     }
@@ -127,7 +137,7 @@ describe('NativeFetcher - abort signal', () => {
 
     await buildFetcher().send({
       url: 'http://example.test/a',
-      timeout: 60_000,
+      timeout: { value: 60_000, unit: DurationUnits.MILLISECOND },
       signal: caller.signal,
     });
 

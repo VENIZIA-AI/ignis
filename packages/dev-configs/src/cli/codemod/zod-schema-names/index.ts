@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
-import { CliOutput } from '../../../common/cli-output';
-import { CodemodFiles } from '../files';
+import { CLIOutput } from '../../../common/cli-output';
+import { CodemodFile } from '../files';
 import { ZodNamePlanner } from './planner';
 import type { TTypeScript } from './types';
 
@@ -36,6 +36,7 @@ local changes (changed since staged, or untracked), so git can undo the codemod.
 
 /** A usage error: nothing was read or written. */
 const USAGE_ERROR_CODE = 2;
+
 const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
 
 class ZodSchemaNamesFlags {
@@ -81,7 +82,7 @@ export class ZodSchemaNamesCommand {
       flags.includes(ZodSchemaNamesFlags.HELP) ||
       flags.includes(ZodSchemaNamesFlags.HELP_SHORT)
     ) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -92,7 +93,7 @@ export class ZodSchemaNamesCommand {
       error ??
       (isWrite && isCheck
         ? `devz codemod: ${ZodSchemaNamesFlags.WRITE} and ${ZodSchemaNamesFlags.CHECK} contradict each other`
-        : CodemodFiles.refusal({
+        : CodemodFile.refusal({
             command: 'zod-schema-names',
             isWrite,
             isAll: flags.includes(ZodSchemaNamesFlags.ALL),
@@ -100,7 +101,7 @@ export class ZodSchemaNamesCommand {
           }));
 
     if (refusal !== undefined) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -111,7 +112,7 @@ export class ZodSchemaNamesCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch (cause) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz codemod: the "typescript" package is required to read your sources (${String(cause)})`,
       );
 
@@ -120,9 +121,10 @@ export class ZodSchemaNamesCommand {
 
     try {
       await import('eslint');
+      await import('typescript-eslint');
     } catch (cause) {
-      CliOutput.error(
-        `devz codemod: the "eslint" package is required to run the lint rule that finds the names (${String(cause)})`,
+      CLIOutput.error(
+        `devz codemod: the "eslint" and "typescript-eslint" packages are required to run the lint rule that finds the names: bun add -d eslint typescript-eslint (${String(cause)})`,
       );
 
       return 1;
@@ -130,17 +132,23 @@ export class ZodSchemaNamesCommand {
 
     const cwd = realpathSync(opts.root);
     const root = ZodSchemaNamesCommand.projectRoot({ cwd });
-    const shown = (file: string) => relative(cwd, file).split(sep).join('/') || file;
-    const files = CodemodFiles.collect({ target: root });
+
+    const shown = (file: string) => {
+      return relative(cwd, file).split(sep).join('/') || file;
+    };
+
+    const files = CodemodFile.collect({ target: root });
     const known = new Set(files);
     const targets = new Set<string>();
 
     for (const path of paths.length > 0 ? paths : ['.']) {
       const target = realpathSync(resolve(cwd, path));
-      const found = CodemodFiles.collect({ target }).filter((file) => known.has(file));
+      const found = CodemodFile.collect({ target }).filter((file) => {
+        return known.has(file);
+      });
 
       if (found.length === 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${shown(target)}" (git ignores the path, it holds none, or it is outside the project): nothing was read`,
         );
       }
@@ -156,25 +164,25 @@ export class ZodSchemaNamesCommand {
       files,
       targets: [...targets],
       ignore,
-      blocked: (isWrite ? CodemodFiles.dirty({ target: root }) : undefined) ?? new Set(),
+      blocked: (isWrite ? CodemodFile.dirty({ target: root }) : undefined) ?? new Set(),
       shown,
     });
 
     for (const unit of plan.units) {
-      const names = [...new Set([unit.valueName, unit.typeName])].filter(
-        (name) => name !== unit.oldName,
-      );
-      CliOutput.log(
+      const names = [...new Set([unit.valueName, unit.typeName])].filter((name) => {
+        return name !== unit.oldName;
+      });
+      CLIOutput.log(
         `rename  ${shown(unit.file)}:${unit.line}  ${unit.oldName} -> ${names.join(', ')}`,
       );
     }
 
     for (const entry of plan.listed) {
-      CliOutput.warn(`listed  ${shown(entry.file)}:${entry.line}  ${entry.name}: ${entry.reason}`);
+      CLIOutput.warn(`listed  ${shown(entry.file)}:${entry.line}  ${entry.name}: ${entry.reason}`);
     }
 
     for (const [file, change] of plan.changes) {
-      CliOutput.log(
+      CLIOutput.log(
         `${isWrite ? 'changed' : 'would change'}  ${shown(file)}  (${change.places} place(s))`,
       );
 
@@ -186,12 +194,12 @@ export class ZodSchemaNamesCommand {
     }
 
     const changed = plan.changes.size;
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod zod-schema-names: ${changed} file(s) ${isWrite ? 'changed' : 'would change'}, ${plan.units.length} name(s) ${isWrite ? 'renamed' : 'would be renamed'}, ${plan.listed.length} listed`,
     );
 
     if (!isWrite && changed > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${ZodSchemaNamesFlags.WRITE} to apply, then run your typecheck.`,
       );
     }
@@ -241,7 +249,7 @@ export class ZodSchemaNamesCommand {
 
       return realpathSync(top.trim());
     } catch (cause) {
-      CliOutput.warn(
+      CLIOutput.warn(
         `devz codemod: no git repository here, so the project is the working directory (${String(cause).split('\n')[0]})`,
       );
 

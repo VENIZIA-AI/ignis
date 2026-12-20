@@ -1,6 +1,6 @@
+import { Execution } from '#src/modules/execution/index';
+import type { ILogger } from '#src/modules/logger/index';
 import { describe, expect, test } from 'bun:test';
-import type { ILogger } from '@/modules/logger';
-import { Execution } from '@/modules/execution';
 
 /** A logger whose scoped `error` records every call; the other levels are never reached. */
 class RecordingLogger implements ILogger {
@@ -28,7 +28,11 @@ const buildLogger = () => {
   return { logger, errors };
 };
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const tick = () => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, 0);
+  });
+};
 
 describe('Execution.fireAndForget', () => {
   test('a synchronous value passes through untouched - nothing logged, nothing thrown', () => {

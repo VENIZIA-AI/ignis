@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PlatformaticKafkaPlugins } from '../../../modules/queue/kafka';
+import { PlatformaticKafkaPlugin } from '../../../modules/queue/kafka';
 
 /** The plugin filters on path, so the module has to sit at a `@platformatic/kafka/dist/` path to be seen at all. */
 const MODULE_DIRECTORY = join('node_modules', '@platformatic', 'kafka', 'dist');
@@ -15,8 +15,9 @@ export const untouched = typeof protobuf;
 `;
 
 /** The bundler renames the module-scope binding, so match any callee. */
-const runtimeRequirePattern = (specifier: string): RegExp =>
-  new RegExp(`\\w+\\((['"])${specifier}\\1\\)`);
+const runtimeRequirePattern = (specifier: string): RegExp => {
+  return new RegExp(`\\w+\\((['"])${specifier}\\1\\)`);
+};
 
 const probe = async (): Promise<void> => {
   const root = join(tmpdir(), `ignis-require-plugin-noop-${process.pid}`);
@@ -33,7 +34,7 @@ const probe = async (): Promise<void> => {
     const built = await Bun.build({
       entrypoints: [join(root, 'entry.js')],
       target: 'bun',
-      plugins: [PlatformaticKafkaPlugins.buildRequirePlugin()],
+      plugins: [PlatformaticKafkaPlugin.buildRequire()],
     });
 
     let code = '';

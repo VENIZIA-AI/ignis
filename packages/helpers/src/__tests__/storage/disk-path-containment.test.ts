@@ -3,13 +3,13 @@
  * so a caller reaching the helper directly could step outside the bucket. These are the exploits.
  */
 
+import { HTTP } from '#src/common/constants/index';
+import { ApplicationError } from '#src/modules/error/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { HTTP } from '@/common/constants';
-import { ApplicationError } from '@/modules/error';
-import { DiskHelper } from '@/modules/storage/disk';
 
 const roots: string[] = [];
 
@@ -100,7 +100,9 @@ describe('DiskHelper - an object name cannot leave its bucket', () => {
 });
 
 describe('DiskHelper - a write cannot leave its bucket either', () => {
-  const body = () => new Blob(['payload']);
+  const body = () => {
+    return new Blob(['payload']);
+  };
 
   test.each([
     '../outside.txt',
@@ -196,18 +198,34 @@ describe('DiskHelper - a key names one file on disk', () => {
   const overLimit = `${'é'.repeat(126)}.txt`;
   const object = { key: `docs/${overLimit}` };
   const operations: Array<[string, (helper: DiskHelper) => Promise<unknown>]> = [
-    ['writeStream', (helper) => helper.writeStream({ bucket, object, source: new Blob(['x']) })],
-    ['getStat', (helper) => helper.getStat({ bucket, object })],
-    ['removeObject', (helper) => helper.removeObject({ bucket, object })],
+    [
+      'writeStream',
+      (helper) => {
+        return helper.writeStream({ bucket, object, source: new Blob(['x']) });
+      },
+    ],
+    [
+      'getStat',
+      (helper) => {
+        return helper.getStat({ bucket, object });
+      },
+    ],
+    [
+      'removeObject',
+      (helper) => {
+        return helper.removeObject({ bucket, object });
+      },
+    ],
     [
       'upload',
-      (helper) =>
-        helper.upload({
+      (helper) => {
+        return helper.upload({
           bucket,
           files: [
             { originalName: overLimit, mimetype: 'text/plain', buffer: Buffer.from('x'), size: 1 },
           ],
-        }),
+        });
+      },
     ],
   ];
 

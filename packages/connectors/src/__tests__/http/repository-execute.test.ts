@@ -1,11 +1,12 @@
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '#src/http/datasource';
+import { HTTPRepository } from '#src/http/repository';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { FetchSchemaError } from '@venizia/ignis-helpers/core';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { z } from 'zod';
 
 const originalFetch = globalThis.fetch;
+
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });
@@ -39,10 +40,10 @@ const stubFetch = (spec: { status?: number; body?: unknown }) => {
 const SignUpAnswer = z.object({ id: z.string(), email: z.string() });
 
 /** A repository the way an app writes one: its routes beside the CRUD ones call `execute`. */
-class AuthRepository extends HttpRepository {
+class AuthRepository extends HTTPRepository {
   constructor() {
     super({
-      dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+      dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
       resource: 'auth',
     });
   }
@@ -81,14 +82,18 @@ class AuthRepository extends HttpRepository {
   transformed() {
     return this.execute({
       paths: ['auth', 'count'],
-      schema: z.object({ n: z.string() }).transform((value) => Number(value.n)),
+      schema: z.object({ n: z.string() }).transform((value) => {
+        return Number(value.n);
+      }),
     });
   }
 }
 
-const repository = () => new AuthRepository();
+const repository = () => {
+  return new AuthRepository();
+};
 
-describe('HttpRepository.execute', () => {
+describe('HTTPRepository.execute', () => {
   test('a call with a schema returns the parsed data, typed by the schema', async () => {
     const calls = stubFetch({ body: { id: 'u1', email: 'a@b.com' } });
     const answer = await repository().signUp({ email: 'a@b.com' });
@@ -118,7 +123,7 @@ describe('HttpRepository.execute', () => {
   test('a call with a query is refused by the schema like any other', async () => {
     stubFetch({ body: { id: 7 } });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: repository().signUpFor({ locale: 'vi' }),
     });
 
@@ -167,7 +172,7 @@ describe('HttpRepository.execute', () => {
   test('an answer the schema refuses is a FetchSchemaError (502) naming paths and rules, never the value', async () => {
     stubFetch({ body: { id: 7, email: 'secret@x.com' } });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: repository().signUp({ email: 'a@b.com' }),
     });
 
@@ -188,7 +193,7 @@ describe('HttpRepository.execute', () => {
       },
     });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: repository().signUp({ email: 'a@b.com' }),
     });
 

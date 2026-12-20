@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -30,12 +30,14 @@ export class EdgeCases extends BaseTestCases {
 
     try {
       // Create product with large array
-      const largeTags = Array.from({ length: 100 }, (_, i) => `tag_${i}`);
+      const largeTags = Array.from({ length: 100 }, (_, i) => {
+        return `tag_${i}`;
+      });
       largeTags.push('special_tag'); // Add a specific tag we'll search for
 
       await repo.create({
         data: {
-          code: `ARRAY_LARGE_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_LARGE_${UUIDHelper.getInstance().v4()}`,
           name: 'Large Array Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 999,
@@ -53,7 +55,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const found = results.find((r) => r.name === 'Large Array Product');
+      const found = results.find((r) => {
+        return r.name === 'Large Array Product';
+      });
 
       if (found && found.tags?.length === 101) {
         this.context.logger.info('[CASE 13] PASSED | Found product with 101 tags');
@@ -89,7 +93,7 @@ export class EdgeCases extends BaseTestCases {
 
       await repo.create({
         data: {
-          code: `ARRAY_SPECIAL_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_SPECIAL_${UUIDHelper.getInstance().v4()}`,
           name: 'Special Chars Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 888,
@@ -107,7 +111,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const found = results.find((r) => r.name === 'Special Chars Product');
+      const found = results.find((r) => {
+        return r.name === 'Special Chars Product';
+      });
 
       if (found) {
         this.context.logger.info('[CASE 14] PASSED | Found product with unicode tag');
@@ -125,7 +131,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const foundSpaces = spacesResults.find((r) => r.name === 'Special Chars Product');
+      const foundSpaces = spacesResults.find((r) => {
+        return r.name === 'Special Chars Product';
+      });
 
       if (foundSpaces) {
         this.context.logger.info('[CASE 14] PASSED | Found product with spaces in tag');
@@ -148,7 +156,7 @@ export class EdgeCases extends BaseTestCases {
       // Create product with duplicate tags
       const product = await repo.create({
         data: {
-          code: `ARRAY_DUP_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_DUP_${UUIDHelper.getInstance().v4()}`,
           name: 'Duplicate Tags Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 777,
@@ -158,7 +166,10 @@ export class EdgeCases extends BaseTestCases {
 
       // Verify the array stores duplicates
       const found = await repo.findById({ id: product.data.id });
-      const dupCount = found?.tags?.filter((t) => t === 'dup_tag').length ?? 0;
+      const dupCount =
+        found?.tags?.filter((t) => {
+          return t === 'dup_tag';
+        }).length ?? 0;
 
       if (dupCount === 3) {
         this.context.logger.info(
@@ -184,7 +195,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const containsResult = results.find((r) => r.name === 'Duplicate Tags Product');
+      const containsResult = results.find((r) => {
+        return r.name === 'Duplicate Tags Product';
+      });
 
       if (containsResult) {
         this.context.logger.info('[CASE 15] PASSED | Contains works with duplicate elements');
@@ -204,7 +217,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       await repo.create({
         data: {
-          code: `ARRAY_CASE_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_CASE_${UUIDHelper.getInstance().v4()}`,
           name: 'Case Test Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 666,
@@ -232,11 +245,19 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      if (exactMatch.find((r) => r.name === 'Case Test Product')) {
+      if (
+        exactMatch.find((r) => {
+          return r.name === 'Case Test Product';
+        })
+      ) {
         this.context.logger.info('[CASE 16] PASSED | Exact case match works');
       }
 
-      if (!wrongCase.find((r) => r.name === 'Case Test Product')) {
+      if (
+        !wrongCase.find((r) => {
+          return r.name === 'Case Test Product';
+        })
+      ) {
         this.context.logger.info('[CASE 16] PASSED | Array contains is case-sensitive');
       } else {
         this.context.logger.info('[CASE 16] INFO | Array contains is case-insensitive');
@@ -256,7 +277,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       const product = await repo.create({
         data: {
-          code: `ARRAY_EMPTY_STR_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_EMPTY_STR_${UUIDHelper.getInstance().v4()}`,
           name: 'Empty String Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 555,
@@ -274,7 +295,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const found = results.find((r) => r.name === 'Empty String Product');
+      const found = results.find((r) => {
+        return r.name === 'Empty String Product';
+      });
 
       if (found) {
         this.context.logger.info('[CASE 17] PASSED | Can search for empty string in array');
@@ -306,7 +329,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       const product = await repo.create({
         data: {
-          code: `ARRAY_NUMERIC_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_NUMERIC_${UUIDHelper.getInstance().v4()}`,
           name: 'Numeric Strings Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 444,
@@ -324,7 +347,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const found = results.find((r) => r.name === 'Numeric Strings Product');
+      const found = results.find((r) => {
+        return r.name === 'Numeric Strings Product';
+      });
 
       if (found) {
         this.context.logger.info('[CASE 19] PASSED | Numeric-like strings work in array');
@@ -354,7 +379,7 @@ export class EdgeCases extends BaseTestCases {
       // Create product with null tags (if schema allows)
       const product = await repo.create({
         data: {
-          code: `ARRAY_NULL_${UuidHelper.getInstance().v4()}`,
+          code: `ARRAY_NULL_${UUIDHelper.getInstance().v4()}`,
           name: 'Null Tags Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 333,
@@ -384,12 +409,12 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const nullProductInResults = resultsWithExistingTag.find(
-        (r) => r.name === 'Null Tags Product',
-      );
-      const productsWithElectronics = resultsWithExistingTag.filter((r) =>
-        r.tags?.includes('electronics'),
-      );
+      const nullProductInResults = resultsWithExistingTag.find((r) => {
+        return r.name === 'Null Tags Product';
+      });
+      const productsWithElectronics = resultsWithExistingTag.filter((r) => {
+        return r.tags?.includes('electronics');
+      });
 
       // Verify: products with 'electronics' should be found, but null-tags product should NOT
       if (!nullProductInResults && productsWithElectronics.length > 0) {

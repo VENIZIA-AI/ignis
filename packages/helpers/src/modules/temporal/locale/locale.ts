@@ -1,22 +1,25 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
 import {
   TemporalWrittenDateStyles,
   type TTemporalMonthNameWidth,
   type TTemporalNameWidth,
   type TTemporalWrittenDateStyle,
-} from '../common/constants';
-import type { ITemporalParts } from '../common/types';
+} from '../common/constants.ts';
+import type { ITemporalParts } from '../common/types.ts';
 
 /** A service writes a handful of locales; capped so caller-fed locales cannot grow it. */
 const MAX_CACHED_LOCALES = 32;
 
 const MONTHS = 12;
+
 const WEEKDAYS = 7;
+
 const NOON = 12;
 
 /** A Monday: ISO weekday `n` is this date plus `n - 1` days. */
 const MONDAY = Date.UTC(2024, 0, 1);
+
 const DAY_MILLISECONDS = 86_400_000;
 
 /**
@@ -98,7 +101,9 @@ export class TemporalLocale {
       return cached;
     }
 
-    const table = Array.from({ length: opts.size }, (_, index) => opts.read(index));
+    const table = Array.from({ length: opts.size }, (_, index) => {
+      return opts.read(index);
+    });
     this.tables.set(opts.key, table);
 
     return table;
@@ -111,7 +116,9 @@ export class TemporalLocale {
     const table = this.tableOf({
       key: `month-${width}`,
       size: MONTHS,
-      read: (index) => formatter.format(Date.UTC(2024, index, 15)),
+      read: (index) => {
+        return formatter.format(Date.UTC(2024, index, 15));
+      },
     });
 
     return table[month - 1];
@@ -124,7 +131,9 @@ export class TemporalLocale {
     const table = this.tableOf({
       key: `weekday-${width}`,
       size: WEEKDAYS,
-      read: (index) => formatter.format(MONDAY + index * DAY_MILLISECONDS),
+      read: (index) => {
+        return formatter.format(MONDAY + index * DAY_MILLISECONDS);
+      },
     });
 
     return table[dayOfWeek - 1];
@@ -140,10 +149,13 @@ export class TemporalLocale {
     const table = this.tableOf({
       key: 'day-period',
       size: 2,
-      read: (index) =>
-        formatter
-          .formatToParts(Date.UTC(2024, 0, 1, index === 0 ? 1 : NOON + 1))
-          .find((part) => part.type === 'dayPeriod')?.value ?? (index === 0 ? 'AM' : 'PM'),
+      read: (index) => {
+        return (
+          formatter.formatToParts(Date.UTC(2024, 0, 1, index === 0 ? 1 : NOON + 1)).find((part) => {
+            return part.type === 'dayPeriod';
+          })?.value ?? (index === 0 ? 'AM' : 'PM')
+        );
+      },
     });
     const marker = (opts.meridiem ?? table)[opts.hour < NOON ? 0 : 1];
 

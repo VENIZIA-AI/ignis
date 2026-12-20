@@ -1,24 +1,24 @@
 import 'reflect-metadata';
-import { beforeEach, describe, expect, test } from 'bun:test';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { BaseRestController, controller, OpenApiResponses } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { z } from '@hono/zod-openapi';
-import type { IWorkerMessageScope } from '@/applications/worker';
-import { WorkerApplication } from '@/applications/worker';
-import { BffEnvelope } from '@/envelope/encode';
+import type { IWorkerMessageScope } from '#src/applications/worker';
+import { WorkerApplication } from '#src/applications/worker';
 import type {
-  IBffErrorEnvelope,
-  IBffRequestEnvelope,
-  IBffResponseEnvelope,
-} from '@/envelope/common';
+  IBFFErrorEnvelope,
+  IBFFRequestEnvelope,
+  IBFFResponseEnvelope,
+} from '#src/envelope/common/index';
+import { BFFEnvelope } from '#src/envelope/encode';
+import { z } from '@hono/zod-openapi';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
+import { BaseRESTController, controller, OpenAPIResponse } from '@venizia/ignis-kernel';
+import { beforeEach, describe, expect, test } from 'bun:test';
 
 /** Counts how many times the route handler actually ran, which is what a duplicate listener costs: a POST inserting two rows. */
 let helloHandlerRunCount = 0;
 
 @controller({ path: '/hello' })
-class HelloController extends BaseRestController {
+class HelloController extends BaseRESTController {
   constructor() {
     super({ scope: HelloController.name, path: '/hello' });
   }
@@ -28,7 +28,7 @@ class HelloController extends BaseRestController {
       configs: {
         method: HTTP.Methods.GET,
         path: '/',
-        responses: OpenApiResponses.jsonResponse({
+        responses: OpenAPIResponse.json({
           description: 'Greeting',
           schema: z.object({ message: z.string() }),
         }),
@@ -77,7 +77,11 @@ class FakeWorkerScope implements IWorkerMessageScope {
   }
 }
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number): Promise<void> => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 /** Polls instead of racing a fixed delay: a passing run costs one tick, a failing one still ends. */
 const waitFor = async (opts: { condition: () => boolean; timeoutMs: number }): Promise<boolean> => {
@@ -115,11 +119,13 @@ class TestWorkerApplication extends WorkerApplication {
   }
 }
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
 describe('WorkerApplication.listen()', () => {
   test('a real MessagePort round-trips a request through app.fetch() and posts a response back', async () => {
@@ -137,18 +143,18 @@ describe('WorkerApplication.listen()', () => {
 
     await app.listen({ scope: port1 });
 
-    const received = new Promise<IBffResponseEnvelope>((resolve) => {
+    const received = new Promise<IBFFResponseEnvelope>((resolve) => {
       // Left uninferred deliberately: `MessagePort`'s own `addEventListener` overloads resolve to a
       // slightly different `MessageEvent` type than the ambient global one, and an explicit
       // annotation here forces a mismatch between the two that inference alone avoids.
       port2.addEventListener('message', (event) => {
-        resolve(event.data as IBffResponseEnvelope);
+        resolve(event.data as IBFFResponseEnvelope);
       });
       port2.start();
     });
 
     const request = new Request('http://ignis.internal/hello');
-    const envelope: IBffRequestEnvelope = await BffEnvelope.encodeRequest({
+    const envelope: IBFFRequestEnvelope = await BFFEnvelope.encodeRequest({
       request,
       id: 'worker-app-1',
     });
@@ -172,8 +178,8 @@ class SlowBootWorkerApplication extends TestWorkerApplication {
   }
 }
 
-const buildRequestEnvelope = async (opts: { id: string }): Promise<IBffRequestEnvelope> => {
-  return BffEnvelope.encodeRequest({
+const buildRequestEnvelope = async (opts: { id: string }): Promise<IBFFRequestEnvelope> => {
+  return BFFEnvelope.encodeRequest({
     request: new Request('http://ignis.internal/hello'),
     id: opts.id,
   });
@@ -200,10 +206,15 @@ describe('WorkerApplication.listen() - the boot window', () => {
 
     await listening;
 
-    const result = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result).toBe(true);
 
-    const response = scope.posted[0] as IBffResponseEnvelope;
+    const response = scope.posted[0] as IBFFResponseEnvelope;
     expect(response.id).toBe('boot-window-1');
     expect(response.status).toBe(200);
     expect(JSON.parse(new TextDecoder().decode(response.body))).toEqual({
@@ -232,10 +243,17 @@ describe('WorkerApplication.listen() - the boot window', () => {
 
     await listening;
 
-    const result = await waitFor({ condition: () => scope.posted.length === 3, timeoutMs: 500 });
+    const result = await waitFor({
+      condition: () => {
+        return scope.posted.length === 3;
+      },
+      timeoutMs: 500,
+    });
     expect(result).toBe(true);
 
-    const answeredIds = (scope.posted as IBffResponseEnvelope[]).map((response) => response.id);
+    const answeredIds = (scope.posted as IBFFResponseEnvelope[]).map((response) => {
+      return response.id;
+    });
     expect(answeredIds).toEqual(['boot-window-a', 'boot-window-b', 'boot-window-c']);
     expect(helloHandlerRunCount).toBe(3);
   });
@@ -270,10 +288,15 @@ describe('WorkerApplication.listen() - the boot window', () => {
     // The caller of `listen()` still hears the failure...
     expect(caught).toBeDefined();
     // ...and so does the UI, instead of waiting out the transport's full timeout.
-    const result = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result).toBe(true);
 
-    const errorEnvelope = scope.posted[0] as IBffErrorEnvelope;
+    const errorEnvelope = scope.posted[0] as IBFFErrorEnvelope;
     expect(errorEnvelope.id).toBe('failed-boot-1');
     expect(errorEnvelope.error.text).toContain('deliberate boot failure');
   });
@@ -295,7 +318,12 @@ describe('WorkerApplication.listen() - the boot window', () => {
     const result = await buildRequestEnvelope({ id: 'idempotent-1' });
     scope.dispatch(result);
 
-    const result2 = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result2 = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result2).toBe(true);
     await sleep(50);
 
@@ -347,10 +375,15 @@ describe('WorkerApplication.listen() - the boot window', () => {
     await app.stop();
     await listening;
 
-    const result2 = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result2 = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result2).toBe(true);
 
-    const errorEnvelope = scope.posted[0] as IBffErrorEnvelope;
+    const errorEnvelope = scope.posted[0] as IBFFErrorEnvelope;
     expect(errorEnvelope.id).toBe('stopped-mid-boot-1');
     expect(errorEnvelope.statusCode).toBe(HTTP.ResultCodes.RS_5.ServiceUnavailable);
     expect(helloHandlerRunCount).toBe(0);
@@ -371,10 +404,15 @@ describe('WorkerApplication - a failure that escapes the HTTP layer', () => {
     // an error envelope at all. Nothing about it is a client's bad request.
     scope.dispatch({ id: 'escaped-1', method: 'GET', url: 'ignis.internal/hello', headers: [] });
 
-    const result = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result).toBe(true);
 
-    const errorEnvelope = scope.posted[0] as IBffErrorEnvelope;
+    const errorEnvelope = scope.posted[0] as IBFFErrorEnvelope;
     expect(errorEnvelope.id).toBe('escaped-1');
     expect(errorEnvelope.statusCode).toBe(HTTP.ResultCodes.RS_5.InternalServerError);
   });
@@ -397,9 +435,14 @@ describe('WorkerApplication - a malformed request', () => {
 
     scope.dispatch({ id: 'malformed-1', method: 'GET' });
 
-    const result = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result).toBe(true);
-    const errorEnvelope = scope.posted[0] as IBffErrorEnvelope;
+    const errorEnvelope = scope.posted[0] as IBFFErrorEnvelope;
     expect(errorEnvelope.id).toBe('malformed-1');
     expect(errorEnvelope.error.text).toContain('malformed request envelope');
     expect(errorEnvelope.statusCode).toBe(HTTP.ResultCodes.RS_5.InternalServerError);

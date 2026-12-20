@@ -1,6 +1,6 @@
-import type { IdType } from '@venizia/ignis-kernel';
-import type { TRelationConfig } from '@/relational/core/models/common';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
+import type { IdType } from '@venizia/ignis-kernel';
 import type { IsPrimaryKey, NotNull } from 'drizzle-orm';
 import type {
   AnySQLiteColumn,
@@ -11,10 +11,12 @@ import type {
 
 /** A single SQLite column builder, as passed to `sqliteTable`. */
 export type TColumnDefinition = SQLiteColumnBuilderBase;
+
 /** A map of field names to SQLite column builders. */
 export type TColumnDefinitions = {
   [field: string | symbol]: TColumnDefinition;
 };
+
 /** Marks the column builder `T` as a not-null primary key. */
 export type TPrimaryKey<T extends TColumnDefinition> = IsPrimaryKey<NotNull<T>>;
 

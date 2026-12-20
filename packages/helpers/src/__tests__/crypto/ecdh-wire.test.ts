@@ -1,8 +1,8 @@
+import { BaseHelper } from '#src/modules/base';
+import { AbstractCryptoAlgorithm, AES, ECDH, RSA } from '#src/modules/crypto/algorithms/index';
+import type { IECDHEncryptedPayload } from '#src/modules/crypto/algorithms/index';
 import { describe, expect, test } from 'bun:test';
 import type { webcrypto } from 'node:crypto';
-import { BaseHelper } from '@/modules/base';
-import { AbstractCryptoAlgorithm, AES, ECDH, RSA } from '@/modules/crypto/algorithms';
-import type { IECDHEncryptedPayload } from '@/modules/crypto/algorithms';
 
 /**
  * `ECDH` runs in a browser, so its base64 is `btoa`/`atob`, not `Buffer`. These tests hold the wire format
@@ -11,6 +11,7 @@ import type { IECDHEncryptedPayload } from '@/modules/crypto/algorithms';
  */
 
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' } as const;
+
 const INVALID_BASE64 = '[ECDH.fromBase64] Invalid base64 input';
 
 /**
@@ -78,10 +79,14 @@ const importPrivate = (source: {
   return crypto.subtle.importKey('jwk', jwk, CURVE, false, ['deriveBits']);
 };
 
-const toBuffer = (base64: string): Buffer => Buffer.from(base64, 'base64');
+const toBuffer = (base64: string): Buffer => {
+  return Buffer.from(base64, 'base64');
+};
 
 /** The same bytes as a plain `Uint8Array` over an `ArrayBuffer`, which is what WebCrypto takes as `BufferSource`. */
-const toBytes = (base64: string): Uint8Array<ArrayBuffer> => new Uint8Array(toBuffer(base64));
+const toBytes = (base64: string): Uint8Array<ArrayBuffer> => {
+  return new Uint8Array(toBuffer(base64));
+};
 
 /** The wire format written out with raw WebCrypto and `Buffer`, with none of `ECDH`'s code in it. */
 const referenceKey = async (opts: {

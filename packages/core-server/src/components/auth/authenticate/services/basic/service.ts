@@ -1,16 +1,16 @@
-import { type TContext } from '@venizia/ignis-kernel';
-import { inject } from '@venizia/ignis-kernel';
-import { BaseService } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { type Env } from 'hono';
+import { getError } from '@venizia/ignis-helpers/core';
 import {
+  AuthenticateBindingKeys,
   Authentication,
   AuthenticationErrors,
-  AuthenticateBindingKeys,
+  BaseService,
   type IAuthUser,
+  inject,
   type TBasicTokenServiceOptions,
+  type TContext,
 } from '@venizia/ignis-kernel';
+import { type Env } from 'hono';
 
 /** Extracts and verifies Basic auth credentials from the Authorization header. */
 export class BasicTokenService<E extends Env = Env> extends BaseService {

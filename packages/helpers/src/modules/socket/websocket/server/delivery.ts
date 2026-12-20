@@ -1,5 +1,5 @@
-import { BaseHelper } from '@/modules/base';
-import { Execution } from '@/modules/execution';
+import { BaseHelper } from '#src/modules/base';
+import { Execution } from '#src/modules/execution/index';
 import {
   type IBunServer,
   type IWebSocketClient,
@@ -7,7 +7,7 @@ import {
   type TWebSocketOutboundTransformer,
   WebSocketClientStates,
   WebSocketDefaults,
-} from '../common';
+} from '../common/index.ts';
 
 export interface IWebSocketDeliveryHelperOptions<
   MetadataType extends Record<string, unknown> = Record<string, unknown>,
@@ -57,7 +57,9 @@ export class WebSocketDeliveryHelper<
 
     if (outboundTransformer && client.encrypted) {
       Promise.resolve()
-        .then(() => outboundTransformer({ client, event, data }))
+        .then(() => {
+          return outboundTransformer({ client, event, data });
+        })
         .then((transformed) => {
           const outboundMessage = transformed ?? { event, data };
           this.deliverToSocket({
@@ -221,7 +223,9 @@ export class WebSocketDeliveryHelper<
     const tasks: Array<() => Promise<void>> = [];
 
     for (const clientId of roomClientIds) {
-      tasks.push(() => this.sendToClientAsync({ clientId, event, data }));
+      tasks.push(() => {
+        return this.sendToClientAsync({ clientId, event, data });
+      });
     }
 
     if (tasks.length) {
@@ -278,7 +282,9 @@ export class WebSocketDeliveryHelper<
         continue;
       }
 
-      tasks.push(() => this.sendToClientAsync({ clientId, event, data }));
+      tasks.push(() => {
+        return this.sendToClientAsync({ clientId, event, data });
+      });
     }
 
     if (tasks.length) {

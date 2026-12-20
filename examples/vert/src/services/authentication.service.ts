@@ -1,18 +1,18 @@
 import {
+  type ChangePasswordRequestType,
+  type ChangePasswordResponseType,
+  Organization,
   organizationTable,
   policyDefinitionTable,
   Role,
   roleTable,
-  type ChangePasswordRequestType,
-  type ChangePasswordResponseType,
   type SignInRequestType,
   type SignInResponseType,
   type SignUpRequestType,
   type SignUpResponseType,
   userTable,
-} from '@/models';
-import { Organization } from '@/models';
-import { UserRepository } from '@/repositories';
+} from '#src/models/index';
+import { UserRepository } from '#src/repositories/index';
 import {
   Authentication,
   BaseService,
@@ -24,7 +24,7 @@ import {
   UserStatuses,
   UserTypes,
 } from '@venizia/ignis';
-import { getError, HTTP, CredentialUtility } from '@venizia/ignis-helpers';
+import { CredentialHash, getError, HTTP } from '@venizia/ignis-helpers';
 import { and, eq } from 'drizzle-orm';
 import { type Env } from 'hono';
 
@@ -70,7 +70,7 @@ export class AuthenticationService
       });
     }
 
-    const password = await CredentialUtility.hash({ password: opts.credential });
+    const password = await CredentialHash.create({ password: opts.credential });
     await this.userRepository.create({
       data: {
         username: opts.username,
@@ -101,7 +101,7 @@ export class AuthenticationService
     let isValid = false;
 
     if (user?.password) {
-      const isCredentialMatched = await CredentialUtility.verify({
+      const isCredentialMatched = await CredentialHash.verify({
         password: opts.credential.value,
         hash: user.password,
       });
@@ -115,8 +115,10 @@ export class AuthenticationService
       });
     }
 
-    const roles = await this.getUserRoles({ userId: user.id });
-    const organizationId = await this.getUserOrganizationId({ userId: user.id });
+    const [roles, organizationId] = await Promise.all([
+      this.getUserRoles({ userId: user.id }),
+      this.getUserOrganizationId({ userId: user.id }),
+    ]);
 
     const token = await this.tokenService.generate({
       payload: {
@@ -131,7 +133,9 @@ export class AuthenticationService
 
     return {
       userId: user.id,
-      roles: roles.map((role) => role.identifier),
+      roles: roles.map((role) => {
+        return role.identifier;
+      }),
       token: { value: token, type: 'Bearer' },
     };
   }
@@ -141,9 +145,9 @@ export class AuthenticationService
     opts: ChangePasswordRequestType,
   ): Promise<ChangePasswordResponseType> {
     const currentUser = context.get(Authentication.CURRENT_USER);
-    const isAlwaysAllowed = currentUser?.roles?.some(
-      (role) => (typeof role === 'string' ? role : role.identifier) === ALWAYS_ALLOWED_ROLE,
-    );
+    const isAlwaysAllowed = currentUser?.roles?.some((role) => {
+      return (typeof role === 'string' ? role : role.identifier) === ALWAYS_ALLOWED_ROLE;
+    });
 
     if (!isAlwaysAllowed && currentUser?.userId !== opts.userId) {
       throw getError({
@@ -162,7 +166,7 @@ export class AuthenticationService
       throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'User not found' });
     }
 
-    const isOldCredentialValid = await CredentialUtility.verify({
+    const isOldCredentialValid = await CredentialHash.verify({
       password: opts.oldCredential,
       hash: user.password,
     });
@@ -174,7 +178,7 @@ export class AuthenticationService
       });
     }
 
-    const password = await CredentialUtility.hash({ password: opts.newCredential });
+    const password = await CredentialHash.create({ password: opts.newCredential });
     await this.userRepository.updateById({ id: opts.userId, data: { password } });
 
     return { message: 'Password changed successfully' };

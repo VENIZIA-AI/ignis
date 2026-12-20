@@ -1,14 +1,15 @@
+import { ZodErrorHandler } from '#src/middlewares/app-error/zod.handler';
 import { describe, expect, test } from 'bun:test';
-import { ZodErrorHandler } from '@/base/middlewares/app-error/zod.handler';
 
-const format = (issues: unknown) =>
-  ZodErrorHandler.formatZodError({
+const format = (issues: unknown) => {
+  return ZodErrorHandler.formatZodError({
     isProduction: false,
     requestId: 'r',
     url: 'http://app.example/x',
     path: '/x',
     error: new Error(JSON.stringify(issues)),
   }).response;
+};
 
 describe('a Zod error message', () => {
   test('keeps the entries that are issues', () => {

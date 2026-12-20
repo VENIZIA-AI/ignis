@@ -1,17 +1,16 @@
-import { EchoUtility } from '@/common/internal';
-import type { TTableSchemaWithId, TTableColumns } from '@/relational/core/models/common';
+import { TableColumnCache } from '#src/relational/core/models/column-cache';
+import type { TTableColumns, TTableSchemaWithId } from '#src/relational/core/models/common/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import { BaseHelper, Echo, getError } from '@venizia/ignis-helpers/core';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import type { ITransformedUpdateData } from './common/update';
-import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { JsonPathUtility } from './json-path';
+import type { ITransformedUpdateData } from './common/update.ts';
+import { JSONPath } from './json-path.ts';
 
 /**
  * Splits `data` into plain columns and JSON-path writes, validating every JSON key before any of it
  * becomes SQL. That validation is why this is a base and not a copied skeleton: an engine composing
- * through `sql.raw` is injectable the moment it forgets `JsonPathUtility.validateJsonPathComponents`.
+ * through `sql.raw` is injectable the moment it forgets `JSONPath.validateComponents`.
  *
  * Subclasses supply only the JSON composition: `jsonb_set` on Postgres, `json_set` on SQLite.
  */
@@ -20,7 +19,7 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
    * Wraps `target` so the value lands at `path`. Called once per path, each call receiving the
    * expression built so far, so two paths on one column nest instead of discarding each other.
    */
-  protected abstract composeJsonSet(opts: { target: SQL; path: string[]; value: unknown }): SQL;
+  protected abstract composeJSONSet(opts: { target: SQL; path: string[]; value: unknown }): SQL;
 
   /** Separates regular fields from JSON path updates and builds the SQL expressions. */
   transform<Schema extends TTableSchemaWithId>(opts: {
@@ -41,15 +40,17 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
     const jsonExpressions: Record<string, SQL> = {};
 
     // Own entries only: `for...in` would also walk keys inherited through a replaced prototype.
-    for (const [key, value] of Object.entries(data)) {
+    const entries = Object.entries(data);
+
+    for (const [key, value] of entries) {
       if (value === undefined) {
         continue;
       }
 
-      if (!JsonPathUtility.isJsonPath({ key })) {
+      if (!JSONPath.is({ key })) {
         if (!Object.hasOwn(columns, key)) {
           throw getError({
-            message: `[${this.scope}][transform] Table: ${tableName} | Column NOT FOUND | key: '${EchoUtility.toSafeEcho({ value: key })}'`,
+            message: `[${this.scope}][transform] Table: ${tableName} | Column NOT FOUND | key: '${Echo.text({ value: key })}'`,
           });
         }
 
@@ -57,11 +58,11 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
         continue;
       }
 
-      const { columnName, path } = this.resolveJsonTarget({ key, columns, tableName });
+      const { columnName, path } = this.resolveJSONTarget({ key, columns, tableName });
 
       // Each path WRAPS the expression built so far. Restarting from the bare
       // column would make the second path on one column discard the first.
-      jsonExpressions[columnName] = this.composeJsonSet({
+      jsonExpressions[columnName] = this.composeJSONSet({
         target: jsonExpressions[columnName] ?? sql.identifier(columns[columnName].name),
         path,
         value,
@@ -69,7 +70,9 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
     }
 
     // The expression of a path replaces the value of the same column, so one of the two writes would be lost.
-    const written = Object.keys(jsonExpressions).find((name) => Object.hasOwn(regularFields, name));
+    const written = Object.keys(jsonExpressions).find((name) => {
+      return Object.hasOwn(regularFields, name);
+    });
 
     if (written !== undefined) {
       throw getError({
@@ -92,33 +95,33 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
    * Resolves a JSON-path key to its schema PROPERTY name plus the validated path. The property
    * is what `jsonExpressions` is keyed by, while the emitted SQL quotes the DB column.
    */
-  private resolveJsonTarget(opts: { key: string; columns: TTableColumns; tableName: string }): {
+  private resolveJSONTarget(opts: { key: string; columns: TTableColumns; tableName: string }): {
     columnName: string;
     path: string[];
   } {
     const { key, columns, tableName } = opts;
 
-    const parsed = JsonPathUtility.parseJsonPath({ key });
+    const parsed = JSONPath.parse({ key });
     const column = Object.hasOwn(columns, parsed.columnName)
       ? columns[parsed.columnName]
       : undefined;
 
     if (!column) {
       throw getError({
-        message: `[${this.scope}][transform] Table: ${tableName} | Column NOT FOUND | key: '${EchoUtility.toSafeEcho({ value: parsed.columnName })}'`,
+        message: `[${this.scope}][transform] Table: ${tableName} | Column NOT FOUND | key: '${Echo.text({ value: parsed.columnName })}'`,
       });
     }
 
     // `scope` is the concrete subclass name, so both message
     // forms keep naming the builder that actually ran.
-    JsonPathUtility.validateJsonColumnType({
+    JSONPath.validateColumnType({
       column,
       columnName: parsed.columnName,
       tableName,
       methodName: `${this.scope}.transform`,
     });
 
-    JsonPathUtility.validateJsonPathComponents({
+    JSONPath.validateComponents({
       path: parsed.path,
       tableName,
       methodName: `${this.scope}.transform`,

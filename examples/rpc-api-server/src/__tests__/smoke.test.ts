@@ -1,15 +1,17 @@
 // Smoke test: boots the real application on a free port with an in-memory database, signs up and
 // signs in over HTTP, then calls the protected CRUD routes and a JSX page.
 import { z } from '@hono/zod-openapi';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { Application } from '../application';
 import { AppEnvs } from '@venizia/ignis-helpers';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { Application } from '../application';
 
 const HOST = '127.0.0.1';
 
 const SignUpResponse = z.object({ id: z.uuid({ version: 'v7' }), username: z.string() });
+
 const SignInResponse = z.object({ token: z.jwt() });
+
 const ConfigurationResponse = z.object({
   data: z.object({
     id: z.uuid({ version: 'v7' }),
@@ -21,13 +23,13 @@ const ConfigurationResponse = z.object({
 
 describe('rpc-api-server', () => {
   let application: Application;
-  let baseUrl = '';
+  let baseURL = '';
   let userId = '';
   let token = '';
   let configurationId = '';
 
-  const request = (opts: { method: string; path: string; body?: object; token?: string }) =>
-    fetch(`${baseUrl}${opts.path}`, {
+  const request = (opts: { method: string; path: string; body?: object; token?: string }) => {
+    return fetch(`${baseURL}${opts.path}`, {
       method: opts.method,
       headers: {
         'content-type': 'application/json',
@@ -35,6 +37,7 @@ describe('rpc-api-server', () => {
       },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     });
+  };
 
   beforeAll(async () => {
     // Unset means an in-memory database, so the test never touches app_data/.
@@ -53,7 +56,7 @@ describe('rpc-api-server', () => {
     application.init();
     await application.start();
 
-    baseUrl = `http://${HOST}:${application.getServerPort()}/api`;
+    baseURL = `http://${HOST}:${application.getServerPort()}/api`;
   });
 
   afterAll(async () => {
@@ -61,7 +64,7 @@ describe('rpc-api-server', () => {
   });
 
   test('GET /health answers', async () => {
-    const response = await fetch(`${baseUrl}/health`);
+    const response = await fetch(`${baseURL}/health`);
     expect(response.status).toBe(200);
   });
 
@@ -164,7 +167,7 @@ describe('rpc-api-server', () => {
   });
 
   test('GET / renders the JSX home page', async () => {
-    const response = await fetch(baseUrl);
+    const response = await fetch(baseURL);
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');
     const html = await response.text();
@@ -172,7 +175,7 @@ describe('rpc-api-server', () => {
   });
 
   test('GET /doc/openapi.json describes the auth and CRUD routes', async () => {
-    const response = await fetch(`${baseUrl}/doc/openapi.json`);
+    const response = await fetch(`${baseURL}/doc/openapi.json`);
     expect(response.status).toBe(200);
 
     const payload = await response.json();

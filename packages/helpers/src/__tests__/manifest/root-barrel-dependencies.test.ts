@@ -1,13 +1,15 @@
+import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { dirname, resolve } from 'node:path';
-import { describe, expect, test } from 'bun:test';
 
 const PACKAGE_DIRECTORY = resolve(__dirname, '..', '..', '..');
+
 const ROOT_BARREL = resolve(PACKAGE_DIRECTORY, 'src', 'index.ts');
 
-/** Top-level static `import`/`export ... from` specifiers. `import type` is erased at build and a dynamic `import()` or `require()` inside a function is lazy - both stay out on purpose. `@/` is the package's own `src` alias. */
+/** Top-level static `import`/`export ... from` specifiers. `import type` is erased at build and a dynamic `import()` or `require()` inside a function is lazy - both stay out on purpose. `#src/` is the package's own `src` alias. */
 const STATIC_SPECIFIER = /^(?:import|export)\s(?!type\s)[^;]*?\sfrom\s+['"]([^'"]+)['"]/gm;
+
 const BARE_IMPORT = /^import\s+['"]([^'"]+)['"]/gm;
 
 const packageNameOf = (specifier: string): string => {
@@ -20,7 +22,9 @@ const resolveRelative = (opts: { from: string; specifier: string }): string | un
   const base = resolve(dirname(opts.from), opts.specifier);
   const candidates = [base, `${base}.ts`, resolve(base, 'index.ts')];
 
-  return candidates.find((candidate) => candidate.endsWith('.ts') && existsSync(candidate));
+  return candidates.find((candidate) => {
+    return candidate.endsWith('.ts') && existsSync(candidate);
+  });
 };
 
 /** Every bare package the root barrel loads at import time, following relative imports transitively. */
@@ -40,28 +44,30 @@ const collectLoadTimePackages = (opts: { entry: string }): Set<string> => {
 
     const source = readFileSync(file, 'utf8');
     const specifiers = [...source.matchAll(STATIC_SPECIFIER), ...source.matchAll(BARE_IMPORT)].map(
-      (match) => match[1],
+      (match) => {
+        return match[1];
+      },
     );
 
     for (const specifier of specifiers) {
-      if (specifier.startsWith('.') || specifier.startsWith('@/')) {
-        const target = specifier.startsWith('@/')
-          ? resolve(PACKAGE_DIRECTORY, 'src', specifier.slice(2))
-          : specifier;
-        const next = resolveRelative({ from: file, specifier: target });
+      const isRelative = specifier.startsWith('.') || specifier.startsWith('#src/');
 
-        if (next) {
-          queue.push(next);
-        }
+      if (!isRelative && !specifier.startsWith('node:') && !builtinModules.includes(specifier)) {
+        packages.add(packageNameOf(specifier));
+      }
 
+      if (!isRelative) {
         continue;
       }
 
-      if (specifier.startsWith('node:') || builtinModules.includes(specifier)) {
-        continue;
-      }
+      const target = specifier.startsWith('#src/')
+        ? resolve(PACKAGE_DIRECTORY, 'src', specifier.slice('#src/'.length))
+        : specifier;
+      const next = resolveRelative({ from: file, specifier: target });
 
-      packages.add(packageNameOf(specifier));
+      if (next) {
+        queue.push(next);
+      }
     }
   }
 
@@ -77,7 +83,11 @@ describe('helpers manifest - the root barrel declares everything it loads', () =
     ]);
 
     const loaded = collectLoadTimePackages({ entry: ROOT_BARREL });
-    const undeclared = [...loaded].filter((name) => !declared.has(name)).sort();
+    const undeclared = [...loaded]
+      .filter((name) => {
+        return !declared.has(name);
+      })
+      .sort();
 
     expect(loaded.size).toBeGreaterThan(2);
     expect(undeclared).toEqual([]);

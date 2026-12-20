@@ -36,6 +36,7 @@ const findRoot = (): string => {
 };
 
 const REPOSITORY_ROOT = findRoot();
+
 const MAPPING_SOURCE = join(
   REPOSITORY_ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/kernel.ts',
@@ -43,19 +44,20 @@ const MAPPING_SOURCE = join(
 
 /** `@venizia/ignis` re-exports the whole kernel root, which is what makes it right to list beside the kernel root. */
 const CORE_SERVER_INDEX = join(REPOSITORY_ROOT, 'packages/core-server/src/index.ts');
+
 const CORE_SERVER_SPECIFIER = '@venizia/ignis';
 
 /** The module specifier of each kernel entry the table names, loaded from the source file behind it. */
 const loadModule = async (specifier: string): Promise<Record<string, unknown>> => {
   switch (specifier) {
     case '@venizia/ignis-kernel': {
-      return import('../../index');
+      return import('../../index.ts');
     }
     case '@venizia/ignis-kernel/metadata': {
-      return import('../../metadata');
+      return import('../../metadata.ts');
     }
     case '@venizia/ignis-kernel/repository': {
-      return import('../../repository');
+      return import('../../repository.ts');
     }
     // A class that moved to the helpers package.
     case '@venizia/ignis-helpers': {
@@ -71,6 +73,7 @@ const loadModule = async (specifier: string): Promise<Record<string, unknown>> =
 };
 
 const loaded: { KERNEL_MAPPINGS: ReadonlyArray<IMappingEntry> } = await import(MAPPING_SOURCE);
+
 const { KERNEL_MAPPINGS } = loaded;
 
 describe('the kernel entries of the namespace-functions table', () => {
@@ -118,9 +121,9 @@ describe('the kernel entries of the namespace-functions table', () => {
       }
 
       test('the class has the static method, in every module listed', async () => {
-        const specifiers = (entry.newModules ?? entry.modules).filter(
-          (specifier) => specifier !== CORE_SERVER_SPECIFIER,
-        );
+        const specifiers = (entry.newModules ?? entry.modules).filter((specifier) => {
+          return specifier !== CORE_SERVER_SPECIFIER;
+        });
 
         for (const specifier of specifiers) {
           const classModule = await loadModule(specifier);

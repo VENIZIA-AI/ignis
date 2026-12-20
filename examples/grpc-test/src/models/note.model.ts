@@ -1,4 +1,4 @@
-import { CurrentUser } from '@/common/current-user';
+import { CurrentUser } from '#src/common/current-user';
 import { model } from '@venizia/ignis';
 import {
   ModelFactory,
@@ -15,7 +15,9 @@ export const noteTable = pgTable(
     title: text('title').notNull(),
     body: text('body').notNull().default(''),
   },
-  (table) => [index('notes_owner_id_idx').on(table.ownerId)],
+  (table) => {
+    return [index('notes_owner_id_idx').on(table.ownerId)];
+  },
 );
 
 /**

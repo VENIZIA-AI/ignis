@@ -8,7 +8,7 @@ export const CORE_WORKER_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ['@venizia/ignis-worker'],
     oldName: 'installBffFetch',
-    className: 'BffFetchBridge',
+    className: 'BFFFetchBridge',
     method: 'install',
     params: [],
     keepsOptions: true,

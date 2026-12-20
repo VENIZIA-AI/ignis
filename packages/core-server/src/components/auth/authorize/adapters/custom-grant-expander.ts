@@ -1,6 +1,5 @@
-import type { IdType } from '@/base';
-import { DrizzleResultUtility } from '@/utilities';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
+import type { IdType } from '@venizia/ignis-kernel';
 import {
   AuthorizationActions,
   AuthorizationPermissionBuilder,
@@ -8,11 +7,12 @@ import {
   GrantBuilder,
   type TCustomGrantMetadata,
 } from '@venizia/ignis-kernel';
-import { sql, type SQL } from 'drizzle-orm';
-import { ScopedCasbinSoftDelete } from './scoped-casbin-soft-delete';
-import { PolicyConnectorResolver } from './connector';
-import type { ICasbinPolicySource, IScopedCasbinEntities } from './common';
-import { DEFAULT_SCHEMA } from './scoped-casbin/common/constants';
+import { type SQL, sql } from 'drizzle-orm';
+import type { ICasbinPolicySource, IScopedCasbinEntities } from './common/index.ts';
+import { PolicyConnectorResolver } from './connector.ts';
+import { DrizzleResult } from './drizzle-result.ts';
+import { ScopedCasbinSoftDelete } from './scoped-casbin-soft-delete.ts';
+import { DEFAULT_SCHEMA } from './scoped-casbin/common/constants.ts';
 
 /** A custom row that survived {@link CustomGrantExpander.rejectCustomRow}, ready for op-to-catalog resolution. */
 export type TCustomGrantRow = {
@@ -87,9 +87,11 @@ export class CustomGrantExpander extends BaseHelper {
     const seen = new Set<string>();
     const pairs: Array<{ subject: string; method: string }> = [];
 
-    const candidates = opts.customRows.flatMap((row) =>
-      row.ops.map((op) => ({ subject: row.objectSubject, method: op })),
-    );
+    const candidates = opts.customRows.flatMap((row) => {
+      return row.ops.map((op) => {
+        return { subject: row.objectSubject, method: op };
+      });
+    });
 
     for (const candidate of candidates) {
       const key = `${candidate.subject}.${candidate.method}`;
@@ -103,7 +105,11 @@ export class CustomGrantExpander extends BaseHelper {
     }
 
     const catalog = await this.queryOperationCatalog({ pairs });
-    const byKey = new Map(catalog.map((entry) => [`${entry.subject}.${entry.method}`, entry]));
+    const byKey = new Map(
+      catalog.map((entry) => {
+        return [`${entry.subject}.${entry.method}`, entry];
+      }),
+    );
     const lines: string[] = [];
     const rejections: string[] = [];
 
@@ -167,7 +173,9 @@ export class CustomGrantExpander extends BaseHelper {
       SELECT permission.subject, permission.method, permission.code, permission.action
       FROM ${permissionTable} permission
       WHERE (permission.subject, permission.method) IN (${sql.join(
-        opts.pairs.map((pair) => sql`(${pair.subject}, ${pair.method})`),
+        opts.pairs.map((pair) => {
+          return sql`(${pair.subject}, ${pair.method})`;
+        }),
         sql`, `,
       )})
         AND permission.method <> ${AuthorizationPermissionBuilder.RESOURCE_NODE_METHOD}${this.softDeleteClause(
@@ -175,7 +183,7 @@ export class CustomGrantExpander extends BaseHelper {
         )}
     `);
 
-    return DrizzleResultUtility.readResultRows<{
+    return DrizzleResult.rows<{
       subject: string;
       method: string;
       code: string;

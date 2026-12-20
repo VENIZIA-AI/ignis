@@ -1,5 +1,5 @@
-import { describe, test, expect } from 'bun:test';
-import { ReadableSearchRepository } from '@/search/typesense/repositories';
+import { ReadableSearchRepository } from '#src/search/typesense/repositories/index';
+import { describe, expect, test } from 'bun:test';
 
 // Regression guard: an explicit scope must win over entityClass.name when there is no entityClass.
 describe('repository scope resolution regression', () => {

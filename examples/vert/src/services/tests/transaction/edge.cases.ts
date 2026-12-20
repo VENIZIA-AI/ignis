@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -18,7 +18,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       await repo.create({
         data: {
-          code: `TX_INACTIVE_${UuidHelper.getInstance().v4()}`,
+          code: `TX_INACTIVE_${UUIDHelper.getInstance().v4()}`,
           group: 'TX_TEST',
           dataType: DataTypes.NUMBER,
           nValue: 100,
@@ -50,7 +50,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       await repo.create({
         data: {
-          code: `TX_INACTIVE_RB_${UuidHelper.getInstance().v4()}`,
+          code: `TX_INACTIVE_RB_${UUIDHelper.getInstance().v4()}`,
           group: 'TX_TEST',
           dataType: DataTypes.NUMBER,
           nValue: 100,
@@ -178,7 +178,7 @@ export class EdgeCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 20] Large Transaction With Many Operations');
 
-    const group = `TX_LARGE_${UuidHelper.getInstance().v4()}`;
+    const group = `TX_LARGE_${UUIDHelper.getInstance().v4()}`;
     const operationCount = 50;
     const transaction = await repo.beginTransaction();
 
@@ -224,7 +224,9 @@ export class EdgeCases extends BaseTestCases {
       // Remaining: 50 - 10 = 40 records
       // A find without a limit returns DEFAULT_LIMIT (10) rows.
       const remaining = await repo.find({ filter: { where: { group }, limit: operationCount } });
-      const updated = remaining.filter((r) => r.nValue === 999);
+      const updated = remaining.filter((r) => {
+        return r.nValue === 999;
+      });
 
       const expectedRemaining = 40; // 50 - 10 deleted
       const expectedUpdated = 24; // values 260-490 (step 10) = 24 values

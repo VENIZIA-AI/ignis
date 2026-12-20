@@ -1,16 +1,16 @@
 // Import order guard: see controllers/route-registration.test.ts.
-import '@/base/applications';
+import '#src/applications/index';
 
+import type { TRouteContext } from '#src/controllers/index';
+import { BaseRESTController } from '#src/controllers/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ignis-connectors/http';
+import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
+import { Logger } from '@venizia/ignis-helpers/winston';
+import { DataRange } from '@venizia/ignis-kernel/repository';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
-import { Logger } from '@venizia/ignis-helpers/winston';
-import { DataRangeUtility } from '@venizia/ignis-kernel/repository';
-import { HttpDataSource, HttpRepository } from '@venizia/ignis-connectors/http';
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
-import { AppErrorMiddleware } from '@/base/middlewares';
 
 /**
  * List extras against a real server, read through the http connector: the client names what it
@@ -21,7 +21,9 @@ import { AppErrorMiddleware } from '@/base/middlewares';
 type TItem = { id: number };
 
 const ROWS: Array<TItem> = [{ id: 1 }, { id: 2 }];
+
 const facetCalls: Array<Array<string>> = [];
+
 const calls = { counts: 0, summary: 0 };
 
 const readLimit = (context: TRouteContext): number => {
@@ -30,7 +32,7 @@ const readLimit = (context: TRouteContext): number => {
   return filter.limit ?? ROWS.length;
 };
 
-class ExtrasController extends BaseRestController {
+class ExtrasController extends BaseRESTController {
   constructor() {
     super({ scope: ExtrasController.name, path: '/', isStrict: false });
   }
@@ -43,7 +45,7 @@ class ExtrasController extends BaseRestController {
           context,
           format: 'array',
           payload: { count: data.length, data },
-          range: DataRangeUtility.buildDataRange({
+          range: DataRange.build({
             skip: 0,
             dataLength: data.length,
             total: ROWS.length,
@@ -67,7 +69,11 @@ class ExtrasController extends BaseRestController {
               compute: ({ keys }) => {
                 facetCalls.push(keys);
 
-                return Object.fromEntries(keys.map((key) => [key, { [key]: 1 }]));
+                return Object.fromEntries(
+                  keys.map((key) => {
+                    return [key, { [key]: 1 }];
+                  }),
+                );
               },
             },
           },
@@ -104,7 +110,14 @@ class ExtrasController extends BaseRestController {
           context,
           format: 'array',
           payload: { count: ROWS.length, data: ROWS },
-          extra: { counts: { isDefault: true, compute: () => ({ declared: ROWS.length }) } },
+          extra: {
+            counts: {
+              isDefault: true,
+              compute: () => {
+                return { declared: ROWS.length };
+              },
+            },
+          },
         });
 
         return context.json(body, 200);
@@ -114,13 +127,22 @@ class ExtrasController extends BaseRestController {
 }
 
 const logger = Logger.get('http-extras-test');
-logger.error = () => undefined;
-logger.log = () => undefined;
+
+logger.error = () => {
+  return undefined;
+};
+
+logger.log = () => {
+  return undefined;
+};
 
 let server: Bun.Server<undefined>;
-let baseUrl: string;
-let dataSource: HttpDataSource;
-let products: HttpRepository<TItem>;
+
+let baseURL: string;
+
+let dataSource: HTTPDataSource;
+
+let products: HTTPRepository<TItem>;
 
 beforeAll(async () => {
   const controller = new ExtrasController();
@@ -131,9 +153,9 @@ beforeAll(async () => {
   app.onError(new AppErrorMiddleware({ logger }).value());
   server = Bun.serve({ port: 0, fetch: app.fetch });
 
-  baseUrl = `http://127.0.0.1:${server.port}`;
-  dataSource = new HttpDataSource({ baseUrl });
-  products = new HttpRepository<TItem>({ dataSource, resource: 'products' });
+  baseURL = `http://127.0.0.1:${server.port}`;
+  dataSource = new HTTPDataSource({ baseURL });
+  products = new HTTPRepository<TItem>({ dataSource, resource: 'products' });
 });
 
 afterAll(async () => {
@@ -214,7 +236,7 @@ describe('what is computed is what was asked for, plus the defaults', () => {
   });
 
   test('with x-request-count: true the body is { count, data, extra }, marked', async () => {
-    const response = await fetch(`${baseUrl}/products`, {
+    const response = await fetch(`${baseURL}/products`, {
       headers: { 'x-request-count': 'true', 'x-request-extra': '-counts,summary' },
     });
 
@@ -243,7 +265,7 @@ describe('a request that names what the route does not offer is a 400', () => {
 
 describe('an extra that fails', () => {
   test("fails the response with the extra's own status, and leaves nothing unhandled", async () => {
-    const failing = new HttpRepository<TItem>({ dataSource, resource: 'failing' });
+    const failing = new HTTPRepository<TItem>({ dataSource, resource: 'failing' });
 
     const caught = await failureOf(
       failing.find({ filter: {}, options: { extra: { slow: true, conflict: true } } }),

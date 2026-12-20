@@ -1,9 +1,10 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import type { IHttpRequestContext } from '@/http/common/types';
-import { HttpDataSource } from '@/http/datasource';
+import type { IHTTPRequestContext } from '#src/http/common/types';
+import { HTTPDataSource } from '#src/http/datasource';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
+
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });
@@ -37,9 +38,9 @@ describe('#1256: the refresh hook hears of the second 401', () => {
     const sent = stub([401]);
     const heard: Array<number | undefined> = [];
 
-    const dataSource = new HttpDataSource({
-      baseUrl: 'https://api.example.com',
-      onUnauthorized: (_context: IHttpRequestContext, { attempt }) => {
+    const dataSource = new HTTPDataSource({
+      baseURL: 'https://api.example.com',
+      onUnauthorized: (_context: IHTTPRequestContext, { attempt }) => {
         heard.push(attempt);
 
         // `true` on the second call must not buy a third send.
@@ -47,7 +48,7 @@ describe('#1256: the refresh hook hears of the second 401', () => {
       },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.read({ paths: ['tickets'] }),
       message: /401/,
     });
@@ -60,8 +61,8 @@ describe('#1256: the refresh hook hears of the second 401', () => {
     const sent = stub([401]);
     const heard: Array<number | undefined> = [];
 
-    const dataSource = new HttpDataSource({
-      baseUrl: 'https://api.example.com',
+    const dataSource = new HTTPDataSource({
+      baseURL: 'https://api.example.com',
       onUnauthorized: (_context, { attempt }) => {
         heard.push(attempt);
 
@@ -69,7 +70,7 @@ describe('#1256: the refresh hook hears of the second 401', () => {
       },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.read({ paths: ['tickets'] }),
       message: /401/,
     });
@@ -82,8 +83,8 @@ describe('#1256: the refresh hook hears of the second 401', () => {
     const sent = stub([401, 200]);
     let heard = 0;
 
-    const dataSource = new HttpDataSource({
-      baseUrl: 'https://api.example.com',
+    const dataSource = new HTTPDataSource({
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         heard += 1;
 
@@ -102,13 +103,15 @@ describe('the 401 that stands is read like any other error', () => {
   test('its server envelope reaches the error: code and text, from the kept body', async () => {
     stub([401]);
 
-    const dataSource = new HttpDataSource({
-      baseUrl: 'https://api.example.com',
+    const dataSource = new HTTPDataSource({
+      baseURL: 'https://api.example.com',
       errorRootKey: 'error',
-      onUnauthorized: () => true,
+      onUnauthorized: () => {
+        return true;
+      },
     });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: dataSource.read({ paths: ['tickets'] }),
     });
 
@@ -119,8 +122,8 @@ describe('the 401 that stands is read like any other error', () => {
   test('a 401 with no hook is a response the data source reads, one send', async () => {
     const sent = stub([401]);
 
-    await RejectionUtility.expectRejection({
-      task: new HttpDataSource({ baseUrl: 'https://api.example.com' }).read({ paths: ['t'] }),
+    await Rejection.expect({
+      task: new HTTPDataSource({ baseURL: 'https://api.example.com' }).read({ paths: ['t'] }),
       message: /401/,
     });
 
@@ -135,9 +138,11 @@ describe('the retry sends the same body', () => {
 
     form.set('file', new Blob(['x']), 'a.txt');
 
-    const dataSource = new HttpDataSource({
-      baseUrl: 'https://api.example.com',
-      onUnauthorized: () => true,
+    const dataSource = new HTTPDataSource({
+      baseURL: 'https://api.example.com',
+      onUnauthorized: () => {
+        return true;
+      },
     });
 
     await dataSource.write({ paths: ['files'], method: 'POST', body: form });
@@ -154,8 +159,8 @@ describe('abort during the refresh', () => {
     const controller = new AbortController();
     const reason = new Error('user left');
 
-    const dataSource = new HttpDataSource({
-      baseUrl: 'https://api.example.com',
+    const dataSource = new HTTPDataSource({
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         controller.abort(reason);
 
@@ -163,7 +168,7 @@ describe('abort during the refresh', () => {
       },
     });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: dataSource.read({ paths: ['tickets'], signal: controller.signal }),
     });
 
@@ -178,8 +183,8 @@ describe("an abort during the refresh rejects with the caller's reason, whatever
     const controller = new AbortController();
     const reason = new Error('user left');
 
-    const dataSource = new HttpDataSource({
-      baseUrl: 'https://api.example.com',
+    const dataSource = new HTTPDataSource({
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         controller.abort(reason);
 
@@ -187,7 +192,7 @@ describe("an abort during the refresh rejects with the caller's reason, whatever
       },
     });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: dataSource.read({ paths: ['tickets'], signal: controller.signal }),
     });
 
@@ -201,8 +206,8 @@ describe("an abort during the refresh rejects with the caller's reason, whatever
     const reason = new Error('user left');
     let heard = 0;
 
-    const dataSource = new HttpDataSource({
-      baseUrl: 'https://api.example.com',
+    const dataSource = new HTTPDataSource({
+      baseURL: 'https://api.example.com',
       onUnauthorized: () => {
         heard += 1;
 
@@ -214,7 +219,7 @@ describe("an abort during the refresh rejects with the caller's reason, whatever
       },
     });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: dataSource.read({ paths: ['tickets'], signal: controller.signal }),
     });
 

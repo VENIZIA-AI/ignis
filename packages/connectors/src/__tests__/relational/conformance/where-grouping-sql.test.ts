@@ -1,15 +1,16 @@
 /** The condition text IGNIS writes: unchanged without SQL operands, and one bracketed comparison with them. */
+
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import { describe, expect, test } from 'bun:test';
-import { sql, type SQL } from 'drizzle-orm';
-import { integer, jsonb, pgTable, PgDialect, text } from 'drizzle-orm/pg-core';
+import { type SQL, sql } from 'drizzle-orm';
+import { integer, jsonb, PgDialect, pgTable, text } from 'drizzle-orm/pg-core';
 import {
   integer as liteInteger,
-  sqliteTable,
   SQLiteSyncDialect,
+  sqliteTable,
   text as liteText,
 } from 'drizzle-orm/sqlite-core';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
 
 const engines = [
   {

@@ -1,5 +1,5 @@
 import type { TClass } from '@venizia/ignis-helpers';
-import type { TArtifactIndexField, TScanSkipReason } from './constants';
+import type { TArtifactIndexField, TScanSkipReason } from './constants.ts';
 
 /** A decorated class the scanner put in the index. */
 export interface IScannedArtifact {
@@ -31,6 +31,8 @@ export interface IScanSkipped {
   className: string;
   filePath: string;
   reason: TScanSkipReason;
+  /** What the scanner could say about the cause, when it could (the unreadable decorator's own message). */
+  detail?: string;
 }
 
 /** The index content plus what a caller's `ignore` silently left out: decorated classes under a user pattern, never under a default one. */
@@ -51,7 +53,7 @@ export type TGeneratedArtifactIndexInput = Partial<
 /**
  * The index boot builds and moves around without knowing the application's classes: the object a generated index exports, and the default of `AutoArtifactGroup`.
  *
- * Each kind of the kernel's index names its own class type (`TClass<BaseConfiguration>`, `TClass<IService>`, ...), which boot cannot name. `TClass<never>` is the bottom of that family: it is assignable to every one of them, so a group that carries it is still the kernel's `IArtifactGroup`. Its instance type is `never`, so boot only passes the classes along and never constructs one.
+ * Each kind of the kernel's index names its own class type (`TClass<IDataSource>`, `TClass<IService>`, ...), which boot cannot name. `TClass<never>` is the bottom of that family: it is assignable to every one of them, so a group that carries it is still the kernel's `IArtifactGroup`. Its instance type is `never`, so boot only passes the classes along and never constructs one.
  */
 export type TGeneratedArtifactIndex = Partial<
   Record<TArtifactIndexField, ReadonlyArray<TClass<never>>>

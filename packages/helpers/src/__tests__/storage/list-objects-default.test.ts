@@ -1,16 +1,18 @@
 /** `listObjects` lists only the top level unless the caller asks for the tree, on every backend. */
 
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BunS3Helper } from '@/modules/storage/bun-s3';
-import { DiskHelper } from '@/modules/storage/disk';
 
 const roots: string[] = [];
 
 afterEach(() => {
-  for (const root of roots.splice(0)) {
+  const drainedRoots = roots.splice(0);
+
+  for (const root of drainedRoots) {
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -54,7 +56,11 @@ describe('listObjects useRecursive default', () => {
   test('the disk helper lists the top level only', async () => {
     const objects = await buildDisk().listObjects({ bucket: { name: 'assets' } });
 
-    expect(objects.map((object) => object.name)).toEqual(['top.txt']);
+    expect(
+      objects.map((object) => {
+        return object.name;
+      }),
+    ).toEqual(['top.txt']);
   });
 
   test('the Bun S3 helper asks for the top level only', async () => {
@@ -74,7 +80,13 @@ describe('listObjects useRecursive default', () => {
 
     await helper.listObjects({ bucket: { name: 'assets' }, useRecursive: true });
 
-    expect(disk.map((object) => object.name).sort()).toEqual(['folder/nested.txt', 'top.txt']);
+    expect(
+      disk
+        .map((object) => {
+          return object.name;
+        })
+        .sort(),
+    ).toEqual(['folder/nested.txt', 'top.txt']);
     expect(delimiters).toEqual([undefined]);
   });
 });

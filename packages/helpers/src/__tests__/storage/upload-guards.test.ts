@@ -1,8 +1,8 @@
+import { type IUploadFile } from '#src/modules/storage/common/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import { type IUploadFile } from '@/modules/storage/common';
-import { DiskHelper } from '@/modules/storage/disk';
 
 /** Runs the upload and returns the thrown message - "" when it did NOT throw, which fails the match. */
 const captureError = async (opts: { task: Promise<unknown> }): Promise<string> => {
@@ -40,12 +40,22 @@ describe('BaseStorageHelper.upload - the two guards on the shared path', () => {
     existsSyncSpy.mockRestore();
 
     spies.push(
-      spyOn(fsp, 'access').mockImplementation(async () => undefined),
+      spyOn(fsp, 'access').mockImplementation(async () => {
+        return undefined;
+      }),
       spyOn(fsp, 'stat').mockResolvedValue(
-        Object.assign(fs.statSync('.'), { isDirectory: () => true }),
+        Object.assign(fs.statSync('.'), {
+          isDirectory: () => {
+            return true;
+          },
+        }),
       ),
-      spyOn(fsp, 'mkdir').mockImplementation(async () => undefined),
-      spyOn(fsp, 'realpath').mockImplementation((async (target: string) => target) as never),
+      spyOn(fsp, 'mkdir').mockImplementation(async () => {
+        return undefined;
+      }),
+      spyOn(fsp, 'realpath').mockImplementation((async (target: string) => {
+        return target;
+      }) as never),
       spyOn(fsp, 'writeFile').mockImplementation(async (objectPath) => {
         writtenPaths.push(String(objectPath));
       }),
@@ -91,7 +101,9 @@ describe('BaseStorageHelper.upload - the two guards on the shared path', () => {
     const task = helper.upload({
       bucket: { name: 'assets' },
       files: [buildFile()],
-      normalizeNameFn: () => '../../../etc/cron.d/pwn',
+      normalizeNameFn: () => {
+        return '../../../etc/cron.d/pwn';
+      },
     });
 
     const result = await captureError({ task });
@@ -129,7 +141,9 @@ describe('BaseStorageHelper.upload - the two guards on the shared path', () => {
       files: [buildFile({ folderPath: 'x/y' })],
       maxFolderDepth: 2,
       maxKeyDepth: 4,
-      normalizeNameFn: ({ file }) => `a/b/${file.folderPath}/${file.originalName}`,
+      normalizeNameFn: ({ file }) => {
+        return `a/b/${file.folderPath}/${file.originalName}`;
+      },
     });
 
     expect(results).toHaveLength(1);
@@ -141,7 +155,9 @@ describe('BaseStorageHelper.upload - the two guards on the shared path', () => {
       files: [buildFile({ folderPath: 'x/y/z' })],
       maxFolderDepth: 2,
       maxKeyDepth: 4,
-      normalizeNameFn: ({ file }) => `a/b/${file.folderPath}/${file.originalName}`,
+      normalizeNameFn: ({ file }) => {
+        return `a/b/${file.folderPath}/${file.originalName}`;
+      },
     });
 
     const result = await captureError({ task });
@@ -163,7 +179,9 @@ describe('BaseStorageHelper.upload - the two guards on the shared path', () => {
     const results = await helper.upload({
       bucket: { name: 'assets' },
       files: [buildFile()],
-      normalizeNameFn: () => 'tenant-7/avatar.png',
+      normalizeNameFn: () => {
+        return 'tenant-7/avatar.png';
+      },
     });
 
     expect(results).toHaveLength(1);

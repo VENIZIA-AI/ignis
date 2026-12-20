@@ -1,13 +1,14 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { builtinModules } from 'node:module';
 import { join } from 'node:path';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
+import { type ISize, UnitValue } from '../../common/units';
 
-/** Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `sizeBytes` is the bundle size. */
+/** Outcome of probing one entry: `ok` is the verdict, `builtins` and `globals` are what made it fail, `size` is the bundle size. */
 export interface IPurityResult {
   entry: string;
   ok: boolean;
-  sizeBytes: number;
+  size: ISize;
   builtins: string[];
   globals: string[];
   /** Node-global reads that cannot throw in a browser. Reported, never fatal. */
@@ -144,6 +145,9 @@ const isBuiltinSpecifier = (specifier: string): boolean => {
   return BUILTIN_MODULE_NAMES.has(bareName);
 };
 
+/** What Bun puts before the name of an import a `browser` field remapped to `false`. */
+const DISABLED_INPUT_PREFIX = '(disabled):';
+
 /**
  * Measured against Bun 1.3.14: `--target=browser` never fails on a `node:` import and never leaves
  * the specifier in the bundled text. An unpolyfillable builtin (`fs`, `child_process`, ...) is
@@ -162,7 +166,7 @@ const findBuiltinSpecifiers = (metafile: IMetafile): string[] => {
     }
 
     for (const dependency of input.imports) {
-      const specifier = dependency.original ?? dependency.path;
+      const specifier = dependency.original ?? dependency.path.replace(DISABLED_INPUT_PREFIX, '');
 
       if (isBuiltinSpecifier(specifier)) {
         builtins.add(specifier);
@@ -185,11 +189,12 @@ const findBuiltinSpecifiers = (metafile: IMetafile): string[] => {
  */
 /**
  * A relative specifier is the package's own file, and a truly unreachable one fails the build with a
- * nonzero exit, which is caught before this runs. Bun's METAFILE nonetheless marks a re-export of the
+ * nonzero exit, which is caught before this runs. Bun 1.4's METAFILE marked a re-export of the
  * form `export { name } from './x.js'` as `external` while inlining it - measured on
  * `helpers/dist/esm/core.js`: six such specifiers reported external, `Bundled 192 modules`, and the
  * output contains `class BaseHelper` with no bare relative import left in it. Reading the metafile
- * literally there reports a leak the bundle does not have.
+ * literally there reports a leak the bundle does not have. Bun 1.5.0 reports none of them on that file; the
+ * filter stays as a guard.
  */
 const isRelativeSpecifier = (specifier: string): boolean => {
   return specifier.startsWith('./') || specifier.startsWith('../');
@@ -217,7 +222,8 @@ const findUnresolvedExternalSpecifiers = (opts: {
 
   for (const input of metafileInputsValues) {
     for (const dependency of input.imports) {
-      if (!dependency.external) {
+      // A browser-field remap to `false` resolves to an empty `(disabled):<name>` input, not an external one.
+      if (!dependency.external && !dependency.path.startsWith(DISABLED_INPUT_PREFIX)) {
         continue;
       }
 
@@ -240,8 +246,10 @@ const findUnresolvedExternalSpecifiers = (opts: {
 
 /** Whether `value` carries what the probe reads: every input with its imports, each with a path. */
 const isMetafile = (value: unknown): value is IMetafile => {
-  const read = (node: unknown, key: string): unknown =>
-    typeof node === 'object' && node !== null ? Reflect.get(node, key) : undefined;
+  const read = (node: unknown, key: string): unknown => {
+    return typeof node === 'object' && node !== null ? Reflect.get(node, key) : undefined;
+  };
+
   const inputs = read(value, 'inputs');
 
   return (
@@ -250,7 +258,12 @@ const isMetafile = (value: unknown): value is IMetafile => {
     Object.values(inputs).every((input) => {
       const imports = read(input, 'imports');
 
-      return Array.isArray(imports) && imports.every((it) => typeof read(it, 'path') === 'string');
+      return (
+        Array.isArray(imports) &&
+        imports.every((it) => {
+          return typeof read(it, 'path') === 'string';
+        })
+      );
     })
   );
 };
@@ -266,7 +279,7 @@ const readMetafile = async (path: string): Promise<IMetafile | undefined> => {
     const metafile: unknown = JSON.parse(result);
 
     if (!isMetafile(metafile)) {
-      CliOutput.error(`[purity] The build metafile at ${path} names no inputs with their imports`);
+      CLIOutput.error(`[purity] The build metafile at ${path} names no inputs with their imports`);
 
       return undefined;
     }
@@ -274,7 +287,7 @@ const readMetafile = async (path: string): Promise<IMetafile | undefined> => {
     return metafile;
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    CliOutput.error(`[purity] Failed to read the build metafile at ${path}: ${reason}`);
+    CLIOutput.error(`[purity] Failed to read the build metafile at ${path}: ${reason}`);
 
     return undefined;
   } finally {
@@ -312,7 +325,9 @@ export class PurityProbe {
     // default, regardless of whether the read is reachable. That erases the very read this probe
     // exists to catch, and the erasure depends on the ambient `NODE_ENV` the probe happens to run
     // under - the same failure shape as the undetected leak this gate was built to prevent.
-    const externalArgs = external.flatMap((specifier) => ['--external', specifier]);
+    const externalArgs = external.flatMap((specifier) => {
+      return ['--external', specifier];
+    });
     const proc = Bun.spawn(
       [
         'bun',
@@ -339,7 +354,7 @@ export class PurityProbe {
       return {
         entry,
         ok: false,
-        sizeBytes: 0,
+        size: UnitValue.bytes(0),
         builtins: [],
         globals: [],
         guardedGlobals: [],
@@ -354,7 +369,7 @@ export class PurityProbe {
       return {
         entry,
         ok: false,
-        sizeBytes: stdout.length,
+        size: UnitValue.bytes(stdout.length),
         builtins: [],
         globals: [],
         guardedGlobals: [],
@@ -364,20 +379,32 @@ export class PurityProbe {
     }
 
     const builtins = findBuiltinSpecifiers(metafile);
-    const reachesDevConfigs = Object.keys(metafile.inputs).some((inputPath) =>
-      DEV_CONFIGS_PATH.test(inputPath),
-    );
+    const reachesDevConfigs = Object.keys(metafile.inputs).some((inputPath) => {
+      return DEV_CONFIGS_PATH.test(inputPath);
+    });
     const unresolvedExternals = findUnresolvedExternalSpecifiers({
       metafile,
       builtins: new Set(builtins),
       requestedExternal: new Set(external),
     });
     const scannableText = PurityProbe.stripBundlerPathComments({ text: stdout });
-    const matched = GLOBAL_PATTERNS.filter((g) => g.pattern.test(scannableText));
-    const globals = matched.filter((g) => g.severity === ProbeSeverities.ERROR).map((g) => g.name);
+    const matched = GLOBAL_PATTERNS.filter((g) => {
+      return g.pattern.test(scannableText);
+    });
+    const globals = matched
+      .filter((g) => {
+        return g.severity === ProbeSeverities.ERROR;
+      })
+      .map((g) => {
+        return g.name;
+      });
     const guardedGlobals = matched
-      .filter((g) => g.severity === ProbeSeverities.GUARDED)
-      .map((g) => g.name);
+      .filter((g) => {
+        return g.severity === ProbeSeverities.GUARDED;
+      })
+      .map((g) => {
+        return g.name;
+      });
 
     if (builtins.length > 0 || unresolvedExternals.length > 0 || reachesDevConfigs) {
       const reasons: string[] = [];
@@ -399,7 +426,7 @@ export class PurityProbe {
       return {
         entry,
         ok: false,
-        sizeBytes: stdout.length,
+        size: UnitValue.bytes(stdout.length),
         builtins,
         globals,
         guardedGlobals,
@@ -411,7 +438,7 @@ export class PurityProbe {
     return {
       entry,
       ok: globals.length === 0,
-      sizeBytes: stdout.length,
+      size: UnitValue.bytes(stdout.length),
       builtins,
       globals,
       guardedGlobals,

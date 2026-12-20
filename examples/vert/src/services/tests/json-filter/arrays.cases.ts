@@ -53,10 +53,14 @@ export class ArraysCases extends BaseTestCases {
       });
 
       if (results.length === 3) {
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-        const priorities = results.map((r) => (r.jValue as any)?.priority);
+        const priorities = results.map((r) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+          return (r.jValue as any)?.priority;
+        });
         // The actual JSON values are numbers, but the query matched via TEXT comparison
-        const allInRange = priorities.every((p) => [1, 2, 3].includes(p));
+        const allInRange = priorities.every((p) => {
+          return [1, 2, 3].includes(p);
+        });
 
         if (allInRange) {
           this.context.logger.info('[CASE 9] PASSED | Found 3 records with priority in [1, 2, 3]');
@@ -94,10 +98,14 @@ export class ArraysCases extends BaseTestCases {
       });
 
       if (results.length === 3) {
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-        const priorities = results.map((r) => (r.jValue as any)?.priority);
+        const priorities = results.map((r) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+          return (r.jValue as any)?.priority;
+        });
         // The actual JSON values are numbers, but the query matched via TEXT comparison
-        const noneInRange = priorities.every((p) => ![1, 2].includes(p));
+        const noneInRange = priorities.every((p) => {
+          return ![1, 2].includes(p);
+        });
 
         if (noneInRange) {
           this.context.logger.info(
@@ -138,9 +146,13 @@ export class ArraysCases extends BaseTestCases {
       });
 
       if (results.length === 3) {
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-        const scores = results.map((r) => (r.jValue as any)?.metadata?.score);
-        const allInRange = scores.every((s) => s >= 70 && s <= 95);
+        const scores = results.map((r) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+          return (r.jValue as any)?.metadata?.score;
+        });
+        const allInRange = scores.every((s) => {
+          return s >= 70 && s <= 95;
+        });
 
         if (allInRange) {
           this.context.logger.info('[CASE 11] PASSED | Found 3 records with score between 70-95');
@@ -162,7 +174,7 @@ export class ArraysCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 13: AND with multiple JSON paths
   // ----------------------------------------------------------------
-  async case13AndWithMultipleJsonPaths(): Promise<void> {
+  async case13AndWithMultipleJSONPaths(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 13] AND: jValue.priority > 2 AND jValue.metadata.level = "high"');
 
@@ -192,12 +204,14 @@ export class ArraysCases extends BaseTestCases {
           this.context.logger.info('[CASE 13] PASSED | AND filter returned 2 records');
           this.context.logger.info(
             '[CASE 13] Records: %j',
-            results.map((r) => ({
-              // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-              priority: (r.jValue as any)?.priority,
-              // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-              level: (r.jValue as any)?.metadata?.level,
-            })),
+            results.map((r) => {
+              return {
+                // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+                priority: (r.jValue as any)?.priority,
+                // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+                level: (r.jValue as any)?.metadata?.level,
+              };
+            }),
           );
         } else {
           this.context.logger.error('[CASE 13] FAILED | Results do not match AND conditions');
@@ -216,7 +230,7 @@ export class ArraysCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 14: OR with JSON paths
   // ----------------------------------------------------------------
-  async case14OrWithJsonPaths(): Promise<void> {
+  async case14OrWithJSONPaths(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 14] OR: jValue.priority = 1 OR jValue.priority = 5');
 
@@ -233,9 +247,13 @@ export class ArraysCases extends BaseTestCases {
       });
 
       if (results.length === 2) {
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-        const priorities = results.map((r) => (r.jValue as any)?.priority);
-        const isCorrect = priorities.every((p) => p === 1 || p === 5);
+        const priorities = results.map((r) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+          return (r.jValue as any)?.priority;
+        });
+        const isCorrect = priorities.every((p) => {
+          return p === 1 || p === 5;
+        });
 
         if (isCorrect) {
           this.context.logger.info('[CASE 14] PASSED | OR filter returned 2 records');

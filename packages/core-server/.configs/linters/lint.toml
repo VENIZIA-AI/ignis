@@ -1,0 +1,15 @@
+# The lint settings of this package, read by `bun lint` through `--config` (make/lint-names.mk).
+# `config` and the paths below are relative to the package folder; `plugins` is relative to this folder.
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+
+[lint.rules]
+"typescript/no-deprecated" = "error"
+
+# The server reads its host, port and log folder from the process itself: `AppEnvs` keeps only the
+# names under the configured prefix.
+[[lint.overrides]]
+files = ["src/applications/server.ts"]
+
+[lint.overrides.rules]
+"@venizia/prefer-framework-api" = ["error", { hooks = false, ignore = ["process-env"] }]

@@ -1,8 +1,7 @@
 import { z } from 'zod';
-
-import type { TFilter, TWhere } from '../common/types';
-import type { TSchemaDecorator } from './common';
-import { DEFAULT_MAX_WHERE_DEPTH, WhereDepthGuard } from './where-depth';
+import type { TFilter, TWhere } from '../common/types.ts';
+import type { TSchemaDecorator } from './common/index.ts';
+import { DEFAULT_MAX_WHERE_DEPTH, WhereDepthGuard } from './where-depth.ts';
 
 /**
  * The schemas are built by a factory rather than declared at module scope because documentation metadata has to be injected. `.openapi()` returns a NEW schema instead of mutating, and three of these decorations sit on inner nodes of a nested tree, so a consumer cannot annotate them after the tree is composed - the outer node would still hold the undecorated children.
@@ -10,7 +9,9 @@ import { DEFAULT_MAX_WHERE_DEPTH, WhereDepthGuard } from './where-depth';
  * Built with plain `zod`, never `@hono/zod-openapi`: the OpenAPI layer pulls in Hono, and these schemas must stay usable in a browser. `@hono/zod-openapi` declares `zod` as a peer, so it patches the same prototype - a server that imports it can decorate these schemas even though they were built without it.
  */
 export class QuerySchemaFactory {
-  private static readonly identityDecorator: TSchemaDecorator = (schema) => schema;
+  private static readonly identityDecorator: TSchemaDecorator = (schema) => {
+    return schema;
+  };
 
   /** `limits.whereDepth` is the deepest `and` / `or` nesting a `where` may have (default 20); a deeper one is a validation issue. */
   static build(opts?: { decorate?: TSchemaDecorator; limits?: { whereDepth?: number } }) {
@@ -54,11 +55,11 @@ export class QuerySchemaFactory {
     const FieldNamesSchema = z.array(z.string());
     const fieldsMetadata = {
       description:
-        'Fields selection - either an array of field names to include, or an object with field names as keys and boolean values (true to include, false to exclude)',
+        'Fields selection - either an array of field names to include, or an object with field names as keys and boolean values (true to include; a key set to false is ignored, so it does not exclude a field)',
       examples: [
         JSON.stringify(['id', 'name', 'email']),
         JSON.stringify({ id: true, name: true }),
-        JSON.stringify({ id: true, name: true, email: true, fullName: false }),
+        JSON.stringify({ id: true, name: true, email: true }),
       ],
     };
 
@@ -74,14 +75,14 @@ export class QuerySchemaFactory {
     );
 
     /** @internal Recursive schema for where clause validation with nested AND/OR. */
-    const RecursiveWhereSchema: z.ZodType<TWhere> = z.lazy(() =>
-      z.record(z.string(), z.any()).and(
+    const RecursiveWhereSchema: z.ZodType<TWhere> = z.lazy(() => {
+      return z.record(z.string(), z.any()).and(
         z.object({
           and: z.array(RecursiveWhereSchema).optional(),
           or: z.array(RecursiveWhereSchema).optional(),
         }),
-      ),
-    );
+      );
+    });
 
     /** The depth is checked on the raw value first: the recursive schema below costs the square of it. */
     const BoundedWhereSchema = z
@@ -134,7 +135,9 @@ export class QuerySchemaFactory {
             relation: decorate(z.string(), { description: 'Model relation name' }),
             scope: decorate(
               z
-                .lazy((): z.ZodType<TFilter | undefined> => FilterSchema) // eslint-disable-line @typescript-eslint/no-use-before-define -- include scope and FilterSchema refer to each other
+                .lazy((): z.ZodType<TFilter | undefined> => {
+                  return FilterSchema; // eslint-disable-line @typescript-eslint/no-use-before-define -- include scope and FilterSchema refer to each other
+                })
                 .optional(),
               { description: 'Model relation filter' },
             ),

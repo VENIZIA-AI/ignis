@@ -4,12 +4,12 @@
  * error a caller can trace back to the declaration, which is why the check runs at boot and throws.
  */
 
+import { ScopeFilter } from '#src/common/index';
+import { BaseSearchEntity } from '#src/search/core/models/index';
 import { AbstractEntity, MetadataRegistry } from '@venizia/ignis-kernel';
-import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { ScopeFilterUtility } from '@/common';
-import { BaseSearchEntity } from '@/search/core/models';
-import { useExecutionRunner } from '../testing/execution-runner';
+import { useExecutionRunner } from '../testing/execution-runner.ts';
 
 class RelationalOrder extends AbstractEntity {
   getSchema<T = unknown>(): T {
@@ -31,15 +31,28 @@ const register = (opts: {
     metadata: {
       name: opts.name,
       type: 'entity',
-      settings: opts.withScopeFilter ? { access: { resolve: () => null } } : {},
+      settings: opts.withScopeFilter
+        ? {
+            access: {
+              resolve: () => {
+                return null;
+              },
+            },
+          }
+        : {},
     },
   });
 };
 
-beforeEach(() => useExecutionRunner({ isInstalled: true }));
-afterAll(() => useExecutionRunner({ isInstalled: false }));
+beforeEach(() => {
+  return useExecutionRunner({ isInstalled: true });
+});
 
-describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
+afterAll(() => {
+  return useExecutionRunner({ isInstalled: false });
+});
+
+describe('ScopeFilter.assertSupported', () => {
   afterEach(() => {
     registry.models.reset();
   });
@@ -49,19 +62,25 @@ describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
     register({ name: 'Order', target: RelationalOrder, withScopeFilter: false });
     register({ name: 'SearchOrder', target: SearchOrder, withScopeFilter: false });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).not.toThrow();
   });
 
   test('passes for a relational model when a runner is installed', () => {
     register({ name: 'Order', target: RelationalOrder, withScopeFilter: true });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).not.toThrow();
   });
 
   test('refuses a search-backed model, and names it', () => {
     register({ name: 'SearchOrder', target: SearchOrder, withScopeFilter: true });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(/SearchOrder/);
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).toThrow(/SearchOrder/);
   });
 
   /** The search branch is about the repository, not the host - a runner must not mask it. */
@@ -69,16 +88,18 @@ describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
     useExecutionRunner({ isInstalled: false });
     register({ name: 'SearchOrder', target: SearchOrder, withScopeFilter: true });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(/search-backed/);
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).toThrow(/search-backed/);
   });
 
   test('refuses a relational model when no runner is installed, and names the fix', () => {
     useExecutionRunner({ isInstalled: false });
     register({ name: 'Order', target: RelationalOrder, withScopeFilter: true });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(
-      /ExecutionRunner\.install\(\)/,
-    );
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).toThrow(/ExecutionRunner\.install\(\)/);
   });
 
   /** Search is reported first: it needs a code change, while the other may be one line. */
@@ -87,11 +108,13 @@ describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
     register({ name: 'Order', target: RelationalOrder, withScopeFilter: true });
     register({ name: 'SearchOrder', target: SearchOrder, withScopeFilter: true });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(/search-backed/);
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).toThrow(/search-backed/);
   });
 });
 
-describe('ScopeFilterUtility.assertScopeFilterSupported - the write guard settings', () => {
+describe('ScopeFilter.assertSupported - the write guard settings', () => {
   const ordersTable = pgTable('boot_guard_orders', {
     id: serial('id').primaryKey(),
     merchantId: text('merchant_id'),
@@ -110,7 +133,14 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - the write guard settin
       metadata: {
         name: 'GuardedOrder',
         type: 'entity',
-        settings: { access: { resolve: () => null, ...access } },
+        settings: {
+          access: {
+            resolve: () => {
+              return null;
+            },
+            ...access,
+          },
+        },
       },
     });
   };
@@ -122,34 +152,44 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - the write guard settin
   test('declared columns that exist on the model pass', () => {
     registerGuarded({ columns: ['merchantId'] });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).not.toThrow();
   });
 
   test('a declared column the model does not have fails at boot, naming the model and the column', () => {
     registerGuarded({ columns: ['merchantId', 'tenantId'] });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(
-      /GuardedOrder.*tenantId/,
-    );
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).toThrow(/GuardedOrder.*tenantId/);
   });
 
   test('an empty columns list fails at boot', () => {
     registerGuarded({ columns: [] });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(/non-empty list/);
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).toThrow(/non-empty list/);
   });
 
   test('a write mode that is neither reject nor assign fails at boot', () => {
     registerGuarded({ write: { mode: 'ignore' } });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(/write\.mode 'ignore'/);
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).toThrow(/write\.mode 'ignore'/);
   });
 
   test('reject and assign pass', () => {
     registerGuarded({ write: { mode: 'assign' } });
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).not.toThrow();
 
     registerGuarded({ write: { mode: 'reject' } });
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).not.toThrow();
   });
 });

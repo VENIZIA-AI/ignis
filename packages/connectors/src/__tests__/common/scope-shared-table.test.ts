@@ -1,10 +1,10 @@
+import { ScopeFilter } from '#src/common/index';
+import { BaseRelationalEntity } from '#src/relational/core/models/index';
+import { ScopeThroughLink } from '#src/relational/core/scope/through';
 import { AbstractEntity, MetadataRegistry, model } from '@venizia/ignis-kernel';
-import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { ScopeFilterUtility } from '@/common';
-import { BaseRelationalEntity } from '@/relational/core/models';
-import { ScopeThroughLink } from '@/relational/core/scope/through';
-import { useExecutionRunner } from '../testing/execution-runner';
+import { useExecutionRunner } from '../testing/execution-runner.ts';
 
 /**
  * Two `@model` classes on one table, each under its own name: a lookup by schema answers for neither, so a relation to the
@@ -14,16 +14,28 @@ const sharedTable = pgTable('shared_table_items', {
   id: serial('id').primaryKey(),
   name: text('name'),
 });
+
 const registry = MetadataRegistry.getInstance();
 
-const scoped = { access: { resolve: () => ({ name: 'x' }) } };
+const scoped = {
+  access: {
+    resolve: () => {
+      return { name: 'x' };
+    },
+  },
+};
 
 afterEach(() => {
   registry.clearAll();
 });
 
-beforeEach(() => useExecutionRunner({ isInstalled: true }));
-afterAll(() => useExecutionRunner({ isInstalled: false }));
+beforeEach(() => {
+  return useExecutionRunner({ isInstalled: true });
+});
+
+afterAll(() => {
+  return useExecutionRunner({ isInstalled: false });
+});
 
 describe('two model classes on one table', () => {
   test('are marked, and the lookup by schema answers for neither', () => {
@@ -41,9 +53,9 @@ describe('two model classes on one table', () => {
     expect(registry.models.get({ name: 'Second' })?.target).toBe(Second);
     expect(registry.models.getBySchema({ schema: sharedTable })).toBeUndefined();
     expect(registry.models.isShared({ schema: sharedTable })).toBe(true);
-    expect(() => ScopeThroughLink.entryOf({ schema: sharedTable })).toThrow(
-      /An include through table 'shared_table_items' is refused/,
-    );
+    expect(() => {
+      return ScopeThroughLink.entryOf({ schema: sharedTable });
+    }).toThrow(/An include through table 'shared_table_items' is refused/);
   });
 
   test('a third class cannot take the claim back', () => {
@@ -72,9 +84,9 @@ describe('two model classes on one table', () => {
 
     expect(Owner.name).toBe('Owner');
     expect(Twin.name).toBe('Twin');
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(
-      /two model classes share a table.*shared_table_items/s,
-    );
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).toThrow(/two model classes share a table.*shared_table_items/s);
   });
 
   test('two classes with no access between them are fine, and so is one class', () => {
@@ -90,7 +102,9 @@ describe('two model classes on one table', () => {
 
     expect(Plain1.name).toBe('Plain1');
     expect(Plain2.name).toBe('Plain2');
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).not.toThrow();
 
     registry.clearAll();
 
@@ -100,7 +114,9 @@ describe('two model classes on one table', () => {
     }
 
     expect(ScopeThroughLink.entryOf({ schema: sharedTable })?.target).toBe(Alone);
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).not.toThrow();
   });
 
   describe('two classes on one table under different registry names', () => {
@@ -132,15 +148,17 @@ describe('two model classes on one table', () => {
         expect(declare().name.length).toBeGreaterThan(0);
       }
 
-      expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(
-        /two model classes share a table.*MerchantProduct/s,
-      );
+      expect(() => {
+        return ScopeFilter.assertSupported({});
+      }).toThrow(/two model classes share a table.*MerchantProduct/s);
     });
 
     test('the scoped class alone, under another registry name than its table, is fine', () => {
       declareScoped();
 
-      expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();
+      expect(() => {
+        return ScopeFilter.assertSupported({});
+      }).not.toThrow();
     });
   });
 
@@ -180,7 +198,9 @@ describe('two model classes on one table', () => {
 
     expect(Scoped.name).toBe('Scoped');
     expect(PostAdmin.name).toBe('PostAdmin');
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).toThrow(
       'two model classes share a table, and one has settings.access | tables: posts (table shared_posts)',
     );
   });
@@ -209,6 +229,8 @@ describe('two model classes on one table', () => {
       metadata: { type: 'entity' },
     });
 
-    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();
+    expect(() => {
+      return ScopeFilter.assertSupported({});
+    }).not.toThrow();
   });
 });

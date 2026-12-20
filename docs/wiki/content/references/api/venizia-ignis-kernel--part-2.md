@@ -82,7 +82,7 @@ export declare class AuthorizationPolicyVariants {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationProvider`
 
@@ -100,7 +100,7 @@ export declare class AuthorizationProvider extends BaseHelper implements IProvid
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/providers/authorization.provider.ts`
+Source: `packages/kernel/src/auth/authorize/providers/authorization.provider.ts`
 
 ## `AuthorizationRole`
 
@@ -144,7 +144,7 @@ export declare class AuthorizationRole implements IAuthorizationRole {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/models/authorization-role.model.ts`
+Source: `packages/kernel/src/auth/authorize/models/authorization-role.model.ts`
 
 ## `AuthorizationRoles`
 
@@ -164,7 +164,7 @@ export declare class AuthorizationRoles {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `authorize`
 
@@ -173,13 +173,10 @@ Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.
 Builds the authorization middleware for a route from an `IAuthorizationSpec`; `enforcerName` selects a registered enforcer, else the default one is used.
 
 ```ts
-export declare const authorize: (opts: {
-    spec: IAuthorizationSpec;
-    enforcerName?: string;
-}) => import("hono").MiddlewareHandler;
+export declare const authorize: import("../index.ts").TAuthorizeFn;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/middlewares/authorize.middleware.ts`
+Source: `packages/kernel/src/auth/authorize/middlewares/authorize.middleware.ts`
 
 ## `AuthorizeBindingKeys`
 
@@ -196,7 +193,7 @@ export declare class AuthorizeBindingKeys {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/binding-keys.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/binding-keys.ts`
 
 ## `AuthorizeModelFormats`
 
@@ -221,11 +218,6 @@ Hono `onError`: ZodError -> 422, DB client error -> 400, retryable conflict -> 4
 its own status, else 500. Browser-pure: the two reads that need a host - the ambient environment
 name and the error formatter - are constructor OPTIONS, not methods to subclass.
 
-They were hooks once, and three subclasses existed to answer them and nothing else. A class seam
-is also unreachable from application code, so the browser example had to fake the environment with
-a Hono middleware assigning `context.env`. `@venizia/ignis`'s `AppErrorMiddleware` now just
-supplies `process.env.NODE_ENV` and `ErrorPrettier` as options.
-
 ```ts
 export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvider<ErrorHandler> {
     private rootKey;
@@ -243,7 +235,7 @@ export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvi
     private readonly environment?;
     /** Replaces {@link renderErrorForLog} - `@venizia/ignis` passes `ErrorPrettier`, which reaches `node:util` and so cannot live here. */
     private readonly formatErrorOverride?;
-    private readonly logUrlOverride?;
+    private readonly logURLOverride?;
     constructor(opts?: {
         logger?: ILogger;
         rootKey?: string;
@@ -252,7 +244,7 @@ export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvi
         environment?: () => string | undefined;
         formatError?: TErrorLogFormatter;
         /** @internal The URL a log line names; the request's own without it. */
-        logUrl?: TErrorLogUrlReader;
+        logURL?: TErrorLogURLReader;
     });
     /** Renders a thrown error for the log, through the `formatError` option when one was given. */
     protected formatError(opts: {
@@ -291,7 +283,7 @@ export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvi
      */
     private resolveLogLevel;
     /** The URL a log line names. */
-    private readLogUrl;
+    private readLogURL;
     /** The one place a thrown error reaches the log - called once the status is known, so it carries it. */
     private logError;
     /** Only an intentional error's message is a catalog template; every other branch writes its own text, so it passes through as is. */
@@ -313,49 +305,12 @@ export declare class BaseAppErrorMiddleware extends BaseHelper implements IProvi
     value(): ErrorHandler;
 }
 
-type TErrorLogUrlReader = (opts: {
+type TErrorLogURLReader = (opts: {
     context: Context;
 }) => string;
 ```
 
-Source: `packages/kernel/src/base/middlewares/app-error/app-error.middleware.ts`
-
-## `BaseComponent`
-
-*class*
-
-Base of every component: `configure()` stores the options once, then runs `binding()` to register the component bindings. A second `configure()` call is a no-op.
-
-```ts
-export declare abstract class BaseComponent<ConfigurableOptions extends object = {}> extends BaseHelper implements IConfigurable<ConfigurableOptions> {
-    protected bindings: Record<string, Binding>;
-    protected initDefault: TInitDefault;
-    protected isConfigured: boolean;
-    /** What `application.component(Ctor, { options })` handed this instance, set before `binding()` runs. Optional, not defaulted to `{}`: a component registered through `configs.artifacts` gets no options and uses `??` to fall back to its binding, which an empty object would silently defeat. */
-    options?: ConfigurableOptions;
-    constructor(opts: {
-        scope: string;
-        initDefault?: TInitDefault;
-        bindings?: Record<string, Binding>;
-    });
-    abstract binding(): TValueOrPromise<void>;
-    /** Override this, not the field, to resolve options lazily. */
-    getOptions(): ConfigurableOptions | undefined;
-    protected initDefaultBindings(opts: {
-        container: Container;
-    }): void;
-    configure(opts?: ConfigurableOptions): Promise<void>;
-}
-
-type TInitDefault = {
-    enable: false;
-} | {
-    enable: true;
-    container: Container;
-};
-```
-
-Source: `packages/kernel/src/base/components/base.ts`
+Source: `packages/kernel/src/middlewares/app-error/app-error.middleware.ts`
 
 ## `BaseConfiguration`
 
@@ -376,30 +331,16 @@ export declare abstract class BaseConfiguration<ConfigurableOptions extends obje
 }
 ```
 
-Source: `packages/kernel/src/base/configurations/base.ts`
+Source: `packages/kernel/src/configurations/base.ts`
 
-## `BaseProvider`
-
-*class*
-
-Base class for a provider: `value(container)` computes the value the provider supplies, using the container to resolve its dependencies.
-
-```ts
-export declare abstract class BaseProvider<T> extends BaseHelper implements IProvider<T> {
-    abstract value(container: Container): T;
-}
-```
-
-Source: `packages/kernel/src/base/providers/base.ts`
-
-## `BaseRestController`
+## `BaseRESTController`
 
 *class*
 
 Recommended base class for REST controllers with concrete bindRoute and defineRoute implementations.
 
 ```ts
-export declare abstract class BaseRestController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, Definitions extends Record<string, IAuthRouteConfig> = Record<string, IAuthRouteConfig>> extends AbstractRestController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions, Definitions> {
+export declare abstract class BaseRESTController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, Definitions extends Record<string, IAuthRouteConfig> = Record<string, IAuthRouteConfig>> extends AbstractRESTController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions, Definitions> {
     /** Runs a handler task under performance measurement (fixed logger/level/description). */
     measure<R>(opts: {
         scope: string;
@@ -529,24 +470,7 @@ export declare abstract class BaseRestController<RouteEnv extends Env = Env, Rou
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/rest/base.ts`
-
-## `BaseService`
-
-*class*
-
-Base class for services; `scope` names the logger scope.
-
-```ts
-export declare abstract class BaseService extends BaseHelper implements IService {
-    constructor(opts: {
-        scope: string;
-        identifier?: string;
-    });
-}
-```
-
-Source: `packages/kernel/src/base/services/base.ts`
+Source: `packages/kernel/src/controllers/rest/base.ts`
 
 ## `bidiStream`
 
@@ -555,12 +479,12 @@ Source: `packages/kernel/src/base/services/base.ts`
 Bidirectional streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'bidi_streaming'.
 
 ```ts
-export declare const bidiStream: <RpcRouteConfigType extends Omit<IRpcMetadata, "method">>(opts: {
-    configs: RpcRouteConfigType;
+export declare const bidiStream: <RPCRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
+    configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rpc.ts`
+Source: `packages/kernel/src/decorators/routes/rpc.ts`
 
 ## `BigIntIdType`
 
@@ -572,7 +496,7 @@ Bigint entity id.
 export type BigIntIdType = bigint;
 ```
 
-Source: `packages/kernel/src/base/models/common/types/id.ts`
+Source: `packages/kernel/src/models/common/types/id.ts`
 
 ## `BodyLimits`
 
@@ -588,19 +512,22 @@ the bytes that arrive, so a chunked body with no `Content-Length` is held to it 
 ```ts
 export declare class BodyLimits {
     /** The default of every route: 5 MiB. */
-    static readonly DEFAULT_MAX_SIZE: number;
-    /** The limiter itself: a body over `maxSize` bytes is the framework's 413, or the `onError` answer. */
+    static readonly DEFAULT_MAX_SIZE: ISize;
+    /** The limiter itself: a body over `maxSize` is the framework's 413, or the `onError` answer. */
     static limiter(opts: {
-        maxSize: number;
-        onError?: (context: Context) => Response | Promise<Response>;
+        maxSize: ISize;
+        onError?: (context: Context) => TValueOrPromise<Response>;
     }): MiddlewareHandler;
     /**
      * The limit of one route, to put in the route's `middleware`. It replaces the default for this route, larger or smaller.
      * A body larger than the host accepts at all (`configs.server.maxRequestBodySize`, Bun's own cap) is still refused there.
+     *
+     * `maxSize` may be a function of the request (the user, the tenant, the plan). It runs once per request, before the
+     * body is read; what it throws reaches the client as its own error, and a size it answers that is not one is a 500.
      */
     static route(opts: {
-        maxSize: number;
-        onError?: (context: Context) => Response | Promise<Response>;
+        maxSize: ISize | ((context: Context) => TValueOrPromise<ISize>);
+        onError?: (context: Context) => TValueOrPromise<Response>;
     }): MiddlewareHandler;
     /**
      * The marker of a route that reads its body itself: the limit of every route steps aside and no framework middleware
@@ -615,7 +542,7 @@ export declare class BodyLimits {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/body-limit.ts`
+Source: `packages/kernel/src/applications/body-limit.ts`
 
 ## `BootSequence`
 
@@ -635,7 +562,7 @@ export declare class BootSequence {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/boot-sequence.ts`
+Source: `packages/kernel/src/applications/boot-sequence.ts`
 
 ## `BootSteps`
 
@@ -659,7 +586,7 @@ export declare class BootSteps extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/boot-sequence.ts`
+Source: `packages/kernel/src/applications/boot-sequence.ts`
 
 ## `CasbinDomainMatchingFunctions`
 
@@ -682,7 +609,7 @@ export declare class CasbinDomainMatchingFunctions extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `CasbinEnforcerCachedDrivers`
 
@@ -696,7 +623,7 @@ export declare class CasbinEnforcerCachedDrivers extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `CasbinEnforcerModelDrivers`
 
@@ -711,7 +638,7 @@ export declare class CasbinEnforcerModelDrivers extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `CasbinRuleVariants`
 
@@ -737,7 +664,7 @@ export declare class CasbinRuleVariants {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `ChangePasswordRequestSchema`
 
@@ -754,7 +681,7 @@ export declare const ChangePasswordRequestSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/auth/models/requests/change-password.schema.ts`
+Source: `packages/kernel/src/auth/models/requests/change-password.schema.ts`
 
 ## `clientStream`
 
@@ -763,12 +690,12 @@ Source: `packages/kernel/src/base/auth/models/requests/change-password.schema.ts
 Client streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'client_streaming'.
 
 ```ts
-export declare const clientStream: <RpcRouteConfigType extends Omit<IRpcMetadata, "method">>(opts: {
-    configs: RpcRouteConfigType;
+export declare const clientStream: <RPCRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
+    configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rpc.ts`
+Source: `packages/kernel/src/decorators/routes/rpc.ts`
 
 ## `commonResponseHeaders`
 
@@ -780,22 +707,7 @@ OpenAPI response headers every CRUD route documents: the request tracing id, the
 export declare const commonResponseHeaders: TResponseHeaders;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
-
-## `CompressEncodings`
-
-*class*
-
-The `encoding` of `ICompressOptions`.
-
-```ts
-export declare class CompressEncodings extends ConstClass {
-    static readonly GZIP = "gzip";
-    static readonly DEFLATE = "deflate";
-}
-```
-
-Source: `packages/kernel/src/base/applications/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `Container`
 
@@ -816,64 +728,6 @@ export declare class Container extends DIContainer {
 
 Source: `packages/kernel/src/helpers/inversion/container.ts`
 
-## `ContextUtility`
-
-*class*
-
-Casts of the Hono context that the types cannot prove.
-
-```ts
-export declare class ContextUtility {
-    /** Casts middleware context to TContext (safe -- structurally identical to Context). */
-    static asTypedContext<E extends Env>(opts: {
-        context: unknown;
-    }): TContext<E, string>;
-}
-```
-
-Source: `packages/kernel/src/base/controllers/context/context.ts`
-
-## `controller`
-
-*const*
-
-Class decorator that registers the class as a controller artifact and stores its `path`, tags and transport (REST by default, or gRPC with a `service`).
-
-**Example**
-```typescript
-import { BaseRestController, controller } from '@venizia/ignis';
-
-export @controller({ path: '/orders', tags: ['Order'] })
-class OrderController extends BaseRestController {
-  constructor() {
-    super({ scope: OrderController.name, path: '/orders' });
-  }
-
-  override binding(): void {}
-}
-```
-
-```ts
-export declare const controller: (metadata: TControllerMetadata) => ClassDecorator;
-```
-
-Source: `packages/kernel/src/base/metadata/routes/controller.ts`
-
-## `ControllerTransports`
-
-*class*
-
-Transport protocol constants for controllers.
-
-```ts
-export declare class ControllerTransports {
-    static readonly REST = "rest";
-    static readonly GRPC = "grpc";
-}
-```
-
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
-
 ## `CoreBindings`
 
 *class*
@@ -881,7 +735,7 @@ Source: `packages/kernel/src/base/controllers/common/constants.ts`
 Core binding keys for fundamental application components and configuration.
 
 ```ts
-export declare class CoreBindings extends BindingKeys {
+export declare class CoreBindings extends BindingKey {
     static readonly APPLICATION_INSTANCE: import("@venizia/ignis-inversion").TBindingKey<unknown>;
     static readonly APPLICATION_SERVER: import("@venizia/ignis-inversion").TBindingKey<unknown>;
     static readonly APPLICATION_CONFIG: import("@venizia/ignis-inversion").TBindingKey<unknown>;
@@ -911,7 +765,7 @@ export declare const CountableHeadersSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/schemas.ts`
+Source: `packages/kernel/src/controllers/common/schemas.ts`
 
 ## `CountSchema`
 
@@ -927,4 +781,4 @@ export declare const CountSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/result-schemas.ts`
+Source: `packages/kernel/src/repositories/common/types/result-schemas.ts`

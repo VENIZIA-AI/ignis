@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
-import { ArtifactScanner } from '../generator';
-import { IgnisArtifactsPlugin } from '../bun/plugin';
-import { ArtifactSources } from '../bun/sources';
+import { IgnisArtifactsPlugin } from '../bun/plugin.ts';
+import { ArtifactSources } from '../bun/sources.ts';
+import { ArtifactScanner } from '../generator/index.ts';
 
 /** The slice of Vite's plugin contract this plugin uses - typed here so `@venizia/ignis-boot` does not depend on `vite`. */
 export interface IIgnisVitePlugin {
@@ -40,14 +40,19 @@ export class IgnisArtifactsVitePlugin {
       name: IgnisArtifactsPlugin.NAME,
       enforce: 'pre',
       // Pre-bundling would hide `auto` inside a dependency chunk, out of reach of `load`.
-      config: () => ({ optimizeDeps: { exclude: ['@venizia/ignis-boot'] } }),
+      config: () => {
+        return { optimizeDeps: { exclude: ['@venizia/ignis-boot'] } };
+      },
       configResolved: (config) => {
         root ||= ArtifactSources.packageSource({ from: config.root });
         groupFiles = new Set(IgnisArtifactsPlugin.groupDefinitionFiles({ root }));
         classesByFile = IgnisArtifactsPlugin.pinnedClasses({ root, groupFiles: [...groupFiles] });
       },
-      resolveId: (id) =>
-        id === IgnisArtifactsPlugin.VIRTUAL ? IgnisArtifactsVitePlugin.RESOLVED_VIRTUAL : undefined,
+      resolveId: (id) => {
+        return id === IgnisArtifactsPlugin.VIRTUAL
+          ? IgnisArtifactsVitePlugin.RESOLVED_VIRTUAL
+          : undefined;
+      },
       load: (id) => {
         if (id === IgnisArtifactsVitePlugin.RESOLVED_VIRTUAL) {
           return IgnisArtifactsPlugin.render({ root });

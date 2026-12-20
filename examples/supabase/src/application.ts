@@ -1,7 +1,8 @@
 // The application class. `src/index.ts` starts it; the smoke test boots the same class.
-import { EnvironmentKeys } from '@/common/environments';
+import { EnvironmentKeys } from '#src/common/environments';
+import { getJWTClaims } from '#src/common/jwt-claims';
 import {
-  ApiReferenceComponent,
+  APIReferenceComponent,
   AuthenticateBindingKeys,
   AuthenticateComponent,
   Authentication,
@@ -13,7 +14,6 @@ import {
   JWSAuthenticationStrategy,
 } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-import { getJwtClaims } from '@/common/jwt-claims';
 import appInfo from '../package.json';
 
 export class Application extends BaseApplication {
@@ -24,7 +24,7 @@ export class Application extends BaseApplication {
   override staticConfigure(): void {}
 
   override preConfigure(): void {
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.component(HealthCheckComponent);
 
     /**
@@ -37,12 +37,15 @@ export class Application extends BaseApplication {
       standard: JOSEStandards.JWS,
       options: {
         jwtSecret: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET),
-        claims: getJwtClaims(),
-        getTokenExpiresFn: () =>
-          AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
-            transform: (raw) => Parser.toNumber({ input: raw }),
+        claims: getJWTClaims(),
+        getTokenExpiresFn: () => {
+          return AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => {
+              return Parser.toNumber({ input: raw });
+            },
             defaultValue: 3600,
-          }),
+          });
+        },
       },
     });
 

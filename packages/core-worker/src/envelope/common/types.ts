@@ -2,7 +2,7 @@
 export type TEnvelopeHeaders = Array<[string, string]>;
 
 /** A request as it crosses between tabs and the worker: the plain, structured-cloneable parts of a `Request`, matched to its response by `id`. */
-export interface IBffRequestEnvelope {
+export interface IBFFRequestEnvelope {
   id: string;
   method: string;
   url: string;
@@ -12,7 +12,7 @@ export interface IBffRequestEnvelope {
 }
 
 /** A response as it crosses between the worker and tabs, matched to its request by `id`. */
-export interface IBffResponseEnvelope {
+export interface IBFFResponseEnvelope {
   id: string;
   status: number;
   statusText?: string;
@@ -25,7 +25,7 @@ export interface IBffResponseEnvelope {
  * clone, so an `ApplicationError` cannot cross as itself. It crosses as its normalised shape and is
  * rebuilt with `fromError` on the far side.
  */
-export interface IBffErrorEnvelope {
+export interface IBFFErrorEnvelope {
   id: string;
   /**
    * Carried explicitly, because `fromError` defaults a missing one to 400. This envelope is only

@@ -1,3 +1,10 @@
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { ModelFactory } from '#src/relational/postgres/models/index';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { ModelFactory as SqliteModelFactory } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { PGlite } from '@electric-sql/pglite';
 import { createClient } from '@libsql/client';
 import type { Client } from '@libsql/client';
@@ -5,16 +12,9 @@ import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-ker
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, jsonb, pgTable } from 'drizzle-orm/pg-core';
 import { integer as liteInteger, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { ModelFactory } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { ModelFactory as SqliteModelFactory } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 /** An update that writes a JSON column and a path into it is refused before that row's write. */
 const TABLE = 'column_twice_item';
@@ -24,6 +24,7 @@ const pgItems = pgTable(TABLE, {
   version: integer('version'),
   meta: jsonb('meta').$type<Record<string, number>>(),
 });
+
 const liteItems = sqliteTable(TABLE, {
   id: liteInteger('id').primaryKey(),
   version: liteInteger('version'),
@@ -32,6 +33,7 @@ const liteItems = sqliteTable(TABLE, {
 
 @model({ type: 'entity' })
 class PgItem extends ModelFactory.defineEntity({ table: pgItems }) {}
+
 @model({ type: 'entity' })
 class LiteItem extends SqliteModelFactory.defineEntity({ table: liteItems }) {}
 
@@ -49,7 +51,7 @@ class PgSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {}, PGli
   }
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class LiteSource extends BaseSqliteDataSource<{ url: string }, TAnyDataSourceSchema, {}, Client> {
   constructor(opts: { client: Client }) {
     super({ name: LiteSource.name, config: { url: ':memory:' }, schema: { [TABLE]: liteItems } });
@@ -60,7 +62,9 @@ class LiteSource extends BaseSqliteDataSource<{ url: string }, TAnyDataSourceSch
 }
 
 const pg = EmptyPGlite.create();
+
 const lite = createClient({ url: ':memory:' });
+
 const rows = `DELETE FROM ${TABLE}; INSERT INTO ${TABLE} VALUES (1, 1, '{"keep":1}'), (2, 1, '{"keep":1}');`;
 
 beforeAll(async () => {
@@ -80,7 +84,9 @@ afterAll(async () => {
 });
 
 const twice = { meta: { a: 1 }, 'meta.b': 2 };
+
 const pathFirst = { 'meta.b': 2, meta: { a: 1 } };
+
 const untouched = { version: 1, meta: { keep: 1 } };
 
 const buildPostgres = () => {
@@ -105,8 +111,12 @@ describe('an update that writes a column twice is refused', () => {
     const repository = buildPostgres();
 
     for (const data of [twice, pathFirst]) {
-      const byId = await captureRejection(() => repository.updateById({ id: 1, data }));
-      const byWhere = await captureRejection(() => repository.updateBy({ where: { id: 1 }, data }));
+      const byId = await captureRejection(() => {
+        return repository.updateById({ id: 1, data });
+      });
+      const byWhere = await captureRejection(() => {
+        return repository.updateBy({ where: { id: 1 }, data });
+      });
 
       expect(byId).toMatchObject({ statusCode: 400 });
       expect(byWhere).toMatchObject({ statusCode: 400 });
@@ -120,8 +130,12 @@ describe('an update that writes a column twice is refused', () => {
     const repository = buildSqlite();
 
     for (const data of [twice, pathFirst]) {
-      const byId = await captureRejection(() => repository.updateById({ id: 1, data }));
-      const byWhere = await captureRejection(() => repository.updateBy({ where: { id: 1 }, data }));
+      const byId = await captureRejection(() => {
+        return repository.updateById({ id: 1, data });
+      });
+      const byWhere = await captureRejection(() => {
+        return repository.updateBy({ where: { id: 1 }, data });
+      });
 
       expect(byId).toMatchObject({ statusCode: 400 });
       expect(byWhere).toMatchObject({ statusCode: 400 });
@@ -132,8 +146,12 @@ describe('an update that writes a column twice is refused', () => {
   });
 
   test('updateEach in its own transaction rolls the first row back, on both engines', async () => {
-    const postgres = await captureRejection(() => buildPostgres().updateEach({ rows: batch }));
-    const sqlite = await captureRejection(() => buildSqlite().updateEach({ rows: batch }));
+    const postgres = await captureRejection(() => {
+      return buildPostgres().updateEach({ rows: batch });
+    });
+    const sqlite = await captureRejection(() => {
+      return buildSqlite().updateEach({ rows: batch });
+    });
 
     expect(postgres).toMatchObject({ statusCode: 400 });
     expect(sqlite).toMatchObject({ statusCode: 400 });
@@ -148,9 +166,9 @@ describe('an update that writes a column twice is refused', () => {
     const transaction = await repository.beginTransaction();
 
     try {
-      const error = await captureRejection(() =>
-        repository.updateEach({ rows: batch, options: { transaction } }),
-      );
+      const error = await captureRejection(() => {
+        return repository.updateEach({ rows: batch, options: { transaction } });
+      });
 
       expect(error).toMatchObject({ statusCode: 400 });
       expect(transaction.isActive).toBe(true);

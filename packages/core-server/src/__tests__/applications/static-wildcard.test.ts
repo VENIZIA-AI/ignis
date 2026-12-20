@@ -1,8 +1,6 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   ControllerTransports,
@@ -10,6 +8,8 @@ import {
   type IApplicationInfo,
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { join } from 'node:path';
 
 const CONFIGS: IApplicationConfigs = {
   host: '127.0.0.1',
@@ -50,7 +50,9 @@ const build = (opts: { restPath?: string }) => {
   application.init();
   application.static({ restPath: opts.restPath, folderPath: folder });
   const server = application.getServer();
-  server.get('/api/ping', (context) => context.json({ pong: true }));
+  server.get('/api/ping', (context) => {
+    return context.json({ pong: true });
+  });
 
   return server;
 };

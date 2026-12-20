@@ -1,22 +1,22 @@
-import { HTTP } from '@/common/constants';
-import type { TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '../base';
-import { getError } from '../error';
-import { Execution } from '../execution/execution';
+import { HTTP } from '#src/common/constants/index';
+import type { TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '../base.ts';
+import { getError } from '../error/index.ts';
+import { Execution } from '../execution/execution.ts';
 import {
   DEFAULT_UID_LENGTH,
   DEFAULT_UID_MAX_ATTEMPTS,
   MIN_UID_ALPHABET_SIZE,
-  UidAlphabets,
-  UidCaseForms,
-} from './common/constants';
-import type { TUidCaseForm } from './common/constants';
-import { UidRandom } from './common/random';
-import { UidSegments } from './common/segments';
-import type { INextOpaqueUidOptions, IOpaqueUidOptions } from './common/types';
+  UIDAlphabets,
+  UIDCaseForms,
+} from './common/constants.ts';
+import type { TUIDCaseForm } from './common/constants.ts';
+import { UIDRandom } from './common/random.ts';
+import { UIDSegment } from './common/segments.ts';
+import type { INextOpaqueUIDOptions, IOpaqueUIDOptions } from './common/types.ts';
 
 /**
- * Fixed-length opaque ids, optionally prefixed - the counterpart to `SnowflakeUidHelper`.
+ * Fixed-length opaque ids, optionally prefixed - the counterpart to `SnowflakeUIDHelper`.
  *
  * OPAQUE is the difference that matters, not the randomness. A Snowflake id is TRANSPARENT: its own
  * `parseId()` reads back the exact millisecond it was minted and the worker that minted it. That is
@@ -29,20 +29,20 @@ import type { INextOpaqueUidOptions, IOpaqueUidOptions } from './common/types';
  * Read {@link DEFAULT_UID_LENGTH} before accepting the default: six characters is an airline record
  * locator, and it needs the same scoping and retry that airlines give one.
  */
-export class OpaqueUidHelper extends BaseHelper {
+export class OpaqueUIDHelper extends BaseHelper {
   private readonly alphabet: string;
   private readonly length: number;
   private readonly prefix: string;
   private readonly delimiter: string;
 
-  constructor(opts?: IOpaqueUidOptions) {
-    super({ scope: OpaqueUidHelper.name });
+  constructor(opts?: IOpaqueUIDOptions) {
+    super({ scope: OpaqueUIDHelper.name });
 
-    const caseForm = opts?.caseForm ?? UidCaseForms.UPPER;
-    OpaqueUidHelper.assertKnownCaseForm({ caseForm });
+    const caseForm = opts?.caseForm ?? UIDCaseForms.UPPER;
+    OpaqueUIDHelper.assertKnownCaseForm({ caseForm });
 
-    this.alphabet = OpaqueUidHelper.resolveAlphabet({
-      alphabet: opts?.alphabet ?? UidAlphabets.CROCKFORD,
+    this.alphabet = OpaqueUIDHelper.resolveAlphabet({
+      alphabet: opts?.alphabet ?? UIDAlphabets.CROCKFORD,
       exclude: opts?.exclude ?? '',
       caseForm,
     });
@@ -52,17 +52,17 @@ export class OpaqueUidHelper extends BaseHelper {
     if (!Number.isInteger(this.length) || this.length < 1) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${OpaqueUidHelper.name}] length must be a positive integer | value: ${this.length}`,
+        message: `[${OpaqueUIDHelper.name}] length must be a positive integer | value: ${this.length}`,
       });
     }
 
-    this.prefix = UidSegments.resolvePrefix({
-      scope: OpaqueUidHelper.name,
+    this.prefix = UIDSegment.resolvePrefix({
+      scope: OpaqueUIDHelper.name,
       prefix: opts?.prefix,
       caseForm,
     });
-    this.delimiter = UidSegments.resolveDelimiter({
-      scope: OpaqueUidHelper.name,
+    this.delimiter = UIDSegment.resolveDelimiter({
+      scope: OpaqueUIDHelper.name,
       delimiter: opts?.delimiter,
       hasPrefix: this.prefix.length > 0,
       alphabet: this.alphabet,
@@ -78,10 +78,10 @@ export class OpaqueUidHelper extends BaseHelper {
    * another request can take the id in between. The column still needs a unique index, and the
    * insert still needs to regenerate on violation.
    */
-  nextId(opts?: INextOpaqueUidOptions<boolean>): string;
-  nextId(opts: INextOpaqueUidOptions<Promise<boolean>>): Promise<string>;
-  nextId(opts: INextOpaqueUidOptions): TValueOrPromise<string>;
-  nextId(opts?: INextOpaqueUidOptions): TValueOrPromise<string> {
+  nextId(opts?: INextOpaqueUIDOptions<boolean>): string;
+  nextId(opts: INextOpaqueUIDOptions<Promise<boolean>>): Promise<string>;
+  nextId(opts: INextOpaqueUIDOptions): TValueOrPromise<string>;
+  nextId(opts?: INextOpaqueUIDOptions): TValueOrPromise<string> {
     const head = this.resolveHead({ prefix: opts?.prefix });
 
     const isAvailable = opts?.isAvailable;
@@ -92,14 +92,14 @@ export class OpaqueUidHelper extends BaseHelper {
       if (opts?.maxAttempts !== undefined) {
         throw getError({
           statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-          message: `[${OpaqueUidHelper.name}][nextId] maxAttempts has no effect without \`isAvailable\` | Nothing rejects a draw, so there is only ever one`,
+          message: `[${OpaqueUIDHelper.name}][nextId] maxAttempts has no effect without \`isAvailable\` | Nothing rejects a draw, so there is only ever one`,
         });
       }
 
       return `${head}${this.randomBody()}`;
     }
 
-    const maxAttempts = OpaqueUidHelper.resolveMaxAttempts({ maxAttempts: opts?.maxAttempts });
+    const maxAttempts = OpaqueUIDHelper.resolveMaxAttempts({ maxAttempts: opts?.maxAttempts });
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       const id = `${head}${this.randomBody()}`;
@@ -150,8 +150,8 @@ export class OpaqueUidHelper extends BaseHelper {
   }
 
   private resolveHead(opts: { prefix?: string }): string {
-    return UidSegments.resolveHead({
-      scope: OpaqueUidHelper.name,
+    return UIDSegment.resolveHead({
+      scope: OpaqueUIDHelper.name,
       override: opts.prefix,
       prefix: this.prefix,
       delimiter: this.delimiter,
@@ -164,7 +164,7 @@ export class OpaqueUidHelper extends BaseHelper {
     if (!Number.isInteger(maxAttempts) || maxAttempts < 1) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${OpaqueUidHelper.name}][nextId] maxAttempts must be a positive integer | value: ${maxAttempts}`,
+        message: `[${OpaqueUIDHelper.name}][nextId] maxAttempts must be a positive integer | value: ${maxAttempts}`,
       });
     }
 
@@ -175,7 +175,7 @@ export class OpaqueUidHelper extends BaseHelper {
   private buildExhaustedError(opts: { maxAttempts: number }) {
     return getError({
       statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-      message: `[${OpaqueUidHelper.name}][nextId] No available id after ${opts.maxAttempts} attempts | length: ${this.length} | alphabet: ${this.alphabet.length} | The space is crowded - raise \`length\``,
+      message: `[${OpaqueUIDHelper.name}][nextId] No available id after ${opts.maxAttempts} attempts | length: ${this.length} | alphabet: ${this.alphabet.length} | The space is crowded - raise \`length\``,
     });
   }
 
@@ -185,7 +185,7 @@ export class OpaqueUidHelper extends BaseHelper {
   }
 
   private randomBody(): string {
-    return UidRandom.sample({ alphabet: this.alphabet, length: this.length });
+    return UIDRandom.sample({ alphabet: this.alphabet, length: this.length });
   }
 
   private static hasBothCases(opts: { alphabet: string }): boolean {
@@ -204,14 +204,14 @@ export class OpaqueUidHelper extends BaseHelper {
     return false;
   }
 
-  private static assertKnownCaseForm(opts: { caseForm: TUidCaseForm }): void {
-    if (UidCaseForms.isValid(opts.caseForm)) {
+  private static assertKnownCaseForm(opts: { caseForm: TUIDCaseForm }): void {
+    if (UIDCaseForms.isValid(opts.caseForm)) {
       return;
     }
 
     throw getError({
       statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-      message: `[${OpaqueUidHelper.name}] Unknown caseForm | value: ${opts.caseForm} | valid: ${UidCaseForms.values().join(', ')}`,
+      message: `[${OpaqueUIDHelper.name}] Unknown caseForm | value: ${opts.caseForm} | valid: ${UIDCaseForms.values().join(', ')}`,
     });
   }
 
@@ -228,31 +228,35 @@ export class OpaqueUidHelper extends BaseHelper {
   private static resolveAlphabet(opts: {
     alphabet: string;
     exclude: string;
-    caseForm: TUidCaseForm;
+    caseForm: TUIDCaseForm;
   }): string {
     const { alphabet, exclude, caseForm } = opts;
 
-    if (caseForm !== UidCaseForms.MIXED && OpaqueUidHelper.hasBothCases({ alphabet })) {
+    if (caseForm !== UIDCaseForms.MIXED && OpaqueUIDHelper.hasBothCases({ alphabet })) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${OpaqueUidHelper.name}] caseForm '${caseForm}' cannot fold a two-case alphabet | Folding reintroduces the characters the alphabet excluded | Use \`UidAlphabets.CROCKFORD\` for a single-case alphabet, or \`caseForm: '${UidCaseForms.MIXED}'\``,
+        message: `[${OpaqueUIDHelper.name}] caseForm '${caseForm}' cannot fold a two-case alphabet | Folding reintroduces the characters the alphabet excluded | Use \`UIDAlphabets.CROCKFORD\` for a single-case alphabet, or \`caseForm: '${UIDCaseForms.MIXED}'\``,
       });
     }
 
     const folded =
-      caseForm === UidCaseForms.UPPER
+      caseForm === UIDCaseForms.UPPER
         ? alphabet.toUpperCase()
-        : caseForm === UidCaseForms.LOWER
+        : caseForm === UIDCaseForms.LOWER
           ? alphabet.toLowerCase()
           : alphabet;
 
     const removed = new Set(exclude);
-    const resolved = [...new Set(folded)].filter((character) => !removed.has(character)).join('');
+    const resolved = [...new Set(folded)]
+      .filter((character) => {
+        return !removed.has(character);
+      })
+      .join('');
 
     if (resolved.length < MIN_UID_ALPHABET_SIZE) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[${OpaqueUidHelper.name}] Alphabet too small | size: ${resolved.length} | minimum: ${MIN_UID_ALPHABET_SIZE} | Widen \`alphabet\` or shorten \`exclude\``,
+        message: `[${OpaqueUIDHelper.name}] Alphabet too small | size: ${resolved.length} | minimum: ${MIN_UID_ALPHABET_SIZE} | Widen \`alphabet\` or shorten \`exclude\``,
       });
     }
 

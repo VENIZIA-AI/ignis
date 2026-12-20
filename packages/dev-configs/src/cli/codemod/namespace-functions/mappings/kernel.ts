@@ -2,8 +2,10 @@ import type { INamespaceMapping } from '../mapping';
 
 /** Where the kernel names are importable: its root, and `@venizia/ignis`, which re-exports the whole kernel root. */
 const ROOT = ['@venizia/ignis-kernel', '@venizia/ignis'];
+
 /** The same, for a name the lean `./metadata` entry carries as well. */
 const WITH_METADATA = ['@venizia/ignis-kernel', '@venizia/ignis-kernel/metadata', '@venizia/ignis'];
+
 /** The same, for a name the lean `./repository` entry carries as well. */
 const WITH_REPOSITORY = [
   '@venizia/ignis-kernel',
@@ -44,7 +46,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'htmlContent',
-    className: 'OpenApiResponses',
+    className: 'OpenAPIResponse',
     method: 'htmlContent',
     params: [],
     keepsOptions: true,
@@ -52,15 +54,15 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'htmlResponse',
-    className: 'OpenApiResponses',
-    method: 'htmlResponse',
+    className: 'OpenAPIResponse',
+    method: 'html',
     params: [],
     keepsOptions: true,
   },
   {
     modules: ROOT,
     oldName: 'jsonContent',
-    className: 'OpenApiResponses',
+    className: 'OpenAPIResponse',
     method: 'jsonContent',
     params: [],
     keepsOptions: true,
@@ -68,23 +70,23 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'errorResponses',
-    className: 'OpenApiResponses',
-    method: 'errorResponses',
+    className: 'OpenAPIResponse',
+    method: 'errors',
     params: [],
     keepsOptions: true,
   },
   {
     modules: ROOT,
     oldName: 'jsonResponse',
-    className: 'OpenApiResponses',
-    method: 'jsonResponse',
+    className: 'OpenAPIResponse',
+    method: 'json',
     params: [],
     keepsOptions: true,
   },
   {
     modules: ROOT,
     oldName: 'requiredString',
-    className: 'OpenApiSchemas',
+    className: 'OpenAPISchema',
     method: 'requiredString',
     params: [],
     keepsOptions: true,
@@ -92,7 +94,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'idParamsSchema',
-    className: 'OpenApiSchemas',
+    className: 'OpenAPISchema',
     method: 'idParams',
     params: [],
     keepsOptions: true,
@@ -100,14 +102,14 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'asTypedContext',
-    className: 'ContextUtility',
-    method: 'asTypedContext',
+    className: 'TypedContext',
+    method: 'as',
     params: [{ key: 'context' }],
   },
   {
     modules: ROOT,
     oldName: 'registerFactoryRepositoryInjection',
-    className: 'CrudControllerFactory',
+    className: 'CRUDControllerFactory',
     method: 'registerRepositoryInjection',
     params: [],
     keepsOptions: true,
@@ -115,7 +117,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'toContentRange',
-    className: 'DataRangeUtility',
+    className: 'DataRange',
     method: 'toContentRange',
     params: [],
     keepsOptions: true,
@@ -123,16 +125,16 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: WITH_REPOSITORY,
     oldName: 'buildDataRange',
-    className: 'DataRangeUtility',
-    method: 'buildDataRange',
+    className: 'DataRange',
+    method: 'build',
     params: [],
     keepsOptions: true,
   },
   {
     modules: ROOT,
     oldName: 'toEntityId',
-    className: 'ModelUtility',
-    method: 'toEntityId',
+    className: 'EntityId',
+    method: 'from',
     params: [],
     keepsOptions: true,
   },
@@ -155,7 +157,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: WITH_METADATA,
     oldName: 'pickRegistrationOptions',
-    className: 'InjectableUtility',
+    className: 'InjectableConfig',
     method: 'pickRegistrationOptions',
     params: [],
     keepsOptions: true,

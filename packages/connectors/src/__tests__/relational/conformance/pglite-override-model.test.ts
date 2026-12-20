@@ -1,3 +1,12 @@
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import {
+  many,
+  ModelFactory,
+  one,
+  RelationDeclaration,
+} from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import {
   datasource,
@@ -7,30 +16,34 @@ import {
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 /** A class that takes a model's name over (the override pattern) is the one model: its settings hold for the parent's repository and for every include into the table. */
 const ownerTable = pgTable('override_owner', {
   id: integer('id').primaryKey(),
   deletedAt: text('deleted_at'),
 });
+
 const toyTable = pgTable('override_toy', {
   id: integer('id').primaryKey(),
-  ownerId: integer('owner_id').references(() => ownerTable.id),
+  ownerId: integer('owner_id').references(() => {
+    return ownerTable.id;
+  }),
 });
 
 const OwnerBase = ModelFactory.defineEntity({
   table: ownerTable,
-  relations: () => ({ toys: many(toyTable, { relationName: 'owner' }) }),
+  relations: () => {
+    return { toys: many(toyTable, { relationName: 'owner' }) };
+  },
 });
+
 const ToyBase = ModelFactory.defineEntity({
   table: toyTable,
-  relations: () => ({ owner: one(ownerTable) }),
+  relations: () => {
+    return { owner: one(ownerTable) };
+  },
 });
 
 @model({ name: 'override_owner', type: 'entity' })
@@ -57,13 +70,13 @@ class OverrideDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema
         ['override_toy']: toyTable,
         ownerRelations: RelationsFactory.create({
           source: ownerTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: OwnerBase.relationDefinitions ?? {},
           }),
         }).relations,
         toyRelations: RelationsFactory.create({
           source: toyTable,
-          relations: RelationDeclarations.toRelationConfigs({
+          relations: RelationDeclaration.toConfigs({
             relations: ToyBase.relationDefinitions ?? {},
           }),
         }).relations,
@@ -81,9 +94,12 @@ class OverrideDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema
 }
 
 let client: PGlite;
+
 // The override is a model of its own name: its registration is the thing under test.
 const overrideClass = ChildOwner;
+
 let parentRepository: PGliteDefaultRepository<typeof ownerTable>;
+
 let toyRepository: PGliteDefaultRepository<typeof toyTable>;
 
 beforeAll(async () => {
@@ -116,7 +132,11 @@ describe('an override that takes a model name over', () => {
   test("the parent's repository applies the override's settings at the root", async () => {
     const rows = await parentRepository.find({ filter: {} });
 
-    expect(rows.map((row) => row.id)).toEqual([1]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([1]);
   });
 
   test('an include into the table applies the same settings', async () => {
@@ -124,7 +144,11 @@ describe('an override that takes a model name over', () => {
       filter: { order: ['id'], include: [{ relation: 'owner' }] },
     });
 
-    expect(rows.map((row) => [row.id, Reflect.get(row, 'owner')?.id ?? null])).toEqual([
+    expect(
+      rows.map((row) => {
+        return [row.id, Reflect.get(row, 'owner')?.id ?? null];
+      }),
+    ).toEqual([
       [5, 1],
       [6, null],
     ]);

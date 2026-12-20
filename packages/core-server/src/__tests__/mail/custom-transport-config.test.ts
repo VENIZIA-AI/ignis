@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
+import { MailErrors, MailProviders } from '#src/components/mail/common/index';
+import { MailTransportProvider } from '#src/components/mail/providers/mail-transporter.provider';
+import { Container } from '#src/helpers/index';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { MailErrors, MailProviders } from '@/components/mail/common';
-import { MailTransportProvider } from '@/components/mail/providers/mail-transporter.provider';
-import { Container } from '@/helpers';
+import { describe, expect, test } from 'bun:test';
 
 describe('a custom mail transport with a bad config', () => {
   for (const [name, config] of [

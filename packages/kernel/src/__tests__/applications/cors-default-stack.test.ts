@@ -1,9 +1,9 @@
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { RestApplication } from '@/base/applications/rest';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
+import { type ISize, SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
-class CorsApplication extends RestApplication {
+class CorsApplication extends RESTApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'cors-app', version: '0.0.0', description: '' };
   }
@@ -15,7 +15,9 @@ class CorsApplication extends RestApplication {
 }
 
 const ORIGIN = 'https://app.example';
+
 const OTHER_ORIGIN = 'https://other.example';
+
 const BODY = 'x'.repeat(100);
 
 const buildServer = async (opts: { middlewares?: IApplicationConfigs['middlewares'] }) => {
@@ -39,16 +41,18 @@ const buildServer = async (opts: { middlewares?: IApplicationConfigs['middleware
   return server;
 };
 
+const TEN_BYTES: ISize = { value: 10, unit: SizeUnits.BYTE };
+
 const WITH_CORS = {
-  bodyLimit: { enable: true, maxSize: 10 },
+  bodyLimit: { enable: true, maxSize: TEN_BYTES },
   cors: { enable: true, origin: ORIGIN, exposeHeaders: ['x-request-id'] },
 };
 
 const postOverLimit = (opts: {
   server: Awaited<ReturnType<typeof buildServer>>;
   origin?: string;
-}) =>
-  opts.server.request('/echo', {
+}) => {
+  return opts.server.request('/echo', {
     method: 'POST',
     headers: {
       'content-type': 'text/plain',
@@ -57,6 +61,7 @@ const postOverLimit = (opts: {
     },
     body: BODY,
   });
+};
 
 describe('configs.middlewares.cors - installed first in the default stack', () => {
   test('a cross-origin request over the body limit gets 413 with Access-Control-Allow-Origin', async () => {
@@ -71,10 +76,16 @@ describe('configs.middlewares.cors - installed first in the default stack', () =
 
   test('enable may be left out: cors is on, and only enable: false switches it off', async () => {
     const on = await buildServer({
-      middlewares: { bodyLimit: { maxSize: 10 }, cors: { origin: ORIGIN } },
+      middlewares: {
+        bodyLimit: { maxSize: { value: 10, unit: SizeUnits.BYTE } },
+        cors: { origin: ORIGIN },
+      },
     });
     const off = await buildServer({
-      middlewares: { bodyLimit: { maxSize: 10 }, cors: { enable: false, origin: ORIGIN } },
+      middlewares: {
+        bodyLimit: { maxSize: { value: 10, unit: SizeUnits.BYTE } },
+        cors: { enable: false, origin: ORIGIN },
+      },
     });
 
     const withDefault = await postOverLimit({ server: on, origin: ORIGIN });
@@ -154,7 +165,12 @@ describe('configs.middlewares.cors - installed first in the default stack', () =
     });
     const fn = await buildServer({
       middlewares: {
-        cors: { enable: true, origin: (origin: string) => (origin === ORIGIN ? origin : null) },
+        cors: {
+          enable: true,
+          origin: (origin: string) => {
+            return origin === ORIGIN ? origin : null;
+          },
+        },
       },
     });
 

@@ -4,33 +4,35 @@ import {
   describe,
   expect,
   mock,
+  setDefaultTimeout,
   spyOn,
   test,
-  setDefaultTimeout,
 } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { ConstClasses, ConstClassesCommand } from '../cli/codemod/const-classes';
-import { CliOutput } from '../common/cli-output';
+import { ConstClassCodemod, ConstClassesCommand } from '../cli/codemod/const-classes';
+import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 // The tests of this file run a compiler or a linter: over bun's 5 s default in a parallel run on a small CI runner.
 setDefaultTimeout(30_000);
 
-const convert = (source: string, overrides = {}) =>
-  ConstClasses.convert({
+const convert = (source: string, overrides = {}) => {
+  return ConstClassCodemod.convert({
     typescript: ts,
     fileName: 'a.ts',
     source,
     relativePath: 'src/a.ts',
     overrides,
   });
+};
 
 const IMPORT = "import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';";
 
-describe('ConstClasses.convert - an exported type alias', () => {
+describe('ConstClassCodemod.convert - an exported type alias', () => {
   test('becomes a const class and TConstValue, in the shape the repository uses', () => {
     const result = convert("export type TMode = 'read' | 'write';\n");
 
@@ -89,11 +91,11 @@ describe('ConstClasses.convert - an exported type alias', () => {
   test('a multi-line union is read whole', () => {
     const result = convert("export type TMode =\n  | 'read'\n  | 'write'\n  | 'append';\n");
 
-    expect(result.proposals[0]?.members.map((member) => member.key)).toEqual([
-      'READ',
-      'WRITE',
-      'APPEND',
-    ]);
+    expect(
+      result.proposals[0]?.members.map((member) => {
+        return member.key;
+      }),
+    ).toEqual(['READ', 'WRITE', 'APPEND']);
   });
 
   test.each([
@@ -123,7 +125,7 @@ describe('ConstClasses.convert - an exported type alias', () => {
   });
 });
 
-describe('ConstClasses.convert - a property of an exported interface or object type', () => {
+describe('ConstClassCodemod.convert - a property of an exported interface or object type', () => {
   test('gets a class and a type above the container, and the property uses the type', () => {
     const result = convert("export interface IOptions {\n  storage?: 'memory' | 'disk';\n}\n");
 
@@ -142,10 +144,11 @@ describe('ConstClasses.convert - a property of an exported interface or object t
       "export interface IOptions {\n  storage: 'memory' | 'disk';\n  mode: 'a' | 'b' | null;\n}\n",
     );
 
-    expect(result.proposals.map((proposal) => proposal.className)).toEqual([
-      'OptionsStorages',
-      'OptionsModes',
-    ]);
+    expect(
+      result.proposals.map((proposal) => {
+        return proposal.className;
+      }),
+    ).toEqual(['OptionsStorages', 'OptionsModes']);
     expect(result.output).toContain('  mode: TOptionsMode | null;');
   });
 
@@ -157,7 +160,7 @@ describe('ConstClasses.convert - a property of an exported interface or object t
   });
 });
 
-describe('ConstClasses.convert - what it leaves alone', () => {
+describe('ConstClassCodemod.convert - what it leaves alone', () => {
   test('a declaration that is not exported, a union with a non-literal member, and a single literal', () => {
     const result = convert(
       [
@@ -228,7 +231,7 @@ describe('ConstClasses.convert - what it leaves alone', () => {
   });
 });
 
-describe('ConstClasses.convert - the mapping file and the import', () => {
+describe('ConstClassCodemod.convert - the mapping file and the import', () => {
   test('an override renames the class and a member', () => {
     const result = convert("export type TMode = 'read-only' | 'write';\n", {
       'src/a.ts#TMode': { class: 'FileModes', members: { 'read-only': 'READONLY' } },
@@ -306,18 +309,18 @@ describe('devz codemod const-classes - the command', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'consts-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src/__tests__'), { recursive: true });
     logs = [];
     warnings = [];
     errors = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation((...args) => {
       warnings.push(args.join(' '));
     });
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });
@@ -327,9 +330,18 @@ describe('devz codemod const-classes - the command', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  const write = (path: string, content: string) => writeFileSync(join(root, path), content);
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const code = (args: string[]) => ConstClassesCommand.run({ root, args });
+  const write = (path: string, content: string) => {
+    return writeFileSync(join(root, path), content);
+  };
+
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
+  const code = (args: string[]) => {
+    return ConstClassesCommand.run({ root, args });
+  };
+
   const source = "export type TMode = 'read' | 'write';\n";
 
   test('without --write it prints the proposal, writes nothing and exits 0', async () => {
@@ -400,9 +412,9 @@ describe('devz codemod const-classes - the command', () => {
     const configFile = ts.readConfigFile(join(root, 'tsconfig.json'), ts.sys.readFile);
     const parsed = ts.parseJsonConfigFileContent(configFile.config, ts.sys, root);
     const program = ts.createProgram(parsed.fileNames, parsed.options);
-    const messages = ts
-      .getPreEmitDiagnostics(program)
-      .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
+    const messages = ts.getPreEmitDiagnostics(program).map((diagnostic) => {
+      return ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
+    });
 
     expect(read('src/a.ts')).toContain("import { ConstClass, type TConstValue } from './helpers';");
     expect(messages).toEqual([]);
@@ -635,16 +647,16 @@ const decoratorsByClass = (source: string): Record<string, string[]> => {
 
   for (const statement of sourceFile.statements) {
     if (ts.isClassDeclaration(statement) && statement.name) {
-      byClass[statement.name.text] = (ts.getDecorators(statement) ?? []).map((decorator) =>
-        decorator.getText(sourceFile),
-      );
+      byClass[statement.name.text] = (ts.getDecorators(statement) ?? []).map((decorator) => {
+        return decorator.getText(sourceFile);
+      });
     }
   }
 
   return byClass;
 };
 
-describe('ConstClasses.convert - a decorated class keeps its decorators', () => {
+describe('ConstClassCodemod.convert - a decorated class keeps its decorators', () => {
   // A new top-level declaration goes before the anchor's own comment, never between a decorator and
   // the class it decorates: that would hand `@service()` to the new const class, and the service
   // would no longer be registered.
@@ -684,7 +696,9 @@ describe('ConstClasses.convert - a decorated class keeps its decorators', () => 
       expect.objectContaining(decoratorsByClass(source)),
     );
     // The decorated class is still the first statement that follows its decorators.
-    const decorated = Object.entries(decoratorsByClass(source)).filter(([, d]) => d.length > 0);
+    const decorated = Object.entries(decoratorsByClass(source)).filter(([, d]) => {
+      return d.length > 0;
+    });
 
     for (const [className] of decorated) {
       expect(result.output).toMatch(new RegExp(`\\)\\s*\\n\\s*export class ${className} \\{`));

@@ -6,7 +6,6 @@
     "moduleResolution": "bundler",
     "lib": ["ESNext", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
     "paths": {
-      "@/*": ["./src/*"],
       "@clients/*": ["./clients/*"]
     },
     "experimentalDecorators": true,

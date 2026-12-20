@@ -1,6 +1,6 @@
-import { HTTP } from '@/common/constants';
-import { BaseHelper } from '../base';
-import { getError } from '../error';
+import { HTTP } from '#src/common/constants/index';
+import { BaseHelper } from '../base.ts';
+import { getError } from '../error/index.ts';
 
 const BASE62_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
@@ -21,7 +21,7 @@ export class SnowflakeConfig {
   static readonly WARNING_THRESHOLD_MS = BigInt(Math.floor(8909 * 365.25 * 24 * 60 * 60 * 1000)); // ~8,909 years
 }
 
-/** Options for `SnowflakeUidHelper`. */
+/** Options for `SnowflakeUIDHelper`. */
 export interface IIdGeneratorOptions {
   /**
    * Integer from 0 to 1023.
@@ -46,14 +46,14 @@ export interface ISnowflakeParsedId {
 }
 
 /** Snowflake ID generator with Base62 encoding for distributed, time-sortable unique IDs. */
-export class SnowflakeUidHelper extends BaseHelper {
+export class SnowflakeUIDHelper extends BaseHelper {
   private readonly workerId: bigint;
   private readonly epoch: bigint;
   private sequence: bigint = BigInt(0);
   private lastTimestamp: bigint = BigInt(-1);
 
   constructor(opts?: IIdGeneratorOptions) {
-    super({ scope: SnowflakeUidHelper.name });
+    super({ scope: SnowflakeUIDHelper.name });
 
     const workerId = opts?.workerId ?? 199;
     const epoch = opts?.epoch ?? SnowflakeConfig.DEFAULT_EPOCH;

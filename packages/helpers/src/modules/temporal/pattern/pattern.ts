@@ -1,9 +1,9 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import type { ITemporalLocaleNames, ITemporalParts, IZonedTemporalParts } from '../common/types';
-import { TemporalLocale } from '../locale';
-import { TemporalTokens } from './tokens';
-import type { TPatternSegment } from './common/types';
+import { HTTP } from '#src/common/constants/http';
+import { getError } from '#src/modules/error/index';
+import type { ITemporalLocaleNames, ITemporalParts, IZonedTemporalParts } from '../common/types.ts';
+import { TemporalLocale } from '../locale/index.ts';
+import type { TPatternSegment } from './common/types.ts';
+import { TemporalTokens } from './tokens.ts';
 
 /** The pattern dialect: compiled once per pattern, then formatted and parsed from the cache. */
 export class TemporalPattern {
@@ -98,7 +98,9 @@ export class TemporalPattern {
     const input = {
       parts: opts.parts,
       names: opts.names,
-      locale: () => (resolved ??= TemporalLocale.of({ locale: opts.locale })),
+      locale: () => {
+        return (resolved ??= TemporalLocale.of({ locale: opts.locale }));
+      },
     };
 
     let text = '';

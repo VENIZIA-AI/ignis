@@ -1,6 +1,5 @@
-import { describe, test, expect } from 'bun:test';
-
-import { JsonPathUtility } from '@venizia/ignis-connectors/relational';
+import { JSONPath } from '@venizia/ignis-connectors/relational';
+import { describe, expect, test } from 'bun:test';
 
 interface ITestCase {
   input: string;
@@ -159,12 +158,12 @@ const testCases: ITestCase[] = [
   },
 ];
 
-// JsonPathUtility.parseJsonPath only splits: it never rejects. Injection payloads are expected to survive intact
-// here, because rejection is JsonPathUtility.validateJsonPathComponents' job further down the chain.
-describe('JsonPathUtility.parseJsonPath', () => {
+// JSONPath.parse only splits: it never rejects. Injection payloads are expected to survive intact
+// here, because rejection is JSONPath.validateComponents' job further down the chain.
+describe('JSONPath.parse', () => {
   for (const testCase of testCases) {
     test(`parses ${JSON.stringify(testCase.input)}`, () => {
-      const result = JsonPathUtility.parseJsonPath({ key: testCase.input });
+      const result = JSONPath.parse({ key: testCase.input });
 
       expect(result.columnName).toBe(testCase.expected.columnName);
       expect(result.path).toEqual(testCase.expected.path);

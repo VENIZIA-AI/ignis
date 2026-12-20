@@ -1,24 +1,24 @@
-import type { IRelationalTransaction } from '@/relational/core/datasources/common/types';
+import type { IRelationalTransaction } from '#src/relational/core/datasources/common/types';
 import type {
   ITransactionEnd,
   TTransactionState,
-} from '@/relational/core/datasources/transaction-lifecycle';
+} from '#src/relational/core/datasources/transaction-lifecycle';
 import {
   TransactionLifecycle,
   TransactionStates,
-} from '@/relational/core/datasources/transaction-lifecycle';
-import type { TIsolationLevel } from '@/relational/postgres/datasources/common/types';
-import { IsolationLevels } from '@/relational/postgres/datasources/common/types';
-import type { TSqliteBeginMode } from '@/relational/sqlite/datasources/common/types';
-import { SqliteBeginModes } from '@/relational/sqlite/datasources/common/types';
+} from '#src/relational/core/datasources/transaction-lifecycle';
+import type { TIsolationLevel } from '#src/relational/postgres/datasources/common/types';
+import { IsolationLevels } from '#src/relational/postgres/datasources/common/types';
+import type { TSqliteBeginMode } from '#src/relational/sqlite/datasources/common/types';
+import { SqliteBeginModes } from '#src/relational/sqlite/datasources/common/types';
+import type { TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { TConstValue } from '@venizia/ignis-helpers/common';
 
 /**
  * A hook a test passes to see an end statement; it may be async. It reads `state` as the end settles it
  * (COMMITTED or ROLLED_BACK). A throw from it fails the end, and its error is thrown in place of `commitError`/`rollbackError`.
  */
-export type TTransactionDoubleHook = () => void | Promise<void>;
+export type TTransactionDoubleHook = () => TValueOrPromise<void>;
 
 /** The events `TransactionDouble.events` records. */
 export class TransactionDoubleEvents {

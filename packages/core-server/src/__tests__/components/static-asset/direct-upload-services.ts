@@ -1,18 +1,18 @@
 import type {
   TStaticAssetDirectUploadOptions,
   TStaticAssetEntry,
-} from '@/components/static-asset/common';
-import type { TMetaLinkCompatibleSchema } from '@/components/static-asset/models';
-import { StaticAssetEntryUtility } from '@/components/static-asset/utilities/entry.utility';
+} from '#src/components/static-asset/common/index';
+import { StaticAssetEntry } from '#src/components/static-asset/component/entry';
+import type { TMetaLinkCompatibleSchema } from '#src/components/static-asset/models/index';
 
 /** What the component does for an entry: builds the pair the controller runs. A test that calls `StaticAssetControllerFactory.build` directly passes the result in. */
 export const buildDirectUploadServices = <Schema extends TMetaLinkCompatibleSchema>(opts: {
   key: string;
   entry: TStaticAssetEntry<Schema>;
 }) => {
-  const resolved = StaticAssetEntryUtility.resolve(opts);
+  const resolved = StaticAssetEntry.resolve(opts);
 
-  return StaticAssetEntryUtility.buildDirectUploadServices({ resolved }) ?? {};
+  return StaticAssetEntry.buildDirectUploadServices({ resolved }) ?? {};
 };
 
 /** The options of an entry that has direct upload, with validation left off unless a test turns it on. */

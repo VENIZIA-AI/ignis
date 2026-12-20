@@ -1,12 +1,12 @@
 ---
 title: Pro Tips & Edge Cases
-description: Advanced tips and common edge cases for filters
+description: Practical tips and common edge cases for IGNIS filters
 difficulty: intermediate
 ---
 
 # Pro Tips & Edge Cases
 
-A filter can return the wrong rows even when every operator name looks right. Each entry below is verified against `FilterBuilder`/`PostgresQueryOperators` in `packages/connectors`.
+A filter can return the wrong rows even when every operator name looks right. Watch for these behaviors when writing filters.
 
 ## `NOT IN` and `!=` silently exclude `NULL`
 
@@ -23,55 +23,59 @@ This is SQL three-valued logic, not an IGNIS quirk. A row whose column is `NULL`
 ## Empty arrays are not no-ops
 
 ```typescript
-{ where: { id: { in: [] } } }   // SQL: WHERE false  - matches nothing
-{ where: { id: { nin: [] } } }  // SQL: WHERE true   - matches everything
+{ where: { id: { in: [] } } }   // SQL: WHERE false (matches nothing)
+{ where: { id: { nin: [] } } }  // SQL: WHERE true (matches everything)
 ```
 
-This matters most when the array comes from user input - check its length before building the filter:
+Check input length before building the filter when the array comes from user input:
 
 ```typescript
+declare function getUserSelectedIds(): string[];
+
 const ids = getUserSelectedIds();
 if (ids.length === 0) {
   return []; // early return instead of an accidental WHERE false or WHERE true
 }
 ```
 
-## JSON numeric comparisons need actual JSON numbers
+## JSON numeric comparisons need actual JSON numbers (PostgreSQL)
 
-A JSON path comparison casts safely with `CASE WHEN (...) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN (...)::numeric ELSE NULL END`. The regex has to match, or the cast yields `NULL` and the row is excluded:
+On PostgreSQL, a JSON path extraction returns text and wraps numeric comparisons with `CASE WHEN (...) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN (...)::numeric ELSE NULL END`. If the regex fails, the cast yields `NULL` and the row is excluded:
 
 ```typescript
-// { "priority": "3" } (string) - regex matches "3" -> casts to numeric 3 -> 3 > 2 matches
+// { "priority": "3" } (string): regex matches "3", casts to numeric 3, 3 > 2 matches
 { where: { 'metadata.priority': { gt: 2 } } }
 
-// { "priority": "high" } - regex fails -> NULL -> never matches
+// { "priority": "high" }: regex fails, yields NULL, never matches
 { where: { 'metadata.priority': { gt: 2 } } }
 ```
 
-Store numbers as JSON numbers (`{ "priority": 3 }`), not numeric strings, to avoid depending on the cast.
+Store numbers as JSON numbers (`{ "priority": 3 }`) rather than numeric strings. On SQLite, `json_extract` already returns native JSON types with no numeric cast.
 
 ## A missing JSON path is a null-safe miss, not an error
 
 ```typescript
 // Table: Product, column: metadata jsonb
 { where: { 'metadata.nonexistent.field': 'value' } }
-// SQL: "Product"."metadata" #>> '{"nonexistent","field"}' = 'value'
-// No rows match (NULL != 'value') - no exception either
+// PostgreSQL: "Product"."metadata" #>> '{"nonexistent","field"}' = 'value'
+// SQLite:     json_extract("Product"."metadata", '$."nonexistent"."field"') = 'value'
+// No rows match (NULL != 'value'); no exception either
 ```
 
-## JSON `order` uses `#>`, not `#>>`
+## JSON `order` uses `#>` on PostgreSQL
 
-`#>` returns JSONB and preserves the value's type; the equality/comparison operators above use `#>>` (text) instead, because sorting needs JSONB's native ordering:
+On PostgreSQL, `#>` returns JSONB and preserves the value's type; `where` comparisons use `#>>` (text) instead because sorting needs JSONB's native ordering:
 
 ```typescript
 // Table: Product, column: metadata jsonb
 { order: ['metadata.priority DESC'] }
-// SQL: "Product"."metadata" #> '{"priority"}' DESC
+// PostgreSQL: ORDER BY "Product"."metadata" #> '{"priority"}' DESC
+// SQLite:     ORDER BY json_extract("Product"."metadata", '$."priority"') DESC
 
-// JSONB comparison order: null < boolean < number < string < array < object
+// PostgreSQL JSONB sorts ascending as: null < string < number < boolean < array < object
 ```
 
-## Array operators accept a bare value
+## Array operators accept a bare value (PostgreSQL only)
 
 `contains`, `containedBy`, and `overlaps` wrap a non-array operand in a single-element array automatically:
 
@@ -81,27 +85,31 @@ Store numbers as JSON numbers (`{ "priority": 3 }`), not numeric strings, to avo
 // Equivalent
 ```
 
+These operators are PostgreSQL-only. SQLite has no array storage class and rejects them with HTTP `501` (`CoreErrorCodes.NOT_SUPPORTED`).
+
 ## `fields` as an object only supports inclusion
 
 ```typescript
 { fields: { id: true, name: true, email: true } }
 
-// Setting a key to `false` does NOT exclude it - the key is ignored.
-// To exclude fields, list only the ones you want, as an array:
+// Setting a key to `false` does NOT exclude it; the key is ignored.
+// To exclude fields, list only the ones you want as an array:
 { fields: ['id', 'name', 'email'] }
 ```
 
 ## Combining multiple array conditions
 
-`contains`, `containedBy`, and `overlaps` compose like any other operators - as separate keys under an implicit AND:
+On PostgreSQL, `contains`, `containedBy`, and `overlaps` compose as separate keys under an implicit AND:
 
 ```typescript
+import { productRepository } from '#src/repositories';
+
 await productRepository.find({
   filter: {
     where: {
-      categories: { contains: ['electronics', 'portable'] },  // must have ALL these
+      categories: { contains: ['electronics', 'portable'] },          // must have all
       tags: { containedBy: ['new', 'sale', 'featured', 'popular'] }, // must be a subset
-      suppliers: { overlaps: ['supplier-a', 'supplier-b'] },  // at least one match
+      suppliers: { overlaps: ['supplier-a', 'supplier-b'] },         // at least one match
     },
   },
 });
@@ -109,11 +117,15 @@ await productRepository.find({
 
 ## Chunk very large `in` arrays
 
-Postgres has no hard `IN`-list limit, but a multi-thousand-element array is worth chunking for query-plan and payload-size reasons.
+PostgreSQL has no hard `IN`-list limit, but multi-thousand-element arrays are worth chunking for query-plan and payload-size reasons.
 
-Every chunk needs its own `limit`. `find()` fills in `filter.limit ?? settings.query.limit.default ?? 10`, so a chunk without one returns at most 10 rows and the loop quietly drops the rest:
+Every chunk needs its own `limit`. `find()` fills in `filter.limit ?? settings.query.limit.default ?? 10`, so a chunk without one returns at most 10 rows and silently drops the rest:
 
 ```typescript
+import { repository } from '#src/repositories';
+
+declare function getLargeIdList(): string[];
+
 const allIds = getLargeIdList(); // e.g. 5000 IDs
 const chunkSize = 500;
 const results = [];
@@ -129,14 +141,16 @@ for (let i = 0; i < allIds.length; i += chunkSize) {
 ```
 
 > [!WARNING]
-> Keep `chunkSize` at or below the model's `settings.query.limit.max`. That ceiling defaults to `1000`, and an explicit `limit` above it throws before the query runs. Raise it with `@model({ settings: { query: { limit: { max } } } })` when you genuinely need bigger chunks - see [Fields, Ordering & Pagination](./fields-order-pagination#limit-ceiling-maxlimit).
+> Keep `chunkSize` at or below the model's `settings.query.limit.max`. That ceiling defaults to `1000`, and an explicit `limit` above it throws before running SQL. Raise it with `@model({ settings: { query: { limit: { max } } } })` when you genuinely need larger chunks. See [Limit ceiling](./fields-order-pagination#limit-ceiling-maxlimit).
 
-## Factor out reusable `where`/pagination fragments
+## Factor out reusable `where` and pagination fragments
 
-A `filter` is a plain object, so common fragments compose with spreads instead of being rewritten per call site:
+A `filter` is a plain object, so common fragments compose with spreads:
 
 ```typescript
-// A plain constant: it is a valid `where` for any model that has these two columns
+import { productRepository } from '#src/repositories';
+
+// Valid `where` for any model that has these two columns
 const activeWhere = { status: 'active', deletedAt: { is: null } };
 
 const createPaginationFilter = (page: number, size = 20) => ({
@@ -154,12 +168,7 @@ const products = await productRepository.find({
 
 ## See also
 
-- [Filter System Overview](./) - the `filter` shape and every `where` operator family
-- [Application Usage -> Debugging a filter](./application-usage#debug-what-a-filter-compiles-to) - `buildQuery`, and why `options.log` doesn't apply to `find`
-- [Use Case Gallery](./use-cases) - full runnable filters, including date-range and multi-condition examples
-- [JSON Filtering](./json-filtering) - the full JSON path operator reference
-
-**Files:**
-
-- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder`, JSON path casting, `toColumns`
-- [`packages/connectors/src/relational/postgres/query/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/query/operators.ts) - `PostgresQueryOperators.FNS`, empty-array and array-operator handling
+- [Filter System Overview](./): the `filter` shape and every `where` operator family
+- [Debug what a filter compiles to](./application-usage#debug-what-a-filter-compiles-to): `buildQuery`, and why `options.log` ignores reads
+- [Use Case Gallery](./use-cases): full runnable filters, including date-range and multi-condition examples
+- [JSON Filtering](./json-filtering): full JSON path operator reference for PostgreSQL and SQLite

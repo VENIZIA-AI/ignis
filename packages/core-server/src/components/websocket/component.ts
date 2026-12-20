@@ -1,25 +1,23 @@
-import { type BaseApplication } from '@/base/applications';
-import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/base/metadata';
-import { CoreBindings } from '@venizia/ignis-kernel';
-import { Binding } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type BaseApplication } from '#src/applications/index';
+import { inject } from '#src/metadata/index';
 import {
   AbstractRedisHelper,
+  type IWebSocketData,
   type TWebSocketAuthOptions,
   type TWebSocketValidateRoomFn,
   WebSocketDefaults,
-  type IWebSocketData,
   WebSocketServerHelper,
 } from '@venizia/ignis-helpers';
+import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
 import {
-  WebSocketBindingKeys,
   DEFAULT_SERVER_OPTIONS,
   type IResolvedBindings,
   type IServerOptions,
-} from './common';
-import { WebSocketBunHandler } from './handlers';
+  WebSocketBindingKeys,
+} from './common/index.ts';
+import { WebSocketBunHandler } from './handlers/index.ts';
 
 /** Starts a WebSocket server on Bun after the application starts. Requires a Redis helper at `WebSocketBindingKeys.REDIS_CONNECTION` and an authenticate handler at `AUTHENTICATE_HANDLER`; binding throws without them. */
 export class WebSocketComponent extends BaseComponent {
@@ -224,7 +222,9 @@ export class WebSocketComponent extends BaseComponent {
         // Registered with no await since the check above: a stop either took that path or runs this hook, never both.
         this.application.registerPostStopHook({
           identifier: 'websocket-shutdown',
-          hook: () => wsHelper.shutdown(),
+          hook: () => {
+            return wsHelper.shutdown();
+          },
         });
         this.application.bind({ key: WebSocketBindingKeys.WEBSOCKET_INSTANCE }).toValue(wsHelper);
 

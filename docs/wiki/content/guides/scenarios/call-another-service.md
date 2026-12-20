@@ -2,8 +2,6 @@
 
 Your app serves GET /api/invoices/{id}. The route handler asks a billing service for the invoice. The client checks the shape of the answer and stops a call after 5 seconds. This page shows the client, the route, and how to test without the real billing service.
 
-These steps use IGNIS 0.5.0. A new preset app has 0.4.8: [move it to 0.5.0 first](./#move-a-preset-app-to-0-5-0).
-
 All paths below are inside `services/core-api`.
 
 ## Steps
@@ -15,6 +13,7 @@ This file is `src/services/billing.client.ts`:
 ```ts
 import { service } from '@venizia/ignis';
 import { AppEnvs, NativeFetchNetworkRequest } from '@venizia/ignis-helpers';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { z } from '@hono/zod-openapi';
 
 const InvoiceSchema = z.object({ id: z.string(), total: z.number() });
@@ -24,15 +23,15 @@ export class BillingClient extends NativeFetchNetworkRequest {
   constructor() {
     super({
       name: 'BillingClient',
-      networkOptions: { baseUrl: AppEnvs.getRequired('APP_ENV_BILLING_URL') },
+      networkOptions: { baseURL: AppEnvs.getRequired('APP_ENV_BILLING_URL') },
     });
   }
 
   async getInvoice(opts: { id: string }) {
-    const url = this.getRequestUrl({ paths: ['invoices', opts.id] });
+    const url = this.getRequestURL({ paths: ['invoices', opts.id] });
     const { data } = await this.getNetworkService().get({
       url,
-      timeout: 5_000,
+      timeout: { value: 5, unit: DurationUnits.SECOND },
       schema: InvoiceSchema,
     });
 
@@ -56,21 +55,21 @@ This file is `src/controllers/invoice.controller.ts`:
 ```ts
 import { z } from '@hono/zod-openapi';
 import {
-  BaseRestController,
-  BindingKeys,
+  BaseRESTController,
+  BindingKey,
   controller,
   get,
   inject,
-  OpenApiResponses,
+  OpenAPIResponse,
   type TRouteContext,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import type { BillingClient } from '../services/billing.client';
 
 @controller({ path: '/invoices' })
-export class InvoiceController extends BaseRestController {
+export class InvoiceController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKeys.build<BillingClient>({ key: 'services.BillingClient' }) })
+    @inject({ key: BindingKey.build<BillingClient>({ key: 'services.BillingClient' }) })
     private billingClient: BillingClient,
   ) {
     super({ scope: InvoiceController.name });
@@ -83,7 +82,7 @@ export class InvoiceController extends BaseRestController {
       path: '/{id}',
       request: { params: z.object({ id: z.string() }) },
       responses: {
-        [HTTP.ResultCodes.RS_2.Ok]: OpenApiResponses.jsonContent({
+        [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
           description: 'One invoice',
           schema: z.object({ id: z.string(), total: z.number() }),
         }),
@@ -119,7 +118,7 @@ The answer is `{"id":"inv-1","total":42}`.
 
 | Symptom | Fix |
 | --- | --- |
-| Your route answers 400 with `[fetch] Request failed \| status: 404` | The other service answered outside 2xx. The client throws `UrlFetchError`. Catch it in the client if a 404 is a normal result. |
+| Your route answers 400 with `[fetch] Request failed \| status: 404` | The other service answered outside 2xx. The client throws `URLFetchError`. Catch it in the client if a 404 is a normal result. |
 | Your route answers 500 with `ECONNREFUSED` | The other service is not reachable. Check `APP_ENV_BILLING_URL`. |
 
 ## Next

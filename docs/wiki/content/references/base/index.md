@@ -3,15 +3,15 @@
 Core classes that power every IGNIS application - from the Application entry point to Repositories for data access.
 
 > [!IMPORTANT] Base vs. Connectors
-> The persistence layer (`BaseDataSource`/`BaseEntity`/CRUD repositories) is split three ways: an engine-neutral root in `packages/kernel/src/base`, two paradigm tiers in `packages/connectors/src/{relational,search}/core`, and one branch per engine (postgres, sqlite, typesense, meilisearch). `BaseDataSource` and `BaseEntity` below refer to the **PostgreSQL** `BasePostgresDataSource`/`BasePostgresEntity` - see [Connectors](./connectors) for the full picture, and [Search & Typesense](/guides/core-concepts/persistent/search-typesense) for a search engine.
+> The persistence layer (`BaseDataSource`/`BaseEntity`/CRUD repositories) is split three ways: an engine-neutral root in `packages/kernel/src`, two paradigm tiers in `packages/connectors/src/{relational,search}/core`, and one branch per engine (postgres, sqlite, typesense, meilisearch). `BaseDataSource` and `BaseEntity` below refer to the **PostgreSQL** `BasePostgresDataSource`/`BasePostgresEntity` - see [Connectors](./connectors) for the full picture, and [Search & Typesense](/guides/core-concepts/persistent/search-typesense) for a search engine.
 
 ## Quick Reference
 
 | Class | Purpose | Extends |
 |-------|---------|---------|
-| `BaseApplication` | Application entry point, DI container | `ServerApplication` -> `RestApplication` -> `AbstractApplication` |
-| `BaseRestController` | REST/HTTP route handlers | `AbstractRestController` |
-| `BaseGrpcController` | gRPC route handlers (ConnectRPC) | `AbstractGrpcController` |
+| `BaseApplication` | Application entry point, DI container | `ServerApplication` -> `RESTApplication` -> `AbstractApplication` |
+| `BaseRESTController` | REST/HTTP route handlers | `AbstractRESTController` |
+| `BaseGRPCController` | gRPC route handlers (ConnectRPC) | `AbstractGRPCController` |
 | `BaseService` | Business logic layer | `BaseHelper` |
 | `BaseProvider` | Factory pattern for runtime instantiation | `BaseHelper` |
 | `BaseComponent` | Pluggable feature modules | `BaseHelper` |
@@ -29,10 +29,10 @@ Core classes that power every IGNIS application - from the Application entry poi
 ├──────────────────────────────────────────────────────────────┤
 │                                                              │
 │  ┌──────────────────┐  ┌─────────────┐  ┌──────────────┐    │
-│  │BaseRestController │  │ BaseService  │  │BaseComponent │    │
+│  │BaseRESTController │  │ BaseService  │  │BaseComponent │    │
 │  │  (REST Layer)     │  │(Biz Logic)  │  │ (Plugins)    │    │
 │  ├──────────────────┤  └──────┬───────┘  └──────────────┘    │
-│  │BaseGrpcController │        │                              │
+│  │BaseGRPCController │        │                              │
 │  │  (gRPC Layer)     │        │                              │
 │  └────────┬──────────┘        │                              │
 │           └─────────┬─────────┘                              │
@@ -85,12 +85,12 @@ from a kernel sub-path instead.
 | Import from | Holds | Browser bundle |
 |---|---|---|
 | `@venizia/ignis-kernel` | Everything: applications, controllers, repositories, the REST surface | 161 KB gzipped |
-| `@venizia/ignis-kernel/metadata` | The stereotypes, binding and artifact constants, `MetadataRegistry` | **13.9 KB gzipped** |
+| `@venizia/ignis-kernel/metadata` | The stereotypes (`controller` and `ControllerTransports` too, so a browser app can declare an IPC controller), binding and artifact constants, `MetadataRegistry` | **13.9 KB gzipped** |
 | `@venizia/ignis-kernel/repository` | The repository layer, without the OpenAPI layer | **14.7 KB gzipped** |
 
-`/metadata` holds the stereotypes (`service`, `component`, `configuration`, `injectable`, `provide`, `model`, `datasource`, `repository`, `inject`), `BindingNamespaces`, `ArtifactNamespaces`, `ArtifactTypes`, `BindingKeys` and `MetadataRegistry`.
+`/metadata` holds the stereotypes (`service`, `component`, `configuration`, `injectable`, `provide`, `model`, `datasource`, `repository`, `inject`), `BindingNamespaces`, `ArtifactNamespaces`, `ArtifactTypes`, `BindingKey` and `MetadataRegistry`.
 
-`/repository` holds `AbstractRepository`, `AbstractDataSource`, `AbstractEntity`, the CRUD contract interfaces, `DataRangeUtility`, `DEFAULT_LIMIT`, `DEFAULT_MAX_LIMIT`, `RepositoryOperationScopes`, `SearchErrorCodes`, `SchemaTypes` and the filter vocabulary.
+`/repository` holds `AbstractRepository`, `AbstractDataSource`, `AbstractEntity`, the CRUD contract interfaces, `DataRange`, `DEFAULT_LIMIT`, `DEFAULT_MAX_LIMIT`, `RepositoryOperationScopes`, `SearchErrorCodes`, `SchemaTypes` and the filter vocabulary.
 
 Both figures are the whole surface (`export *`). Naming what you import tree-shakes further - two
 symbols come to 11.0 KB.
@@ -121,7 +121,7 @@ browser-**pure**, so the purity gate has no opinion about it; weight needs its o
 
 ```
 AbstractApplication (browser-pure, @venizia/ignis-kernel)
-└── RestApplication (browser-pure, owns the router)
+└── RESTApplication (browser-pure, owns the router)
     └── ServerApplication (opens the socket)
         └── BaseApplication ──────► Your Application
 
@@ -134,11 +134,11 @@ AbstractRepository (engine-neutral, @venizia/ignis-kernel)
 └── SearchBaseRepository (alias: TypesenseBaseRepository)
     └── ReadableSearchRepository -> ... -> DefaultSearchRepository
 
-AbstractRestController
-└── BaseRestController ──────► Your REST Controller
+AbstractRESTController
+└── BaseRESTController ──────► Your REST Controller
 
-AbstractGrpcController
-└── BaseGrpcController ──────► Your gRPC Controller
+AbstractGRPCController
+└── BaseGRPCController ──────► Your gRPC Controller
 BaseService ──────► Your Service
 BaseProvider ──────► Your Provider
 BaseComponent ──────► Your Component

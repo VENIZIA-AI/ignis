@@ -1,8 +1,7 @@
-import type { TRequestFilterClause } from '@venizia/ignis-kernel';
-import type { TFilter, TWhere } from '@venizia/ignis-kernel';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { ConstClass } from '@venizia/ignis-helpers/common';
-import type { TTranslatableSearchInput } from './constants';
+import type { TFilter, TRequestFilterClause, TWhere } from '@venizia/ignis-kernel';
+import type { TTranslatableSearchInput } from './constants.ts';
 
 /**
  * What a `where` tree compiled down to. A filter STRING cannot express the two absorbing
@@ -19,6 +18,7 @@ export class SearchFilterOutcomes extends ConstClass {
   /** Absorbing false - can never match, so the engine must not be asked. */
   static readonly MATCH_NONE = 'matchNone';
 }
+
 /** Union of the `SearchFilterOutcomes` values. */
 export type TSearchFilterOutcome = TConstValue<typeof SearchFilterOutcomes>;
 

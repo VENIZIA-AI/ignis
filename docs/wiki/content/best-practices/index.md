@@ -11,7 +11,7 @@ Production-ready patterns, security guidelines, and optimization strategies for 
 
 <a href="./code-style-standards/" class="guide-card">
 <h3>Code Standards</h3>
-<p>Naming, types, patterns, oxlint, bun fmt</p>
+<p>Naming, types, patterns, bun lint, bun fmt</p>
 </a>
 
 <a href="./security-guidelines" class="guide-card highlight">
@@ -97,7 +97,7 @@ Production-ready patterns, security guidelines, and optimization strategies for 
 Controller → Service → Repository → DataSource
 
 // ✅ Dependency Injection
-@inject({ key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: UserService.name }) })
+@inject({ key: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: UserService.name }) })
 
 // ✅ Error Handling
 throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'User not found' });
@@ -106,7 +106,7 @@ throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'User not 
 this.logger.for('createUser').info('User created | id: %s', user.id);
 
 // ✅ Input Validation
-request: { body: OpenApiResponses.jsonContent({ schema: z.object({ email: z.string().email() }) }) }
+request: { body: OpenAPIResponse.jsonContent({ schema: z.object({ email: z.string().email() }) }) }
 ```
 
 ### Anti-Patterns to Avoid
@@ -136,7 +136,7 @@ throw new Error('User not found'); // Use getError()
 | Input | Validate with Zod schemas at API boundaries |
 | Auth | Protect routes with `authenticate: { strategies: [Authentication.STRATEGY_JWT] }` |
 | Sensitive data | Use `properties.hidden` in model settings |
-| File uploads | Use `RequestUtility.sanitizeFilename()` for all user-provided filenames |
+| File uploads | Use `Multipart.sanitizeFilename()` for all user-provided filenames |
 | CORS | Configure allowed origins explicitly |
 
 ### Performance Checklist
@@ -163,7 +163,7 @@ throw new Error('User not found'); // Use getError()
 
 | Guide | Description |
 |-------|-------------|
-| [Code Style Standards](./code-style-standards/) | Naming conventions, types, oxlint, bun fmt |
+| [Code Style Standards](./code-style-standards/) | Naming conventions, types, bun lint, bun fmt |
 | [Data Modeling](./data-modeling) | Schema design, enrichers, relations, migrations |
 | [API Usage Examples](./api-usage-examples) | Routing, repositories, middleware, services |
 

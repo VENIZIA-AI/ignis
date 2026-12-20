@@ -1,8 +1,9 @@
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { MeilisearchApiError } from 'meilisearch';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from './fake-client';
-import { captureRejection } from './test-helpers';
+import { FakeMeilisearchClient } from './fake-client.ts';
+import { captureRejection } from './test-helpers.ts';
 
 /** A client whose `getIndex` answers with the real SDK error for `status`, as a live engine does. */
 class FailingGetIndexClient extends FakeMeilisearchClient {
@@ -15,25 +16,26 @@ class FailingGetIndexClient extends FakeMeilisearchClient {
   }
 }
 
-const engineError = (opts: { status: number; code: string; message: string }) =>
-  new MeilisearchApiError(new Response(null, { status: opts.status }), {
+const engineError = (opts: { status: number; code: string; message: string }) => {
+  return new MeilisearchApiError(new Response(null, { status: opts.status }), {
     message: opts.message,
     code: opts.code,
     type: 'invalid_request',
     link: '',
   });
+};
 
 const createDocumentFailing = (opts: { failure: unknown }) => {
   const connector = new MeilisearchConnector({
     name: 'meili-4xx',
     host: 'http://localhost:7700',
-    taskIntervalMs: 1,
+    taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
     client: new FailingGetIndexClient(opts.failure),
   });
 
-  return captureRejection(() =>
-    connector.document.create({ collection: 'articles', document: { id: '1' } }),
-  ) as Promise<{ statusCode?: number; message: string; normalized?: { code?: string } }>;
+  return captureRejection(() => {
+    return connector.document.create({ collection: 'articles', document: { id: '1' } });
+  }) as Promise<{ statusCode?: number; message: string; normalized?: { code?: string } }>;
 };
 
 describe("MeilisearchConnector: an engine 4xx is the caller's mistake, not an outage", () => {

@@ -1,28 +1,33 @@
-import { GrpcTimeoutGuard } from '@/base/controllers/grpc/timeout.guard';
-import type { BaseApplication } from '@/base/applications';
-import { BaseComponent, CoreBindings } from '@venizia/ignis-kernel';
-import { ControllerTransports } from '@venizia/ignis-kernel';
-import type { AbstractGrpcController } from '@/base/controllers/grpc';
-import { BindingNamespaces } from '@venizia/ignis-kernel';
-import { Binding, BindingValueTypes, MetadataRegistry } from '@venizia/ignis-kernel';
+import { ServerShutdown } from '#src/applications/common/shutdown';
+import type { BaseApplication } from '#src/applications/index';
+import type { AbstractGRPCController } from '#src/controllers/grpc/index';
+import { GRPCListenerHelper } from '#src/controllers/grpc/native/listener.helper';
+import { GRPCTimeoutGuard } from '#src/controllers/grpc/timeout.guard';
+import { DurationMultipliers, HTTP, Value } from '@venizia/ignis-helpers/common';
 import { ExecutionFrames, getError, Toggle } from '@venizia/ignis-helpers/core';
-import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
-import type { IGrpcComponentConfig, IGrpcNativeOptions } from './common/types';
-import { GrpcListenerHelper } from '@/base/controllers/grpc/native/listener.helper';
-import { ServerShutdown } from '@/base/applications/common/shutdown';
-import { GrpcBindingKeys } from './common/types';
+import {
+  BaseComponent,
+  Binding,
+  BindingNamespaces,
+  BindingValueTypes,
+  ControllerTransports,
+  CoreBindings,
+  MetadataRegistry,
+} from '@venizia/ignis-kernel';
+import type { IGRPCComponentConfig, IGRPCNativeOptions } from './common/types.ts';
+import { GRPCBindingKeys } from './common/types.ts';
 
-const DEFAULT_OPTIONS: IGrpcComponentConfig = {};
+const DEFAULT_OPTIONS: IGRPCComponentConfig = {};
 
-/** Mounts every controller declared with the gRPC transport onto the root router at its metadata `path`, and hands each the `IGrpcComponentConfig` interceptors and ConnectRPC module. A gRPC controller without a service definition is skipped with a warning. */
-export class GrpcComponent extends BaseComponent {
+/** Mounts every controller declared with the gRPC transport onto the root router at its metadata `path`, and hands each the `IGRPCComponentConfig` interceptors and ConnectRPC module. A gRPC controller without a service definition is skipped with a warning. */
+export class GRPCComponent extends BaseComponent {
   constructor(private application: BaseApplication) {
     super({
-      scope: GrpcComponent.name,
+      scope: GRPCComponent.name,
       initDefault: { enable: true, container: application },
       bindings: {
-        [GrpcBindingKeys.GRPC_COMPONENT_OPTIONS]: Binding.bind({
-          key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS,
+        [GRPCBindingKeys.GRPC_COMPONENT_OPTIONS]: Binding.bind({
+          key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS,
         }).toValue(DEFAULT_OPTIONS),
       },
     });
@@ -33,18 +38,18 @@ export class GrpcComponent extends BaseComponent {
     const router = this.application.getRootRouter();
 
     const options = this.application.get({
-      key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS,
+      key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS,
       isOptional: true,
     });
 
-    const native = Toggle.pick(options?.native, { name: '[GrpcComponent] native' });
+    const native = Toggle.pick(options?.native, { name: '[GRPCComponent] native' });
     const shutdown = new AbortController();
     /** The application port's, apart from `shutdown`, which the native listener aborts only for calls of its own. */
     const httpShutdown = new AbortController();
     /** `/package.Service/Method` to where the application mounts it: what the native port serves. */
     const routes = new Map<string, string>();
 
-    // Batch drained before re-scanning - see `RestApplication.registerDynamicBindings` for why.
+    // Batch drained before re-scanning - see `RESTApplication.registerDynamicBindings` for why.
     const configured = new Set<string>();
 
     let bindings = this.application.findByTag({
@@ -67,20 +72,20 @@ export class GrpcComponent extends BaseComponent {
 
         const metadata = MetadataRegistry.getInstance().controllers.metadata({ target });
 
-        // Skip non-gRPC controllers — they are configured by RestComponent
+        // Skip non-gRPC controllers — they are configured by RESTComponent
         if (metadata?.transport !== ControllerTransports.GRPC) {
           configured.add(binding.key);
           continue;
         }
 
-        if (!metadata?.path || ObjectUtility.isEmpty({ value: metadata.path })) {
+        if (!metadata?.path || Value.isEmpty({ value: metadata.path })) {
           throw getError({
             statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
             message: `[registerControllers] key: '${binding.key}' | Invalid controller metadata, 'path' is required for gRPC controller metadata`,
           });
         }
 
-        const instance = this.application.get<AbstractGrpcController>({
+        const instance = this.application.get<AbstractGRPCController>({
           key: binding.key,
           isOptional: false,
         });
@@ -97,7 +102,7 @@ export class GrpcComponent extends BaseComponent {
           continue;
         }
 
-        instance.connectRpcModule = options?.module;
+        instance.connectRPCModule = options?.module;
         instance.interceptors = options?.interceptors;
         instance.limits = options?.limits;
         instance.native = native && { shutdownSignal: shutdown.signal };
@@ -128,9 +133,12 @@ export class GrpcComponent extends BaseComponent {
 
     this.registerApplicationPortShutdown({
       shutdown: httpShutdown,
-      timeoutMs:
-        this.application.getProjectConfigs().server?.shutdownTimeout ??
-        ServerShutdown.DEFAULT_TIMEOUT_MS,
+      timeoutMs: DurationMultipliers.requireMilliseconds({
+        duration:
+          this.application.getProjectConfigs().server?.shutdownTimeout ??
+          ServerShutdown.DEFAULT_TIMEOUT,
+        name: 'server.shutdownTimeout',
+      }),
     });
 
     if (native) {
@@ -152,7 +160,13 @@ export class GrpcComponent extends BaseComponent {
       'abort',
       () => {
         // A root frame: the `abort` listeners of a handler run inside this call.
-        setTimeout(() => ExecutionFrames.root({ task: () => shutdown.abort() }), timeoutMs).unref();
+        setTimeout(() => {
+          return ExecutionFrames.root({
+            task: () => {
+              return shutdown.abort();
+            },
+          });
+        }, timeoutMs).unref();
       },
       { once: true },
     );
@@ -173,7 +187,7 @@ export class GrpcComponent extends BaseComponent {
 
       if (owner) {
         throw getError({
-          message: `[GrpcComponent] The native gRPC port serves ${rpcPath} once: two controllers declare it (${owner}, ${mounted})`,
+          message: `[GRPCComponent] The native gRPC port serves ${rpcPath} once: two controllers declare it (${owner}, ${mounted})`,
         });
       }
 
@@ -183,21 +197,23 @@ export class GrpcComponent extends BaseComponent {
 
   /** The port starts after the HTTP server and stops before it, and before the datasources close. */
   private registerNativeListener(opts: {
-    native: IGrpcNativeOptions;
+    native: IGRPCNativeOptions;
     routes: Map<string, string>;
     shutdown: AbortController;
   }) {
     const { native, routes, shutdown } = opts;
     const idleTimeout = this.application.getProjectConfigs().server?.idleTimeout;
-    const listener = new GrpcListenerHelper({
+    const listener = new GRPCListenerHelper({
       options: native,
       routes,
       shutdown,
-      idleTimeoutMs: (idleTimeout ?? GrpcTimeoutGuard.DEFAULT_IDLE_TIMEOUT_SECONDS) * 1_000,
-      fetch: (request, env) => this.application.getServer().fetch(request, env),
+      idleTimeout: idleTimeout ?? GRPCTimeoutGuard.DEFAULT_IDLE_TIMEOUT,
+      fetch: (request, env) => {
+        return this.application.getServer().fetch(request, env);
+      },
     });
 
-    this.application.bind({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER }).toValue(listener);
+    this.application.bind({ key: GRPCBindingKeys.GRPC_NATIVE_LISTENER }).toValue(listener);
     this.application.registerPostStartHook({
       identifier: 'grpc.native.start',
       hook: async () => {
@@ -212,7 +228,9 @@ export class GrpcComponent extends BaseComponent {
     // Post-stop hooks run before the server and the datasources close.
     this.application.registerPostStopHook({
       identifier: 'grpc.native.stop',
-      hook: () => listener.stop(),
+      hook: () => {
+        return listener.stop();
+      },
     });
   }
 }

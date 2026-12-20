@@ -1,6 +1,6 @@
-import { AbstractDataSource } from '@/base/datasources';
-import { AbstractEntity } from '@/base/models';
-import { MetadataRegistry } from '@/helpers/inversion';
+import { AbstractDataSource } from '#src/datasources/index';
+import { MetadataRegistry } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const { datasources, repositories, models } = MetadataRegistry.getInstance();
@@ -45,9 +45,15 @@ describe('MetadataRegistry.repositories', () => {
   test('a binding given as resolvers is stored by the classes they return', () => {
     class ResolvedRepository {}
     repositories.bind({
-      repository: () => ResolvedRepository,
-      model: () => Item,
-      dataSource: () => Source,
+      repository: () => {
+        return ResolvedRepository;
+      },
+      model: () => {
+        return Item;
+      },
+      dataSource: () => {
+        return Source;
+      },
     });
 
     expect(repositories.binding({ name: 'ResolvedRepository' })?.model).toBeInstanceOf(Function);
@@ -77,8 +83,12 @@ describe('MetadataRegistry.repositories', () => {
   });
 
   test('two classes with one name: the name finds the last, each class finds its own', () => {
-    const first = (() => class Same {})();
-    const second = (() => class Same {})();
+    const first = (() => {
+      return class Same {};
+    })();
+    const second = (() => {
+      return class Same {};
+    })();
     const bindingA = { repository: first, model: Item, dataSource: Source };
     const bindingB = { repository: second, model: Other, dataSource: Source };
     repositories.bind(bindingA);

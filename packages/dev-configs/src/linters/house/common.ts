@@ -20,6 +20,8 @@ export class AstNodeTypes {
   static readonly RETURN_STATEMENT = 'ReturnStatement';
   static readonly CATCH_CLAUSE = 'CatchClause';
   static readonly SWITCH_CASE = 'SwitchCase';
+  static readonly TYPE_OPERATOR = 'TSTypeOperator';
+  static readonly ARRAY_TYPE = 'TSArrayType';
   static readonly BLOCK_STATEMENT = 'BlockStatement';
   static readonly ARRAY_EXPRESSION = 'ArrayExpression';
   static readonly AS_EXPRESSION = 'TSAsExpression';
@@ -33,6 +35,7 @@ export class AstNodeTypes {
   static readonly EXPORT_DEFAULT_DECLARATION = 'ExportDefaultDeclaration';
   static readonly EXPORT_SPECIFIER = 'ExportSpecifier';
   static readonly EXPRESSION_STATEMENT = 'ExpressionStatement';
+  static readonly FUNCTION_TYPE = 'TSFunctionType';
   static readonly IDENTIFIER = 'Identifier';
   static readonly INTERFACE_HERITAGE = 'TSInterfaceHeritage';
   static readonly JSX_ATTRIBUTE = 'JSXAttribute';
@@ -47,11 +50,13 @@ export class AstNodeTypes {
   static readonly METHOD_DEFINITION = 'MethodDefinition';
   static readonly NON_NULL_EXPRESSION = 'TSNonNullExpression';
   static readonly NULL_KEYWORD = 'TSNullKeyword';
+  static readonly NUMBER_KEYWORD = 'TSNumberKeyword';
   static readonly OBJECT_EXPRESSION = 'ObjectExpression';
   static readonly PRIVATE_IDENTIFIER = 'PrivateIdentifier';
   static readonly PROGRAM = 'Program';
   static readonly PROPERTY = 'Property';
   static readonly PROPERTY_DEFINITION = 'PropertyDefinition';
+  static readonly PROPERTY_SIGNATURE = 'TSPropertySignature';
   static readonly SATISFIES_EXPRESSION = 'TSSatisfiesExpression';
   static readonly SEQUENCE_EXPRESSION = 'SequenceExpression';
   static readonly SPREAD_ELEMENT = 'SpreadElement';

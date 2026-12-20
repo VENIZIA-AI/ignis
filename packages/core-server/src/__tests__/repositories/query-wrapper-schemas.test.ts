@@ -1,21 +1,22 @@
-import { describe, expect, test } from 'bun:test';
 import { z } from '@hono/zod-openapi';
-
 import {
-  RouteConfigResolver,
-  type TCrudRoutes,
   FilterQuerySchema,
   FilterSchema,
+  RouteConfigResolver,
+  type TCRUDRoutes,
   WhereQuerySchema,
   WhereSchema,
 } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 const SelectSchema = z.object({ id: z.string() });
 
 /** All these assertions need off a route's query schema. The concrete zod type differs per route - `where` is optional on some and required on others - and naming it buys the test nothing. */
 type TQueryParser = { safeParse: (input: unknown) => { success: boolean } };
 
-const queryOf = (request: unknown): TQueryParser => (request as { query: TQueryParser }).query;
+const queryOf = (request: unknown): TQueryParser => {
+  return (request as { query: TQueryParser }).query;
+};
 
 /** Every CRUD route listed: a route the resolver is not given has no definition. */
 const ALL_ROUTES = {
@@ -28,16 +29,17 @@ const ALL_ROUTES = {
   updateBy: true,
   deleteById: true,
   deleteBy: true,
-} satisfies TCrudRoutes;
+} satisfies TCRUDRoutes;
 
 /** The public entry point, so these assertions cover the wiring an application actually reaches. */
-const buildRoutes = (opts: { isStrict: boolean }) =>
-  RouteConfigResolver.defineControllerRouteConfigs({
+const buildRoutes = (opts: { isStrict: boolean }) => {
+  return RouteConfigResolver.defineControllerRouteConfigs({
     isStrict: opts.isStrict,
     idType: 'string',
     routes: ALL_ROUTES,
     schema: { select: SelectSchema, create: SelectSchema, update: SelectSchema },
   });
+};
 
 describe('FilterQuerySchema', () => {
   test('an absent filter is valid - a bare list call needs no query string', () => {

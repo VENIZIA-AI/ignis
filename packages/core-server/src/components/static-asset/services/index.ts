@@ -1,2 +1,2 @@
-export * from './commitment.service';
-export * from './policy.service';
+export * from './commitment.service.ts';
+export * from './policy.service.ts';

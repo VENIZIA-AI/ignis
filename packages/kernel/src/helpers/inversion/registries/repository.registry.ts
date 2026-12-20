@@ -1,15 +1,15 @@
 import 'reflect-metadata';
 
-import type { IDataSource } from '@/base/datasources';
-import type { AbstractEntity } from '@/base/models';
-import { ResolverUtility } from '@venizia/ignis-helpers/common';
-import { MetadataKeys } from '../common/keys';
+import type { IDataSource } from '#src/datasources/index';
+import type { AbstractEntity } from '#src/models/index';
+import { Resolver } from '@venizia/ignis-helpers/common';
+import { MetadataKeys } from '../common/keys.ts';
 import type {
   IRepositoryBinding,
   IResolvedRepositoryMetadata,
   TRepositoryMetadata,
-} from '../common/types';
-import type { DatasourceRegistry } from './datasource.registry';
+} from '../common/types/index.ts';
+import type { DatasourceRegistry } from './datasource.registry.ts';
 
 /** What `@repository` stores on a class: its declaration and what it resolved to. */
 export type TStoredRepositoryMetadata<
@@ -40,13 +40,13 @@ export class RepositoryRegistry {
     // Every member of the binding may be a resolver, the escape hatch for circular imports.
     // Reading `.name` off the resolver keys the registry by the arrow's inferred name, and the
     // datasource then silently discovers no schema.
-    const repositoryClass = ResolverUtility.resolveValue({ value: opts.repository });
+    const repositoryClass = Resolver.resolveValue({ value: opts.repository });
     this.bindingsByName.set(repositoryClass.name, opts);
     this.bindingsByClass.set(repositoryClass, opts);
 
     this.datasources.attach({
-      dataSource: ResolverUtility.resolveValue({ value: opts.dataSource }),
-      modelClass: ResolverUtility.resolveValue({ value: opts.model }),
+      dataSource: Resolver.resolveValue({ value: opts.dataSource }),
+      modelClass: Resolver.resolveValue({ value: opts.model }),
     });
   }
 

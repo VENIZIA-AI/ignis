@@ -1,13 +1,16 @@
 /** The attempt signal of a fetch call that has both a caller signal and a timeout, over a real server on loopback. */
 
+import { DurationUnits } from '#src/common/constants/duration';
+import type { TNullable } from '#src/common/types/index';
+import { getError } from '#src/modules/error/index';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { getError } from '@/modules/error';
-import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import type { TNullable } from '@/common/types';
 
 let flakyVisits = 0;
+
 let okVisits = 0;
+
 const server = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
@@ -30,7 +33,9 @@ const server = Bun.serve({
           new ReadableStream({
             start(controller) {
               controller.enqueue(new TextEncoder().encode('first'));
-              end = setTimeout(() => controller.close(), 10_000);
+              end = setTimeout(() => {
+                return controller.close();
+              }, 10_000);
             },
             cancel() {
               clearTimeout(end);
@@ -46,7 +51,9 @@ const server = Bun.serve({
     }
   },
 });
+
 const base = `http://127.0.0.1:${server.port}`;
+
 const unhandled: unknown[] = [];
 
 const onUnhandled = (error: unknown) => {
@@ -62,6 +69,7 @@ afterAll(async () => {
 
 /** Both paths: the built-in `AbortSignal.any`, and the fallback with the built-in taken away. */
 const PATHS = ['native', 'fallback'] as const;
+
 const NATIVE = Object.getOwnPropertyDescriptor(AbortSignal, 'any');
 
 if (!NATIVE) {
@@ -84,7 +92,10 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
   usePath(path);
 
   const fetcher = new NativeFetcher({ name: 'abort-signals' });
-  const newController = () => new AbortController();
+
+  const newController = () => {
+    return new AbortController();
+  };
 
   beforeEach(() => {
     flakyVisits = 0;
@@ -98,7 +109,7 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
   test('answers when nothing aborts', async () => {
     const response = await fetcher.get({
       url: `${base}/ok`,
-      timeout: 1000,
+      timeout: { value: 1000, unit: DurationUnits.MILLISECOND },
       signal: newController().signal,
     });
 
@@ -109,10 +120,16 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
   test('throws the very reason the caller aborted with', async () => {
     const controller = newController();
     const reason = { why: 'user left' };
-    setTimeout(() => controller.abort(reason), 20);
+    setTimeout(() => {
+      return controller.abort(reason);
+    }, 20);
 
-    const error = await RejectionUtility.rejectionOf({
-      task: fetcher.get({ url: `${base}/slow`, timeout: 2000, signal: controller.signal }),
+    const error = await Rejection.of({
+      task: fetcher.get({
+        url: `${base}/slow`,
+        timeout: { value: 2000, unit: DurationUnits.MILLISECOND },
+        signal: controller.signal,
+      }),
     });
 
     expect(error).toBe(reason);
@@ -130,8 +147,12 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
       },
     });
 
-    const error = await RejectionUtility.rejectionOf({
-      task: recording.get({ url: `${base}/ok`, timeout: 2000, signal: AbortSignal.abort(reason) }),
+    const error = await Rejection.of({
+      task: recording.get({
+        url: `${base}/ok`,
+        timeout: { value: 2000, unit: DurationUnits.MILLISECOND },
+        signal: AbortSignal.abort(reason),
+      }),
     });
 
     expect(error).toBe(reason);
@@ -141,8 +162,12 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
   });
 
   test('times out with a TimeoutError', async () => {
-    const error = await RejectionUtility.rejectionOf({
-      task: fetcher.get({ url: `${base}/slow`, timeout: 30, signal: newController().signal }),
+    const error = await Rejection.of({
+      task: fetcher.get({
+        url: `${base}/slow`,
+        timeout: { value: 30, unit: DurationUnits.MILLISECOND },
+        signal: newController().signal,
+      }),
     });
 
     expect(error).toMatchObject({ name: 'TimeoutError' });
@@ -152,13 +177,15 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
     const controller = newController();
     const response = await fetcher.get({
       url: `${base}/stream`,
-      timeout: 4000,
+      timeout: { value: 4000, unit: DurationUnits.MILLISECOND },
       signal: controller.signal,
     });
     const reason = new Error('stop reading');
-    setTimeout(() => controller.abort(reason), 20);
+    setTimeout(() => {
+      return controller.abort(reason);
+    }, 20);
 
-    const error = await RejectionUtility.rejectionOf({ task: response.text() });
+    const error = await Rejection.of({ task: response.text() });
 
     expect(error).toBe(reason);
   });
@@ -166,11 +193,11 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
   test('the timeout still cancels the body after the headers', async () => {
     const response = await fetcher.get({
       url: `${base}/stream`,
-      timeout: 1500,
+      timeout: { value: 1500, unit: DurationUnits.MILLISECOND },
       signal: newController().signal,
     });
 
-    const error = await RejectionUtility.rejectionOf({ task: response.text() });
+    const error = await Rejection.of({ task: response.text() });
 
     expect(error).toMatchObject({ name: 'TimeoutError' });
   });
@@ -188,9 +215,15 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
 
     const response = await recording.get({
       url: `${base}/flaky`,
-      timeout: 1000,
+      timeout: { value: 1000, unit: DurationUnits.MILLISECOND },
       signal: newController().signal,
-      retry: { maxAttempts: 2, backoff: { initialDelayMs: 1, maxDelayMs: 2 } },
+      retry: {
+        maxAttempts: 2,
+        backoff: {
+          initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+          maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+        },
+      },
     });
 
     expect(response.status).toBe(200);

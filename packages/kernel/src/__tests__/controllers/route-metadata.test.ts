@@ -1,27 +1,28 @@
 // What a registered route publishes: the framework's own `authenticate` and `authorize` stay on the controller's side.
-// This test is the guard of that; the `Omit` on `RouteConfigUtility.toHono` accepts a config that still carries them.
-import { BaseRestController } from '@/base/controllers';
-import type { TRouteContext } from '@/base/controllers';
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import { controller as controllerDecorator, get, repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container } from '@/helpers/inversion';
-import { OpenApiResponses } from '@/base/models';
+// This test is the guard of that; `getRouteConfigs` builds the route from the config without them.
+
+import { BindingNamespaces } from '#src/common/bindings';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import { BaseRESTController } from '#src/controllers/index';
+import type { TRouteContext } from '#src/controllers/index';
+import { controller as controllerDecorator, get, repository } from '#src/decorators/index';
+import { BindingKey, Container } from '#src/helpers/inversion/index';
+import { AbstractEntity, OpenAPIResponse } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { StubRepository } from './stub-repository.ts';
 
-const responses = OpenApiResponses.jsonResponse({ schema: z.object({ ok: z.boolean() }) });
+const responses = OpenAPIResponse.json({ schema: z.object({ ok: z.boolean() }) });
+
 const guarded = {
   authenticate: { strategies: ['jwt'] },
   authorize: { action: 'read', resource: 'order' },
 };
 
-class OrderController extends BaseRestController {
+class OrderController extends BaseRESTController {
   constructor() {
     super({ scope: OrderController.name, path: '/orders' });
   }
@@ -29,14 +30,20 @@ class OrderController extends BaseRestController {
   override binding(): TValueOrPromise<void> {
     this.defineRoute({
       configs: { method: 'get', path: '/defined', responses, ...guarded },
-      handler: (context) => context.json({ ok: true }),
+      handler: (context) => {
+        return context.json({ ok: true });
+      },
     });
     this.bindRoute({ configs: { method: 'get', path: '/bound', responses, ...guarded } }).to({
-      handler: (context) => context.json({ ok: true }),
+      handler: (context) => {
+        return context.json({ ok: true });
+      },
     });
     this.defineJSXRoute({
       configs: { method: 'get', path: '/page', responses: {}, ...guarded },
-      handler: (context) => context.html('<p></p>'),
+      handler: (context) => {
+        return context.html('<p></p>');
+      },
     });
   }
 }
@@ -57,7 +64,7 @@ class MetadataItem extends AbstractEntity<typeof itemSchema> {
 class MetadataRepository extends StubRepository {}
 
 @controllerDecorator({ path: '/items' })
-class ItemController extends CrudControllerFactory.build({
+class ItemController extends CRUDControllerFactory.build({
   repository: MetadataRepository,
   routes: { count: guarded },
 }) {
@@ -67,15 +74,16 @@ class ItemController extends CrudControllerFactory.build({
   }
 }
 
-const documentOf = (router: OpenAPIHono) =>
-  router.getOpenAPI31Document({ openapi: '3.1.0', info: { title: 'routes', version: '1' } });
+const documentOf = (router: OpenAPIHono) => {
+  return router.getOpenAPI31Document({ openapi: '3.1.0', info: { title: 'routes', version: '1' } });
+};
 
 describe('a registered route', () => {
   test('a CRUD route and a decorator route publish neither member', async () => {
     const container = new Container();
     container
       .bind({
-        key: BindingKeys.build<unknown>({
+        key: BindingKey.build<unknown>({
           namespace: BindingNamespaces.REPOSITORY,
           key: MetadataRepository.name,
         }),

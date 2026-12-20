@@ -1,9 +1,9 @@
-import type { ITransaction } from '@venizia/ignis-kernel';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
+import type { ITransaction } from '@venizia/ignis-kernel';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import type { TConformanceRepository } from './repository-conformance';
+import type { TConformanceRepository } from './repository-conformance.ts';
 
 type TFindEveryRepository<TTransaction extends ITransaction> = Pick<
   TConformanceRepository<TTransaction>,
@@ -35,8 +35,13 @@ const pagesOf = async <T>(pages: AsyncIterable<Array<T>>): Promise<Array<Array<T
   return all;
 };
 
-const idsOf = (pages: Array<Array<Record<string, unknown>>>) =>
-  pages.map((page) => page.map((row) => row.id));
+const idsOf = (pages: Array<Array<Record<string, unknown>>>) => {
+  return pages.map((page) => {
+    return page.map((row) => {
+      return row.id;
+    });
+  });
+};
 
 /** Runs `run` with `find` spied on: each page is one `find` call. */
 const withFinds = async <T, TTransaction extends ITransaction>(opts: {
@@ -61,7 +66,9 @@ const expectBadRequest = async <TTransaction extends ITransaction>(opts: {
 }) => {
   const { result: reason, calls } = await withFinds({
     repository: opts.repository,
-    run: () => RejectionUtility.rejectionOf({ task: opts.task() }),
+    run: () => {
+      return Rejection.of({ task: opts.task() });
+    },
   });
 
   expect(ApplicationError.isApplicationError(reason) && reason.statusCode).toBe(
@@ -71,14 +78,17 @@ const expectBadRequest = async <TTransaction extends ITransaction>(opts: {
   expect(calls).toHaveLength(0);
 };
 
-const rowsOf = (opts: { ids: Array<number>; tenant?: string; deletedAt?: Date }) =>
-  opts.ids.map((id) => ({
-    id,
-    tenant: opts.tenant ?? 'a',
-    name: `n-${id}`,
-    secret: 'x',
-    deletedAt: opts.deletedAt ?? null,
-  }));
+const rowsOf = (opts: { ids: Array<number>; tenant?: string; deletedAt?: Date }) => {
+  return opts.ids.map((id) => {
+    return {
+      id,
+      tenant: opts.tenant ?? 'a',
+      name: `n-${id}`,
+      secret: 'x',
+      deletedAt: opts.deletedAt ?? null,
+    };
+  });
+};
 
 /** `findEvery` on a real engine: the pages a caller sees and how many `find` calls they cost. */
 export const runFindEveryConformance = <TTransaction extends ITransaction>(opts: {
@@ -92,11 +102,14 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
       await harness.open.createAll({ data: rows, options: { shouldReturn: false } });
     };
 
-    const pagesWithFinds = (pageSize: number) =>
-      withFinds({
+    const pagesWithFinds = (pageSize: number) => {
+      return withFinds({
         repository: harness.scoped,
-        run: () => pagesOf(harness.scoped.findEvery({ pageSize })),
+        run: () => {
+          return pagesOf(harness.scoped.findEvery({ pageSize }));
+        },
       });
+    };
 
     beforeEach(async () => {
       harness = opts.build();
@@ -114,7 +127,9 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
       const left = await withFinds({
         repository: harness.scoped,
         run: async () => {
-          for await (const page of harness.scoped.findEvery({ pageSize: 2 })) {
+          const everyPage = harness.scoped.findEvery({ pageSize: 2 });
+
+          for await (const page of everyPage) {
             return page;
           }
 
@@ -136,12 +151,22 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
     });
 
     test("the page size is 500 by default, lowered to the model's limit.max", async () => {
-      await seed(rowsOf({ ids: Array.from({ length: 501 }, (_unused, index) => index + 1) }));
+      await seed(
+        rowsOf({
+          ids: Array.from({ length: 501 }, (_unused, index) => {
+            return index + 1;
+          }),
+        }),
+      );
 
       const plain = await pagesOf(harness.scoped.findEvery({}));
       const capped = await pagesOf(harness.capped.findEvery({}));
 
-      expect(plain.map((page) => page.length)).toEqual([500, 1]);
+      expect(
+        plain.map((page) => {
+          return page.length;
+        }),
+      ).toEqual([500, 1]);
       expect(capped).toHaveLength(167);
       expect(capped.flat()).toHaveLength(501);
     });
@@ -166,7 +191,11 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
       );
 
       expect(idsOf(pages)).toEqual([[1, 2], [3, 7], [8]]);
-      expect(pages.flat().some((row) => 'secret' in row)).toBe(false);
+      expect(
+        pages.flat().some((row) => {
+          return 'secret' in row;
+        }),
+      ).toBe(false);
       expect(idsOf(withDeleted).flat()).toEqual([1, 2, 3, 6, 7, 8]);
       expect(idsOf(narrowed)).toEqual([[2], [7]]);
     });
@@ -187,7 +216,9 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
       expect(asList).toEqual([[{ name: 'n-1' }, { name: 'n-2' }], [{ name: 'n-3' }]]);
       expect(asMap).toEqual(asList);
       expect(withKey.flat()).toEqual(
-        rowsOf({ ids: [1, 2, 3] }).map(({ id, name }) => ({ id, name })),
+        rowsOf({ ids: [1, 2, 3] }).map(({ id, name }) => {
+          return { id, name };
+        }),
       );
     });
 
@@ -196,8 +227,14 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
 
       const seen: Array<Array<unknown>> = [];
 
-      for await (const page of harness.scoped.findEvery({ pageSize: 2 })) {
-        seen.push(page.map((row) => row.id));
+      const everyPage = harness.scoped.findEvery({ pageSize: 2 });
+
+      for await (const page of everyPage) {
+        seen.push(
+          page.map((row) => {
+            return row.id;
+          }),
+        );
 
         if (seen.length === 1) {
           await seed(rowsOf({ ids: [5, 25, 70] }));
@@ -215,12 +252,18 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
       try {
         const { result, calls } = await withFinds({
           repository: harness.scoped,
-          run: () => pagesOf(harness.scoped.findEvery({ pageSize: 2, options: { transaction } })),
+          run: () => {
+            return pagesOf(harness.scoped.findEvery({ pageSize: 2, options: { transaction } }));
+          },
         });
 
         expect(result.flat()).toHaveLength(5);
         expect(calls).toHaveLength(3);
-        expect(calls.every(([call]) => call.options?.transaction === transaction)).toBe(true);
+        expect(
+          calls.every(([call]) => {
+            return call.options?.transaction === transaction;
+          }),
+        ).toBe(true);
       } finally {
         await transaction.rollback();
       }
@@ -235,20 +278,21 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
     ])('a filter with %s is a 400 before any find', async (key, filter) => {
       await expectBadRequest({
         repository: harness.scoped,
-        task: () => pagesOf(harness.scoped.findEvery({ filter })),
+        task: () => {
+          return pagesOf(harness.scoped.findEvery({ filter }));
+        },
         message: new RegExp(`Refused filter key\\(s\\): ${key}`),
       });
     });
 
     test.each([
-      ...[0, -1, 1.5, Number.NaN, 1001, Number.POSITIVE_INFINITY].map(
-        (pageSize) =>
-          [
-            'scoped',
-            pageSize,
-            /Invalid 'pageSize' \| Expected an integer from 1 to 1000 /,
-          ] as const,
-      ),
+      ...[0, -1, 1.5, Number.NaN, 1001, Number.POSITIVE_INFINITY].map((pageSize) => {
+        return [
+          'scoped',
+          pageSize,
+          /Invalid 'pageSize' \| Expected an integer from 1 to 1000 /,
+        ] as const;
+      }),
       ['open', 10_001, /Expected an integer from 1 to 10000 /],
       ['capped', 4, /Expected an integer from 1 to 3 /],
       ['hiddenKey', 1, /The key 'id' of '.+' is a hidden property/],
@@ -258,7 +302,9 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
       async (name, pageSize, message) => {
         await expectBadRequest({
           repository: harness[name],
-          task: () => pagesOf(harness[name].findEvery({ pageSize })),
+          task: () => {
+            return pagesOf(harness[name].findEvery({ pageSize }));
+          },
           message,
         });
       },

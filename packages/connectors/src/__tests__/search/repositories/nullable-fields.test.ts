@@ -1,12 +1,13 @@
-import { describe, expect, test } from 'bun:test';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { ReadableSearchRepository } from '#src/search/core/repositories/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { PersistableSearchRepository } from '#src/search/typesense/repositories/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { model } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { PersistableSearchRepository } from '@/search/typesense/repositories';
-import { MeilisearchDataSource } from '@/search/meilisearch';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client';
-import { ReadableSearchRepository } from '@/search/core/repositories';
-import { FakeSearchDataSource } from './fake-search-connector';
+import { describe, expect, test } from 'bun:test';
+import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
+import { FakeSearchDataSource } from './fake-search-connector.ts';
 
 /**
  * Typesense keeps no null: a field written as null comes back without its key. A field declared
@@ -38,7 +39,9 @@ const build = (opts: { hits?: Array<Record<string, unknown>> } = {}) => {
   dataSource.fakeConnector.searchResponse = {
     found: hits.length,
     isFoundExact: true,
-    hits: hits.map((document) => ({ document })),
+    hits: hits.map((document) => {
+      return { document };
+    }),
   };
 
   const repository = new PersistableSearchRepository(dataSource, {
@@ -187,7 +190,7 @@ describe('on Meilisearch a nullable field also reads as null when it was never s
     const connector = new MeilisearchConnector({
       name: 'nullable-meili',
       host: 'http://localhost:7700',
-      taskIntervalMs: 1,
+      taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
       client: new FakeMeilisearchClient(),
     });
     await connector.collection.ensure({

@@ -9,6 +9,56 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 4 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `ServiceAssertionVerifierService`
+
+*class*
+
+Verifies an incoming service assertion against the CALLER's own JWKS.
+
+What the assertion covers, and nothing else: the HTTP method and the percent-encoded path. It does
+NOT cover the query string, any header, or the body. Tenant selectors in particular are usually a
+header or a query parameter, so an assertion alone does not authenticate which tenant a call acts
+on - the caller allowlist and the application's own scoping have to do that. Stated because the
+gap is invisible from the call site.
+
+```ts
+export declare class ServiceAssertionVerifierService extends BaseService {
+    private readonly options;
+    /** One remote key set per caller, kept because `createRemoteJWKSet` owns its own cache. */
+    private readonly keySets;
+    /** Per-caller accepted age, resolved once alongside its key set. */
+    private readonly acceptMaxAges;
+    /** The service-wide accepted age and clock tolerance in the seconds `jose` reads, checked once at construction. */
+    private readonly defaultAcceptMaxAge;
+    private readonly clockTolerance;
+    constructor(options: IServiceAuthOptions);
+    /**
+     * @param path The percent-ENCODED pathname, from `new URL(context.req.url).pathname`. Never
+     * `context.req.path` - Hono decodes that one, and the caller signed the encoded form.
+     */
+    verify(opts: {
+        token: string;
+        method: string;
+        path: string;
+    }): Promise<{
+        issuer: string;
+    }>;
+    /**
+     * Reads `iss` WITHOUT verifying, only to choose which key set checks the signature. The same value
+     * is then enforced as the expected issuer, so a forged `iss` buys nothing beyond selecting the key
+     * set that will reject it.
+     */
+    private readIssuer;
+    private resolveKeySet;
+    /** The accepted age in the seconds `jose` reads: the caller's own override, then the service default. */
+    private readAcceptMaxAge;
+    private runVerify;
+    private assertRequestBinding;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authenticate/services/service/verifier.service.ts`
+
 ## `ServiceAuthenticationStrategy`
 
 *class*
@@ -38,7 +88,7 @@ Source: `packages/core-server/src/components/auth/authenticate/strategies/servic
 Publishes this service's assertion-signing public key. Mounted only when signing keys are configured.
 
 ```ts
-export declare class ServiceCertsController extends BaseRestController {
+export declare class ServiceCertsController extends BaseRESTController {
     private readonly signer;
     constructor(signer: ServiceAssertionSignerService, path: string);
     binding(): TValueOrPromise<void>;
@@ -161,14 +211,14 @@ export declare class SwaggerUIProvider extends BaseHelper implements IUIProvider
 
 Source: `packages/core-server/src/components/api-reference/ui/swagger.ts`
 
-## `TApiReferenceSecurityScheme`
+## `TAPIReferenceSecurityScheme`
 
 *type*
 
 An OpenAPI security scheme (`apiKey`, `http`, `oauth2`, `openIdConnect`) or a reference to one, as the document registry takes it.
 
 ```ts
-export type TApiReferenceSecurityScheme = Parameters<typeof OpenAPIRegistry.prototype.registerComponent<'securitySchemes'>>[2];
+export type TAPIReferenceSecurityScheme = Parameters<typeof OpenAPIRegistry.prototype.registerComponent<'securitySchemes'>>[2];
 ```
 
 Source: `packages/core-server/src/components/api-reference/common/types.ts`
@@ -183,7 +233,7 @@ Lives here, not in the kernel: `Bun.serve` resolves only through `@types/bun`, a
 export type TBunServerInstance = ReturnType<typeof Bun.serve>;
 ```
 
-Source: `packages/core-server/src/base/applications/server.ts`
+Source: `packages/core-server/src/applications/server.ts`
 
 ## `TCasbinPolicyConnector`
 
@@ -263,20 +313,20 @@ export type TGrantRow = {
 
 Source: `packages/core-server/src/components/auth/authorize/adapters/scoped-casbin/common/types.ts`
 
-## `TGrpcNativeTls`
+## `TGRPCNativeTLS`
 
 *type*
 
 The TLS of the native gRPC port: `{ use: false }` is clear text (h2c), for a mesh or a TLS-terminating proxy.
 
 ```ts
-export type TGrpcNativeTls = TToggle<{
+export type TGRPCNativeTLS = TToggle<{
     key: string | Buffer;
     cert: string | Buffer;
 }>;
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/native/common/types.ts`
 
 ## `TPermissionCommonColumns`
 
@@ -421,7 +471,7 @@ export type TResolveDomainEdgesFn = (opts: {
 
 Source: `packages/core-server/src/components/auth/authorize/adapters/scoped-casbin/common/types.ts`
 
-## `TRpcHandler`
+## `TRPCHandler`
 
 *type*
 
@@ -430,26 +480,26 @@ deadline and when the client leaves; a handler that ignores it runs on), `timeou
 `responseHeader` and `responseTrailer`.
 
 ```ts
-export type TRpcHandler<RequestType = unknown, ResponseType = unknown, RouteEnv extends Env = Env> = (opts: {
+export type TRPCHandler<RequestType = unknown, ResponseType = unknown, RouteEnv extends Env = Env> = (opts: {
     request: RequestType;
     context: TRouteContext<RouteEnv>;
     rpc: HandlerContext;
 }) => TValueOrPromise<ResponseType>;
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
-## `TRpcMiddleware`
+## `TRPCMiddleware`
 
 *type*
 
 Pre-built middleware function for gRPC auth enforcement.
 
 ```ts
-export type TRpcMiddleware<RouteEnv extends Env = Env> = (context: TRouteContext<RouteEnv>, next: Next) => TValueOrPromise<void | Response>;
+export type TRPCMiddleware<RouteEnv extends Env = Env> = (context: TRouteContext<RouteEnv>, next: Next) => TValueOrPromise<void | Response>;
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `TServerBootStep`
 
@@ -461,7 +511,7 @@ Union of the step names in `ServerBootSteps`, accepted by `BootSequence.insertAf
 export type TServerBootStep = TConstValue<typeof ServerBootSteps>;
 ```
 
-Source: `packages/core-server/src/base/applications/boot-steps.ts`
+Source: `packages/core-server/src/applications/boot-steps.ts`
 
 ## `UIProviderFactory`
 
@@ -495,7 +545,7 @@ The Hono context of the request of the current execution frame, or `undefined` w
 export declare const useRequestContext: <AppEnv extends Env = Env>() => Context<AppEnv> | undefined;
 ```
 
-Source: `packages/core-server/src/base/metadata/request-context.ts`
+Source: `packages/core-server/src/metadata/request-context.ts`
 
 ## `UserPolicyLineCache`
 

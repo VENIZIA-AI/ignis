@@ -1,22 +1,31 @@
-import type { IRequestFilterJudge, ITransaction, TRequestFilterPart } from '@venizia/ignis-kernel';
-import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
-import { RequestFilterParts } from '@venizia/ignis-kernel/repository';
-import type { TFields, TFilter, TLockOptions, TWhere } from '@venizia/ignis-kernel';
-import { AbstractRepository } from '@venizia/ignis-kernel/repository';
-import { DEFAULT_MAX_LIMIT } from '@venizia/ignis-kernel/repository';
-import { SearchErrors } from '@/search/core/common';
-import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
-import type { AbstractSearchDataSource } from '@/search/core/datasources';
-import type { BaseSearchEntity } from '@/search/core/models';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import type { TClass } from '@venizia/ignis-helpers/common';
+import { SearchErrors } from '#src/search/core/common/index';
+import type { AbstractSearchDataSource } from '#src/search/core/datasources/index';
+import type { BaseSearchEntity } from '#src/search/core/models/index';
+import { SearchDialect } from '#src/search/core/repositories/common/dialect';
 import type {
   ISearchQuery,
   ISearchQueryDialect,
   TCompiledWhere,
-} from '@/search/core/repositories/common';
-import { SearchFilterOutcomes } from '@/search/core/repositories/common';
-import { SearchDialectUtility } from '@/search/core/repositories/common/dialect.utility';
+} from '#src/search/core/repositories/common/index';
+import { SearchFilterOutcomes } from '#src/search/core/repositories/common/index';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import type { TClass } from '@venizia/ignis-helpers/common';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
+import type {
+  IRequestFilterJudge,
+  ITransaction,
+  TFields,
+  TFilter,
+  TLockOptions,
+  TRequestFilterPart,
+  TWhere,
+} from '@venizia/ignis-kernel';
+import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
+import {
+  AbstractRepository,
+  DEFAULT_MAX_LIMIT,
+  RequestFilterParts,
+} from '@venizia/ignis-kernel/repository';
 
 /** The order a search query reads a filter in: `build` reads the order entries, then the caller's where is compiled. */
 const SEARCH_READ_ORDER: ReadonlyArray<TRequestFilterPart> = [
@@ -90,12 +99,17 @@ export abstract class SearchBaseRepository<
 
     return {
       ...judge,
-      refuse: ({ clause, key }) => this.queryDialect.fieldNotFoundError({ clause, field: key }),
-      readOrder: () => SEARCH_READ_ORDER,
-      filterRefusal: ({ filter }) =>
-        filter.include ? this.queryDialect.includeNotSupportedError() : undefined,
-      queryRefusal: ({ part, value }) =>
-        SearchBaseRepository.refusalOf({
+      refuse: ({ clause, key }) => {
+        return this.queryDialect.fieldNotFoundError({ clause, field: key });
+      },
+      readOrder: () => {
+        return SEARCH_READ_ORDER;
+      },
+      filterRefusal: ({ filter }) => {
+        return filter.include ? this.queryDialect.includeNotSupportedError() : undefined;
+      },
+      queryRefusal: ({ part, value }) => {
+        return SearchBaseRepository.refusalOf({
           task: () => {
             if (part === RequestFilterParts.WHERE) {
               this.queryDialect.compileWhere({
@@ -109,7 +123,8 @@ export abstract class SearchBaseRepository<
               });
             }
           },
-        }),
+        });
+      },
     };
   }
 
@@ -158,12 +173,16 @@ export abstract class SearchBaseRepository<
   private get hiddenPaths(): NonNullable<typeof this._hiddenPaths> {
     this._hiddenPaths ??= {
       names: new Set(this.hiddenFields),
-      prefixes: this.hiddenFields.map((name) => `${name}.`),
+      prefixes: this.hiddenFields.map((name) => {
+        return `${name}.`;
+      }),
       parents: new Set(
         this.hiddenFields.flatMap((name) => {
           const parts = name.split('.');
 
-          return parts.slice(1).map((_, index) => parts.slice(0, index + 1).join('.'));
+          return parts.slice(1).map((_, index) => {
+            return parts.slice(0, index + 1).join('.');
+          });
         }),
       ),
     };
@@ -176,10 +195,16 @@ export abstract class SearchBaseRepository<
     const { target, path } = opts;
     const { names, parents, prefixes } = this.hiddenPaths;
 
-    for (const key of Object.keys(target)) {
+    const targetKeys = Object.keys(target);
+
+    for (const key of targetKeys) {
       const name = path === '' ? key : `${path}.${key}`;
 
-      const isUnderHidden = name.includes('.') && prefixes.some((item) => name.startsWith(item));
+      const isUnderHidden =
+        name.includes('.') &&
+        prefixes.some((item) => {
+          return name.startsWith(item);
+        });
 
       if (names.has(name) || isUnderHidden) {
         Reflect.deleteProperty(target, key);
@@ -202,9 +227,9 @@ export abstract class SearchBaseRepository<
     }
 
     // Once per value, with its key, as JSON.stringify calls it; what it returns is not converted again.
-    const toJson: unknown = Reflect.get(value, 'toJSON');
+    const toJSON: unknown = Reflect.get(value, 'toJSON');
     const json: unknown =
-      typeof toJson === 'function' ? Reflect.apply(toJson, value, [key]) : value;
+      typeof toJSON === 'function' ? Reflect.apply(toJSON, value, [key]) : value;
 
     // A Date, for one, is sent as a primitive: nothing is nested under it, so it stays as it is.
     if (json === null || typeof json !== 'object') {
@@ -212,9 +237,9 @@ export abstract class SearchBaseRepository<
     }
 
     if (Array.isArray(json)) {
-      return json.map((item, index) =>
-        this.copyWithoutHidden({ value: item, key: String(index), path }),
-      );
+      return json.map((item, index) => {
+        return this.copyWithoutHidden({ value: item, key: String(index), path });
+      });
     }
 
     const copy = { ...json };
@@ -234,8 +259,12 @@ export abstract class SearchBaseRepository<
   /** Names of the fields declared `nullable`: the engine keeps no null, so a read puts it back. Memoized per repository instance, like `collectionFields`. */
   protected get nullableFields(): readonly string[] {
     this._nullableFields ??= (this.entity?.schema?.fields ?? [])
-      .filter((item) => item.nullable)
-      .map((item) => item.name);
+      .filter((item) => {
+        return item.nullable;
+      })
+      .map((item) => {
+        return item.name;
+      });
 
     return this._nullableFields;
   }
@@ -246,11 +275,13 @@ export abstract class SearchBaseRepository<
    * choice and `TRow` says so. No selection, or an empty one the engine reads as none: all of them.
    */
   protected selectedNullableFields(opts: { fields?: TFields }): readonly string[] {
-    const names = opts.fields ? SearchDialectUtility.toFieldNames({ fields: opts.fields }) : [];
+    const names = opts.fields ? SearchDialect.toFieldNames({ fields: opts.fields }) : [];
 
     return names.length === 0
       ? this.nullableFields
-      : this.nullableFields.filter((name) => names.includes(name));
+      : this.nullableFields.filter((name) => {
+          return names.includes(name);
+        });
   }
 
   /** A document as it leaves the repository: a nullable field the engine dropped is `null` again, a hidden field is gone. The engine's own object is not changed. Writes have no selection. */
@@ -293,7 +324,9 @@ export abstract class SearchBaseRepository<
 
     const nullable = this.selectedNullableFields(opts);
 
-    return documents.map((document) => this.shapeWith({ document, nullable }));
+    return documents.map((document) => {
+      return this.shapeWith({ document, nullable });
+    });
   }
 
   private shapeWith<R>(opts: { document: R; nullable: readonly string[] }): R {
@@ -303,11 +336,17 @@ export abstract class SearchBaseRepository<
       return this.omitHiddenFields(document);
     }
 
-    const missing = nullable.filter((name) => Reflect.get(document, name) == null);
+    const missing = nullable.filter((name) => {
+      return Reflect.get(document, name) == null;
+    });
 
     return this.omitHiddenFields({
       ...document,
-      ...Object.fromEntries(missing.map((name) => [name, null])),
+      ...Object.fromEntries(
+        missing.map((name) => {
+          return [name, null];
+        }),
+      ),
     });
   }
 
@@ -349,7 +388,11 @@ export abstract class SearchBaseRepository<
   protected get collectionFields(): ReadonlySet<string> | undefined {
     if (!this._collectionFields) {
       const fields = this.entity?.schema?.fields;
-      this._collectionFields = new Set((fields ?? []).map((field) => field.name));
+      this._collectionFields = new Set(
+        (fields ?? []).map((field) => {
+          return field.name;
+        }),
+      );
     }
 
     return this._collectionFields.size > 0 ? this._collectionFields : undefined;

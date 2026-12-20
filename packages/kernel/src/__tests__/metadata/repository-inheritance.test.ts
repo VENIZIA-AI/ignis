@@ -1,11 +1,16 @@
-import { repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container, MetadataKeys, MetadataRegistry } from '@/helpers/inversion';
-import type { IInjectMetadata } from '@venizia/ignis-inversion';
+import { BindingNamespaces } from '#src/common/bindings';
+import { repository } from '#src/decorators/index';
+import {
+  BindingKey,
+  Container,
+  MetadataKeys,
+  MetadataRegistry,
+} from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
 import type { TClass } from '@venizia/ignis-helpers/common';
+import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import { describe, expect, spyOn, test } from 'bun:test';
-import { ProbeDataSource } from '../support/artifact-fixtures';
+import { ProbeDataSource } from '../support/artifact-fixtures.ts';
 
 /** The schema is irrelevant here; `JSON.parse` returns the untyped shape the abstract signature asks for without a cast. */
 class ProbeModel extends AbstractEntity {
@@ -67,6 +72,7 @@ describe('@repository() on a subclass inherits the parent metadata', () => {
 });
 
 class CoreProbeDataSource extends ProbeDataSource {}
+
 class DirectProbeDataSource extends ProbeDataSource {}
 
 /** Undecorated, like a connector base: the repositories below inherit its constructor, as an application's do. */
@@ -85,11 +91,12 @@ const writeIntoInheritedList = <Target extends object = object>(opts: {
   Reflect.defineMetadata(MetadataKeys.INJECT, injects, opts.target);
 };
 
-const buildDataSourceKey = (opts: { dataSource: Function }) =>
-  BindingKeys.build<unknown>({
+const buildDataSourceKey = (opts: { dataSource: Function }) => {
+  return BindingKey.build<unknown>({
     namespace: BindingNamespaces.DATASOURCE,
     key: opts.dataSource.name,
   });
+};
 
 /** The datasource the container hands each repository: two bound values tell the two apart. */
 const resolveDataSources = (opts: {

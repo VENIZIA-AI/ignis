@@ -1,16 +1,19 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { ControllerTransports } from '@venizia/ignis-kernel';
-import { api, controller } from '@/base/metadata';
-import { AppErrorMiddleware } from '@/base/middlewares';
-import { HealthCheckComponent } from '@/components/health-check';
-import { HealthCheckBindingKeys, type IHealthCheckOptions } from '@/components/health-check/common';
-import { HealthCheckController } from '@/components/health-check/controller';
+import { BaseApplication } from '#src/applications/index';
+import {
+  HealthCheckBindingKeys,
+  type IHealthCheckOptions,
+} from '#src/components/health-check/common/index';
+import { HealthCheckController } from '#src/components/health-check/controller';
+import { HealthCheckComponent } from '#src/components/health-check/index';
+import { api, controller } from '#src/metadata/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
+import { ControllerTransports } from '@venizia/ignis-kernel';
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { readJson, wrongShape } from '../../helpers/json-shape';
+import { readJSON, wrongShape } from '../../helpers/json-shape.ts';
 
 /** Applies a method decorator with the legacy call shape `tsc` emits for every consumer app: bun does not resolve the `extends` chain carrying `experimentalDecorators`, so decorator SYNTAX inside this package compiles with TC39 semantics, the decorators reject that shape, and the route is silently dropped. */
 const applyMethodDecorator = (opts: {
@@ -104,7 +107,7 @@ describe('HealthCheckComponent — routes', () => {
     });
     expect(response.status).toBe(200);
 
-    const body = await readJson<{ type: string; message: string; date: string }>(response);
+    const body = await readJSON<{ type: string; message: string; date: string }>(response);
     expect(body.type).toBe('PONG');
     expect(body.message).toBe('hello');
     expect(typeof body.date).toBe('string');

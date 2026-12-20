@@ -1,10 +1,10 @@
-import type { TTableSchemaWithId } from '@/relational/core/models/common';
-import type { ITransformedUpdateData } from '@/relational/core/query/common';
-import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { RelationalUpdateBuilder } from '@/relational/core/query/update';
+import { TableColumnCache } from '#src/relational/core/models/column-cache';
+import type { TTableSchemaWithId } from '#src/relational/core/models/common/index';
+import type { ITransformedUpdateData } from '#src/relational/core/query/common/index';
+import { RelationalUpdateBuilder } from '#src/relational/core/query/update';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import { SqliteJsonPathUtility } from './json-path';
+import { SqliteJSONPath } from './json-path.ts';
 
 /**
  * Composes nested JSON path updates as chained `json_set` calls - SQLite's `jsonb_set`. The neutral
@@ -29,7 +29,7 @@ export class SqliteUpdateBuilder extends RelationalUpdateBuilder {
     const columns = TableColumnCache.get(schema);
 
     for (const columnName in transformed.jsonExpressions) {
-      SqliteJsonPathUtility.assertNotBlobJsonColumn({
+      SqliteJSONPath.assertNotBlob({
         column: columns[columnName],
         tableName,
         scope: `[${SqliteUpdateBuilder.name}][transform]`,
@@ -44,16 +44,15 @@ export class SqliteUpdateBuilder extends RelationalUpdateBuilder {
    * survive `sql.raw`. `json(...)` is what keeps an object, an array or `true` from being stored as
    * a JSON string.
    */
-  protected override composeJsonSet(opts: { target: SQL; path: string[]; value: unknown }): SQL {
+  protected override composeJSONSet(opts: { target: SQL; path: string[]; value: unknown }): SQL {
     const { target, path, value } = opts;
 
     const serialized = JSON.stringify(value);
 
     // Chained rather than merged: an all-digit component yields both
     // readings, and only the one matching the stored shape applies.
-    return SqliteJsonPathUtility.toSqliteJsonPaths({ path }).reduce(
-      (composed, literal) => sql`json_set(${composed}, ${literal}, json(${serialized}))`,
-      target,
-    );
+    return SqliteJSONPath.toPaths({ path }).reduce((composed, literal) => {
+      return sql`json_set(${composed}, ${literal}, json(${serialized}))`;
+    }, target);
   }
 }

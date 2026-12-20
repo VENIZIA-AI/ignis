@@ -1,5 +1,5 @@
-import type { TConstValue } from '@/common/types';
-import { ConstClass } from '@/common/const-class';
+import { ConstClass } from '#src/common/const-class';
+import type { TConstValue } from '#src/common/types/index';
 
 /** Units `add`, `subtract`, `startOf` and `endOf` accept. Weeks are ISO weeks - they start on Monday; a quarter is three calendar months from January, April, July or October. */
 export class TemporalUnits extends ConstClass {

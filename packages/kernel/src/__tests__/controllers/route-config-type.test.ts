@@ -1,18 +1,22 @@
-// What `IAuthRouteConfig` accepts and refuses. The typecheck is the test of the types; the run checks the CRUD routes.
-import type { IAuthRouteConfig } from '@/base/controllers';
-import { RouteConfigResolver } from '@/base/controllers/factory/definition';
-import { OpenApiResponses } from '@/base/models';
+// What `IAuthRouteConfig` accepts and refuses: every member of Hono's `RouteConfig`, plus `authenticate` and `authorize`. The typecheck is the test of the types; the run checks the CRUD routes.
+
+import { RouteConfigResolver } from '#src/controllers/factory/definition';
+import type { IAuthRouteConfig } from '#src/controllers/index';
+import { OpenAPIResponse } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 
 const Body = z.object({ name: z.string() });
-const responses = OpenApiResponses.jsonResponse({ schema: Body });
+
+const responses = OpenAPIResponse.json({ schema: Body });
 
 const everything = {
   method: 'trace',
   path: '/orders/{id}',
   summary: 's',
   description: 'd',
+  authenticate: { strategies: ['jwt'], mode: 'any' },
+  authorize: { action: 'read', resource: 'order' },
   tags: ['orders'],
   operationId: 'o',
   deprecated: true,
@@ -31,34 +35,18 @@ const everything = {
     body: {
       description: 'b',
       required: true,
-      'x-limit': 1,
       content: {
-        'application/json': { schema: Body, example: 1, examples: {}, encoding: {}, 'x-a': 1 },
+        'application/json': { schema: Body, example: 1, examples: {}, encoding: {} },
         'application/octet-stream': { schema: { type: 'string', format: 'binary' } },
       },
     },
   },
   responses: {
-    200: { description: 'ok', summary: 's', headers: {}, links: {}, 'x-b': 2 },
+    200: { description: 'ok', summary: 's', headers: {}, links: {} },
     204: {},
     404: { $ref: '#/components/responses/Missing' },
     default: { content: { 'application/json': { schema: Body } } },
   },
-} satisfies IAuthRouteConfig;
-
-const withRequestBody = {
-  method: 'post',
-  path: '/a',
-  // @ts-expect-error `requestBody` is not a member: `request.body` is
-  requestBody: { content: {} },
-  responses,
-} satisfies IAuthRouteConfig;
-
-const withQueryMethod = {
-  // @ts-expect-error `query` is not a method a route is registered under
-  method: 'query',
-  path: '/a',
-  responses,
 } satisfies IAuthRouteConfig;
 
 const withUnknownMember = {
@@ -70,8 +58,8 @@ const withUnknownMember = {
 } satisfies IAuthRouteConfig;
 
 describe('IAuthRouteConfig', () => {
-  test('takes every member the contract keeps, and refuses the others (checked by the typecheck)', () => {
-    expect([everything, withRequestBody, withQueryMethod, withUnknownMember]).toHaveLength(4);
+  test('takes every member of the Hono route config, and refuses the others (checked by the typecheck)', () => {
+    expect([everything, withUnknownMember]).toHaveLength(2);
   });
 
   test('a CRUD create route declares 201, with the error ranges', () => {

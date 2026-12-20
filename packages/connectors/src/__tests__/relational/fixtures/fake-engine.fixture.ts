@@ -1,5 +1,5 @@
-import { AbstractRelationalDataSource } from '@/relational/core/datasources';
-import type { IConnectorDriver } from '@/relational/core/drivers';
+import { AbstractRelationalDataSource } from '#src/relational/core/datasources/index';
+import type { IConnectorDriver } from '#src/relational/core/drivers/index';
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { datasource } from '@venizia/ignis-kernel';
 

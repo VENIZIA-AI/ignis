@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
 import {
   AbstractEntity,
   Container,
   type IDataSource,
   MetadataRegistry,
 } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** The registry is a PROCESS-WIDE singleton shared with every other test file, so nothing here calls clearAll() and every fixture carries a name no other suite uses. */
 const registry = MetadataRegistry.getInstance();
@@ -29,7 +29,9 @@ class RegistryTestBetaEntity extends RegistryTestEntity {
 }
 
 class RegistryTestAlphaRepository {}
+
 class RegistryTestBetaRepository {}
+
 /** Only its class is registered (never built), so it carries just enough to satisfy `IDataSource`. */
 class RegistryTestDataSource implements IDataSource {
   name = 'RegistryTestDataSource';
@@ -48,6 +50,7 @@ class RegistryTestDataSource implements IDataSource {
 }
 
 class RegistryTestAlphaDataSource extends RegistryTestDataSource {}
+
 class RegistryTestBetaDataSource extends RegistryTestDataSource {}
 
 describe('core Container - metadata registry', () => {
@@ -140,9 +143,15 @@ describe('MetadataRegistry.repositories and datasources', () => {
 
     // IRepositoryBinding declares every member as TValueOrResolver - a resolver is the documented way out of a circular import, and it must key the datasource by the RESOLVED class name.
     registry.repositories.bind({
-      repository: () => RegistryTestBetaRepository,
-      model: () => RegistryTestBetaEntity,
-      dataSource: () => RegistryTestBetaDataSource,
+      repository: () => {
+        return RegistryTestBetaRepository;
+      },
+      model: () => {
+        return RegistryTestBetaEntity;
+      },
+      dataSource: () => {
+        return RegistryTestBetaDataSource;
+      },
     });
 
     expect(registry.repositories.binding({ name: 'RegistryTestBetaRepository' })).toBeDefined();
@@ -202,7 +211,9 @@ describe('MetadataRegistry.repositories and datasources', () => {
 
     registry.repositories.bind({
       repository: RegistryTestAlphaRepository,
-      model: () => RegistryTestAlphaEntity,
+      model: () => {
+        return RegistryTestAlphaEntity;
+      },
       dataSource: RegistryTestAlphaDataSource,
     });
 

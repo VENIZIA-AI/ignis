@@ -1,12 +1,12 @@
 import 'reflect-metadata';
-import { describe, expect, spyOn, test } from 'bun:test';
-import { Code, ConnectError } from '@connectrpc/connect';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
+import { Code, ConnectError } from '@connectrpc/connect';
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { getError, LoggerFactory } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { HTTPException } from 'hono/http-exception';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -18,7 +18,7 @@ const GreeterService = serviceDesc(
 
 /** One real call through the adapter and the installed ConnectRPC: the HTTP status and the JSON body a client reads. */
 const call = async (opts: { failure: unknown; env: string }) => {
-  class GreeterController extends BaseGrpcController {
+  class GreeterController extends BaseGRPCController {
     override binding() {
       this.defineRoute({
         configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
@@ -202,8 +202,12 @@ describe('gRPC errors - the level a failed RPC is logged at', () => {
       await call({ failure, env: 'production' });
 
       return log.mock.calls
-        .filter(([, message]) => String(message).includes('REQUEST ERROR'))
-        .map(([level]) => String(level));
+        .filter(([, message]) => {
+          return String(message).includes('REQUEST ERROR');
+        })
+        .map(([level]) => {
+          return String(level);
+        });
     } finally {
       log.mockRestore();
       LoggerFactory.reset();

@@ -1,5 +1,5 @@
-import './kernel-stub';
-import { GroupArtifactsResolver } from '@/bun';
+import './kernel-stub.ts';
+import { GroupArtifactsResolver } from '#src/bun/index';
 import { expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 
@@ -19,6 +19,14 @@ test('the inventory group resolves to the same classes in an isolated file', asy
   const index = await GroupArtifactsResolver.resolve({
     group: { folder: 'inventory', site: GROUPS_FILE },
   });
-  expect((index.services ?? []).map((target) => target.name)).toEqual(['StockService']);
-  expect((index.repositories ?? []).map((target) => target.name)).toEqual(['StockRepository']);
+  expect(
+    (index.services ?? []).map((target) => {
+      return target.name;
+    }),
+  ).toEqual(['StockService']);
+  expect(
+    (index.repositories ?? []).map((target) => {
+      return target.name;
+    }),
+  ).toEqual(['StockRepository']);
 });

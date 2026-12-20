@@ -1,21 +1,26 @@
-import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 // A model's settings were looked up by SQL table name, but `@model` registers the class name
 // unless TABLE_NAME says otherwise - so a differently named table lost them inside `include`.
 const OWNER_TABLE = 'model_name_owner';
+
 const CHILD_TABLE = 'model_name_child';
 
 const ownerTable = pgTable(OWNER_TABLE, {
@@ -52,19 +57,27 @@ const childRelationsConfig: TRelationConfig[] = [
 @model({ name: OWNER_TABLE, type: 'entity' })
 class ModelNameOwner extends BasePostgresEntity<typeof ownerTable> {
   static override schema = ownerTable;
-  static override relations = (): TRelationConfig[] => ownerRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return ownerRelationsConfig;
+  };
 }
 
 @model({
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
-    access: { resolve: () => ({ tenant: 'tenant-a' }) },
+    access: {
+      resolve: () => {
+        return { tenant: 'tenant-a' };
+      },
+    },
   },
 })
 class ModelNameChild extends BasePostgresEntity<typeof childTable> {
   static override schema = childTable;
-  static override relations = (): TRelationConfig[] => childRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return childRelationsConfig;
+  };
 }
 
 @datasource({ driver: PGliteDriver })
@@ -124,7 +137,9 @@ interface IOwnerRow {
 }
 
 let dataSource: ModelNameDataSource;
+
 let ownerRepository: TRepository<typeof ownerTable>;
+
 let childRepository: TRepository<typeof childTable>;
 
 beforeAll(async () => {

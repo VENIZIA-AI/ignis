@@ -1,10 +1,10 @@
 import 'reflect-metadata';
-import { describe, expect, test } from 'bun:test';
+import { WorkerApplication } from '#src/applications/worker';
+import type { IBFFResponseEnvelope } from '#src/envelope/common/index';
+import { BFFEnvelope } from '#src/envelope/encode';
+import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { WorkerApplication } from '@/applications/worker';
-import { BffEnvelope } from '@/envelope/encode';
-import type { IBffResponseEnvelope } from '@/envelope/common';
+import { describe, expect, test } from 'bun:test';
 
 /** The real boot sequence, not an overridden `initialize()`: the check lives in its steps. */
 class BodyLimitWorkerApplication extends WorkerApplication {
@@ -39,7 +39,7 @@ const BASE_CONFIGS: IApplicationConfigs = {
 };
 
 const BODY_LIMIT: IApplicationConfigs['middlewares'] = {
-  bodyLimit: { enable: true, maxSize: 10 },
+  bodyLimit: { enable: true, maxSize: { value: 10, unit: SizeUnits.BYTE } },
 };
 
 describe('WorkerApplication - configs.middlewares.bodyLimit', () => {
@@ -51,13 +51,13 @@ describe('WorkerApplication - configs.middlewares.bodyLimit', () => {
     const { port1, port2 } = new MessageChannel();
     await application.listen({ scope: port1 });
 
-    const received = new Promise<IBffResponseEnvelope>((resolve) => {
+    const received = new Promise<IBFFResponseEnvelope>((resolve) => {
       port2.addEventListener('message', (event) => {
         resolve(event.data);
       });
       port2.start();
     });
-    const result = await BffEnvelope.encodeRequest({
+    const result = await BFFEnvelope.encodeRequest({
       id: 'body-limit-1',
       request: new Request('http://ignis.internal/echo', {
         method: 'POST',

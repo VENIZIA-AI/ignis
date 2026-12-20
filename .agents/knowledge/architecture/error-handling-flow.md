@@ -2,7 +2,7 @@
 type: Architecture
 title: Error handling flow
 description: How an error travels from a throw site to an HTTP response, and what the production sanitization boundary suppresses.
-resource: packages/kernel/src/base/middlewares/app-error
+resource: packages/kernel/src/middlewares/app-error
 tags: [architecture, errors, middleware, security, isomorphic]
 ---
 
@@ -30,7 +30,7 @@ renders the identical envelope on both hosts.
 `packages/core-worker/src/__tests__/error-shape-parity.test.ts` asserts it: same status, same content
 type, same key paths, same values, with `requestId` the one field allowed to differ. It also covers
 the 422 branch and an unrouted path. Both hosts get the stack from ONE method -
-`RestApplication.registerDefaultMiddlewares()` registers `requestId()`, this error handler and
+`RESTApplication.registerDefaultMiddlewares()` registers `requestId()`, this error handler and
 `notFoundHandler` - so neither can drift. Without the third, an unrouted path would return Hono's
 `text/plain` default in the browser and JSON on the server.
 
@@ -90,7 +90,7 @@ reaches the caller as a bogus 503. The error middleware uses the same test inlin
 
 ## Where the handler lives: one class, two options
 
-`BaseAppErrorMiddleware` (`packages/kernel/src/base/middlewares/app-error`) carries the whole
+`BaseAppErrorMiddleware` (`packages/kernel/src/middlewares/app-error`) carries the whole
 classification, logging and response-building path. It reads no node builtin and no `process`, so a
 Worker runs it unchanged. The two reads that need a host are constructor OPTIONS:
 
@@ -154,7 +154,7 @@ Two rules keep the block short. Only the FIRST dependency frame is kept - it is 
 dropped. A `ZodError`'s message, which is its issue array as pretty JSON, is compressed to one
 `path: reason` line per issue, capped at 10 with the remainder counted off.
 
-`LogFormatUtility.formatMessage` routes ANY `Error` bound to a `%s` placeholder through this, so every
+`LogFormat.message` routes ANY `Error` bound to a `%s` placeholder through this, so every
 `logger.error('... %s', error)` call site in the framework and in consuming apps gets it without
 changing the call.
 
@@ -299,7 +299,7 @@ must stay browser-safe, not as a duplicate to be consolidated away.
 
 ## Wrapping a caught value: `fromUnknown`
 
-`ApplicationError.fromUnknown({ error })` (inversion, `app-error.ts`) is the catch-block counterpart: it takes the `unknown` a `catch` binds and NEVER throws. A value that passes `ApplicationError.isApplicationError` (or `instanceof`) comes back as the SAME instance; anything else becomes a new `ApplicationError` with the value as `cause`. Status kept: an integer `statusCode` in 400-599, else an integer `status` in 400-499 (a 5xx `status` is an upstream's); anything else is a 500 marked UNEXPECTED. Message: a non-blank string `message`, else the fixed `An unknown value was thrown`; control characters are escaped (the same set as `EchoUtility.toSafeEcho`) and the value is never `String()`-ed. Every property read goes through `Reflect.get` inside a try, so a throwing getter or Proxy trap reads as absent.
+`ApplicationError.fromUnknown({ error })` (inversion, `app-error.ts`) is the catch-block counterpart: it takes the `unknown` a `catch` binds and NEVER throws. A value that passes `ApplicationError.isApplicationError` (or `instanceof`) comes back as the SAME instance; anything else becomes a new `ApplicationError` with the value as `cause`. Status kept: an integer `statusCode` in 400-599, else an integer `status` in 400-499 (a 5xx `status` is an upstream's); anything else is a 500 marked UNEXPECTED. Message: a non-blank string `message`, else the fixed `An unknown value was thrown`; control characters are escaped (the same set as `Echo.safe`) and the value is never `String()`-ed. Every property read goes through `Reflect.get` inside a try, so a throwing getter or Proxy trap reads as absent.
 
 The client sees the value's message ONLY when the value carried a valid status (the thrower chose to answer), and in production only for a 4xx. Otherwise `fromUnknown` sets a private symbol, `Symbol.for('@venizia/ignis-inversion:unexpected-error')`, non-enumerable (never in JSON, `extra` or a response); `BaseAppErrorMiddleware.classify` reads it by registry key (kernel and inversion share no export), answers UNEXPECTED (generic message in production), and `build()` then ignores the wrapped error's `normalized.text`, which would otherwise carry the foreign message into the response body. The real message, `cause` and stack stay in the log. A call site that wants a client message of its own uses `getError`.
 

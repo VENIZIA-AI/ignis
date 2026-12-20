@@ -125,66 +125,66 @@ export declare abstract class AbstractBearerTokenService<E extends Env = Env> ex
 
 Source: `packages/core-server/src/components/auth/authenticate/services/bearer/abstract.service.ts`
 
-## `AbstractGrpcController`
+## `AbstractGRPCController`
 
 *class*
 
 Abstract base class for gRPC controllers, providing RPC registration and ConnectRPC integration.
 
 ```ts
-export declare abstract class AbstractGrpcController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ServiceType = Parameters<ConnectRouter['service']>[0], ConfigurableOptions extends object = {}> extends BaseHelper implements IGrpcController<RouteEnv, RouteSchema, BasePath, ServiceType, ConfigurableOptions> {
+export declare abstract class AbstractGRPCController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ServiceType = Parameters<ConnectRouter['service']>[0], ConfigurableOptions extends object = {}> extends BaseHelper implements IGRPCController<RouteEnv, RouteSchema, BasePath, ServiceType, ConfigurableOptions> {
     isConfigured: boolean;
     /** The registered RPCs, keyed by the method name of the service. */
-    definitions: Record<string, IRpcRegistration<RouteEnv>>;
+    definitions: Record<string, IRPCRegistration<RouteEnv>>;
     /** ConnectRPC service definition from @controller metadata. */
     service: ServiceType;
     /** The mount path under the application's base path; `@controller`'s `path` wins over the constructor's. */
     path: string;
-    /** Assigned by GrpcComponent from its options, before configure(). Absent means the adapter resolves the peer itself. */
-    connectRpcModule?: IConnectRpcModule;
-    /** ConnectRPC interceptors, assigned by GrpcComponent from its options before configure(). Applied to every RPC this controller registers. */
+    /** Assigned by GRPCComponent from its options, before configure(). Absent means the adapter resolves the peer itself. */
+    connectRPCModule?: IConnectRPCModule;
+    /** ConnectRPC interceptors, assigned by GRPCComponent from its options before configure(). Applied to every RPC this controller registers. */
     interceptors?: Interceptor[];
-    /** Size limits, assigned by GrpcComponent from its options before configure(). */
-    limits?: IGrpcLimits;
-    /** Assigned by GrpcComponent when the native gRPC port is on, before configure(). */
-    native?: IGrpcNativeAdapterOptions;
-    /** Assigned by GrpcComponent before configure(): aborted when `stop()` runs out of time on the application port. */
+    /** Size limits, assigned by GRPCComponent from its options before configure(). */
+    limits?: IGRPCLimits;
+    /** Assigned by GRPCComponent when the native gRPC port is on, before configure(). */
+    native?: IGRPCNativeAdapterOptions;
+    /** Assigned by GRPCComponent before configure(): aborted when `stop()` runs out of time on the application port. */
     shutdownTimeoutSignal?: AbortSignal;
     /** The `/package.Service/Method` paths this controller serves; empty until configure(). */
     rpcPaths: string[];
-    /** The server's `idleTimeout` in seconds, assigned by GrpcComponent before configure(). */
-    idleTimeout?: number;
+    /** The server's `idleTimeout`, assigned by GRPCComponent before configure(). */
+    idleTimeout?: IDuration;
     router: Hono<RouteEnv, RouteSchema, BasePath>;
-    constructor(opts: IGrpcControllerOptions);
+    constructor(opts: IGRPCControllerOptions);
     /** Returns the per-controller sub-router. */
     getRouter(): Hono<RouteEnv, RouteSchema, BasePath>;
     /** Builds pre-built auth middleware from RPC config (symmetric with REST's buildRouteMiddlewares). */
-    buildRpcMiddlewares(opts: {
-        configs: IRpcMetadata;
-    }): TRpcMiddleware<RouteEnv>[];
+    buildRPCMiddlewares(opts: {
+        configs: IRPCMetadata;
+    }): TRPCMiddleware<RouteEnv>[];
     /** Processes RPC config (symmetric with REST's getRouteConfigs). Returns configs as-is. */
     getRouteConfigs(opts: {
-        configs: IRpcMetadata;
-    }): IRpcMetadata;
+        configs: IRPCMetadata;
+    }): IRPCMetadata;
     /** Registers RPC methods defined via @rpc/@unary/@serverStream/etc. decorators from the metadata registry. */
-    registerRpcsFromRegistry(): void;
+    registerRPCsFromRegistry(): void;
     /** Configures the controller by binding all RPCs, registering decorator-based RPCs, and mounting the adapter. Idempotent. */
     configure(opts?: ConfigurableOptions): Promise<void>;
     /** Override to register RPCs using bindRoute or defineRoute. */
     abstract binding(): TValueOrPromise<void>;
     /** Creates a fluent binding for registering an RPC (call .to() to attach handler). */
     abstract bindRoute(opts: {
-        configs: IRpcMetadata;
-    }): IGrpcBindRouteOptions<RouteEnv>;
+        configs: IRPCMetadata;
+    }): IGRPCBindRouteOptions<RouteEnv>;
     /** Defines and registers an RPC with its handler in a single call. */
     abstract defineRoute(opts: {
-        configs: IRpcMetadata;
-        handler: TRpcHandler<unknown, unknown, RouteEnv>;
-    }): IGrpcDefineRouteOptions;
+        configs: IRPCMetadata;
+        handler: TRPCHandler<unknown, unknown, RouteEnv>;
+    }): IGRPCDefineRouteOptions;
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/abstract.ts`
+Source: `packages/core-server/src/controllers/grpc/abstract.ts`
 
 ## `AbstractJWKSTokenService`
 
@@ -203,39 +203,39 @@ export declare abstract class AbstractJWKSTokenService<E extends Env = Env> exte
 
 Source: `packages/core-server/src/components/auth/authenticate/services/bearer/jwks/abstract.service.ts`
 
-## `ApiReferenceBindingKeys`
+## `APIReferenceBindingKeys`
 
 *class*
 
 Container keys of the API reference component.
 
 ```ts
-export declare class ApiReferenceBindingKeys {
-    static readonly API_REFERENCE_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<IApiReferenceOptions>;
+export declare class APIReferenceBindingKeys {
+    static readonly API_REFERENCE_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<IAPIReferenceOptions>;
 }
 ```
 
 Source: `packages/core-server/src/components/api-reference/common/keys.ts`
 
-## `ApiReferenceComponent`
+## `APIReferenceComponent`
 
 *class*
 
-Serves the OpenAPI document and an interactive UI for it. Paths and UI type come from `IApiReferenceOptions` bound at `ApiReferenceBindingKeys.API_REFERENCE_OPTIONS`; `info` is always taken from the application info.
+Serves the OpenAPI document and an interactive UI for it. Paths and UI type come from `IAPIReferenceOptions` bound at `APIReferenceBindingKeys.API_REFERENCE_OPTIONS`; `info` is always taken from the application info.
 
 **Example**
 ```typescript
-import { ApiReferenceComponent, BaseApplication } from '@venizia/ignis';
+import { APIReferenceComponent, BaseApplication } from '@venizia/ignis';
 
 abstract class App extends BaseApplication {
   preConfigure(): void {
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
   }
 }
 ```
 
 ```ts
-export declare class ApiReferenceComponent extends BaseComponent {
+export declare class APIReferenceComponent extends BaseComponent {
     private application;
     constructor(application: BaseApplication);
     binding(): Promise<void>;
@@ -437,14 +437,14 @@ export declare class AuthenticateComponent extends BaseComponent {
 
 Source: `packages/core-server/src/components/auth/authenticate/component/component.ts`
 
-## `AuthModelColumns`
+## `AuthModelColumn`
 
 *class*
 
-The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumns.buildRole()`).
+The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumn.buildRole()`).
 
 ```ts
-export declare class AuthModelColumns {
+export declare class AuthModelColumn {
     /** `idType` is the type of the user id, which `parentId` holds. */
     static buildUser<T extends TIdSchemaType>(opts: {
         idType: T;
@@ -481,7 +481,7 @@ export declare class AuthModelColumns {
     /**
      * `Metadata` is a type parameter, not an `opts` field: unlike `extraVariants` there is no runtime
      * value to infer from, so supplying it means spelling `Opts` too (no partial inference):
-     * `AuthModelColumns.buildPolicyDefinition<{ idType: 'string' }, IMyMetadata>({ idType: 'string' })`.
+     * `AuthModelColumn.buildPolicyDefinition<{ idType: 'string' }, IMyMetadata>({ idType: 'string' })`.
      * Keep `ops` in a custom shape if the app also issues subset grants - `customGrant` writes it.
      */
     static buildPolicyDefinition<const Opts extends TPolicyDefinitionOptions<string> | undefined = undefined, Metadata extends object = TSubsetGrantMetadata>(opts?: Opts): TPolicyDefinitionColumnDef<Opts, Metadata>;
@@ -603,18 +603,18 @@ await app.start();
 ```
 
 ```ts
-export declare abstract class BaseApplication extends ServerApplication implements IRestApplication {
-    protected secretsProvider?: ISecretsHelper;
-    protected secretsRegistration?: TSecretsRegistration;
+export declare abstract class BaseApplication extends ServerApplication implements IRESTApplication {
+    protected secretsProvider?: ISecretHelper;
+    protected secretsRegistration?: TSecretRegistration;
     protected normalizePath(...segments: string[]): string;
-    /** Adds the gRPC branch the kernel cannot own: `GrpcComponent` needs `AbstractGrpcController`, core-only code that reaches `node:module`. */
+    /** Adds the gRPC branch the kernel cannot own: `GRPCComponent` needs `AbstractGRPCController`, core-only code that reaches `node:module`. */
     registerControllers(): Promise<void>;
-    registerSecrets(): TValueOrPromise<TSecretsRegistration>;
+    registerSecrets(): TValueOrPromise<TSecretRegistration>;
     hydrateSecrets(): Promise<void>;
     /** Applies each hydrate entry in declaration order; paths that resolve empty while declaring an expectation are collected in `emptyHydrations` rather than failing here. */
     protected hydrateSecretEntries(opts: {
-        provider: ISecretsHelper;
-        registration: TSecretsRegistration;
+        provider: ISecretHelper;
+        registration: TSecretRegistration;
         emptyHydrations: string[];
         logger: ILogger;
     }): Promise<void>;
@@ -641,12 +641,12 @@ export declare abstract class BaseApplication extends ServerApplication implemen
     }): void;
     /** Swaps in the `ErrorPrettier`-backed formatter - `node:util`, so the kernel cannot build it. */
     protected buildErrorMiddleware(): AppErrorMiddleware;
-    /** Adds what only a listening server has, on top of the kernel's three - which stay in `RestApplication` so a browser Worker answers with the same envelope. */
+    /** Adds what only a listening server has, on top of the kernel's three - which stay in `RESTApplication` so a browser Worker answers with the same envelope. */
     protected registerDefaultMiddlewares(): Promise<void>;
     /** Lives here rather than on `AbstractApplication` - `AppEnvs` reads `process.env` at module load, so a kernel-pure ancestor cannot carry it; this is the layer that already depends on it. */
     protected validateEnvs(): void;
     /**
-     * Version tripwire, body identical to `RestApplication.initialize()`: a stale kernel without
+     * Version tripwire, body identical to `RESTApplication.initialize()`: a stale kernel without
      * `getBootSequence()`/`runBootSequence()` throws here before any socket binds.
      */
     initialize(): Promise<void>;
@@ -659,7 +659,7 @@ export declare abstract class BaseApplication extends ServerApplication implemen
 }
 ```
 
-Source: `packages/core-server/src/base/applications/base.ts`
+Source: `packages/core-server/src/applications/base.ts`
 
 ## `BaseFilteredAdapter`
 
@@ -697,29 +697,29 @@ export declare abstract class BaseFilteredAdapter<TFilter = ICasbinPolicyFilter>
 
 Source: `packages/core-server/src/components/auth/authorize/adapters/base-filtered.ts`
 
-## `BaseGrpcController`
+## `BaseGRPCController`
 
 *class*
 
 Recommended base class for gRPC controllers with concrete bindRoute and defineRoute implementations.
 
 ```ts
-export declare abstract class BaseGrpcController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ServiceType = unknown, ConfigurableOptions extends object = {}> extends AbstractGrpcController<RouteEnv, RouteSchema, BasePath, ServiceType, ConfigurableOptions> {
+export declare abstract class BaseGRPCController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ServiceType = unknown, ConfigurableOptions extends object = {}> extends AbstractGRPCController<RouteEnv, RouteSchema, BasePath, ServiceType, ConfigurableOptions> {
     /** Creates a fluent binding for registering an RPC (call .to() to attach handler). */
     bindRoute(opts: {
-        configs: IRpcMetadata;
-    }): IGrpcBindRouteOptions<RouteEnv>;
+        configs: IRPCMetadata;
+    }): IGRPCBindRouteOptions<RouteEnv>;
     /** Defines and registers an RPC with its handler in a single call. */
     defineRoute(opts: {
-        configs: IRpcMetadata;
-        handler: TRpcHandler<unknown, unknown, RouteEnv>;
-    }): IGrpcDefineRouteOptions;
+        configs: IRPCMetadata;
+        handler: TRPCHandler<unknown, unknown, RouteEnv>;
+    }): IGRPCDefineRouteOptions;
     /** Internal: stores handler + configs in definitions. */
     private registerRoute;
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/base.ts`
+Source: `packages/core-server/src/controllers/grpc/base.ts`
 
 ## `BaseRoleManager`
 
@@ -811,7 +811,7 @@ Source: `packages/core-server/src/components/auth/authenticate/services/basic/se
 
 *class*
 
-The Bun-only guard: what the process runs on, and the refusal when it is not Bun 1.4 or later.
+The Bun-only guard: what the process runs on, and the refusal when it is not Bun 1.5 or later.
 
 ```ts
 export declare class BunRuntimeGuard {
@@ -819,7 +819,7 @@ export declare class BunRuntimeGuard {
     static readSnapshot(): IRuntimeSnapshot;
     private static describeRuntime;
     /**
-     * IGNIS runs on Bun 1.4 or later, and nothing else. One refusal at the top of `start()`, before any
+     * IGNIS runs on Bun 1.5 or later, and nothing else. One refusal at the top of `start()`, before any
      * hook, datasource or socket is touched, replaces a failure that would otherwise surface halfway
      * through startup.
      */
@@ -829,7 +829,7 @@ export declare class BunRuntimeGuard {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/server.ts`
+Source: `packages/core-server/src/applications/server.ts`
 
 ## `CASBIN_RBAC_DOMAIN_SCOPED_MODEL`
 
@@ -853,7 +853,8 @@ Authorization enforcer backed by casbin (an optional peer dependency); `configur
 export declare class CasbinAuthorizationEnforcer<E extends Env = Env, TAction extends string = string, TResource extends string = string> extends BaseHelper implements IAuthorizationEnforcer<E, TAction, TResource, ICasbinRules> {
     private options;
     name: string;
-    private readonly MIN_EXPIRES_IN;
+    private readonly MIN_EXPIRES_IN_MS;
+    private readonly DEFAULT_POOL_ACQUIRE_TIMEOUT;
     private pool;
     private helper;
     private userPolicyLineCache;
@@ -908,7 +909,7 @@ export declare class CasbinAuthorizationEnforcer<E extends Env = Env, TAction ex
         model: ICasbinEnforcerOptions['model'];
     }): import("casbin").Model;
     protected validateExpiresIn(opts: {
-        expiresIn: number;
+        expiresIn: IDuration;
     }): void;
     /** Resolves this enforcer's model, then delegates the isolated-enforcer extraction (own model + adapter, never a pooled serving one, so concurrent requests cannot change what we cache) to PolicyLineCodec. */
     protected extractUserLines(opts: {

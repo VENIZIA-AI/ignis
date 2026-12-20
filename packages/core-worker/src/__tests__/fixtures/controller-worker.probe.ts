@@ -1,11 +1,11 @@
-import { BaseRestController } from '@venizia/ignis-kernel';
-import { WorkerApplication } from '@/applications';
+import { WorkerApplication } from '#src/applications/index';
+import { BaseRESTController } from '@venizia/ignis-kernel';
 
 /**
  * The same worker plus one REST controller - the validation and OpenAPI layer. Bundled by
  * `worker-bundle-budget.test.ts` as the control that proves its zod check can see zod at all.
  */
-class PingController extends BaseRestController {
+class PingController extends BaseRESTController {
   constructor() {
     super({ scope: 'PingController', path: '/ping' });
   }

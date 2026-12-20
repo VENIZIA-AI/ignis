@@ -1,6 +1,6 @@
-import { type IDuration } from '@/common';
+import { type IDuration, type ISize } from '#src/common/index';
 import { type Readable } from 'node:stream';
-import type { TStorageType } from './constants';
+import type { TStorageType } from './constants.ts';
 
 /** One file handed to `upload`. `buffer` is the whole body; `folderPath`, when set, nests the object under that folder and is depth-checked. */
 export interface IUploadFile {
@@ -157,7 +157,7 @@ export interface ICopyObjectOptions {
 
 /** `presignPost`: the one object a browser form may be posted under, and its size ceiling. */
 export interface IPresignPostOptions extends IObjectLocation {
-  maxBytes: number;
+  maxSize: ISize;
   contentType?: string;
   expiresIn?: IDuration;
 }
@@ -232,5 +232,5 @@ export interface IStorageHelper {
   replaceObjectTags(opts: IObjectLocation & { tags: Record<string, string> }): Promise<void>;
 
   getMediaType(opts: { mimeType: string }): string;
-  getMimeType(opts: { filename: string }): string;
+  getMIMEType(opts: { filename: string }): string;
 }

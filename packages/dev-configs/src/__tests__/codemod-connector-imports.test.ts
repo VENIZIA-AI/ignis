@@ -4,11 +4,13 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
-import { ConnectorImports, ConnectorSpecifiers } from '../cli/codemod/connector-imports';
-import { CliOutput } from '../common/cli-output';
+import { ConnectorImport, ConnectorSpecifiers } from '../cli/codemod/connector-imports';
+import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
-const rewrite = (source: string, fileName = 'file.ts') =>
-  ConnectorImports.rewrite({ typescript: ts, fileName, source });
+const rewrite = (source: string, fileName = 'file.ts') => {
+  return ConnectorImport.rewrite({ typescript: ts, fileName, source });
+};
 
 describe('devz codemod connector-imports: the rewrite', () => {
   test('every removed sub-path moves to the same name under @venizia/ignis-connectors', () => {
@@ -107,18 +109,18 @@ describe('devz codemod connector-imports: the command', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'connector-imports-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     logs = [];
     warnings = [];
     errors = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation((...args) => {
       warnings.push(args.join(' '));
     });
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });
@@ -129,7 +131,9 @@ describe('devz codemod connector-imports: the command', () => {
   });
 
   const commit = (files: Record<string, string>) => {
-    for (const [path, content] of Object.entries(files)) {
+    const fileEntries = Object.entries(files);
+
+    for (const [path, content] of fileEntries) {
       writeFileSync(join(root, path), content);
     }
 
@@ -150,7 +154,10 @@ describe('devz codemod connector-imports: the command', () => {
     );
   };
 
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
   const OLD = `import { X } from '@venizia/ignis/postgres';\n`;
   const NEW = `import { X } from '@venizia/ignis-connectors/postgres';\n`;
 

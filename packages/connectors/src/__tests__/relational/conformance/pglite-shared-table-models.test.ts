@@ -1,16 +1,20 @@
-import { datasource, model, MetadataRegistry } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { datasource, MetadataRegistry, model } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 // Two models over one drizzle table: the schema object no longer names ONE of them, so the registry
 // drops that mapping rather than answering with whichever registered last - which would apply the
@@ -72,6 +76,7 @@ interface IAccountRow {
 }
 
 let dataSource: SharedTableDataSource;
+
 let repository: TRepository<typeof accountTable>;
 
 beforeAll(async () => {
@@ -115,8 +120,9 @@ describe('a table claimed by two models keeps the settings of the model that nam
 
   // The path that reads the schema map: an included relation is known by its table object alone.
   test('a lookup by the schema object is refused, not answered by one of the two', () => {
-    const resolve = () =>
-      new PostgresFilterBuilder().resolveHiddenProperties({ schema: accountTable });
+    const resolve = () => {
+      return new PostgresFilterBuilder().resolveHiddenProperties({ schema: accountTable });
+    };
 
     expect(resolve).toThrow(/An include through table 'shared_table_account' is refused/);
   });

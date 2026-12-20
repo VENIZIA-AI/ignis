@@ -1,5 +1,5 @@
+import type { TRelationalDriver } from '#src/relational/postgres/drivers/index';
 import { describe, expect, test } from 'bun:test';
-import type { TRelationalDriver } from '@/relational/postgres/drivers';
 
 type TSchema = Record<string, never>;
 
@@ -165,7 +165,9 @@ export const run = (opts: IConformanceOptions): void => {
       const connection = await driver.acquire({ schema: {} });
 
       // Whether the connection is really discarded is driver-specific; accepting the option is not.
-      expect(() => connection.release({ destroy: true })).not.toThrow();
+      expect(() => {
+        return connection.release({ destroy: true });
+      }).not.toThrow();
       expect(releases()).toHaveLength(1);
     });
 

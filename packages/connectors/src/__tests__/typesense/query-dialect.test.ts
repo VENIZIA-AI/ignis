@@ -1,7 +1,8 @@
+import { SearchFilterOutcomes, SearchModes } from '#src/search/core/repositories/common/index';
+import type { ITypesenseSearchQuery } from '#src/search/typesense/repositories/common/index';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { SearchFilterOutcomes, SearchModes } from '@/search/core/repositories/common';
-import type { ITypesenseSearchQuery } from '@/search/typesense/repositories/common';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
 
 describe('TypesenseQueryDialect.toWhere - translation table (spec 7.2)', () => {
   const dialect = new TypesenseQueryDialect();
@@ -71,7 +72,9 @@ describe('TypesenseQueryDialect.toWhere - translation table (spec 7.2)', () => {
   });
 
   test('between throws when value is not a [min, max] tuple', () => {
-    expect(() => dialect.toWhere({ where: { price: { between: [10] } } })).toThrow();
+    expect(() => {
+      return dialect.toWhere({ where: { price: { between: [10] } } });
+    }).toThrow();
   });
 
   describe('ne/is/isn/in aliases (shared-vocabulary parity with PostgresQueryOperators.FNS)', () => {
@@ -98,15 +101,15 @@ describe('TypesenseQueryDialect.toWhere - translation table (spec 7.2)', () => {
     });
 
     test('is: null throws - Typesense has no null representation', () => {
-      expect(() => dialect.toWhere({ where: { status: { is: null } } })).toThrow(
-        /null representation/,
-      );
+      expect(() => {
+        return dialect.toWhere({ where: { status: { is: null } } });
+      }).toThrow(/null representation/);
     });
 
     test('isn: null throws - Typesense has no null representation', () => {
-      expect(() => dialect.toWhere({ where: { status: { isn: null } } })).toThrow(
-        /null representation/,
-      );
+      expect(() => {
+        return dialect.toWhere({ where: { status: { isn: null } } });
+      }).toThrow(/null representation/);
     });
   });
 
@@ -144,7 +147,9 @@ describe('TypesenseQueryDialect - string escaping (injection-safe backtick liter
   const dialect = new TypesenseQueryDialect();
 
   test('a value containing a backtick throws', () => {
-    expect(() => dialect.toWhere({ where: { name: 'x`y' } })).toThrow();
+    expect(() => {
+      return dialect.toWhere({ where: { name: 'x`y' } });
+    }).toThrow();
   });
 
   test('a value containing typesense-operator-looking text stays inside backticks (round-trips as a literal)', () => {
@@ -152,7 +157,9 @@ describe('TypesenseQueryDialect - string escaping (injection-safe backtick liter
   });
 
   test('a bare array containing a backtick-bearing string still throws', () => {
-    expect(() => dialect.toWhere({ where: { tags: ['a', 'x`y'] } })).toThrow();
+    expect(() => {
+      return dialect.toWhere({ where: { tags: ['a', 'x`y'] } });
+    }).toThrow();
   });
 });
 
@@ -160,31 +167,39 @@ describe('TypesenseQueryDialect - NaN/Infinity guard', () => {
   const dialect = new TypesenseQueryDialect();
 
   test('eq: NaN throws instead of emitting "field:=NaN"', () => {
-    expect(() => dialect.toWhere({ where: { price: NaN } })).toThrow(/non-finite/);
+    expect(() => {
+      return dialect.toWhere({ where: { price: NaN } });
+    }).toThrow(/non-finite/);
   });
 
   test('eq: Infinity throws', () => {
-    expect(() => dialect.toWhere({ where: { price: Infinity } })).toThrow(/non-finite/);
+    expect(() => {
+      return dialect.toWhere({ where: { price: Infinity } });
+    }).toThrow(/non-finite/);
   });
 
   test('gt: NaN throws', () => {
-    expect(() => dialect.toWhere({ where: { price: { gt: NaN } } })).toThrow(/non-finite/);
+    expect(() => {
+      return dialect.toWhere({ where: { price: { gt: NaN } } });
+    }).toThrow(/non-finite/);
   });
 
   test('between: NaN in the tuple throws', () => {
-    expect(() => dialect.toWhere({ where: { price: { between: [NaN, 20] } } })).toThrow(
-      /non-finite/,
-    );
+    expect(() => {
+      return dialect.toWhere({ where: { price: { between: [NaN, 20] } } });
+    }).toThrow(/non-finite/);
   });
 
   test('between: -Infinity in the tuple throws', () => {
-    expect(() => dialect.toWhere({ where: { price: { between: [-Infinity, 20] } } })).toThrow(
-      /non-finite/,
-    );
+    expect(() => {
+      return dialect.toWhere({ where: { price: { between: [-Infinity, 20] } } });
+    }).toThrow(/non-finite/);
   });
 
   test('inq: NaN in the array throws', () => {
-    expect(() => dialect.toWhere({ where: { price: { inq: [1, NaN] } } })).toThrow(/non-finite/);
+    expect(() => {
+      return dialect.toWhere({ where: { price: { inq: [1, NaN] } } });
+    }).toThrow(/non-finite/);
   });
 
   test('finite numbers still pass through unaffected', () => {
@@ -197,15 +212,21 @@ describe('TypesenseQueryDialect - untranslatable operators/shapes throw, naming 
   const dialect = new TypesenseQueryDialect();
 
   test('like throws', () => {
-    expect(() => dialect.toWhere({ where: { name: { like: '%john%' } } })).toThrow(/search\(\)/);
+    expect(() => {
+      return dialect.toWhere({ where: { name: { like: '%john%' } } });
+    }).toThrow(/search\(\)/);
   });
 
   test('ilike throws', () => {
-    expect(() => dialect.toWhere({ where: { name: { ilike: '%john%' } } })).toThrow(/search\(\)/);
+    expect(() => {
+      return dialect.toWhere({ where: { name: { ilike: '%john%' } } });
+    }).toThrow(/search\(\)/);
   });
 
   test('regexp throws', () => {
-    expect(() => dialect.toWhere({ where: { name: { regexp: '^j' } } })).toThrow(/search\(\)/);
+    expect(() => {
+      return dialect.toWhere({ where: { name: { regexp: '^j' } } });
+    }).toThrow(/search\(\)/);
   });
 
   // A dotted key is NOT untranslatable - under enable_nested_fields it is an ordinary Typesense
@@ -213,9 +234,9 @@ describe('TypesenseQueryDialect - untranslatable operators/shapes throw, naming 
   // 'field list governs' block below, not the presence of a dot.
 
   test('filter.include present throws', () => {
-    expect(() => dialect.build({ filter: { include: [{ relation: 'posts' }] } })).toThrow(
-      /search\(\)/,
-    );
+    expect(() => {
+      return dialect.build({ filter: { include: [{ relation: 'posts' }] } });
+    }).toThrow(/search\(\)/);
   });
 });
 
@@ -250,7 +271,9 @@ describe('TypesenseQueryDialect - the collection field list governs order and do
   };
 
   test('order naming a field the collection does not declare is a catalogued 400', () => {
-    const error = thrownBy(() => dialect.build({ filter: { order: ['nope DESC'] }, capabilities }));
+    const error = thrownBy(() => {
+      return dialect.build({ filter: { order: ['nope DESC'] }, capabilities });
+    });
 
     expect(error.normalized?.code).toBe(CATALOGUED_UNKNOWN_FIELD);
     // Names BOTH, exactly as the where path does - the caller has to know which engine decided it.
@@ -260,7 +283,9 @@ describe('TypesenseQueryDialect - the collection field list governs order and do
 
   test('order splits the direction off before checking the name', () => {
     // The entry is "field DIRECTION"; checking the raw entry would reject every valid sort.
-    const error = thrownBy(() => dialect.build({ filter: { order: ['nope'] }, capabilities }));
+    const error = thrownBy(() => {
+      return dialect.build({ filter: { order: ['nope'] }, capabilities });
+    });
 
     expect(error.message).toContain("field: 'nope'");
     expect(error.message).not.toContain('nope DESC');
@@ -299,9 +324,9 @@ describe('TypesenseQueryDialect - the collection field list governs order and do
   });
 
   test('where on an undeclared dotted field names the field, NOT JSON paths', () => {
-    const error = thrownBy(() =>
-      dialect.compileWhere({ where: { 'metadata.foo': { gt: 1 } }, capabilities }),
-    );
+    const error = thrownBy(() => {
+      return dialect.compileWhere({ where: { 'metadata.foo': { gt: 1 } }, capabilities });
+    });
 
     expect(error.normalized?.code).toBe(CATALOGUED_UNKNOWN_FIELD);
     expect(error.message).toContain("field: 'metadata.foo'");
@@ -329,9 +354,9 @@ describe('TypesenseQueryDialect.build - order/sortBy', () => {
   });
 
   test('more than 3 order fields throws', () => {
-    expect(() =>
-      dialect.build({ filter: { order: ['a ASC', 'b ASC', 'c ASC', 'd ASC'] } }),
-    ).toThrow();
+    expect(() => {
+      return dialect.build({ filter: { order: ['a ASC', 'b ASC', 'c ASC', 'd ASC'] } });
+    }).toThrow();
   });
 });
 
@@ -513,13 +538,13 @@ describe('TypesenseQueryDialect.applySearchInput - vector clause', () => {
   });
 
   test('non-finite number in nearVector throws', () => {
-    expect(() =>
-      applySemantic({
+    expect(() => {
+      return applySemantic({
         mode: SearchModes.SEMANTIC,
         vectorField: 'embedding',
         nearVector: [1, Number.NaN],
-      }),
-    ).toThrow(/non-finite/);
+      });
+    }).toThrow(/non-finite/);
   });
 
   test('distanceThreshold and ef append after k/alpha', () => {
@@ -563,9 +588,9 @@ describe('TypesenseQueryDialect.applySearchInput - vector clause', () => {
   });
 
   test('semantic mode without nearVector or queryText throws', () => {
-    expect(() => applySemantic({ mode: SearchModes.SEMANTIC, vectorField: 'embedding' })).toThrow(
-      /nearVector.*queryText/,
-    );
+    expect(() => {
+      return applySemantic({ mode: SearchModes.SEMANTIC, vectorField: 'embedding' });
+    }).toThrow(/nearVector.*queryText/);
   });
 
   test('keyword mode carries engineParams (Typesense wire names) onto the query for the verbatim merge', () => {
@@ -738,7 +763,7 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
         textMatchType: 'max_weight',
         rerankHybridMatches: true,
         useCache: true,
-        cacheTtl: 120,
+        cacheTTL: { value: 2, unit: DurationUnits.MINUTE },
         maxCandidates: 8,
       } as ITypesenseSearchQuery,
     });
@@ -793,43 +818,79 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
     expect(wire).toEqual({ q: 'sho' });
   });
 
-  test.each(['numTypos', 'dropTokensThreshold', 'typoTokensThreshold', 'cacheTtl'])(
+  test.each(['numTypos', 'dropTokensThreshold', 'typoTokensThreshold'])(
     '%s must be a non-negative integer, as a field and inside engineParams',
     (key) => {
       for (const bad of [-1, 1.5, Number.NaN, '2']) {
-        expect(() =>
-          dialect.toWireParams({ query: { query: 'sho', [key]: bad } as ITypesenseSearchQuery }),
-        ).toThrow(new RegExp(key));
-        expect(() =>
-          dialect.toWireParams({ query: { query: 'sho', engineParams: { [key]: bad } } }),
-        ).toThrow(new RegExp(key));
+        expect(() => {
+          return dialect.toWireParams({
+            query: { query: 'sho', [key]: bad } as ITypesenseSearchQuery,
+          });
+        }).toThrow(new RegExp(key));
+        expect(() => {
+          return dialect.toWireParams({ query: { query: 'sho', engineParams: { [key]: bad } } });
+        }).toThrow(new RegExp(key));
       }
     },
   );
 
+  test('cacheTTL is a duration: any unit reaches the wire as whole seconds', () => {
+    const wire = dialect.toWireParams({
+      query: {
+        query: 'sho',
+        cacheTTL: { value: 1500, unit: DurationUnits.MILLISECOND },
+      } as ITypesenseSearchQuery,
+    });
+
+    expect(wire['cache_ttl']).toBe(2);
+  });
+
+  test('cacheTTL that is not a duration is refused, as a field and inside engineParams', () => {
+    for (const bad of [120, '2', Number.NaN, { value: -1, unit: DurationUnits.SECOND }]) {
+      expect(() => {
+        return dialect.toWireParams({
+          query: { query: 'sho', cacheTTL: bad } as ITypesenseSearchQuery,
+        });
+      }).toThrow(/cacheTTL/);
+      expect(() => {
+        return dialect.toWireParams({ query: { query: 'sho', engineParams: { cacheTTL: bad } } });
+      }).toThrow(/cacheTTL/);
+    }
+  });
+
+  test('the old key cacheTtl is refused in engineParams, not sent', () => {
+    expect(() => {
+      return dialect.toWireParams({ query: { query: 'sho', engineParams: { cacheTtl: 60 } } });
+    }).toThrow(/renamed to 'cacheTTL'/i);
+  });
+
   test.each([0, -1, 1.5, Number.NaN, '8'])(
     'maxCandidates must be a positive integer, as a field and inside engineParams: %p',
     (bad) => {
-      expect(() =>
-        dialect.toWireParams({
+      expect(() => {
+        return dialect.toWireParams({
           query: { query: 'sho', maxCandidates: bad } as ITypesenseSearchQuery,
-        }),
-      ).toThrow(/maxCandidates/);
-      expect(() =>
-        dialect.toWireParams({ query: { query: 'sho', engineParams: { maxCandidates: bad } } }),
-      ).toThrow(/maxCandidates/);
-      expect(() =>
-        dialect.toWireParams({
+        });
+      }).toThrow(/maxCandidates/);
+      expect(() => {
+        return dialect.toWireParams({
+          query: { query: 'sho', engineParams: { maxCandidates: bad } },
+        });
+      }).toThrow(/maxCandidates/);
+      expect(() => {
+        return dialect.toWireParams({
           query: { query: 'sho', engineParams: { ['max_candidates']: bad } },
-        }),
-      ).toThrow(/max_candidates|maxCandidates/);
+        });
+      }).toThrow(/max_candidates|maxCandidates/);
     },
   );
 
   test('every element of a numTypos list must be a non-negative integer', () => {
-    expect(() =>
-      dialect.toWireParams({ query: { query: 'sho', numTypos: [2, -1] } as ITypesenseSearchQuery }),
-    ).toThrow(/numTypos/);
+    expect(() => {
+      return dialect.toWireParams({
+        query: { query: 'sho', numTypos: [2, -1] } as ITypesenseSearchQuery,
+      });
+    }).toThrow(/numTypos/);
   });
 });
 
@@ -850,9 +911,9 @@ describe('TypesenseQueryDialect.toWireParams - tuning inside engineParams', () =
   ])('the wire name %s is checked like its camelCase name', (key, bad) => {
     const dialect = new TypesenseQueryDialect();
 
-    expect(() =>
-      dialect.toWireParams({ query: { query: 'sho', engineParams: { [key]: bad } } }),
-    ).toThrow(new RegExp(key));
+    expect(() => {
+      return dialect.toWireParams({ query: { query: 'sho', engineParams: { [key]: bad } } });
+    }).toThrow(new RegExp(key));
   });
 
   test('a wire name that is valid passes through unchanged', () => {
@@ -868,29 +929,29 @@ describe('TypesenseQueryDialect.toWireParams - tuning inside engineParams', () =
   test('two spellings of one param are refused, whichever pair is given', () => {
     const dialect = new TypesenseQueryDialect();
 
-    expect(() =>
-      dialect.toWireParams({
+    expect(() => {
+      return dialect.toWireParams({
         query: { query: 'sho', engineParams: { numTypos: 1, ['num_typos']: 2 } },
-      }),
-    ).toThrow(/both set/);
-    expect(() =>
-      dialect.toWireParams({
+      });
+    }).toThrow(/both set/);
+    expect(() => {
+      return dialect.toWireParams({
         query: {
           query: 'sho',
           numTypos: 1,
           engineParams: { ['num_typos']: 2 },
         } as ITypesenseSearchQuery,
-      }),
-    ).toThrow(/both set/);
-    expect(() =>
-      dialect.toWireParams({
+      });
+    }).toThrow(/both set/);
+    expect(() => {
+      return dialect.toWireParams({
         query: {
           query: 'sho',
           numTypos: 1,
           engineParams: { numTypos: 2 },
         } as ITypesenseSearchQuery,
-      }),
-    ).toThrow(/both set/);
+      });
+    }).toThrow(/both set/);
   });
 });
 
@@ -912,11 +973,11 @@ describe('TypesenseQueryDialect.toWireParams - sortBy for the sorts filter.order
     });
 
     expect(wire['sort_by']).toBe(EVAL_SORT);
-    expect(() =>
-      dialect.toWireParams({
+    expect(() => {
+      return dialect.toWireParams({
         query: { query: 'sho', engineParams: { ['sort_by']: 'a:asc,b:asc,c:asc,d:asc' } },
-      }),
-    ).toThrow(/at most 3/);
+      });
+    }).toThrow(/at most 3/);
   });
 
   test('commas inside an _eval expression do not count as sort fields', () => {
@@ -934,14 +995,14 @@ describe('TypesenseQueryDialect.toWireParams - sortBy for the sorts filter.order
   });
 
   test('more than three top-level entries are refused, _eval included', () => {
-    expect(() =>
-      dialect.toWireParams({
+    expect(() => {
+      return dialect.toWireParams({
         query: {
           query: 'sho',
           engineParams: { sortBy: '_eval([(a:=X):1]):desc,_text_match:desc,b:asc,c:asc' },
         },
-      }),
-    ).toThrow(/at most 3 fields \| got: 4/);
+      });
+    }).toThrow(/at most 3 fields \| got: 4/);
   });
 
   test.each([
@@ -954,9 +1015,9 @@ describe('TypesenseQueryDialect.toWireParams - sortBy for the sorts filter.order
     ['(a]'],
     ['[a)'],
   ])('unbalanced input %p is refused, never counted', (bad) => {
-    expect(() =>
-      dialect.toWireParams({ query: { query: 'sho', engineParams: { sortBy: bad } } }),
-    ).toThrow(/Unbalanced/);
+    expect(() => {
+      return dialect.toWireParams({ query: { query: 'sho', engineParams: { sortBy: bad } } });
+    }).toThrow(/Unbalanced/);
   });
 
   test('an empty order builds no sort_by, and a clash in another tuning key reads query.<key>', () => {
@@ -969,9 +1030,9 @@ describe('TypesenseQueryDialect.toWireParams - sortBy for the sorts filter.order
       engineParams: { ['num_typos']: 2 },
     };
 
-    expect(() => dialect.toWireParams({ query: clashing })).toThrow(
-      /'query\.numTypos' and 'num_typos' both set 'num_typos'/,
-    );
+    expect(() => {
+      return dialect.toWireParams({ query: clashing });
+    }).toThrow(/'query\.numTypos' and 'num_typos' both set 'num_typos'/);
   });
 
   test('an undefined sortBy is skipped, as an undefined field of the query is', () => {
@@ -984,12 +1045,12 @@ describe('TypesenseQueryDialect.toWireParams - sortBy for the sorts filter.order
   });
 
   test('a multi-search entry sortBy gets the same checks as engineParams', () => {
-    expect(() =>
-      dialect.toWireParams({ query: { query: 'sho', sortBy: 'a:asc,b:asc,c:asc,d:asc' } }),
-    ).toThrow(/at most 3 fields/);
-    expect(() => dialect.toWireParams({ query: { query: 'sho', sortBy: '' } })).toThrow(
-      /non-empty string/,
-    );
+    expect(() => {
+      return dialect.toWireParams({ query: { query: 'sho', sortBy: 'a:asc,b:asc,c:asc,d:asc' } });
+    }).toThrow(/at most 3 fields/);
+    expect(() => {
+      return dialect.toWireParams({ query: { query: 'sho', sortBy: '' } });
+    }).toThrow(/non-empty string/);
   });
 
   test('the refusal names where each sort came from: a field of the query, then engineParams', () => {
@@ -1008,36 +1069,38 @@ describe('TypesenseQueryDialect.toWireParams - sortBy for the sorts filter.order
   });
 
   test.each([[''], ['   '], [42], [null], [['a:asc']]])('%p is refused', (bad) => {
-    expect(() =>
-      dialect.toWireParams({ query: { query: 'sho', engineParams: { sortBy: bad } } }),
-    ).toThrow(/sortBy/);
+    expect(() => {
+      return dialect.toWireParams({ query: { query: 'sho', engineParams: { sortBy: bad } } });
+    }).toThrow(/sortBy/);
   });
 
   test('sortBy with filter.order is refused, not silently won by one', () => {
     const built = dialect.build({ filter: { order: ['createdAt DESC'] } });
 
-    expect(() =>
-      dialect.toWireParams({ query: { ...built, engineParams: { sortBy: EVAL_SORT } } }),
-    ).toThrow(/both set 'sort_by'/);
+    expect(() => {
+      return dialect.toWireParams({ query: { ...built, engineParams: { sortBy: EVAL_SORT } } });
+    }).toThrow(/both set 'sort_by'/);
   });
 
   test('sort_by with filter.order is refused too: it used to override order silently', () => {
     const built = dialect.build({ filter: { order: ['createdAt DESC'] } });
 
-    expect(() =>
-      dialect.toWireParams({ query: { ...built, engineParams: { ['sort_by']: EVAL_SORT } } }),
-    ).toThrow(/both set 'sort_by'/);
+    expect(() => {
+      return dialect.toWireParams({
+        query: { ...built, engineParams: { ['sort_by']: EVAL_SORT } },
+      });
+    }).toThrow(/both set 'sort_by'/);
   });
 
   test('sortBy and sort_by together are refused', () => {
-    expect(() =>
-      dialect.toWireParams({
+    expect(() => {
+      return dialect.toWireParams({
         query: {
           query: 'sho',
           engineParams: { sortBy: EVAL_SORT, ['sort_by']: 'createdAt:desc' },
         },
-      }),
-    ).toThrow(/both set 'sort_by'/);
+      });
+    }).toThrow(/both set 'sort_by'/);
   });
 
   test('an empty order builds no sort, so sortBy still applies', () => {
@@ -1061,17 +1124,25 @@ describe('TypesenseQueryDialect.toWireParams - sortBy for the sorts filter.order
   test('every sortBy refusal is a 400, so a request body that carries it gets a 4xx', () => {
     const built = dialect.build({ filter: { order: ['createdAt DESC'] } });
     const calls = [
-      () => dialect.toWireParams({ query: { query: 'sho', engineParams: { sortBy: '' } } }),
-      () => dialect.toWireParams({ query: { query: 'sho', engineParams: { sortBy: 42 } } }),
-      () =>
-        dialect.toWireParams({
+      () => {
+        return dialect.toWireParams({ query: { query: 'sho', engineParams: { sortBy: '' } } });
+      },
+      () => {
+        return dialect.toWireParams({ query: { query: 'sho', engineParams: { sortBy: 42 } } });
+      },
+      () => {
+        return dialect.toWireParams({
           query: { query: 'sho', engineParams: { sortBy: 'a:asc,b:asc,c:asc,d:asc' } },
-        }),
-      () =>
-        dialect.toWireParams({
+        });
+      },
+      () => {
+        return dialect.toWireParams({
           query: { query: 'sho', engineParams: { sortBy: EVAL_SORT, ['sort_by']: 'x:asc' } },
-        }),
-      () => dialect.toWireParams({ query: { ...built, engineParams: { sortBy: EVAL_SORT } } }),
+        });
+      },
+      () => {
+        return dialect.toWireParams({ query: { ...built, engineParams: { sortBy: EVAL_SORT } } });
+      },
     ];
 
     for (const call of calls) {

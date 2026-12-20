@@ -1,6 +1,6 @@
 import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 /** What a build and the checks generate, relative to the project root. */
 const GENERATED_PATHS = ['dist', 'node_modules/.cache'];
@@ -27,14 +27,18 @@ export class CleanCommand {
     const { args = [] } = opts;
 
     if (args.includes('--help') || args.includes('-h')) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
 
     if (args.length > 0) {
-      CliOutput.error(
-        `devz clean: unexpected argument ${args.map((arg) => `"${arg}"`).join(', ')}\n${USAGE}`,
+      CLIOutput.error(
+        `devz clean: unexpected argument ${args
+          .map((arg) => {
+            return `"${arg}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -44,7 +48,9 @@ export class CleanCommand {
       rmSync(join(opts.root, path), { recursive: true, force: true });
     }
 
-    for (const entry of readdirSync(opts.root, { withFileTypes: true })) {
+    const directoryEntries = readdirSync(opts.root, { withFileTypes: true });
+
+    for (const entry of directoryEntries) {
       if (entry.isFile() && entry.name.endsWith(BUILD_INFO_SUFFIX)) {
         rmSync(join(opts.root, entry.name), { force: true });
       }

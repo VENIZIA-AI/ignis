@@ -320,21 +320,21 @@ export declare class RelationalDialects extends ConstClass {
 
 Source: `packages/connectors/src/relational/core/drivers/driver.ts`
 
-## `RelationalEntityUtility`
+## `RelationalEntity`
 
 *class*
 
 Helpers for reading facts off an entity table schema.
 
 ```ts
-export declare class RelationalEntityUtility {
+export declare class RelationalEntity {
     static getIdType<T extends TTableSchemaWithId>(opts: {
         entity: T;
     }): import("drizzle-orm").ColumnDataType;
 }
 ```
 
-Source: `packages/connectors/src/relational/core/models/entity-utility.ts`
+Source: `packages/connectors/src/relational/core/models/relational-entity.ts`
 
 ## `RelationalMigrationRunner`
 
@@ -431,7 +431,7 @@ Source: `packages/connectors/src/relational/core/migrations/runner.ts`
 
 Splits `data` into plain columns and JSON-path writes, validating every JSON key before any of it
 becomes SQL. That validation is why this is a base and not a copied skeleton: an engine composing
-through `sql.raw` is injectable the moment it forgets `JsonPathUtility.validateJsonPathComponents`.
+through `sql.raw` is injectable the moment it forgets `JSONPath.validateComponents`.
 
 Subclasses supply only the JSON composition: `jsonb_set` on Postgres, `json_set` on SQLite.
 
@@ -441,7 +441,7 @@ export declare abstract class RelationalUpdateBuilder extends BaseHelper {
      * Wraps `target` so the value lands at `path`. Called once per path, each call receiving the
      * expression built so far, so two paths on one column nest instead of discarding each other.
      */
-    protected abstract composeJsonSet(opts: {
+    protected abstract composeJSONSet(opts: {
         target: SQL;
         path: string[];
         value: unknown;
@@ -460,22 +460,22 @@ export declare abstract class RelationalUpdateBuilder extends BaseHelper {
      * Resolves a JSON-path key to its schema PROPERTY name plus the validated path. The property
      * is what `jsonExpressions` is keyed by, while the emitted SQL quotes the DB column.
      */
-    private resolveJsonTarget;
+    private resolveJSONTarget;
 }
 ```
 
 Source: `packages/connectors/src/relational/core/query/update.ts`
 
-## `RelationDeclarations`
+## `RelationDeclaration`
 
 *class*
 
 Converts relations declared with `many()` and `one()` into the config array the query dialect reads.
 
 ```ts
-export declare class RelationDeclarations {
+export declare class RelationDeclaration {
     /** Flattens the keyed form into the array shape the query dialect reads, taking each relation's name from its key. */
-    static toRelationConfigs(opts: {
+    static toConfigs(opts: {
         relations: TRelationDefinitions;
     }): Array<TRelationConfig>;
 }
@@ -1112,16 +1112,16 @@ export type TUpsertUpdateKey<PersistObject> = Exclude<keyof PersistObject & stri
 
 Source: `packages/connectors/src/relational/core/repositories/common/types.ts`
 
-## `UniqueKeys`
+## `UniqueKey`
 
 *class*
 
 Typed handles on the unique keys a table declares, for `upsert({ on })`. Declare each one once, next to the table or
-as a `static keys` of the entity: `UniqueKeys.of` runs when that module loads, so a wrong name fails at boot, not at
+as a `static keys` of the entity: `UniqueKey.of` runs when that module loads, so a wrong name fails at boot, not at
 the first upsert.
 
 ````ts
-export declare class UniqueKeys {
+export declare class UniqueKey {
     /**
      * The unique index, unique constraint or unique column named `index` on `table`. Throws when no key of the table has
      * that name, when the index is not unique, when one of its columns is an expression (`lower(email)`), or when the
@@ -1130,7 +1130,7 @@ export declare class UniqueKeys {
      * no handle: `upsert` uses it when `on` is omitted.
      * @example
      * ```typescript
-     * import { UniqueKeys } from '@venizia/ignis-connectors/relational';
+     * import { UniqueKey } from '@venizia/ignis-connectors/relational';
      * import { sql } from 'drizzle-orm';
      * import { pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
      *
@@ -1148,7 +1148,7 @@ export declare class UniqueKeys {
      *       .where(sql`${t.deletedAt} is null`),
      *   ],
      * );
-     * const merchantCacheKey = UniqueKeys.of({ table: cache, index: 'self_order_cache_merchant_key' });
+     * const merchantCacheKey = UniqueKey.of({ table: cache, index: 'self_order_cache_merchant_key' });
      * ```
      */
     static of<Schema extends TTableSchemaWithId>(opts: {

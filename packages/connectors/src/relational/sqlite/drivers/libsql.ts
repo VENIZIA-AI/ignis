@@ -1,5 +1,8 @@
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { DuckTyping } from '#src/common/internal/index';
+import { RelationalDialects } from '#src/relational/core/drivers/driver';
 import type { Client } from '@libsql/client';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { ILogger, IPoolControlOptions } from '@venizia/ignis-helpers/core';
 import {
   ApplicationError,
@@ -8,10 +11,9 @@ import {
   getError,
   Parser,
 } from '@venizia/ignis-helpers/core';
-import { DuckTypingUtility } from '@/common/internal';
-import { RelationalDialects } from '@/relational/core/drivers/driver';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { drizzle } from 'drizzle-orm/libsql';
-import type { TSqliteConnection, TSqliteConnector, TSqliteDriver } from './driver';
+import type { TSqliteConnection, TSqliteConnector, TSqliteDriver } from './driver.ts';
 
 /**
  * libsql's own name for a local database file, the
@@ -29,7 +31,7 @@ const NO_ACTIVE_TRANSACTION = 'no transaction is active';
  * Pool knobs the driver forwards, minus `size`: one slot
  * IS the mutual exclusion a single connection lacks.
  */
-export type TLibSqlDriverOptions = Omit<IPoolControlOptions, 'size'> & { client: Client };
+export type TLibSQLDriverOptions = Omit<IPoolControlOptions, 'size'> & { client: Client };
 
 /**
  * Covers `:memory:`, a local file, remote Turso and embedded replicas. Chosen over `better-sqlite3`
@@ -42,7 +44,7 @@ export type TLibSqlDriverOptions = Omit<IPoolControlOptions, 'size'> & { client:
  * Consequence: a query on the `createConnector()` connector while a transaction is open runs INSIDE
  * it. Route work that must stay outside one through `acquire()`.
  */
-export class LibSqlDriver<
+export class LibSQLDriver<
   Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
 > implements TSqliteDriver<Schema, Client> {
   /** The engine this driver speaks; the migration ledger reads it (see {@link RelationalDialects}). */
@@ -63,14 +65,14 @@ export class LibSqlDriver<
    * in the process hangs forever and silently. 30s outlasts any honest SQLite write transaction -
    * one writer at a time is the engine's own limit - and turns a leak into a named error.
    */
-  static readonly DEFAULT_ACQUIRE_TIMEOUT_MS = 30_000;
+  static readonly DEFAULT_ACQUIRE_TIMEOUT: IDuration = { value: 30, unit: DurationUnits.SECOND };
 
-  constructor(opts: TLibSqlDriverOptions) {
-    const { client, acquireTimeoutMs, maxWaitingClients, scope } = opts;
+  constructor(opts: TLibSQLDriverOptions) {
+    const { client, acquireTimeout, maxWaitingClients, scope } = opts;
 
     // A `bun:sqlite` / better-sqlite3 Database leads with prepare()/exec() and has none
     // of these, so the wrong driver class fails here rather than at the first query.
-    const isLibSqlClient = DuckTypingUtility.hasMembers({
+    const isLibSQLClient = DuckTyping.hasMembers({
       value: client,
       members: {
         execute: 'function',
@@ -80,24 +82,28 @@ export class LibSqlDriver<
       },
     });
 
-    if (!isLibSqlClient) {
+    if (!isLibSQLClient) {
       throw getError({
-        message: `[${LibSqlDriver.name}] Expected an \`@libsql/client\` Client | Got a client without execute()/batch()/transaction() - a \`bun:sqlite\` Database? | Construct \`createClient({ url: 'file:./data.db' })\``,
+        message: `[${LibSQLDriver.name}] Expected an \`@libsql/client\` Client | Got a client without execute()/batch()/transaction() - a \`bun:sqlite\` Database? | Construct \`createClient({ url: 'file:./data.db' })\``,
       });
     }
 
     this.client = client;
     // Not `LoggerFactory`: it reaches the helpers root barrel, which pulls `ioredis` and fails a
     // browser bundle on `tls`.
-    this.logger = new BaseHelper({ scope: LibSqlDriver.name }).getLogger();
+    this.logger = new BaseHelper({ scope: LibSQLDriver.name }).getLogger();
 
     this.slot = new BasePoolHelper<Client>({
       size: 1,
-      acquireTimeoutMs: acquireTimeoutMs ?? LibSqlDriver.DEFAULT_ACQUIRE_TIMEOUT_MS,
+      acquireTimeout: acquireTimeout ?? LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT,
       maxWaitingClients,
-      scope: scope ?? LibSqlDriver.name,
-      create: () => this.client,
-      destroy: (resource) => this.scrubSession({ resource }),
+      scope: scope ?? LibSQLDriver.name,
+      create: () => {
+        return this.client;
+      },
+      destroy: (resource) => {
+        return this.scrubSession({ resource });
+      },
     });
   }
 
@@ -110,7 +116,7 @@ export class LibSqlDriver<
     // error - the transaction would silently not exist.
     if (this.client.protocol !== FILE_PROTOCOL) {
       ApplicationError.throwNotSupported({
-        scope: LibSqlDriver.name,
+        scope: LibSQLDriver.name,
         feature: `Explicit transactions over a '${this.client.protocol}' libsql client - every statement runs on its own connection, so BEGIN cannot hold; use a \`file:\` or \`:memory:\` url, or an embedded replica`,
       });
     }
@@ -124,7 +130,7 @@ export class LibSqlDriver<
       client = result2;
     } catch (error) {
       throw getError({
-        message: `[${LibSqlDriver.name}][acquire] Could not borrow the single libsql connection | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeoutMs\``,
+        message: `[${LibSQLDriver.name}][acquire] Could not borrow the single libsql connection | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeout\``,
       });
     }
 

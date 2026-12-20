@@ -1,7 +1,7 @@
-import { AbstractLogger } from '../base/abstract';
-import { ConsoleLogger } from '../base/console';
-import { LoggerDebugGate } from '../common/debug-gate';
-import { type ILogger, type ILoggerProvider, LogLevels, type TLogLevel } from '../common/types';
+import { AbstractLogger } from '../abstract.ts';
+import { LoggerDebugGate } from '../common/debug-gate.ts';
+import { type ILogger, type ILoggerProvider, LogLevels, type TLogLevel } from '../common/types.ts';
+import { ConsoleLogger } from '../console.ts';
 
 /**
  * Stable wrapper the factory hands out. The delegate is resolved on the first log call or by `use()`, never at
@@ -98,7 +98,9 @@ class LoggerDelegator extends AbstractLogger {
 
 /** A bundle can carry two copies of this module - the application's ESM import and core's CJS require. The chosen provider, the level and a counter of choices live in these globalThis slots so `use()` in one copy is seen, on the next line, by the loggers of the other. */
 const PROVIDER_SLOT = Symbol.for('ignis:logger-provider');
+
 const LEVEL_SLOT = Symbol.for('ignis:logger-level');
+
 const GENERATION_SLOT = Symbol.for('ignis:logger-generation');
 
 /**
@@ -133,7 +135,9 @@ export class LoggerFactory {
     Reflect.set(globalThis, PROVIDER_SLOT, provider);
     this.bumpGeneration();
 
-    for (const wrapper of this.cache.values()) {
+    const cachedWrappers = this.cache.values();
+
+    for (const wrapper of cachedWrappers) {
       wrapper.repoint(provider);
     }
   }
@@ -187,13 +191,19 @@ export class LoggerFactory {
     LoggerDebugGate.force({ isOpen: undefined });
     this.bumpGeneration();
 
-    for (const wrapper of this.cache.values()) {
+    const activeWrappers = this.cache.values();
+
+    for (const wrapper of activeWrappers) {
       wrapper.repoint(ConsoleLogger);
     }
   }
 
   static getLogger(scopes: string[]): ILogger {
-    const scope = scopes.filter((part) => part.length > 0).join('-');
+    const scope = scopes
+      .filter((part) => {
+        return part.length > 0;
+      })
+      .join('-');
     let cached = this.cache.get(scope);
 
     if (!cached) {

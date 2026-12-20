@@ -4,21 +4,33 @@
  * that axios connected where the guard said, and nowhere else (an unpinned axios would fail with ENOTFOUND).
  */
 
+import { DurationUnits } from '#src/common/constants/duration';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
 
-const realDnsModule = await import('node:dns/promises');
-const realDns = { ...realDnsModule };
-const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => []);
+const realDNSModule = await import('node:dns/promises');
 
-await mock.module('node:dns/promises', () => ({ lookup: lookupMock }));
+const realDNS = { ...realDNSModule };
 
-const { UrlGuard } = await import('@/modules/network/utilities/url-safety/guard');
-const { UrlPolicy } = await import('@/modules/network/utilities/url-safety/policy');
-const { AxiosFetcher } = await import('@/modules/network/http-request/fetcher/axios-fetcher');
+const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => {
+  return [];
+});
 
-const answer = (...addresses: string[]) =>
-  addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
+await mock.module('node:dns/promises', () => {
+  return { lookup: lookupMock };
+});
+
+const { URLGuard } = await import('#src/modules/network/url/safety/guard');
+
+const { URLPolicy } = await import('#src/modules/network/url/safety/policy');
+
+const { AxiosFetcher } = await import('#src/modules/network/http-request/fetcher/axios-fetcher');
+
+const answer = (...addresses: string[]) => {
+  return addresses.map((address) => {
+    return { address, family: address.includes(':') ? 6 : 4 };
+  });
+};
 
 const startServer = (opts: { hostname: string; port?: number; label: string }) => {
   const seen: Array<{ path: string; host: string | null }> = [];
@@ -42,22 +54,25 @@ const startServer = (opts: { hostname: string; port?: number; label: string }) =
 };
 
 const policy = { allowedSchemes: ['http:', 'https:'], maxRedirects: 3 };
+
 const servers: Array<ReturnType<typeof Bun.serve>> = [];
 
 beforeEach(() => {
   lookupMock.mockReset();
   // Loopback stands in for a public address, so a local server can be the vetted target.
-  const original = UrlPolicy.isNonPublicAddress.bind(UrlPolicy);
+  const original = URLPolicy.isNonPublicAddress.bind(URLPolicy);
 
-  spyOn(UrlPolicy, 'isNonPublicAddress').mockImplementation((opts) =>
-    opts.address === '127.0.0.1' || opts.address === '127.0.0.2' ? false : original(opts),
-  );
+  spyOn(URLPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
+    return opts.address === '127.0.0.1' || opts.address === '127.0.0.2' ? false : original(opts);
+  });
 });
 
 afterEach(async () => {
   mock.restore();
 
-  for (const server of servers.splice(0)) {
+  const drainedServers = servers.splice(0);
+
+  for (const server of drainedServers) {
     await server.stop(true);
   }
 });
@@ -65,7 +80,9 @@ afterEach(async () => {
 afterAll(async () => {
   mock.restore();
   // Later files in this process resolve names for real again.
-  await mock.module('node:dns/promises', () => realDns);
+  await mock.module('node:dns/promises', () => {
+    return realDNS;
+  });
 });
 
 describe('AxiosFetcher with a guard connects to the vetted address', () => {
@@ -74,7 +91,7 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
     servers.push(server);
     lookupMock.mockResolvedValue(answer('127.0.0.1'));
 
-    const fetcher = new AxiosFetcher({ name: 'pin', guardEngine: UrlGuard });
+    const fetcher = new AxiosFetcher({ name: 'pin', guardEngine: URLGuard });
     const response = await fetcher.get({
       url: `http://pinned.invalid:${server.port}/x`,
       guard: policy,
@@ -93,7 +110,7 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
       .mockResolvedValueOnce(answer('127.0.0.1'))
       .mockResolvedValueOnce(answer('127.0.0.2'))
       .mockResolvedValueOnce(answer('127.0.0.1'));
-    const fetcher = new AxiosFetcher({ name: 'leak', guardEngine: UrlGuard });
+    const fetcher = new AxiosFetcher({ name: 'leak', guardEngine: URLGuard });
     const url = `http://rotating.invalid:${first.server.port}/x`;
 
     const answers: unknown[] = [];
@@ -112,29 +129,33 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
     servers.push(server);
     lookupMock.mockResolvedValue(answer('10.0.0.5'));
 
-    const fetcher = new AxiosFetcher({ name: 'private', guardEngine: UrlGuard });
-    const error = await RejectionUtility.rejectionOf({
+    const fetcher = new AxiosFetcher({ name: 'private', guardEngine: URLGuard });
+    const error = await Rejection.of({
       task: fetcher.get({ url: `http://internal.invalid:${server.port}/x`, guard: policy }),
     });
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect(seen).toHaveLength(0);
   });
 
   test('a redirect into a host that resolves to a private address is refused on that hop', async () => {
     const { server, seen } = startServer({ hostname: '127.0.0.1', label: 'A' });
     servers.push(server);
-    lookupMock.mockImplementation(async (hostname: string) =>
-      hostname === 'internal.test' ? answer('10.0.0.5') : answer('127.0.0.1'),
-    );
+    lookupMock.mockImplementation(async (hostname: string) => {
+      return hostname === 'internal.test' ? answer('10.0.0.5') : answer('127.0.0.1');
+    });
 
-    const fetcher = new AxiosFetcher({ name: 'hop', guardEngine: UrlGuard });
-    const error = await RejectionUtility.rejectionOf({
+    const fetcher = new AxiosFetcher({ name: 'hop', guardEngine: URLGuard });
+    const error = await Rejection.of({
       task: fetcher.get({ url: `http://public.invalid:${server.port}/to-internal`, guard: policy }),
     });
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
-    expect(seen.map((hit) => hit.path)).toEqual(['/to-internal']);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
+    expect(
+      seen.map((hit) => {
+        return hit.path;
+      }),
+    ).toEqual(['/to-internal']);
   });
 
   test('every retry attempt re-resolves and re-pins', async () => {
@@ -153,11 +174,17 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
     });
     servers.push(flaky);
 
-    const fetcher = new AxiosFetcher({ name: 'retry', guardEngine: UrlGuard });
+    const fetcher = new AxiosFetcher({ name: 'retry', guardEngine: URLGuard });
     const response = await fetcher.get({
       url: `http://flaky.invalid:${flaky.port}/x`,
       guard: policy,
-      retry: { maxAttempts: 2, backoff: { initialDelayMs: 1, maxDelayMs: 2 } },
+      retry: {
+        maxAttempts: 2,
+        backoff: {
+          initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+          maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+        },
+      },
     });
 
     expect(response.data).toBe('yes');
@@ -167,12 +194,12 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
   test('a body that cannot be sent twice is not replayed to another origin', async () => {
     const { server } = startServer({ hostname: '127.0.0.1', label: 'A' });
     servers.push(server);
-    lookupMock.mockImplementation(async (hostname: string) =>
-      hostname === 'internal.test' ? answer('10.0.0.5') : answer('127.0.0.1'),
-    );
+    lookupMock.mockImplementation(async (hostname: string) => {
+      return hostname === 'internal.test' ? answer('10.0.0.5') : answer('127.0.0.1');
+    });
 
-    const fetcher = new AxiosFetcher({ name: 'replay', guardEngine: UrlGuard });
-    const error = await RejectionUtility.rejectionOf({
+    const fetcher = new AxiosFetcher({ name: 'replay', guardEngine: URLGuard });
+    const error = await Rejection.of({
       task: fetcher.post({
         url: `http://public.invalid:${server.port}/to-internal`,
         body: { a: 1 },
@@ -181,6 +208,6 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
     });
 
     // A POST answered 302 becomes a GET without the body, and the hop to the private host is refused by the guard.
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
   });
 });

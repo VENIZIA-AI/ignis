@@ -1,28 +1,28 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '#src/applications/index';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs } from '@/base/applications';
-import { repository } from '@/base/metadata';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs } from '#src/applications/index';
+import { repository } from '#src/metadata/index';
 import { PGlite } from '@electric-sql/pglite';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,
   DefaultCRUDRepository,
+  PGliteCRUDRepository,
   PostgresIdEnricher,
 } from '@venizia/ignis-connectors/postgres';
-import { PGliteCRUDRepository } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
+  BindingKey,
   datasource,
   type IApplicationInfo,
   model,
   type TAnyDataSourceSchema,
-  BindingKeys,
 } from '@venizia/ignis-kernel';
-import { pgTable, text } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { pgTable, text } from 'drizzle-orm/pg-core';
 
 const memoTable = pgTable('PgliteDiMemo', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
@@ -104,10 +104,10 @@ describe('PGliteCRUDRepository through dependency injection, on a real PGlite', 
 
   test('the container resolves both repositories and injects the same datasource into each', () => {
     const viaPGlite = application.get({
-      key: BindingKeys.build<PGliteMemoRepository>({ key: 'repositories.PGliteMemoRepository' }),
+      key: BindingKey.build<PGliteMemoRepository>({ key: 'repositories.PGliteMemoRepository' }),
     });
     const viaDefault = application.get({
-      key: BindingKeys.build<DefaultMemoRepository>({ key: 'repositories.DefaultMemoRepository' }),
+      key: BindingKey.build<DefaultMemoRepository>({ key: 'repositories.DefaultMemoRepository' }),
     });
 
     expect(viaPGlite).toBeInstanceOf(PGliteMemoRepository);
@@ -120,10 +120,10 @@ describe('PGliteCRUDRepository through dependency injection, on a real PGlite', 
 
   test('a write and a read work through the PGlite form, and the default form sees the row', async () => {
     const viaPGlite = application.get({
-      key: BindingKeys.build<PGliteMemoRepository>({ key: 'repositories.PGliteMemoRepository' }),
+      key: BindingKey.build<PGliteMemoRepository>({ key: 'repositories.PGliteMemoRepository' }),
     });
     const viaDefault = application.get({
-      key: BindingKeys.build<DefaultMemoRepository>({ key: 'repositories.DefaultMemoRepository' }),
+      key: BindingKey.build<DefaultMemoRepository>({ key: 'repositories.DefaultMemoRepository' }),
     });
 
     const created = await viaPGlite.create({ data: { title: 'written through the PGlite form' } });

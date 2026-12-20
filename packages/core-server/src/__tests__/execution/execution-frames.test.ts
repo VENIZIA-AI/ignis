@@ -1,5 +1,6 @@
-import { ExecutionRunner } from '@/base/execution';
-import { Execution, ExecutionModes } from '@/helpers';
+import { ExecutionRunner } from '#src/execution/index';
+import { Execution, ExecutionModes } from '#src/helpers/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
 
@@ -16,7 +17,9 @@ describe('the frames of ExecutionRunner', () => {
     const frame = Execution.run({
       mode: ExecutionModes.SCOPED,
       userId: 7,
-      task: () => Execution.current(),
+      task: () => {
+        return Execution.current();
+      },
     });
 
     expect(frame).toEqual({ mode: ExecutionModes.SCOPED, userId: 7, values: {} });
@@ -25,10 +28,21 @@ describe('the frames of ExecutionRunner', () => {
 
   test('a nested frame inherits request, user and values, never the mode or the reason', async () => {
     // What the runner reads off a request: its variables.
-    const request = { get: () => undefined };
+    const request = {
+      get: () => {
+        return undefined;
+      },
+    };
     const inner = ExecutionFrames.run({
       frame: { mode: ExecutionModes.SYSTEM, reason: 'outer', request, userId: 1, values: {} },
-      task: () => Execution.run({ mode: ExecutionModes.SCOPED, task: () => Execution.current() }),
+      task: () => {
+        return Execution.run({
+          mode: ExecutionModes.SCOPED,
+          task: () => {
+            return Execution.current();
+          },
+        });
+      },
     });
 
     expect(inner).toEqual({ mode: ExecutionModes.SCOPED, request, userId: 1, values: {} });
@@ -39,7 +53,9 @@ describe('the frames of ExecutionRunner', () => {
       mode: ExecutionModes.SYSTEM,
       reason: 'reaper',
       userId: 'cron',
-      task: () => Execution.current(),
+      task: () => {
+        return Execution.current();
+      },
     });
 
     expect(frame).toEqual({
@@ -54,9 +70,15 @@ describe('the frames of ExecutionRunner', () => {
     let isRun = false;
 
     for (const reason of ['', '   ']) {
-      const failure = await failureOf(async () =>
-        Execution.run({ mode: ExecutionModes.SYSTEM, reason, task: () => (isRun = true) }),
-      );
+      const failure = await failureOf(async () => {
+        return Execution.run({
+          mode: ExecutionModes.SYSTEM,
+          reason,
+          task: () => {
+            return (isRun = true);
+          },
+        });
+      });
 
       expect(failure).toContain('reason');
     }
@@ -69,7 +91,14 @@ describe('the frames of ExecutionRunner', () => {
       const run: unknown = Reflect.get(Execution, 'run');
       const failure = await failureOf(async () => {
         if (typeof run === 'function') {
-          await Reflect.apply(run, Execution, [{ mode, task: () => undefined }]);
+          await Reflect.apply(run, Execution, [
+            {
+              mode,
+              task: () => {
+                return undefined;
+              },
+            },
+          ]);
         }
       });
 
@@ -82,7 +111,13 @@ describe('the frames of ExecutionRunner', () => {
     const failure = await failureOf(async () => {
       if (typeof run === 'function') {
         await Reflect.apply(run, Execution, [
-          { mode: ExecutionModes.SYSTEM, reason: 7, task: () => undefined },
+          {
+            mode: ExecutionModes.SYSTEM,
+            reason: 7,
+            task: () => {
+              return undefined;
+            },
+          },
         ]);
       }
     });
@@ -94,7 +129,9 @@ describe('the frames of ExecutionRunner', () => {
     const failure = await failureOf(async () => {
       ExecutionFrames.run({
         frame: { mode: ExecutionModes.SYSTEM, values: {} },
-        task: () => undefined,
+        task: () => {
+          return undefined;
+        },
       });
     });
 
@@ -121,12 +158,15 @@ describe('the frames of ExecutionRunner', () => {
   test('a root frame inherits nothing', async () => {
     const root = ExecutionFrames.run({
       frame: { mode: ExecutionModes.SCOPED, request: {}, userId: 1, values: {} },
-      task: () =>
-        Execution.run({
+      task: () => {
+        return Execution.run({
           mode: ExecutionModes.SCOPED,
           isRoot: true,
-          task: () => Execution.current(),
-        }),
+          task: () => {
+            return Execution.current();
+          },
+        });
+      },
     });
 
     expect(root).toEqual({ mode: ExecutionModes.SCOPED, values: {} });
@@ -135,7 +175,9 @@ describe('the frames of ExecutionRunner', () => {
   test('a frame cannot be changed by the task that reads it', async () => {
     const frame = Execution.run({
       mode: ExecutionModes.SCOPED,
-      task: () => Execution.current(),
+      task: () => {
+        return Execution.current();
+      },
     });
 
     expect(Object.isFrozen(frame)).toBe(true);
@@ -143,19 +185,23 @@ describe('the frames of ExecutionRunner', () => {
   });
 
   test('concurrent runs never read each other', async () => {
-    const users = Array.from({ length: 200 }, (_value, index) => index);
+    const users = Array.from({ length: 200 }, (_value, index) => {
+      return index;
+    });
     const seen = await Promise.all(
-      users.map((userId) =>
-        Execution.run({
+      users.map((userId) => {
+        return Execution.run({
           mode: ExecutionModes.SCOPED,
           userId,
           task: async () => {
-            await Execution.sleep({ ms: userId % 5 });
+            await Execution.sleep({
+              duration: { value: userId % 5, unit: DurationUnits.MILLISECOND },
+            });
 
             return Execution.current()?.userId;
           },
-        }),
-      ),
+        });
+      }),
     );
 
     expect(seen).toEqual(users);

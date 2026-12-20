@@ -1,6 +1,6 @@
+import { NodePostgresDriver } from '#src/relational/postgres/drivers/node-postgres';
 import { describe, expect, test } from 'bun:test';
-import { NodePostgresDriver } from '@/relational/postgres/drivers/node-postgres';
-import { isPool } from './fake-pg-client';
+import { isPool } from './fake-pg-client.ts';
 
 /** `acquire()` checks a connection OUT before building the Drizzle connector: if that construction throws, the connection must be handed back or every later `beginTransaction()` leaks one until the pool is exhausted. */
 const buildFakePool = () => {
@@ -8,11 +8,19 @@ const buildFakePool = () => {
 
   const pool = {
     totalCount: 0,
-    connect: async () => ({
-      query: async () => ({ rows: [], rowCount: 0 }),
-      release: (error?: unknown) => released.push(error ?? 'clean'),
-    }),
-    end: async () => undefined,
+    connect: async () => {
+      return {
+        query: async () => {
+          return { rows: [], rowCount: 0 };
+        },
+        release: (error?: unknown) => {
+          return released.push(error ?? 'clean');
+        },
+      };
+    },
+    end: async () => {
+      return undefined;
+    },
   };
 
   if (!isPool(pool)) {

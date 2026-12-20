@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CleanCommand } from '../cli/clean';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const touch = (opts: { root: string; path: string }) => {
   const target = join(opts.root, opts.path);
@@ -50,7 +50,7 @@ describe('devz clean', () => {
     touch({ root, path: 'dist/index.js' });
     touch({ root, path: 'tsconfig.tsbuildinfo' });
     const logs: string[] = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
 
@@ -66,7 +66,7 @@ describe('devz clean', () => {
   test('an unknown flag or argument exits 2 and deletes nothing', () => {
     touch({ root, path: 'dist/index.js' });
     touch({ root, path: 'tsconfig.tsbuildinfo' });
-    spyOn(CliOutput, 'error').mockImplementation(() => {});
+    spyOn(CLIOutput, 'error').mockImplementation(() => {});
 
     for (const args of [['--halp'], ['dist'], ['--force', '--help-me']]) {
       expect(CleanCommand.run({ root, args })).toBe(2);

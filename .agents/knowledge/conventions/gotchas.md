@@ -7,6 +7,7 @@ tags: [conventions, gotchas, debugging]
 ---
 
 <!-- okf:generated:contents start -->
+
 **Contents**
 
 - [Run `bun test` from the package root, never the repo root](#run-bun-test-from-the-package-root-never-the-repo-root)
@@ -25,7 +26,7 @@ tags: [conventions, gotchas, debugging]
 - [bun install reformats the committed bun.lock](#bun-install-reformats-the-committed-bunlock)
 - [Bun can silently drop @inject when tsconfig extends isn't resolved](#bun-can-silently-drop-inject-when-tsconfig-extends-isnt-resolved)
 - [Under bun-runs-source, a type used on a decorated member must come from `import type`](#under-bun-runs-source-a-type-used-on-a-decorated-member-must-come-from-import-type)
-- [The artifact generator never executes a module](#the-artifact-generator-never-executes-a-module)
+- [The artifact scanner never executes a module](#the-artifact-scanner-never-executes-a-module)
 - [A dynamic `import('./own-module')` in library code makes bun bundle the barrel with undefined exports](#a-dynamic-importown-module-in-library-code-makes-bun-bundle-the-barrel-with-undefined-exports)
 - [`bun build` folds `process.env.NODE_ENV` into the BUILD machine's value](#bun-build-folds-processenvnode_env-into-the-build-machines-value)
 - [A published env name nobody reads is worse than no name at all](#a-published-env-name-nobody-reads-is-worse-than-no-name-at-all)
@@ -42,15 +43,15 @@ tags: [conventions, gotchas, debugging]
 - [Do not name a schema `ErrorResponse`](#do-not-name-a-schema-errorresponse)
 - [The model says what the server stamps](#the-model-says-what-the-server-stamps)
 - [Only tsconfig.json stays at a project root](#only-tsconfigjson-stays-at-a-project-root)
-- [tsc-alias must read the root tsconfig.json](#tsc-alias-must-read-the-root-tsconfigjson)
+- [`#src` resolves in `dist` only through the marker file](#src-resolves-in-dist-only-through-the-marker-file)
 - [A stale .configs/builders/*.tsbuildinfo makes tsc emit nothing](#a-stale-configsbuilderstsbuildinfo-makes-tsc-emit-nothing)
-- [ignorePatterns in a .configs file resolve against .configs](#ignorepatterns-in-a-configs-file-resolve-against-configs)
-- [oxlint finds bugs ESLint missed](#oxlint-finds-bugs-eslint-missed)
+- [A config file named base.ts is read as ESLint and lints nothing](#a-config-file-named-basets-is-read-as-eslint-and-lints-nothing)
+- [A rule in [lint.rules] replaces the preset's entry and applies to tests](#a-rule-in-lintrules-replaces-the-presets-entry-and-applies-to-tests)
+- [A cast ends an optional chain](#a-cast-ends-an-optional-chain)
 - [bun fmt formats long unions in its default flavor unless flavor is oxfmt](#bun-fmt-formats-long-unions-in-its-default-flavor-unless-flavor-is-oxfmt)
 - [Makefile: a $(call) glob with a comma, and .PHONY pattern rules](#makefile-a-call-glob-with-a-comma-and-phony-pattern-rules)
-- [The ESLint config is .mjs: a TypeScript one needs jiti](#the-eslint-config-is-mjs-a-typescript-one-needs-jiti)
-- [oxlint exits 0 on warnings](#oxlint-exits-0-on-warnings)
 - [Related](#related)
+
 <!-- okf:generated:contents end -->
 
 Traps worth knowing before you hit them yourself. Look for yours here first.
@@ -65,14 +66,13 @@ Traps worth knowing before you hit them yourself. Look for yours here first.
 **Lint, format and config layout**
 
 - [Only `tsconfig.json` stays at a project root](#only-tsconfigjson-stays-at-a-project-root)
-- [`tsc-alias` must read the root `tsconfig.json`](#tsc-alias-must-read-the-root-tsconfigjson)
+- [`#src` resolves in `dist` only through the marker file](#src-resolves-in-dist-only-through-the-marker-file)
 - [A stale `.configs/builders/*.tsbuildinfo` makes `tsc` emit nothing](#a-stale-configstsbuildinfo-makes-tsc-emit-nothing)
-- [`ignorePatterns` in a `.configs/` file resolve against `.configs/`](#ignorepatterns-in-a-configs-file-resolve-against-configs)
-- [oxlint finds bugs ESLint missed](#oxlint-finds-bugs-eslint-missed)
+- [A config file named base.ts is read as ESLint and lints nothing](#a-config-file-named-basets-is-read-as-eslint-and-lints-nothing)
+- [A rule in [lint.rules] replaces the preset's entry and applies to tests](#a-rule-in-lintrules-replaces-the-presets-entry-and-applies-to-tests)
+- [A cast ends an optional chain](#a-cast-ends-an-optional-chain)
 - [bun fmt formats long unions in its default flavor unless flavor is oxfmt](#bun-fmt-formats-long-unions-in-its-default-flavor-unless-flavor-is-oxfmt)
 - [Makefile: a `$(call ...)` glob with a comma, and `.PHONY` pattern rules](#makefile-a-call-glob-with-a-comma-and-phony-pattern-rules)
-- [The ESLint config is `.mjs`: a TypeScript one needs `jiti`](#the-eslint-config-is-mjs-a-typescript-one-needs-jiti)
-- [oxlint exits 0 on warnings](#oxlint-exits-0-on-warnings)
 
 **Browser purity**
 
@@ -94,7 +94,7 @@ Traps worth knowing before you hit them yourself. Look for yours here first.
 
 - [Every constructor parameter needs `@inject`](#every-constructor-parameter-needs-inject)
 - [Kernel state is realm-anchored, so never reach for `instanceof` across packages](#kernel-state-is-realm-anchored-so-never-reach-for-instanceof-across-packages)
-- [The artifact generator never executes a module](#the-artifact-generator-never-executes-a-module)
+- [The artifact scanner never executes a module](#the-artifact-scanner-never-executes-a-module)
 
 **Dependencies and pinning**
 
@@ -186,17 +186,17 @@ not close it either - the directive then resolves through node module resolution
 
 This reaches **any** consumer of those published types, not just `core-worker`.
 `examples/browser-bff` reproduces it from its own import graph. So the author-time defence in both is
-a `no-restricted-globals` and `no-restricted-imports` block in `.configs/lints/eslint.config.mjs`, with the builtin
+a `no-restricted-globals` and `no-restricted-imports` block in `.configs/linters/oxlint.config.ts`, with the builtin
 list derived from `node:module`'s `builtinModules` rather than hand-written. Scope the `files` glob to
 `{ts,tsx,mts,cts}`: a package that sets `jsx` can have a `.tsx` production file, and a `.ts`-only glob
 leaves it with no rule at all.
 
 `setImmediate` and `clearImmediate` are the accident case. They ride the same `@types/node` leak, so
-the editor offers them in autocomplete, ESLint is silent without the rule, and the bundle scan sees
+the editor offers them in autocomplete, the linter is silent without the rule, and the bundle scan sees
 nothing. In a browser Worker they are a `ReferenceError`.
 
 What no static rule reaches: computed member access (`globalThis['process']`), a variable import
-specifier, and an inline `eslint-disable`. `make purity` backstops the first two.
+specifier, and an inline `oxlint-disable` or `eslint-disable`. `make purity` backstops the first two.
 
 ## make purity derives its rows from `exports`, never from a hand-written list
 
@@ -238,10 +238,8 @@ Two traps come with the build. A `"sideEffects": false` package lets a bundler d
 `Reflect.defineMetadata is not a function` - in the PRODUCTION build only, since dev serves modules
 unbundled. The packages that import it therefore list their entry:
 `"sideEffects": ["./dist/esm/index.js"]`; the marker file `dist/esm/package.json` carries the same list
-re-rooted. And the ESM build needs
-`"tsc-alias": { "resolveFullPaths": true }`: without the `.js` extension `bun build` cannot resolve
-an extensionless FILE import (a directory with an `index.js` resolves either way, which is why this
-looks like it works until it doesn't).
+re-rooted. And the emitted files need their `.js` extension: without it `bun build` cannot resolve
+an extensionless FILE import. Sources write `.ts` and `rewriteRelativeImportExtensions` makes `tsc` emit `.js`.
 
 ## A purity verdict can change with the Bun version, and a waiver is exact both ways
 
@@ -249,7 +247,7 @@ The probe spawns the `bun` on `PATH`, so the bundler's own bugs are part of the 
 1.4.0 emitted `connectors/postgres/supabase` under `--target=browser` with the `drizzle-orm/supabase`
 re-exports listed but unbound, and the row was waived as impure; Bun 1.4.1 binds them, and the same
 waiver failed a connectors release with "STALE WAIVER" because the workflow then installed
-`bun-version: latest`; every workflow now pins `'1.4.5'`. Before a
+`bun-version: latest`; every workflow now pins `'1.5.0'`. Before a
 release, run `make purity-<package>` on the Bun version the release workflow pins, and when a waiver goes stale, delete it rather than loosening the gate.
 
 ## `bun update` rewrites peerDependencies floors, not only devDependencies
@@ -303,7 +301,7 @@ Worker are separate realms and still get one registry each, which is correct - t
 applications.
 
 The same rule holds in helpers, which has no `SingletonRealm`: `LoggerFactory`'s provider and level, `AppEnvs`
-and `ModuleUtility`'s registry each live in a `globalThis` slot keyed `Symbol.for('ignis:<name>')` (2026-09-06;
+and `Modular`'s registry each live in a `globalThis` slot keyed `Symbol.for('ignis:<name>')` (2026-09-06;
 two of the three were bare module instances before, and a consumer's `AppEnvs.set()` in one copy was invisible to
 the other). A new module-level singleton in helpers follows the same shape, and its test loads the module
 twice through `require` plus `delete require.cache[path]` - a `?query` import does not give Bun a second copy.
@@ -415,18 +413,19 @@ restated the flags (2026-10-17).
 `bun src/index.ts` transpiles each file alone. A decorated member whose type is imported by value -
 `@provide` returning `IHealthCheckOptions`, a class-decorated constructor taking `IControllerOptions` -
 keeps that import alive for `design:*` metadata, and linking then fails with `Export named 'X' not
-found` against the dist. `import type { ... }` fixes it, and since issue #184 the base oxlint preset enforces
+found` against the dist. `import type { ... }` fixes it, and since issue #184 the base lint preset enforces
 it (`typescript/consistent-type-imports`, `fixStyle: inline-type-imports`), so a value import of a type fails lint. `tsc` output is unaffected (types are
 elided), so an application that builds first and runs `bun dist/index.js` never sees it - only a
 source-run probe does. The 2026-09-23 examples refresh removed the last value-imported
 `IControllerOptions` in `examples/rpc-api-server`; check a new example's constructors before
 assuming the pattern is gone everywhere.
 
-## The artifact generator never executes a module
+## The artifact scanner never executes a module
 
-`ignis-artifacts` is an AST walk: no decorator runs, no import fires. A stereotype re-exported
-through a local wrapper module is invisible to it - the decorator must be imported from
-`@venizia/ignis` or `@venizia/ignis-kernel`. The flip side is safety: a datasource file that opens a
+The artifact scanner is an AST walk: no decorator runs, no import fires. A stereotype re-exported
+through a local wrapper module is found only when the scan follows re-exports (`AutoArtifacts` and the
+build plugins do) and the named re-exports lead back to `@venizia/ignis` or `@venizia/ignis-kernel`;
+any other decorator is invisible to it, so list those classes by hand. The flip side is safety: a datasource file that opens a
 pool at import cannot leak into a build.
 
 ## A dynamic `import('./own-module')` in library code makes bun bundle the barrel with undefined exports
@@ -436,7 +435,7 @@ it reaches (`BaseHelper`, the logger, `env`) into lazy `__esm` initializers, and
 barrel never calls the initializer for `env/app-env` - a bundle of
 `import { Environment } from '@venizia/ignis-helpers'` printed `undefined` for `Environment`,
 `AppEnvs` and `LoggerFactory`, and every compiled example crashed at import. Import
-our own modules statically; keep optional peers behind `ModuleUtility.load`. Guard:
+our own modules statically; keep optional peers behind `Modular.load`. Guard:
 `packages/helpers/src/__tests__/env/bundle-safe-reads.test.ts` bundles the barrel with the
 `bun build` CLI in a subprocess and reads the exports back.
 
@@ -499,7 +498,7 @@ key never mounts the route, and nothing depends on `NODE_ENV`.
   1.4.1 with a two-class fixture: plain build and `--compile` without minify keep `X`,
   `--minify-syntax` and `--compile --minify-syntax` still produce `X_1`. `--keep-names` does not
   help. Keys and scopes built from `Class.name` stay consistent with each other; a literal
-  `'services.X'` does not. Build keys with `BindingKeys.build<X>({ namespace, key: X.name })`, never
+  `'services.X'` does not. Build keys with `BindingKey.build<X>({ namespace, key: X.name })`, never
   from a string. `--minify` (identifiers) turns names into `Aw`/`Iw` - use
   `--minify-whitespace --minify-syntax`.
 - If the bundle holds two copies of helpers (two installed versions), `LoggerFactory` keeps the provider
@@ -565,13 +564,13 @@ earlier middleware already read cannot be cloned (`req.raw.bodyUsed`): read it t
 environment, and for `application/json` only elsewhere - its own malformed-JSON `400` is a contract,
 the rest is unread. A route whose `request.body.content` declares a form type gets its own
 `FormBodyMiddleware.read` middleware, appended after every application middleware and just ahead of the
-validator, and `parseMultipartBody` maps its own parse failure - both land on
+validator, and `Multipart.read` maps its own parse failure - both land on
 `400 core.request.body_malformed`, the same object as the spy's. Application middleware that calls
 `context.req.formData()` itself, ahead of any framework reader (an upload authorization guard, for
 example), is covered by NONE of this: a malformed body there is a raw `TypeError` outside
 development, which the error envelope renders as a `500`, not a `400`. Call helpers'
-`FormBodyUtility.readFormBody({ req: context.req })` instead - it reads through the request's own cache, so a
-route's later `formData()`/`RequestUtility.parseMultipartBody()` call gets the same result, and maps the parse
+`RequestReader.readForm({ req: context.req })` instead - it reads through the request's own cache, so a
+route's later `formData()`/`Multipart.read()` call gets the same result, and maps the parse
 failure itself.
 
 ## Under `path.isStrict: false`, a route declared with a trailing slash is unreachable
@@ -583,7 +582,7 @@ Hono's non-strict mode strips the trailing slash from the REQUEST path only. A r
 ## drizzle refuses an empty UPDATE with `No values to set`
 
 Even when `$onUpdate` columns exist, a direct repository call with `{}` gets a plain 500 straight from
-drizzle. The generated CRUD routes catch it earlier: `PersistableCrudController.assertNonEmptyUpdate`
+drizzle. The generated CRUD routes catch it earlier: `PersistableCRUDController.assertNonEmptyUpdate`
 answers 400 `core.request.nothing_to_update` before the repository runs, for `{}`, a `where` alone on
 `PATCH /`, or a body holding only keys the CRUD factory strips. A hand-written route that calls the
 repository directly still gets the 500.
@@ -603,20 +602,18 @@ to keep a writable `createdAt`.
 
 Each project keeps every other tsconfig in `.configs/builders/`: the build program (`tsconfig.build.json`) and the projects a solution `tsconfig.json` references (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.test.json`, with paths `../../`-relative). `bun check` follows the references like `tsc -b`.
 `tsconfig.json` stays at the root. Bun (legacy decorators and `emitDecoratorMetadata`), the editor's
-TS server and oxlint's type-aware pass (`oxlint-tsgolint`) only look for `tsconfig.json` at the root.
+TS server and the type-aware rules of `bun lint` only look for `tsconfig.json` at the root.
 
 Proven: with the tsconfig only in `.configs/`, Bun ran TC39 decorators and `Reflect.getMetadata`
 threw. See [Bun silently drops `@inject`](#bun-can-silently-drop-inject-when-tsconfig-extends-isnt-resolved).
 
-## tsc-alias must read the root tsconfig.json
+## `#src` resolves in `dist` only through the marker file
 
-Build scripts run `tsc-alias -p tsconfig.json --outDir dist/esm --resolve-full-paths`. Do not point `-p` at a `.configs/` file.
-
-tsc-alias resolves `paths` against the directory of the file it reads. Pointed at `.configs/`, it
-resolves `@/...` against `.configs/` and leaves those imports unrewritten in `dist`. The build still
-reports success.
-
-Pinned exact `1.9.4`. 1.9.8 `--resolve-full-paths` also rewrites bare package subpaths: `'drizzle-orm/pg-core'` -> `'drizzle-orm/pg-core/index.js'`, rejected by the exports map. Build green, 66 core-server tests red. Check: `grep -rhoE "from '[a-z@][^'.]*/[^']*/index\.js'" packages/*/dist` finds 0.
+Sources import each other as `#src/...`; `tsc` leaves that specifier in the emitted `.js` and `.d.ts`. It
+resolves because `scripts/build/esm-marker.ts` writes `"imports": { "#src/*": "./*.js" }` into
+`dist/esm/package.json`, the nearest `package.json` of every emitted file. A build that skips the marker
+ships a package whose every import fails in the consumer, while the build itself reports success.
+Check: `grep -rn "from '@/" packages/*/dist` finds 0 and `cat packages/<pkg>/dist/esm/package.json` shows `imports`.
 
 ## A stale .configs/builders/*.tsbuildinfo makes tsc emit nothing
 
@@ -625,22 +622,22 @@ Pinned exact `1.9.4`. 1.9.8 `--resolve-full-paths` also rewrites bare package su
 `make clean` removes `.configs/builders/*.tsbuildinfo` along with `dist` and `*.tsbuildinfo`. If a build is
 green and `dist` is empty, delete those files by hand.
 
-## ignorePatterns in a .configs file resolve against .configs
+## A config file named base.ts is read as ESLint and lints nothing
 
-The tools are run with `-c .configs/<tool>.config.mts`. An `ignorePatterns` entry inside that file is
-relative to `.configs/`, not the project, so it matches nothing. Do not rely on it.
+`bun lint` reads `oxlint.config.ts`, `oxlint.config.mts` and `.oxlintrc.json` as an oxlint config; every other name is an ESLint flat config, and a preset called `base.ts` ignored every file with no error. That is why each preset file is named `oxlint.config.ts`. A `config` path that does not exist exits 2 (no fallback), and a misspelled rule exits 2.
 
-`dist` and `node_modules` are skipped through `.gitignore`. For anything else, pass a CLI flag:
-`examples/vert` skips `scripts/` with `--ignore-pattern "scripts/**"` in its `lint` script.
+## A rule in [lint.rules] replaces the preset's entry and applies to tests
 
-## oxlint finds bugs ESLint missed
+In `lint.toml` a `[lint.rules]` line replaces the preset's whole entry for that rule: `"max-depth" = "warn"` drops the `3` and stops reporting depth 4, so repeat the options. It also wins over the preset's own test-file exemptions, so a project rule applies to `__tests__` too; add an `[[lint.overrides]]` row with `files = ["**/__tests__/**"]` and the rule `"off"` to exempt them (kernel does for `@venizia/no-shadow-framework-type`). `config`, `ignorePatterns` and override `files` are relative to the project folder; `plugins` is relative to the folder of the toml file; globs inside an `oxlint.config.ts` are relative to that file's folder and start with `**/`. Only `ignorePatterns` in `lint.toml` skips paths: the one inside a preset or `oxlint.config.ts` is not read, so `*.d.ts`, `build/` and `release/` are linted unless `.gitignore` names them or `lint.toml` lists them (the app preset and the examples carry `**/*.d.ts`).
+
+## A cast ends an optional chain
 
 oxlint caught four real `no-unsafe-optional-chaining` cases. `(x?.y as T).z` still throws when `x` is
 undefined, because the cast ends the optional chain. They were in the connectors tests and are fixed.
 
 ## bun fmt formats long unions in its default flavor unless flavor is oxfmt
 
-`bun fmt` picks its flavor from `package.json`: with `oxfmt` listed it formats like oxfmt, which puts a leading `|` on each line of a long union type; without it, in its default flavor, which does not. The `[fmt]` table of the root `bunfig.toml` therefore sets `flavor = "oxfmt"`; dropping the key changed 14 files. The oxfmt switch reformatted 16 files once.
+`bun fmt` picks its flavor from `package.json`: with `oxfmt` listed it formats like oxfmt, which puts a leading `|` on each line of a long union type; without it, in its default flavor, which does not. The `[fmt]` table of `fmt.toml` therefore sets `flavor = "oxfmt"`; dropping the key changed 14 files. The oxfmt switch reformatted 16 files once.
 `docs/wiki/site/.vitepress/config.mts` is excluded from formatting to keep its one-entry-per-line
 sidebar layout.
 
@@ -649,22 +646,6 @@ sidebar layout.
 - A `$(call ...)` argument containing `{ts,js}` splits on the comma. Put such a glob in a variable.
 - Make skips the implicit-rule search for `.PHONY` targets, so `lint-%` and `lint-fix-%` are static
   pattern rules (`$(LINT_PKG_TARGETS): lint-%:`), not plain `lint-%:` rules.
-
-## The ESLint config is .mjs: a TypeScript one needs jiti
-
-ESLint 10 loads a TypeScript config (`.ts`, `.mts`, `.cts`) only through `jiti`, and fails without it:
-"The 'jiti' library is required for loading TypeScript configuration files". A workspace can hide
-this - bun links `jiti` as ESLint's optional peer when another package already pulled it in - so the
-repository ran green while a clean install of the packed `@venizia/dev-configs` failed. To keep the
-dependency out, every `.configs/eslint.config.*` is `.mjs` (plain JavaScript, loaded natively). oxlint
-reads `.mts` configs on its own, so those stay `.mts`.
-
-## oxlint exits 0 on warnings
-
-oxlint returns success when it finds only warnings (`oxlintConfigs` has `no-useless-escape: 'warn'`),
-so a warning would pass a gate that B-02 says must fail. Every oxlint call in `make/project.mk`,
-`lint-wiki` and the example `lint` scripts passes `--deny-warnings`; one deliberate warning makes
-`make lint-kernel` exit 2.
 
 ## Related
 

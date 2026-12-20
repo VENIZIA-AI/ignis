@@ -1,12 +1,12 @@
 // The application class. `src/index.ts` starts it; the smoke test boots the same class.
 import {
-  ApiReferenceComponent,
+  APIReferenceComponent,
   AuthenticateBindingKeys,
   AuthenticateComponent,
   Authentication,
   AuthenticationStrategyRegistry,
   BaseApplication,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
   ChangePasswordRequestSchema,
   HealthCheckComponent,
@@ -42,11 +42,14 @@ export class Application extends BaseApplication {
         jwtSecret: AppEnvs.get('APP_ENV_JWT_SECRET', { defaultValue: '' }),
         // This server signs and verifies its own tokens: both claims name it.
         claims: { issuer: 'rpc-api-server', audience: 'rpc-api-server' },
-        getTokenExpiresFn: () =>
-          AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
-            transform: (raw) => Parser.toNumber({ input: raw }),
+        getTokenExpiresFn: () => {
+          return AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
+            transform: (raw) => {
+              return Parser.toNumber({ input: raw });
+            },
             defaultValue: ONE_DAY_IN_SECONDS,
-          }),
+          });
+        },
       },
     });
 
@@ -54,7 +57,7 @@ export class Application extends BaseApplication {
     this.bind({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
       useAuthController: true,
       controllerOpts: {
-        serviceKey: BindingKeys.build<AuthenticationService>({
+        serviceKey: BindingKey.build<AuthenticationService>({
           namespace: BindingNamespaces.SERVICE,
           key: AuthenticationService.name,
         }),
@@ -83,7 +86,7 @@ export class Application extends BaseApplication {
       strategies: [{ name: Authentication.STRATEGY_JWT, strategy: JWSAuthenticationStrategy }],
     });
 
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.component(HealthCheckComponent);
   }
 

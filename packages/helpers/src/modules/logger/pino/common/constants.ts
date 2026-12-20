@@ -1,6 +1,6 @@
-import type { TConstValue } from '@/common/types';
-import { type TPinoCustomLevelName } from './types';
-import { ConstClass } from '@/common/const-class';
+import { ConstClass } from '#src/common/const-class';
+import type { TConstValue } from '#src/common/types/index';
+import { type TPinoCustomLevelName } from './types.ts';
 
 /** pino levels are ASCENDING severity (error 50 > warn 40 > info 30 > debug 20); `emerg`(70) extends above error. NORMATIVE - do not renumber without updating the spec. */
 export const PINO_CUSTOM_LEVELS: Record<TPinoCustomLevelName, number> = {

@@ -1,10 +1,10 @@
 import 'reflect-metadata';
-import { describe, expect, test } from 'bun:test';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import type { TRPCMiddleware } from '#src/controllers/grpc/common/types';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
+import { DurationUnits, GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import type { TRpcMiddleware } from '@/base/controllers/grpc/common/types';
+import { describe, expect, test } from 'bun:test';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -15,11 +15,11 @@ const GreeterService = serviceDesc(
 );
 
 /** One real call through a controller whose RPC runs `middlewares` before its handler. */
-const call = async (middlewares: TRpcMiddleware[]) => {
+const call = async (middlewares: TRPCMiddleware[]) => {
   const ran: string[] = [];
 
-  class GreeterController extends BaseGrpcController {
-    override buildRpcMiddlewares() {
+  class GreeterController extends BaseGRPCController {
+    override buildRPCMiddlewares() {
       return middlewares;
     }
 
@@ -56,11 +56,13 @@ const call = async (middlewares: TRpcMiddleware[]) => {
   };
 };
 
-const answering = (status: number): TRpcMiddleware => {
-  return () => new Response('from the middleware', { status });
+const answering = (status: number): TRPCMiddleware => {
+  return () => {
+    return new Response('from the middleware', { status });
+  };
 };
 
-const passing: TRpcMiddleware = async (_context, next) => {
+const passing: TRPCMiddleware = async (_context, next) => {
   await next();
 };
 
@@ -137,7 +139,7 @@ describe('gRPC adapter - a middleware ends a call it does not pass on', () => {
         }, 0);
       },
     ]);
-    await Execution.sleep({ ms: 10 });
+    await Execution.sleep({ duration: { value: 10, unit: DurationUnits.MILLISECOND } });
 
     expect(result.status).toBe(500);
     expect(result.ran).toEqual([]);
@@ -153,11 +155,12 @@ describe('gRPC adapter - a middleware ends a call it does not pass on', () => {
 
   test('the headers of a Response a middleware answers are not sent', async () => {
     const result = await call([
-      () =>
-        new Response('no', {
+      () => {
+        return new Response('no', {
           status: HTTP.ResultCodes.RS_4.Unauthorized,
           headers: { 'www-authenticate': 'Bearer' },
-        }),
+        });
+      },
     ]);
 
     expect(result.status).toBe(401);

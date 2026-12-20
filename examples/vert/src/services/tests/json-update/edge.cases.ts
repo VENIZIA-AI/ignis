@@ -1,4 +1,4 @@
-import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class EdgeCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 12] Error: Non-existent column path');
 
-    const code = `JSON_UPDATE_ERR_COL_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_ERR_COL_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -57,11 +57,11 @@ export class EdgeCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 13: Error - Non-JSON column
   // ----------------------------------------------------------------
-  async case13ErrorNonJsonColumn(): Promise<void> {
+  async case13ErrorNonJSONColumn(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 13] Error: JSON path on non-JSON column');
 
-    const code = `JSON_UPDATE_ERR_TYPE_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_ERR_TYPE_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -111,7 +111,7 @@ export class EdgeCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 14] Error: Invalid characters in path');
 
-    const code = `JSON_UPDATE_ERR_PATH_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_ERR_PATH_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -165,11 +165,11 @@ export class EdgeCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 15: Security - SQL injection in path
   // ----------------------------------------------------------------
-  async case15SecuritySqlInjectionInPath(): Promise<void> {
+  async case15SecuritySQLInjectionInPath(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 15] Security: SQL injection in path rejected');
 
-    const code = `JSON_UPDATE_SEC_PATH_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_SEC_PATH_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -226,11 +226,11 @@ export class EdgeCases extends BaseTestCases {
   // ----------------------------------------------------------------
   // CASE 16: Security - SQL injection in value
   // ----------------------------------------------------------------
-  async case16SecuritySqlInjectionInValue(): Promise<void> {
+  async case16SecuritySQLInjectionInValue(): Promise<void> {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 16] Security: SQL injection in value safely stored');
 
-    const code = `JSON_UPDATE_SEC_VAL_${UuidHelper.getInstance().v4()}`;
+    const code = `JSON_UPDATE_SEC_VAL_${UUIDHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {

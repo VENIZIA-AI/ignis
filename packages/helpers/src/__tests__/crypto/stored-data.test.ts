@@ -1,10 +1,10 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 // `node:crypto` is the REFERENCE here only: it proves what the old implementation read and wrote.
 import C from 'node:crypto';
-import { AES, type AESAlgorithmType } from '../../modules/crypto/algorithms/aes.algorithm';
-import { RSA } from '../../modules/crypto/algorithms/rsa.algorithm';
+import { AES, type AESAlgorithmType } from '../../modules/crypto/algorithms/aes.algorithm.ts';
+import { RSA } from '../../modules/crypto/algorithms/rsa.algorithm.ts';
 import fixtures from './fixtures/stored-ciphertexts.json';
-import { Rejection } from './rejection';
+import { Rejection } from './rejection.ts';
 
 /**
  * Known-answer fixtures recorded with the synchronous `node:crypto` implementation, before `AES`,
@@ -60,7 +60,9 @@ describe('AES: what is stored still reads, and the same input writes the same by
   }
 
   test('a keyring decrypts a ciphertext by its key id, whatever the order of the entries', async () => {
-    const fixture = aesFixtures.find((entry) => entry.name === 'aes-256-gcm keyring');
+    const fixture = aesFixtures.find((entry) => {
+      return entry.name === 'aes-256-gcm keyring';
+    });
 
     if (!fixture) {
       throw new Error('the keyring fixture is missing');
@@ -83,7 +85,9 @@ describe('AES: what is stored still reads, and the same input writes the same by
   });
 
   test('a flipped bit in a GCM ciphertext is refused, and the message is never handed back', async () => {
-    const fixture = aesFixtures.find((entry) => entry.name === 'aes-256-gcm short plain');
+    const fixture = aesFixtures.find((entry) => {
+      return entry.name === 'aes-256-gcm short plain';
+    });
 
     if (!fixture) {
       throw new Error('the gcm fixture is missing');
@@ -102,7 +106,9 @@ describe('AES: what is stored still reads, and the same input writes the same by
   });
 
   test('a wrong secret never returns the plaintext', async () => {
-    const fixture = aesFixtures.find((entry) => entry.name === 'aes-256-gcm short plain');
+    const fixture = aesFixtures.find((entry) => {
+      return entry.name === 'aes-256-gcm short plain';
+    });
 
     if (!fixture) {
       throw new Error('the gcm fixture is missing');
@@ -163,11 +169,19 @@ describe('PBKDF2 key derivation: the same key bytes as the synchronous implement
 
     try {
       const keys = await Promise.all(
-        Array.from({ length: 12 }, () => cipher.normalizeSecretKey({ secret, length: 32 })),
+        Array.from({ length: 12 }, () => {
+          return cipher.normalizeSecretKey({ secret, length: 32 });
+        }),
       );
 
       expect(derive).toHaveBeenCalledTimes(1);
-      expect(new Set(keys.map((key) => key.toString('hex'))).size).toBe(1);
+      expect(
+        new Set(
+          keys.map((key) => {
+            return key.toString('hex');
+          }),
+        ).size,
+      ).toBe(1);
 
       await cipher.normalizeSecretKey({ secret, length: 32 });
       expect(derive).toHaveBeenCalledTimes(1);

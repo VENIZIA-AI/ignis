@@ -1,5 +1,5 @@
-import './kernel-stub';
-import { ArtifactSources, GroupArtifactsResolver, IgnisArtifactsPlugin } from '@/bun';
+import './kernel-stub.ts';
+import { ArtifactSources, GroupArtifactsResolver, IgnisArtifactsPlugin } from '#src/bun/index';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,7 +7,9 @@ import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 
 const FIXTURES = resolve(process.cwd(), 'src', '__tests__', 'fixtures');
+
 const STUB = resolve(process.cwd(), 'src', '__tests__', 'bun', 'kernel-stub.ts');
+
 const AUTO = resolve(process.cwd(), 'src', 'bun', 'auto.ts');
 
 /** A package as tsc leaves it: `src` beside a CommonJS `dist`. */
@@ -15,10 +17,14 @@ const buildPackage = (opts: { fixture: string; into: string }): string => {
   const root = join(opts.into, opts.fixture.split('/').pop() ?? 'package');
   cpSync(join(FIXTURES, opts.fixture), root, {
     recursive: true,
-    filter: (path) => !path.includes('dist') && !path.includes('app_data'),
+    filter: (path) => {
+      return !path.includes('dist') && !path.includes('app_data');
+    },
   });
 
-  for (const relativePath of new Bun.Glob('**/*.ts').scanSync({ cwd: join(root, 'src') })) {
+  const sourcePaths = new Bun.Glob('**/*.ts').scanSync({ cwd: join(root, 'src') });
+
+  for (const relativePath of sourcePaths) {
     const output = ts.transpileModule(
       require('node:fs').readFileSync(join(root, 'src', relativePath), 'utf8'),
       {
@@ -38,7 +44,9 @@ const buildPackage = (opts: { fixture: string; into: string }): string => {
 };
 
 let workspace = '';
+
 let core = '';
+
 let app = '';
 
 beforeAll(() => {
@@ -59,7 +67,13 @@ describe('a group defined in a compiled tree', () => {
       folder: 'inventory',
       site: join(core, 'dist', 'groups.js'),
     });
-    expect(artifacts.map((artifact) => artifact.filePath).sort()).toEqual([
+    expect(
+      artifacts
+        .map((artifact) => {
+          return artifact.filePath;
+        })
+        .sort(),
+    ).toEqual([
       join(core, 'dist', 'repositories', 'inventory', 'stock.repository.js'),
       join(core, 'dist', 'services', 'inventory', 'stock.service.js'),
     ]);
@@ -76,12 +90,12 @@ describe('a group defined in a compiled tree', () => {
   test('a stale build (a class with no compiled copy) is an error naming the rebuild', () => {
     const stale = buildPackage({ fixture: 'groups/core', into: join(workspace, 'stale') });
     rmSync(join(stale, 'dist', 'repositories', 'inventory', 'stock.repository.js'));
-    expect(() =>
-      ArtifactSources.folderArtifacts({
+    expect(() => {
+      return ArtifactSources.folderArtifacts({
         folder: 'inventory',
         site: join(stale, 'dist', 'groups.js'),
-      }),
-    ).toThrow(/has no compiled copy.*rebuild/i);
+      });
+    }).toThrow(/has no compiled copy.*rebuild/i);
   });
 });
 
@@ -118,7 +132,9 @@ describe('a build of compiled CommonJS', () => {
     expect(output).toContain(
       `require(${JSON.stringify(join(core, 'dist', 'services', 'inventory', 'stock.service.js'))}).StockService`,
     );
-    expect(() => new Bun.Transpiler({ loader: 'js' }).transformSync(output)).not.toThrow();
+    expect(() => {
+      return new Bun.Transpiler({ loader: 'js' }).transformSync(output);
+    }).not.toThrow();
   });
 
   test('finds group definitions in a workspace package\x27s compiled tree', () => {

@@ -1,14 +1,14 @@
-import { ConfigurationRepository } from '@/repositories/configuration.repository';
-import { Authentication, controller, CrudControllerFactory, CrudRoutes } from '@venizia/ignis';
+import { ConfigurationRepository } from '#src/repositories/configuration.repository';
+import { Authentication, controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
 
 const BASE_PATH = '/configurations';
 
 /** Generates the CRUD routes; every one of them demands a valid JWT. */
-const BaseCrudController = CrudControllerFactory.build({
+const BaseCRUDController = CRUDControllerFactory.build({
   repository: ConfigurationRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
   routes: {
-    ...CrudRoutes.READ,
+    ...CRUDRoutes.READ,
     create: true,
     updateById: true,
     updateBy: true,
@@ -18,4 +18,4 @@ const BaseCrudController = CrudControllerFactory.build({
 });
 
 @controller({ path: BASE_PATH })
-export class ConfigurationController extends BaseCrudController {}
+export class ConfigurationController extends BaseCRUDController {}

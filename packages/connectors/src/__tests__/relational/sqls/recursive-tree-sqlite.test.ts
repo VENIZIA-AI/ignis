@@ -1,8 +1,11 @@
+import {
+  RecursiveTreeDirections,
+  RecursiveTreeSQL,
+} from '#src/relational/core/query/recursive-tree';
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
-import { integer, sqliteTable, SQLiteSyncDialect, text } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
-import { RecursiveTreeDirections, RecursiveTreeSql } from '@/relational/core/query/recursive-tree';
+import { integer, SQLiteSyncDialect, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 const dialect = new SQLiteSyncDialect();
 
@@ -13,12 +16,14 @@ const nodesTable = sqliteTable('tree_nodes', {
   weight: integer('weight'),
 });
 
-const compile = (query: ReturnType<typeof RecursiveTreeSql.walk>) => dialect.sqlToQuery(query);
+const compile = (query: ReturnType<typeof RecursiveTreeSQL.walk>) => {
+  return dialect.sqlToQuery(query);
+};
 
-describe('RecursiveTreeSql.walk - SQLite dialect is selected from the table, not an option', () => {
+describe('RecursiveTreeSQL.walk - SQLite dialect is selected from the table, not an option', () => {
   test('a sqliteTable produces SQLite text: no ARRAY, no ::int, no = ANY', () => {
     const { sql: sqlText } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
@@ -34,10 +39,10 @@ describe('RecursiveTreeSql.walk - SQLite dialect is selected from the table, not
   });
 });
 
-describe('RecursiveTreeSql.walk - shape (SQLite)', () => {
+describe('RecursiveTreeSQL.walk - shape (SQLite)', () => {
   test('DOWN walks parent -> children: t.parent_id joins r.id', () => {
     const { sql: sqlText } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'descendants',
         table: nodesTable,
         rootId: 'root-1',
@@ -52,7 +57,7 @@ describe('RecursiveTreeSql.walk - shape (SQLite)', () => {
 
   test('UP walks child -> parent: t.id joins r.parent_id', () => {
     const { sql: sqlText } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'ancestors',
         table: nodesTable,
         rootId: 'leaf-1',
@@ -66,7 +71,7 @@ describe('RecursiveTreeSql.walk - shape (SQLite)', () => {
 
   test('defaults idColumn to "id" and parentColumn to "parent_id"', () => {
     const { sql: sqlText } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
@@ -81,7 +86,7 @@ describe('RecursiveTreeSql.walk - shape (SQLite)', () => {
 
   test('custom idColumn/parentColumn are honored and quoted', () => {
     const { sql: sqlText } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
@@ -98,7 +103,7 @@ describe('RecursiveTreeSql.walk - shape (SQLite)', () => {
 
   test('extra columns are carried through both the base and recursive projections', () => {
     const { sql: sqlText } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
@@ -114,7 +119,7 @@ describe('RecursiveTreeSql.walk - shape (SQLite)', () => {
 
   test('rootId, maxDepth, and startDepth are bound parameters, not spliced text', () => {
     const { sql: sqlText, params } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
@@ -132,7 +137,7 @@ describe('RecursiveTreeSql.walk - shape (SQLite)', () => {
 
   test('recursiveFilter is ANDed into the recursive term', () => {
     const { sql: sqlText } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
@@ -146,10 +151,10 @@ describe('RecursiveTreeSql.walk - shape (SQLite)', () => {
   });
 });
 
-describe('RecursiveTreeSql.walk - trackPath (SQLite delimited-text cycle guard)', () => {
+describe('RecursiveTreeSQL.walk - trackPath (SQLite delimited-text cycle guard)', () => {
   test('trackPath: false (default) emits no path or is_cycle columns', () => {
     const { sql: sqlText } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
@@ -164,7 +169,7 @@ describe('RecursiveTreeSql.walk - trackPath (SQLite delimited-text cycle guard)'
 
   test('trackPath: true emits a char(31)-delimited text path and an instr-based is_cycle, stopping recursion past a flagged row', () => {
     const { sql: sqlText } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
@@ -188,7 +193,7 @@ describe('RecursiveTreeSql.walk - trackPath (SQLite delimited-text cycle guard)'
 
   test('the depth bound applies unconditionally, independent of trackPath - this alone guarantees termination', () => {
     const { sql: sqlText, params } = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
@@ -202,111 +207,111 @@ describe('RecursiveTreeSql.walk - trackPath (SQLite delimited-text cycle guard)'
   });
 });
 
-describe('RecursiveTreeSql.walk - maxDepth is mandatory and validated (SQLite)', () => {
+describe('RecursiveTreeSQL.walk - maxDepth is mandatory and validated (SQLite)', () => {
   test('maxDepth: 0 throws - a walk that never runs must not silently return empty', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 0,
-      }),
-    ).toThrow(/maxDepth/);
+      });
+    }).toThrow(/maxDepth/);
   });
 
   test('a negative maxDepth throws', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: -5,
-      }),
-    ).toThrow(/maxDepth/);
+      });
+    }).toThrow(/maxDepth/);
   });
 
   test('a non-integer maxDepth throws', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 1.5,
-      }),
-    ).toThrow(/maxDepth/);
+      });
+    }).toThrow(/maxDepth/);
   });
 });
 
-describe('RecursiveTreeSql.walk - identifier injection is rejected (SQLite)', () => {
+describe('RecursiveTreeSQL.walk - identifier injection is rejected (SQLite)', () => {
   test('a malicious CTE name is rejected', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'walked" AS (SELECT 1) --',
         table: nodesTable,
         rootId: 'root-1',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 10,
-      }),
-    ).toThrow(/name/);
+      });
+    }).toThrow(/name/);
   });
 
   test('the error names the offending value, not just the field', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 10,
         idColumn: 'bad id',
-      }),
-    ).toThrow(/bad id/);
+      });
+    }).toThrow(/bad id/);
   });
 
   test('a legitimate snake_case identifier is accepted', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         rootId: 'root-1',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 10,
         idColumn: 'valid_column_1',
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });
 
-describe('RecursiveTreeSql.walk - other guard rails (SQLite)', () => {
+describe('RecursiveTreeSQL.walk - other guard rails (SQLite)', () => {
   test('a non-Drizzle-table value throws, naming what actually arrived', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'walked',
         table: { not: 'a drizzle table' },
         rootId: 'root-1',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 10,
-      }),
-    ).toThrow(/table/);
+      });
+    }).toThrow(/table/);
   });
 
   test('a plain string table value throws', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'walked',
         table: 'tree_nodes',
         rootId: 'root-1',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 10,
-      }),
-    ).toThrow(/table/);
+      });
+    }).toThrow(/table/);
   });
 });
 
-describe("RecursiveTreeSql.walk - start: 'all' (SQLite, executed)", () => {
+describe("RecursiveTreeSQL.walk - start: 'all' (SQLite, executed)", () => {
   // a -> b -> c -> d, and a second tree x -> y
   const rows = [
     ['a', null],
@@ -323,12 +328,12 @@ describe("RecursiveTreeSql.walk - start: 'all' (SQLite, executed)", () => {
     db.run(
       'CREATE TABLE tree_nodes (id TEXT PRIMARY KEY, parent_id TEXT, label TEXT, weight INTEGER)',
     );
-    rows.forEach(([id, parentId]) =>
-      db.run('INSERT INTO tree_nodes (id, parent_id) VALUES (?, ?)', [id, parentId]),
-    );
+    rows.forEach(([id, parentId]) => {
+      return db.run('INSERT INTO tree_nodes (id, parent_id) VALUES (?, ?)', [id, parentId]);
+    });
 
     const query = compile(
-      sql`${RecursiveTreeSql.walk({
+      sql`${RecursiveTreeSQL.walk({
         name: 'walked',
         table: nodesTable,
         start: 'all',
@@ -347,9 +352,9 @@ describe("RecursiveTreeSql.walk - start: 'all' (SQLite, executed)", () => {
   test('DOWN: every row is a root, so a node shows up once per ancestor-or-self', () => {
     const counts = new Map<string, number[]>();
 
-    run({ direction: RecursiveTreeDirections.DOWN }).forEach(({ id, depth }) =>
-      counts.set(id, [...(counts.get(id) ?? []), depth]),
-    );
+    run({ direction: RecursiveTreeDirections.DOWN }).forEach(({ id, depth }) => {
+      return counts.set(id, [...(counts.get(id) ?? []), depth]);
+    });
 
     expect(counts.get('a')).toEqual([0]);
     expect(counts.get('d')).toEqual([0, 1, 2, 3]);
@@ -357,10 +362,20 @@ describe("RecursiveTreeSql.walk - start: 'all' (SQLite, executed)", () => {
   });
 
   test('UP: every row comes back with each of its ancestors', () => {
-    const ids = run({ direction: RecursiveTreeDirections.UP }).map(({ id }) => id);
+    const ids = run({ direction: RecursiveTreeDirections.UP }).map(({ id }) => {
+      return id;
+    });
 
-    expect(ids.filter((id) => id === 'a')).toHaveLength(4);
-    expect(ids.filter((id) => id === 'x')).toHaveLength(2);
+    expect(
+      ids.filter((id) => {
+        return id === 'a';
+      }),
+    ).toHaveLength(4);
+    expect(
+      ids.filter((id) => {
+        return id === 'x';
+      }),
+    ).toHaveLength(2);
   });
 
   test('a filter narrows the walk at both ends: the rejected row is gone and nothing is reached through it', () => {
@@ -369,16 +384,24 @@ describe("RecursiveTreeSql.walk - start: 'all' (SQLite, executed)", () => {
       filter: sql`t.id <> 'c'`,
     });
 
-    expect(walked.map(({ id }) => id)).not.toContain('c');
+    expect(
+      walked.map(({ id }) => {
+        return id;
+      }),
+    ).not.toContain('c');
     // d is still a root of its own (depth 0), but no longer reached below c (it was depth 1, 2 and 3 there)
-    expect(walked.filter(({ id }) => id === 'd')).toEqual([{ id: 'd', depth: 0 }]);
+    expect(
+      walked.filter(({ id }) => {
+        return id === 'd';
+      }),
+    ).toEqual([{ id: 'd', depth: 0 }]);
   });
 });
 
-describe("RecursiveTreeSql.walk - start: 'all' (SQLite shape and guards)", () => {
+describe("RecursiveTreeSQL.walk - start: 'all' (SQLite shape and guards)", () => {
   test('the anchor has no root condition but 1 = 1, and the SQL without start is unchanged', () => {
     const all = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'w',
         table: nodesTable,
         start: 'all',
@@ -387,7 +410,7 @@ describe("RecursiveTreeSql.walk - start: 'all' (SQLite shape and guards)", () =>
       }),
     ).sql;
     const rooted = compile(
-      RecursiveTreeSql.walk({
+      RecursiveTreeSQL.walk({
         name: 'w',
         table: nodesTable,
         rootId: 'r',
@@ -402,39 +425,39 @@ describe("RecursiveTreeSql.walk - start: 'all' (SQLite shape and guards)", () =>
   });
 
   test('start together with rootId throws', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'w',
         table: nodesTable,
         start: 'all',
         rootId: 'r',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 3,
-      }),
-    ).toThrow(/cannot be combined/);
+      });
+    }).toThrow(/cannot be combined/);
   });
 
   test("a value other than 'all' throws, naming it", () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'w',
         table: nodesTable,
         start: 'every' as 'all',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 3,
-      }),
-    ).toThrow(/every/);
+      });
+    }).toThrow(/every/);
   });
 
   test("an UP walk with start 'all' is allowed", () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSQL.walk({
         name: 'w',
         table: nodesTable,
         start: 'all',
         direction: RecursiveTreeDirections.UP,
         maxDepth: 3,
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });

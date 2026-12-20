@@ -9,18 +9,20 @@
     "email": "developer@venizia.ai",
     "url": "https://venizia.ai"
   },
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "scripts": {
-    "server:dev": "NODE_ENV=development bun run src/index.ts",
+    "server:dev": "NODE_ENV=development bun --watch src/index.ts",
     "compile": "bun scripts/compile.ts",
     "typecheck": "bun check",
-    "lint": "bun run check:artifacts && devz lint",
-    "lint:fix": "devz lint --fix",
-    "test": "bun test --max-concurrency=6",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off",
+    "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
+    "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload --max-concurrency=6",
     "clean": "sh scripts/clean.sh",
     "migrate:dev": "NODE_ENV=development bun --bun drizzle-kit migrate --config=src/migration.ts",
     "migrate:generate": "NODE_ENV=development bun --bun drizzle-kit generate --config=src/migration.ts",
-    "generate:artifacts": "ignis-artifacts generate --root src --out src/generated/artifacts.ts",
-    "check:artifacts": "ignis-artifacts check --root src --out src/generated/artifacts.ts",
     "seed:authz": "NODE_ENV=development bun run scripts/seed-authz-test-data.ts",
     "test:authz": "bash scripts/test-authorization.sh"
   },
@@ -43,13 +45,9 @@
     "@types/pg": "catalog:",
     "@venizia/dev-configs": "workspace:*",
     "drizzle-kit": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

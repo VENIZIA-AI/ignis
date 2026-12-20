@@ -1,8 +1,7 @@
+import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
 import { describe, expect, test } from 'bun:test';
-import { pgTable, serial, varchar, timestamp, jsonb } from 'drizzle-orm/pg-core';
-import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
-import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
+import { jsonb, PgDialect, pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
 
 const table = pgTable('exists_fixture', {
   id: serial('id').primaryKey(),
@@ -12,6 +11,7 @@ const table = pgTable('exists_fixture', {
 });
 
 const builder = new PostgresFilterBuilder();
+
 const dialect = new PgDialect();
 
 const compile = (where: any): { text: string; params: unknown[] } => {

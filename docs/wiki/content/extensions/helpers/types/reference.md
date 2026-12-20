@@ -16,9 +16,9 @@ Exhaustive reference for every utility type, resolver function, and constant cla
 - [`packages/helpers/src/common/constants/http.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/http.ts) - `HTTP`
 - [`packages/helpers/src/common/constants/content-disposition.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/content-disposition.ts) - `ContentDispositionTypes`
 - [`packages/helpers/src/common/constants/grpc.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/grpc.ts) - `GRPC`
-- [`packages/helpers/src/common/constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts) - `MimeTypes`, `FileExtensions`, `ContentTypes`, `ContentTypeTable`
+- [`packages/helpers/src/common/constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts) - `MIMETypes`, `FileExtensions`, `ContentTypes`, `ContentTypeTable`
 - [`packages/helpers/src/common/constants/duration.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/duration.ts) - `DurationUnits`, `DurationAliases`, `DurationMultipliers`, `IDuration`
-- [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `RedactUtility` (`redactSecrets`, `toJsonSafe`, `redactUrlCredentials`), `REDACTED`
+- [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `Redact` (`secrets`, `scrubText`, `toJSONSafe`, `urlCredentials`), `REDACTED`
 - [`packages/helpers/src/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/index.ts) - constants barrel
 
 ## Find what you need
@@ -28,7 +28,7 @@ Exhaustive reference for every utility type, resolver function, and constant cla
 | An escape hatch (`any`, a loose object) | [General Purpose Types](#general-purpose-types) |
 | A value that may be absent, or a callback that may be async | [Nullable and Promise Types](#nullable-and-promise-types) |
 | A constructor or class type parameter | [Class and Constructor Types](#class-and-constructor-types) |
-| Telling a class from a plain function at runtime | [ResolverUtility.isClass](#resolverutility-isclass) |
+| Telling a class from a plain function at runtime | [Resolver.isClass](#resolver-isclass) |
 | A value any JSON column or payload can hold | [JSON Value Types](#json-value-types) |
 | Making object keys optional or required, or flattening `A & B` | [Object Utility Types](#object-utility-types) |
 | A union type derived from a const class | [Const Value Extraction Types](#const-value-extraction-types) |
@@ -41,7 +41,7 @@ Exhaustive reference for every utility type, resolver function, and constant cla
 | Schema data type constants | [DataTypes](#datatypes) |
 | HTTP headers, methods, status codes | [HTTP](#http) |
 | gRPC methods, headers, status codes | [GRPC](#grpc) |
-| Content-type classification (image, video, text) | [MimeTypes](#mimetypes) |
+| Content-type classification (image, video, text) | [MIMETypes](#mimetypes) |
 | A file extension, a MIME content type, or the lookup between them | [Content types and file extensions](#content-types-and-file-extensions) |
 | Reading `'30d'` into milliseconds, or converting between time units | [Duration](#duration) |
 | Keeping a secret out of a log line | [Redaction](#redaction) |
@@ -65,8 +65,8 @@ import type {
   TAbstractMixinConstructor,
   TMixinTarget,
   TAbstractMixinTarget,
-  TJsonPrimitive,
-  TJsonValue,
+  TJSONPrimitive,
+  TJSONValue,
   TResolver,
   TAsyncResolver,
   TValueOrResolver,
@@ -82,10 +82,10 @@ import type {
   IConfigurable,
 } from '@venizia/ignis-helpers';
 
-// ResolverUtility.isClass (source-level class-syntax check, from @venizia/ignis-inversion)
-import { ResolverUtility } from '@venizia/ignis-helpers';
+// Resolver.isClass (source-level class-syntax check, from @venizia/ignis-inversion)
+import { Resolver } from '@venizia/ignis-helpers';
 // Resolver classes
-import { ResolverUtility, ClassResolver } from '@venizia/ignis-helpers';
+import { Resolver, ClassResolver } from '@venizia/ignis-helpers';
 
 // Constants
 import {
@@ -94,32 +94,31 @@ import {
   DataTypes,
   HTTP,
   GRPC,
-  MimeTypes,
+  MIMETypes,
   FileExtensions,
   ContentTypes,
   ContentTypeTable,
   CONTENT_TYPE_BY_EXTENSION,
   DurationUnits,
-  DurationAliases,
   DurationMultipliers,
 } from '@venizia/ignis-helpers';
 
 // Redaction
-import { RedactUtility, REDACTED } from '@venizia/ignis-helpers';
+import { Redact, REDACTED } from '@venizia/ignis-helpers';
 
 // Derived constant types
 import type {
   TRuntimeModule,
-  TMimeTypes,
+  TMIMETypes,
   TFileExtension,
   TContentType,
   TDurationUnit,
   IDuration,
-  THttpMethod,
-  THttpProtocol,
-  THttpResultCode,
-  TGrpcMethod,
-  TGrpcResultCode,
+  THTTPMethod,
+  THTTPProtocol,
+  THTTPResultCode,
+  TGRPCMethod,
+  TGRPCResultCode,
 } from '@venizia/ignis-helpers';
 
 // JSX types (re-exported from hono/jsx)
@@ -194,12 +193,12 @@ function MyMixin<T extends TMixinTarget<BaseClass>>(Base: T) {
 }
 ```
 
-### ResolverUtility.isClass
+### Resolver.isClass
 
-`Source ->` [`packages/inversion/src/common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/utilities.ts)
+`Source ->` [`packages/inversion/src/common/resolver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/resolver.ts)
 
 ```typescript
-ResolverUtility.isClass<T>(target: unknown): target is TClass<T>;
+Resolver.isClass<T>(target: unknown): target is TClass<T>;
 ```
 
 Declared in `@venizia/ignis-inversion` and re-exported by `helpers`. It's the single predicate that tells a constructor from a resolver function. Controller factories and `resolveValue`/`resolveValueAsync`/`ClassResolver.resolveClass` all branch on it.
@@ -231,16 +230,16 @@ type TPrettify<T> = { [K in keyof T]: T[K] } & {};
 `Source ->` [`types/json.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/types/json.ts)
 
 ```typescript
-type TJsonPrimitive = string | number | boolean | null;
-type TJsonValue = TJsonPrimitive | TJsonValue[] | { [key: string]: TJsonValue };
+type TJSONPrimitive = string | number | boolean | null;
+type TJSONValue = TJSONPrimitive | TJSONValue[] | { [key: string]: TJSONValue };
 ```
 
 | Type | Meaning | Use |
 |------|---------|-----|
-| `TJsonPrimitive` | A JSON scalar | A leaf of a JSON value |
-| `TJsonValue` | Any value JSON can hold: a scalar, an array of JSON values, or an object of them | A `jsonb` or JSON column that stores whatever the app puts in it, such as `jValue` of the data-type enrichers |
+| `TJSONPrimitive` | A JSON scalar | A leaf of a JSON value |
+| `TJSONValue` | Any value JSON can hold: a scalar, an array of JSON values, or an object of them | A `jsonb` or JSON column that stores whatever the app puts in it, such as `jValue` of the data-type enrichers |
 
-A value typed as an `interface` is not assignable to `TJsonValue`, because an interface has no index signature: spread it (`{ ...meta }`) or declare its shape as a `type`. A `readonly` array is refused too, at any depth (0.4.7 accepted one): copy each array with `[...list]`. An `as const` object of scalars is accepted, but one that holds a readonly array needs its arrays copied. A `Date` and an `undefined` member are not JSON either.
+A value typed as an `interface` is not assignable to `TJSONValue`, because an interface has no index signature: spread it (`{ ...meta }`) or declare its shape as a `type`. A `readonly` array is refused too, at any depth (0.4.7 accepted one): copy each array with `[...list]`. An `as const` object of scalars is accepted, but one that holds a readonly array needs its arrays copied. A `Date` and an `undefined` member are not JSON either.
 
 ## Const Value Extraction Types
 
@@ -258,11 +257,11 @@ The `& {}` keeps the union literal: a value copied into an object literal, a `le
 |------|---------|-----|
 | `TStringConstValue<T>` | The string-valued subset of `TValueOf<T>` | Deriving a string union from a const class with mixed value types |
 | `TNumberConstValue<T>` | The number-valued subset of `TValueOf<T>` | Deriving a numeric union from a const class with mixed value types |
-| `TConstValue<T>` | The string-or-number-valued subset of `TValueOf<T>` | The common case - deriving a union type from a const class (`RuntimeModules`, `MimeTypes`) |
+| `TConstValue<T>` | The string-or-number-valued subset of `TValueOf<T>` | The common case - deriving a union type from a const class (`RuntimeModules`, `MIMETypes`) |
 
 ```typescript
 type TRuntimeModule = TConstValue<typeof RuntimeModules>; // 'bun'
-type TMimeTypes = TConstValue<typeof MimeTypes>;          // 'unknown' | 'image' | 'video' | 'text'
+type TMIMETypes = TConstValue<typeof MIMETypes>;          // 'unknown' | 'image' | 'video' | 'text'
 ```
 
 ## Value Resolution Types and Functions
@@ -287,12 +286,12 @@ type TValueOrAsyncResolver<T> = T | TAsyncResolver<T>;
 | `TValueOrResolver<T>` | `T \| TResolver<T>` | Config options that accept an eager value or a sync resolver |
 | `TValueOrAsyncResolver<T>` | `T \| TAsyncResolver<T>` | Config options that accept an eager value or a sync/async resolver |
 
-### ResolverUtility.resolveValue
+### Resolver.resolveValue
 
 `Source ->` [`resolvers.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/resolvers.ts) (also `resolveValueAsync`, `ClassResolver.resolveClass`)
 
 ```typescript
-ResolverUtility.resolveValue<T>(opts: { value: TValueOrResolver<T> }): T;
+Resolver.resolveValue<T>(opts: { value: TValueOrResolver<T> }): T;
 ```
 
 Synchronously resolves a lazy value. The old free functions `resolveValue` and `resolveValueAsync` are gone; `bun run devz codemod namespace-functions` moves their callers.
@@ -300,16 +299,16 @@ Synchronously resolves a lazy value. The old free functions `resolveValue` and `
 | Input | Result |
 |---|---|
 | Non-function value | Returned as-is |
-| Class constructor | Returned as-is - detected via `ResolverUtility.isClass()`, never invoked |
+| Class constructor | Returned as-is - detected via `Resolver.isClass()`, never invoked |
 | Resolver function | Invoked; the return value is returned |
 
-### ResolverUtility.resolveValueAsync
+### Resolver.resolveValueAsync
 
 ```typescript
-ResolverUtility.resolveValueAsync<T>(opts: { value: TValueOrAsyncResolver<T> }): Promise<T>;
+Resolver.resolveValueAsync<T>(opts: { value: TValueOrAsyncResolver<T> }): Promise<T>;
 ```
 
-Async version of `ResolverUtility.resolveValue`. Same three cases, but the resolver's return value is `await`-ed before being returned.
+Async version of `Resolver.resolveValue`. Same three cases, but the resolver's return value is `await`-ed before being returned.
 
 ### ClassResolver.resolveClass
 
@@ -330,7 +329,7 @@ Resolves lazy class references.
 ### Resolution example
 
 ```typescript
-import { TValueOrAsyncResolver, ResolverUtility } from '@venizia/ignis-helpers';
+import { TValueOrAsyncResolver, Resolver } from '@venizia/ignis-helpers';
 
 interface DatabaseConfig {
   host: string;
@@ -352,7 +351,7 @@ const config3: ConfigOption = async () => {
 };
 
 // Resolve any of the above uniformly
-const resolved = await ResolverUtility.resolveValueAsync({ value: config3 });
+const resolved = await Resolver.resolveValueAsync({ value: config3 });
 ```
 
 ## Field Mapping Types
@@ -752,13 +751,13 @@ Status codes are grouped by class under `HTTP.ResultCodes.RS_1` through `HTTP.Re
 #### Derived types
 
 ```typescript
-type THttpMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
+type THTTPMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
 // 'get' | 'post' | ... | 'query' | 'GET' | 'POST' | ... | 'QUERY'
 
-type THttpProtocol = TValueOf<typeof HTTP.Protocols> | Uppercase<TValueOf<typeof HTTP.Protocols>>;
+type THTTPProtocol = TValueOf<typeof HTTP.Protocols> | Uppercase<TValueOf<typeof HTTP.Protocols>>;
 // 'http' | 'https' | 'HTTP' | 'HTTPS'
 
-type THttpResultCode = TValueOf<typeof HTTP.ResultCodes>;
+type THTTPResultCode = TValueOf<typeof HTTP.ResultCodes>;
 // union of the RS_1..RS_5 group objects (not a flat number union)
 ```
 
@@ -814,23 +813,23 @@ gRPC protocol constants for methods, headers, content types, and status codes.
 | `GRPC.ResultCodes.UNAUTHENTICATED` | `16` | Unauthenticated |
 
 ```typescript
-type TGrpcMethod = TValueOf<typeof GRPC.Methods>;
-type TGrpcResultCode = TValueOf<typeof GRPC.ResultCodes>;
+type TGRPCMethod = TValueOf<typeof GRPC.Methods>;
+type TGRPCResultCode = TValueOf<typeof GRPC.ResultCodes>;
 ```
 
-### MimeTypes
+### MIMETypes
 
 `Source ->` [`constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts)
 
 ```typescript
-class MimeTypes {
+class MIMETypes {
   static readonly UNKNOWN = 'unknown';
   static readonly IMAGE = 'image';
   static readonly VIDEO = 'video';
   static readonly TEXT = 'text';
 }
 
-type TMimeTypes = TConstValue<typeof MimeTypes>; // 'unknown' | 'image' | 'video' | 'text'
+type TMIMETypes = TConstValue<typeof MIMETypes>; // 'unknown' | 'image' | 'video' | 'text'
 ```
 
 Content type classification constants.
@@ -884,84 +883,30 @@ class DurationUnits extends ConstClass {
 
 type TDurationUnit = TConstValue<typeof DurationUnits>;
 
-interface IDuration {
-  unit: TDurationUnit;
-  value: number;
-}
+interface IDuration extends IUnit<TDurationUnit> {}
 ```
 
-`DurationAliases` maps written spellings onto those units. `DurationAliases.resolve(input)` returns the canonical unit, or `null`.
-
-| Unit | Spellings |
-|---|---|
-| `millisecond` | `ms`, `msec`, `millisecond`, `milliseconds` |
-| `second` | `s`, `sec`, `second`, `seconds` |
-| `minute` | `m`, `min`, `minute`, `minutes` |
-| `hour` | `h`, `hr`, `hour`, `hours` |
-| `day` | `d`, `day`, `days` |
-| `week` | `w`, `wk`, `week`, `weeks` |
-| `month` | `mo`, `mon`, `month`, `months` |
-| `year` | `y`, `yr`, `year`, `years` |
-
-> [!WARNING]
-> `m` is minute and `mo` is month. There is no single-letter month. This is the one ambiguity readers trip on, and it matches what every duration library does.
-
-`DurationMultipliers` does the arithmetic. Every method answers `null` rather than throwing, so a caller raises its own error with its own context.
+`DurationMultipliers` does the arithmetic: the lengths as constants (`MILLISECOND` to `YEAR`), the table `BY_UNIT`, and the methods below. `toMilliseconds` answers `null` rather than throwing, so a caller raises its own error with its own context; the `require` methods throw an error that names the option.
 
 | Method | Signature | Returns |
 |---|---|---|
-| `parse` | `(input: string): IDuration \| null` | `'30d'`, `'1500 ms'`, `'-2 Hours'` read into `{ unit, value }` |
-| `parseToMilliseconds` | `(input: string): number \| null` | `parse` straight to milliseconds |
 | `toMilliseconds` | `(opts: IDuration \| null): number \| null` | Rounded to a whole millisecond |
-| `fromMilliseconds` | `(opts: { milliseconds: number; unit: TDurationUnit }): number \| null` | Fractional on purpose |
-| `convert` | `(opts: { value: number; from: TDurationUnit; to: TDurationUnit }): number \| null` | Unit to unit, through milliseconds |
+| `requireMilliseconds` | `(opts: { duration: IDuration; name: string }): number` | Milliseconds of a required option; throws on an invalid one |
+| `requireSeconds` | `(opts: { duration: IDuration; name: string }): number` | Whole seconds, at least 1 for a positive duration |
 
 ```typescript
 import { DurationMultipliers } from '@venizia/ignis-helpers';
 
-DurationMultipliers.parseToMilliseconds('30d');   // 2592000000
-DurationMultipliers.parse('2 hours');             // { unit: 'hour', value: 2 }
-DurationMultipliers.parseToMilliseconds('30 xy'); // null
-DurationMultipliers.convert({ value: 36, from: 'hour', to: 'day' }); // 1.5
+DurationMultipliers.toMilliseconds({ value: 30, unit: 'day' }); // 2592000000
+DurationMultipliers.toMilliseconds(null); // null
 ```
 
 > [!WARNING]
-> A month is 30 days and a year is 365, nominal. These size a window - a grace period, a cache TTL, a near-expiry horizon. Never use them to compute a calendar date. Adding one `month` to 31 January lands on 2 March in a leap year and 3 March otherwise. Use a date library for calendar arithmetic.
+> A month is 30 days and a year is 365, nominal. These size a window - a grace period, a cache TTL, a near-expiry horizon. Never use them to compute a calendar date. Adding one `month` to 31 January lands on 1 March in a leap year and 2 March otherwise. Use a date library for calendar arithmetic.
 
 ## Redaction
 
-`Source ->` [`common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts)
-
-Keeps secrets out of log lines. Key names are matched case-insensitively, at any depth.
-
-| Export | Signature | Does |
-|---|---|---|
-| `RedactUtility.redactSecrets` | `(opts: { value: unknown; seen?: WeakSet<object>; depth?: number }): unknown` | Replaces the value of any secret-looking key with `REDACTED`. `depth` defaults to `Infinity` |
-| `RedactUtility.toJsonSafe` | `(opts: { value: unknown; depth?: number }): unknown` | Projects a value into something `JSON.stringify` can render, breaking cycles per branch |
-| `RedactUtility.redactUrlCredentials` | `(opts: { url: string }): string` | Strips the password out of a connection URL's authority section |
-| `REDACTED` | `'[REDACTED]'` | The replacement string |
-
-The key pattern covers the options spellings (`password`, `secret`, `apiKey`, `privateKey`, `connectionString`), the snake_case wire spellings (`client_token`, `secret_id`, `role_id`), any `*_token`/`*Token` and `*_secret`/`*Secret` key, and the HTTP header spellings (`x-api-key`, `authorization`, `cookie`, `set-cookie`).
-
-`RedactUtility.redactUrlCredentials` exists because `RedactUtility.redactSecrets` matches on key names and cannot see a password sitting inside a URL string. A value that does not parse as a URL comes back unchanged.
-
-```typescript
-import { RedactUtility } from '@venizia/ignis-helpers';
-
-RedactUtility.redactSecrets({ value: { user: 'ada', password: 'hunter2' } });
-// => { user: 'ada', password: '[REDACTED]' }
-
-RedactUtility.redactUrlCredentials({ url: 'postgres://ada:hunter2@db:5432/app' });
-// => 'postgres://ada:[REDACTED]@db:5432/app'
-
-const node: Record<string, unknown> = { name: 'a' };
-node.self = node;
-RedactUtility.toJsonSafe({ value: node });
-// => { name: 'a', self: '[Circular]' } - one branch, not the whole payload
-```
-
-> [!WARNING]
-> `APP_ENV_LOGGER_DO_REDACT=false` turns key masking off, for local debugging only. It is fail-closed: only the literal string `false` disables it, and it is read per call. The structural pass in `RedactUtility.toJsonSafe` always runs regardless.
+`Redact` and `REDACTED` keep secrets out of log lines. They have their own page: [Redaction](/extensions/helpers/redaction/).
 
 ## See also
 

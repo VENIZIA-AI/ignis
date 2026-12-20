@@ -1,11 +1,12 @@
 /** An object condition with a key that is no operator is refused, unless the column itself stores objects. */
+
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 import { describe, expect, test } from 'bun:test';
 import { integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core';
 import { integer as liteInteger, sqliteTable, text as liteText } from 'drizzle-orm/sqlite-core';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
 
 const engines = [
   {
@@ -47,11 +48,15 @@ const ACCEPTED: Array<[string, object]> = [
 ];
 
 for (const { engine, dialect, table } of engines) {
-  const compile = (where: object) => dialect.toWhere({ tableName: 't', schema: table, where });
+  const compile = (where: object) => {
+    return dialect.toWhere({ tableName: 't', schema: table, where });
+  };
 
   describe(`unknown operator in a column condition | ${engine}`, () => {
     test.each(REFUSED)('%s is a 400 naming the operator and the column', (_, where, op, column) => {
-      expect(() => compile(where)).toThrow(
+      expect(() => {
+        return compile(where);
+      }).toThrow(
         expect.objectContaining({
           statusCode: 400,
           message: expect.stringContaining(
@@ -72,8 +77,8 @@ describe.each([
   ['meilisearch', new MeilisearchQueryDialect()],
 ])('unknown operator in a column condition | %s', (_, dialect) => {
   test.each([{ eqq: 1 }, { gt: 1, eqq: 2 }, { not: { eqq: 1 } }])('%o is refused', (value) => {
-    expect(() => dialect.toWhere({ where: { rating: value } })).toThrow(
-      expect.objectContaining({ statusCode: 400 }),
-    );
+    expect(() => {
+      return dialect.toWhere({ where: { rating: value } });
+    }).toThrow(expect.objectContaining({ statusCode: 400 }));
   });
 });

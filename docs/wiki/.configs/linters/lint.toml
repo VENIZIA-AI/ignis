@@ -1,0 +1,4 @@
+# The lint settings of the wiki scripts, read by `bun lint` through `--config` (make/lint-names.mk).
+[lint]
+config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+ignorePatterns = ["site/.vitepress/theme/shared/**"]

@@ -1,6 +1,6 @@
-import './kernel-stub';
-import { ArtifactScanCache } from '@/bun';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import './kernel-stub.ts';
+import { ArtifactScanCache } from '#src/bun/index';
+import { Spawn } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,10 +13,13 @@ import { join, resolve } from 'node:path';
  * the first run scans and writes the cache, the second reads it.
  */
 const FIXTURE_APP = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'auto', 'app');
+
 const DIST = resolve(process.cwd(), 'dist', 'esm');
 
 let workspace = '';
+
 let app = '';
+
 let script = '';
 
 const runNode = () => {
@@ -27,7 +30,7 @@ const runNode = () => {
     throw new Error('[vite-under-node] `node` is not on the PATH | this test needs a real Node');
   }
 
-  const result = SpawnUtility.spawnSyncBounded({
+  const result = Spawn.syncBounded({
     cmd: [node, script],
     cwd: workspace,
     stdout: 'pipe',
@@ -44,7 +47,12 @@ const runNode = () => {
 beforeAll(() => {
   workspace = mkdtempSync(join(tmpdir(), 'ignis-vite-node-'));
   app = join(workspace, 'app');
-  cpSync(FIXTURE_APP, app, { recursive: true, filter: (path) => !path.includes('app_data') });
+  cpSync(FIXTURE_APP, app, {
+    recursive: true,
+    filter: (path) => {
+      return !path.includes('app_data');
+    },
+  });
 
   script = join(workspace, 'run.mjs');
   writeFileSync(
@@ -84,9 +92,11 @@ describe('@venizia/ignis-boot/vite under a real node', () => {
 
     const cacheDirectory = join(app, 'node_modules', '.cache', 'ignis-artifacts');
     expect(existsSync(cacheDirectory)).toBe(true);
-    expect(readdirSync(cacheDirectory).every((name) => /^[0-9a-f]{16}\.json$/.test(name))).toBe(
-      true,
-    );
+    expect(
+      readdirSync(cacheDirectory).every((name) => {
+        return /^[0-9a-f]{16}\.json$/.test(name);
+      }),
+    ).toBe(true);
   });
 
   test('the second run reads the cache the first one wrote', () => {

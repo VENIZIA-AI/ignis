@@ -1,5 +1,5 @@
-// The `parentId` column of `AuthModelColumns.buildUser`. The typecheck is the test of the types.
-import { AuthModelColumns } from '@/components/auth/models/entities/columns';
+// The `parentId` column of `AuthModelColumn.buildUser`. The typecheck is the test of the types.
+import { AuthModelColumn } from '#src/components/auth/models/entities/columns';
 import type { TIdSchemaType } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { getTableColumns } from 'drizzle-orm';
@@ -10,14 +10,16 @@ type TSame<Left, Right> =
     ? true
     : false;
 
-const check = <Holds extends true>(): Holds | undefined => undefined;
+const check = <Holds extends true>(): Holds | undefined => {
+  return undefined;
+};
 
 declare const wideIdType: TIdSchemaType;
 
 const buildTables = (idType: TIdSchemaType) => {
-  const text = pgTable('text_user', { ...AuthModelColumns.buildUser({ idType: 'string' }) });
-  const count = pgTable('count_user', { ...AuthModelColumns.buildUser({ idType: 'number' }) });
-  const either = pgTable('either_user', { ...AuthModelColumns.buildUser({ idType }) });
+  const text = pgTable('text_user', { ...AuthModelColumn.buildUser({ idType: 'string' }) });
+  const count = pgTable('count_user', { ...AuthModelColumn.buildUser({ idType: 'number' }) });
+  const either = pgTable('either_user', { ...AuthModelColumn.buildUser({ idType }) });
 
   return { text, count, either };
 };
@@ -32,18 +34,18 @@ const rows = () => {
 
 const refused = () => {
   // @ts-expect-error `idType` is required
-  AuthModelColumns.buildUser();
+  AuthModelColumn.buildUser();
   // @ts-expect-error `idType` is required
-  AuthModelColumns.buildUser({});
+  AuthModelColumn.buildUser({});
   // @ts-expect-error the option and the type argument agree
-  AuthModelColumns.buildUser<'string'>({ idType: 'number' });
+  AuthModelColumn.buildUser<'string'>({ idType: 'number' });
   // @ts-expect-error not an id type
-  AuthModelColumns.buildUser({ idType: 'uuid' });
+  AuthModelColumn.buildUser({ idType: 'uuid' });
 
   return buildTables(wideIdType);
 };
 
-describe('AuthModelColumns.buildUser', () => {
+describe('AuthModelColumn.buildUser', () => {
   test('types are checked by the typecheck', () => {
     expect([rows, refused]).toHaveLength(2);
   });
@@ -57,16 +59,16 @@ describe('AuthModelColumns.buildUser', () => {
   });
 
   test('every call builds its own column', () => {
-    expect(AuthModelColumns.buildUser({ idType: 'string' }).parentId).not.toBe(
-      AuthModelColumns.buildUser({ idType: 'string' }).parentId,
+    expect(AuthModelColumn.buildUser({ idType: 'string' }).parentId).not.toBe(
+      AuthModelColumn.buildUser({ idType: 'string' }).parentId,
     );
   });
 
   test('untyped code with no id type, or an unknown one, is refused', () => {
     for (const options of [undefined, {}, { idType: 'uuid' }, { idType: 'toString' }]) {
-      expect(() => Reflect.apply(AuthModelColumns.buildUser, AuthModelColumns, [options])).toThrow(
-        '[AuthModelColumns.buildUser] Invalid idType',
-      );
+      expect(() => {
+        return Reflect.apply(AuthModelColumn.buildUser, AuthModelColumn, [options]);
+      }).toThrow('[AuthModelColumn.buildUser] Invalid idType');
     }
   });
 });

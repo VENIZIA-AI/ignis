@@ -1,31 +1,36 @@
-import { describe, expect, it } from 'bun:test';
-import { type SQL } from 'drizzle-orm';
-import { PgDialect } from 'drizzle-orm/pg-core';
-import type { IdType } from '@/base';
-import { ScopedCasbinAdapter } from '@/components/auth/authorize/adapters/scoped-casbin';
 import type {
   ICasbinPolicySource,
   IScopedCasbinEntities,
-} from '@/components/auth/authorize/adapters/common';
-import { AuthorizationPermissionBuilder } from '@venizia/ignis-kernel';
-import { GrantBuilder } from '@venizia/ignis-kernel';
-import { AuthorizationDomainScopes } from '@venizia/ignis-kernel';
+} from '#src/components/auth/authorize/adapters/common/index';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import type { ILogger } from '@venizia/ignis-helpers/core';
+import type { IdType } from '@venizia/ignis-kernel';
+import {
+  AuthorizationDomainScopes,
+  AuthorizationPermissionBuilder,
+  GrantBuilder,
+} from '@venizia/ignis-kernel';
+import { describe, expect, it } from 'bun:test';
+import { type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
 const dialect = new PgDialect();
+
 const grantBuilder = GrantBuilder.getInstance();
 
-const entities = (opts: { metadataColumnName?: string } = {}): IScopedCasbinEntities => ({
-  policyDefinition: {
-    tableName: 'PolicyDefinition',
-    schemaName: 'identity',
-    metadata: opts.metadataColumnName ? { columnName: opts.metadataColumnName } : undefined,
-  },
-  permission: { tableName: 'Permission', schemaName: 'identity' },
-  principals: { user: 'User', role: 'Role' },
-  domainTypes: ['Merchant', 'Organizer'],
-  softDelete: { use: true, columnName: 'deleted_at' },
-});
+const entities = (opts: { metadataColumnName?: string } = {}): IScopedCasbinEntities => {
+  return {
+    policyDefinition: {
+      tableName: 'PolicyDefinition',
+      schemaName: 'identity',
+      metadata: opts.metadataColumnName ? { columnName: opts.metadataColumnName } : undefined,
+    },
+    permission: { tableName: 'Permission', schemaName: 'identity' },
+    principals: { user: 'User', role: 'Role' },
+    domainTypes: ['Merchant', 'Organizer'],
+    softDelete: { use: true, columnName: 'deleted_at' },
+  };
+};
 
 /** `buildGrantLines` takes fetched rows directly, so the only query left is the batched `queryOperationCatalog` lookup - the stub answers with `catalogRows` regardless of statement text. */
 const makeAdapter = (
@@ -53,7 +58,13 @@ const makeAdapter = (
     entities: entities({ metadataColumnName: opts.metadataColumnName }),
   });
 
-  return { adapter, captured, getExecuteCalls: () => executeCalls };
+  return {
+    adapter,
+    captured,
+    getExecuteCalls: () => {
+      return executeCalls;
+    },
+  };
 };
 
 /** Fully implements ILogger (not a `.for()`-only partial) so no cast is needed to assign it. */
@@ -71,7 +82,9 @@ const makeCapturingLogger = (): { logger: ILogger; messages: string[] } => {
     },
     emerg: noop,
     log: noop,
-    for: () => logger,
+    for: () => {
+      return logger;
+    },
   };
 
   return { logger, messages };
@@ -554,7 +567,11 @@ const adapterFor = (opts: {
   }>;
   catalog: Array<{ subject: string; method: string; code: string; action: string }>;
 }) => {
-  const catalogByCode = new Map(opts.catalog.map((entry) => [entry.code, entry]));
+  const catalogByCode = new Map(
+    opts.catalog.map((entry) => {
+      return [entry.code, entry];
+    }),
+  );
 
   const grantQueryRows = opts.grantRows.map((row) => {
     const catalogEntry = catalogByCode.get(String(row.targetId));
@@ -573,7 +590,9 @@ const adapterFor = (opts: {
     }
 
     const resourceSubject =
-      opts.catalog.find((entry) => row.metadata?.ops.includes(entry.method))?.subject ?? '';
+      opts.catalog.find((entry) => {
+        return row.metadata?.ops.includes(entry.method);
+      })?.subject ?? '';
 
     return {
       subjectId: row.subjectId,

@@ -11,5 +11,6 @@ export type { TConstValue } from '@venizia/ignis-inversion';
  */
 /** The string values held by the `static readonly` members of const class `T`, as a plain union. */
 export type TStringConstValue<T extends TClass<unknown>> = Extract<TValueOf<T>, string> & {};
+
 /** The number values held by the `static readonly` members of const class `T`, as a plain union. */
 export type TNumberConstValue<T extends TClass<unknown>> = Extract<TValueOf<T>, number> & {};

@@ -1,8 +1,7 @@
-import { describe, test, expect, beforeEach } from 'bun:test';
-
-import type { ICrudRepository } from '@venizia/ignis-kernel';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { FakeSearchDataSource, ProductDocument } from './fake-search-connector';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import type { ICRUDRepository } from '@venizia/ignis-kernel';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { FakeSearchDataSource, ProductDocument } from './fake-search-connector.ts';
 
 interface IProductDocument {
   id: string;
@@ -29,7 +28,7 @@ describe('findById carries the projection filter', () => {
   });
 
   test('a caller holding the NEUTRAL contract reaches the engine with fields intact', async () => {
-    const neutral: ICrudRepository<IProductDocument> = repository;
+    const neutral: ICRUDRepository<IProductDocument> = repository;
 
     await neutral.findById({ id: '1', filter: { fields: ['title'] } });
 

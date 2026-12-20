@@ -1,3 +1,3 @@
-export * from './fetcher/';
+export * from './fetcher/index.ts';
 
-export * from './base-network-request';
+export * from './base-network-request.ts';

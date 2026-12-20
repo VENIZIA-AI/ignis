@@ -1,5 +1,5 @@
-import type { TSearchFieldType, TVectorDistance } from '../constants';
-import type { ISearchEmbedConfig } from './embedding';
+import type { TSearchFieldType, TVectorDistance } from '../constants.ts';
+import type { ISearchEmbedConfig } from './embedding.ts';
 
 /** One field of a search collection; the flags say how the engine may index it, and `vector` applies to fields of type `vector`. */
 export interface ISearchFieldDefinition {

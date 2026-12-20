@@ -9,6 +9,20 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 2 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `DEFAULT_KDF_SALT`
+
+*const*
+
+Public and identical across every deployment, so it stops a bare dictionary attack but not a
+table precomputed against this value - pass `kdfSalt` for per-deployment isolation. Never
+change this: every ciphertext already encrypted under it becomes undecryptable.
+
+```ts
+export declare const DEFAULT_KDF_SALT = "ignis-kdf-salt-v1";
+```
+
+Source: `packages/helpers/src/modules/crypto/common/constants.ts`
+
 ## `DiskHelper`
 
 *class*
@@ -49,7 +63,8 @@ export declare class DiskHelper extends BaseStorageHelper {
     private exists;
     /** An object is a regular file: a directory under the same path is not one, so it reads as not found. */
     private isFile;
-    /** One `stat` answers existence and type. */
+    /** Throws OBJECT_NOT_FOUND unless `objectPath` is a regular file; `operation` names the caller in the message. */
+    private assertObjectFile;
     hasBucket(opts: {
         bucket: IBucketRef;
     }): Promise<boolean>;
@@ -142,12 +157,14 @@ export declare class ErrorPrettier {
         maxCauseDepth?: number;
         maxStackFrames?: number;
     }): IErrorSummary;
+    /** A copy of the summary with the credentials its text carries masked: `summarize` stays the raw projection it documents, and the one place a log line is rendered is the one place it is masked. */
+    private static scrubSummary;
     /** Resolved per call, not at module load, so a test passes a value instead of mutating the environment. */
     private static resolveFormat;
-    /** `JSON.stringify` throws on a cycle, and `format` runs inside the error handler - a throw there turns a handled failure into an unhandled one. `redactSecrets` breaks cycles on its own, but it is switched off by `APP_ENV_LOGGER_DO_REDACT=false`, so structural safety cannot lean on it. A repeated reference reads as `[Circular]` too: the first occurrence still carries the data. */
+    /** `JSON.stringify` throws on a cycle, and `format` runs inside the error handler - a throw there turns a handled failure into an unhandled one. `Redact.secrets` breaks cycles on its own, but it is switched off by `APP_ENV_LOGGER_DO_REDACT=false`, so structural safety cannot lean on it. A repeated reference reads as `[Circular]` too: the first occurrence still carries the data. */
     private static safeStringify;
     /** One line, so a log monitor keeps the error as ONE record instead of one per bullet. */
-    private static renderJson;
+    private static renderJSON;
     private static renderText;
     /** Renders {@link summarize}. `text` returns a block whose newlines survive `%s`; `json` returns one line. */
     static format(opts: {
@@ -376,31 +393,6 @@ export declare class HfLogger extends AbstractLogger {
 
 Source: `packages/helpers/src/modules/logger/hf/logger.ts`
 
-## `HookUtility`
-
-*class*
-
-Runs user-supplied hooks so a throw or rejection is logged and never breaks the caller.
-
-```ts
-export declare class HookUtility {
-    /** Fire-and-forget a hook from inside an event listener. Takes a thunk because `Execution.fireAndForget` takes a VALUE - a synchronous throw would escape the guard and, inside an emitter callback, take the process down. Rejections still route to the logger. */
-    static invoke(opts: {
-        logger: ILogger;
-        scope: string;
-        execution: () => TValueOrPromise<unknown>;
-    }): void;
-    /** Await a user-supplied hook, absorbing sync throws and rejections without breaking the caller's state machine. */
-    static execute(opts: {
-        logger: ILogger;
-        scope: string;
-        execution: () => TValueOrPromise<unknown>;
-    }): Promise<void>;
-}
-```
-
-Source: `packages/helpers/src/modules/queue/common/hook.ts`
-
 ## `IAESKeyringEntry`
 
 *interface*
@@ -525,9 +517,12 @@ Bun WebSocket native configuration options
 ```ts
 export interface IBunWebSocketConfig {
     perMessageDeflate?: boolean;
-    maxPayloadLength?: number;
-    idleTimeout?: number;
-    backpressureLimit?: number;
+    maxPayloadSize?: ISize;
+    /** Renamed `maxPayloadSize`: the old key is refused instead of dropping the setting. */
+    maxPayloadLength?: never;
+    /** Time without traffic before Bun closes the socket. */
+    idleTimeout?: IDuration;
+    backpressureLimit?: ISize;
     closeOnBackpressureLimit?: boolean;
     sendPings?: boolean;
     publishToSelf?: boolean;
@@ -543,7 +538,13 @@ Source: `packages/helpers/src/modules/socket/websocket/common/types/server.ts`
 Return type for getBunWebSocketHandler - handlers + config spread for server.reload()
 
 ```ts
-export interface IBunWebSocketHandler extends IBunWebSocketConfig {
+export interface IBunWebSocketHandler extends Omit<IBunWebSocketConfig, 'maxPayloadSize' | 'maxPayloadLength' | 'backpressureLimit' | 'idleTimeout'> {
+    /** Seconds: Bun's own field, converted from the `IDuration` option with `requireSeconds`. */
+    idleTimeout?: WebSocketHandler<IWebSocketData>['idleTimeout'];
+    /** Bytes, as Bun takes it. */
+    maxPayloadLength?: number;
+    /** Bytes, as Bun takes it. */
+    backpressureLimit?: number;
     open: (socket: IWebSocket<IWebSocketData>) => void;
     message: (socket: IWebSocket<IWebSocketData>, message: string | Buffer) => void;
     close: (socket: IWebSocket<IWebSocketData>, code: number, reason: string) => void;
@@ -580,7 +581,7 @@ export interface IClock {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/timer.ts`
+Source: `packages/helpers/src/modules/secret/common/types/timer.ts`
 
 ## `ICopyObjectOptions`
 
@@ -641,20 +642,20 @@ export interface IDiskHelperOptions extends IStorageHelperOptions {
 
 Source: `packages/helpers/src/modules/storage/disk/helper.ts`
 
-## `IDotenvSecretsRegistration`
+## `IDotenvSecretRegistration`
 
 *interface*
 
 Registers a dotenv vault file; `config` is optional.
 
 ```ts
-export interface IDotenvSecretsRegistration extends IBaseSecretsRegistration {
+export interface IDotenvSecretRegistration extends IBaseSecretRegistration {
     provider: typeof SecretProviders.DOTENV_VAULT;
     config?: TRegistrationConfig<IDotenvVaultHelperOptions>;
 }
 
 /** What every registration carries, whatever its provider. */
-interface IBaseSecretsRegistration {
+interface IBaseSecretRegistration {
     hydrate?: Array<ISecretHydrateEntry>;
     lease?: Array<ISecretLeaseEntry>;
     /**
@@ -664,18 +665,22 @@ interface IBaseSecretsRegistration {
      */
     renewBeforeRatio?: number;
     /**
-     * TTL (seconds) for the static get/getBundle cache.
+     * TTL for the static get/getBundle cache.
      *
-     * @default 300
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    cacheTtlSeconds?: number;
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
+    cacheTtlSeconds?: never;
 }
 
 /** The helper options a registration's `config` fills; the registration owns the identifier, the cache TTL and the renewal ratio. */
-type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTtlSeconds' | 'renewBeforeRatio'>;
+type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTTL' | 'cacheTTLSeconds' | 'cacheTtlSeconds' | 'renewBeforeRatio'>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
 
 ## `IErrorSummary`
 
@@ -741,22 +746,22 @@ export interface IGetSecretOptions {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/helper.ts`
+Source: `packages/helpers/src/modules/secret/common/types/helper.ts`
 
-## `IHashiCorpSecretsRegistration`
+## `IHashiCorpSecretRegistration`
 
 *interface*
 
 Registers HashiCorp Vault; `config` carries the endpoint and the auth.
 
 ```ts
-export interface IHashiCorpSecretsRegistration extends IBaseSecretsRegistration {
+export interface IHashiCorpSecretRegistration extends IBaseSecretRegistration {
     provider: typeof SecretProviders.HASHICORP_VAULT;
     config: TRegistrationConfig<IHashiCorpVaultHelperOptions>;
 }
 
 /** What every registration carries, whatever its provider. */
-interface IBaseSecretsRegistration {
+interface IBaseSecretRegistration {
     hydrate?: Array<ISecretHydrateEntry>;
     lease?: Array<ISecretLeaseEntry>;
     /**
@@ -766,18 +771,22 @@ interface IBaseSecretsRegistration {
      */
     renewBeforeRatio?: number;
     /**
-     * TTL (seconds) for the static get/getBundle cache.
+     * TTL for the static get/getBundle cache.
      *
-     * @default 300
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    cacheTtlSeconds?: number;
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
+    cacheTtlSeconds?: never;
 }
 
 /** The helper options a registration's `config` fills; the registration owns the identifier, the cache TTL and the renewal ratio. */
-type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTtlSeconds' | 'renewBeforeRatio'>;
+type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTTL' | 'cacheTTLSeconds' | 'cacheTtlSeconds' | 'renewBeforeRatio'>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
 
 ## `IHfLogFlusherOptions`
 
@@ -823,14 +832,14 @@ export interface IListObjectsOptions {
 
 Source: `packages/helpers/src/modules/storage/common/types.ts`
 
-## `INetworkTcpClientProps`
+## `INetworkTCPClientProps`
 
 *interface*
 
 Options of a TCP client. `createClientFn` opens the socket, so one client type serves plain and TLS.
 
 ```ts
-export interface INetworkTcpClientProps<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TlsSocketClient> {
+export interface INetworkTCPClientProps<SocketClientOptions extends PlainConnectionOptions | TlsConnectionOptions, SocketClientType extends PlainSocketClient | TLSSocketClient> {
     identifier: string;
     scope?: string;
     options: SocketClientOptions;
@@ -949,7 +958,7 @@ interface IParsedFile {
 }
 ```
 
-Source: `packages/helpers/src/utilities/request.utility.ts`
+Source: `packages/helpers/src/modules/request/multipart.ts`
 
 ## `IPostPolicy`
 
@@ -991,7 +1000,7 @@ Source: `packages/helpers/src/modules/storage/common/types.ts`
 
 ```ts
 export interface IPresignPostOptions extends IObjectLocation {
-    maxBytes: number;
+    maxSize: ISize;
     contentType?: string;
     expiresIn?: IDuration;
 }
@@ -1220,14 +1229,14 @@ export interface IRedisHelperCallbacks {
 
 Source: `packages/helpers/src/modules/redis/common/types.ts`
 
-## `IRedisJson`
+## `IRedisJSON`
 
 *interface*
 
 RedisJSON commands (`JSON.SET`, `JSON.GET`, ...); the Redis server needs the JSON module.
 
 ```ts
-export interface IRedisJson {
+export interface IRedisJSON {
     jSet<T>(opts: {
         key: string;
         path: string;
@@ -1283,7 +1292,9 @@ export interface IRedisKey {
     }): Promise<number>;
     expire(opts: {
         key: string;
-        seconds: number;
+        expiresIn: IDuration;
+        /** Renamed `expiresIn`: the old key is refused at compile time only. */
+        seconds?: never;
     }): Promise<boolean>;
     expireAt(opts: {
         key: string;
@@ -1318,7 +1329,7 @@ Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
 
 *interface*
 
-String value commands, including JSON-serialised object reads and batch get and set. `set` `expiresIn` is in milliseconds.
+String value commands, including JSON-serialised object reads and batch get and set. `set` `expiresIn` is how long the key lives; unset or zero never expires it.
 
 ```ts
 export interface IRedisKeyValue {
@@ -1327,7 +1338,7 @@ export interface IRedisKeyValue {
         value: T;
         options?: {
             log?: boolean;
-            expiresIn?: number;
+            expiresIn?: IDuration;
         };
     }): Promise<void>;
     get<T>(opts: {
@@ -1420,7 +1431,7 @@ Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
 
 `ioredis` is an optional peer, loaded when a client is built. A `bun build --compile` binary
 carries no `node_modules` to load it from: pass the module here, or register it once with
-`ModuleUtility.register({ modules: { ioredis } })` at the entry.
+`Modular.register({ modules: { ioredis } })` at the entry.
 
 ```ts
 export interface IRedisModuleOption {
@@ -1445,40 +1456,3 @@ export interface IRedisNode {
 ```
 
 Source: `packages/helpers/src/modules/redis/common/types.ts`
-
-## `IRedisPubSub`
-
-*interface*
-
-Publish to many topics and subscribe on the helper client. `publish` serialises the payload as JSON and deflates it when `useCompress` is set.
-
-```ts
-export interface IRedisPubSub {
-    publish<T>(opts: {
-        topics: Array<string>;
-        payload: T;
-        useCompress?: boolean;
-    }): Promise<void>;
-    subscribe(opts: {
-        topic: string;
-    }): void;
-    unsubscribe(opts: {
-        topic: string;
-    }): void;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
-
-## `IRedisSentinelHelperOptions`
-
-*interface*
-
-Options for `RedisSentinelHelper`: connection props, lifecycle callbacks and an optional `ioredis` module.
-
-```ts
-export interface IRedisSentinelHelperOptions extends IRedisSentinelHelperProps, IRedisHelperCallbacks, IRedisModuleOption {
-}
-```
-
-Source: `packages/helpers/src/modules/redis/sentinel/types.ts`

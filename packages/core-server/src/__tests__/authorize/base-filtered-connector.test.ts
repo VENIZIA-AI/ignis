@@ -1,7 +1,7 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { describe, test, expect } from 'bun:test';
-import { BaseFilteredAdapter } from '@/components/auth/authorize/adapters/base-filtered';
-import type { ICasbinPolicySource } from '@/components/auth/authorize/adapters/common';
+import { BaseFilteredAdapter } from '#src/components/auth/authorize/adapters/base-filtered';
+import type { ICasbinPolicySource } from '#src/components/auth/authorize/adapters/common/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { describe, expect, test } from 'bun:test';
 
 /** Cold-datasource regression: `connector` prefers a lazy getConnector(), falls back to a pre-wired `connector` field, and fails loudly - never a bare TypeError - when neither is set. */
 
@@ -56,7 +56,7 @@ describe('BaseFilteredAdapter - connector resolution', () => {
     const dataSource: ICasbinPolicySource = {};
     const adapter = new TestFilteredAdapter({ dataSource });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: adapter.exposeConnector(),
       message: /BaseFilteredAdapter/,
     });

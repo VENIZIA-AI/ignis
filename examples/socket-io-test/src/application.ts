@@ -1,14 +1,14 @@
 // The application class. `src/index.ts` starts it; the smoke test boots the same class.
 import {
-  ApiReferenceComponent,
+  APIReferenceComponent,
   BaseApplication,
   HealthCheckComponent,
   type IApplicationInfo,
   type TValueOrPromise,
 } from '@venizia/ignis';
-import { SocketIOBindingKeys, SocketIOComponent } from '@venizia/ignis/socket-io';
 import { AppEnvs, Parser, RedisSingleHelper } from '@venizia/ignis-helpers';
 import type { TSocketIOAuthenticateFn } from '@venizia/ignis-helpers/socket-io';
+import { SocketIOBindingKeys, SocketIOComponent } from '@venizia/ignis/socket-io';
 import appInfo from '../package.json';
 
 export class Application extends BaseApplication {
@@ -21,7 +21,7 @@ export class Application extends BaseApplication {
   override staticConfigure(): void {}
 
   override preConfigure(): TValueOrPromise<void> {
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
     this.component(HealthCheckComponent);
     this.setupSocketIO();
   }
@@ -38,7 +38,9 @@ export class Application extends BaseApplication {
       name: 'socket-io-redis',
       host: AppEnvs.get('APP_ENV_REDIS_HOST', { defaultValue: 'localhost' }),
       port: AppEnvs.get('APP_ENV_REDIS_PORT', {
-        transform: (raw) => Parser.toNumber({ input: raw }),
+        transform: (raw) => {
+          return Parser.toNumber({ input: raw });
+        },
         defaultValue: 16380,
       }),
       password: AppEnvs.get('APP_ENV_REDIS_PASSWORD', { defaultValue: '' }),
@@ -49,8 +51,11 @@ export class Application extends BaseApplication {
     // Every client must send this token as `Bearer <token>` before it can join a room or exchange
     // messages - the handshake IGNIS requires regardless of transport.
     const expectedToken = AppEnvs.get('APP_ENV_AUTH_TOKEN', { defaultValue: 'demo-token' });
-    const authenticateFn: TSocketIOAuthenticateFn = (handshake) =>
-      handshake.headers.authorization === `Bearer ${expectedToken}`;
+
+    const authenticateFn: TSocketIOAuthenticateFn = (handshake) => {
+      return handshake.headers.authorization === `Bearer ${expectedToken}`;
+    };
+
     this.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(authenticateFn);
 
     this.component(SocketIOComponent);

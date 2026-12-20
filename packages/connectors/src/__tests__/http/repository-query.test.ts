@@ -1,8 +1,9 @@
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '#src/http/datasource';
+import { HTTPRepository } from '#src/http/repository';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
+
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });
@@ -28,12 +29,13 @@ const stubFetch = (spec: { body?: unknown; contentRange?: string }) => {
 
 type TRow = { id: string };
 
-const build = (opts?: { defaultLimit?: number; paths?: { count?: string } }) =>
-  new HttpRepository<TRow>({
-    dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+const build = (opts?: { defaultLimit?: number; paths?: { count?: string } }) => {
+  return new HTTPRepository<TRow>({
+    dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
     resource: 'tickets',
     ...opts,
   });
+};
 
 describe('an extra query rides beside the filter', () => {
   test('find sends query params next to filter', async () => {
@@ -64,7 +66,11 @@ describe('an extra query rides beside the filter', () => {
     await repository.count({ where: { id: 'a' }, query: { scope: 's' } });
     await repository.existsWith({ where: { id: 'a' }, query: { scope: 's' } });
 
-    expect(calls.map((call) => call.url.searchParams.get('scope'))).toEqual(['s', 's', 's', 's']);
+    expect(
+      calls.map((call) => {
+        return call.url.searchParams.get('scope');
+      }),
+    ).toEqual(['s', 's', 's', 's']);
   });
 
   test('count on paths.count carries it beside where', async () => {
@@ -78,7 +84,7 @@ describe('an extra query rides beside the filter', () => {
   });
 
   test('a subclass reshapes it in buildQuery', async () => {
-    class KeywordRepository extends HttpRepository<TRow> {
+    class KeywordRepository extends HTTPRepository<TRow> {
       protected override buildQuery(opts: {
         method: string;
         query?: Record<string, unknown>;
@@ -92,7 +98,7 @@ describe('an extra query rides beside the filter', () => {
 
     const calls = stubFetch({});
     const repository = new KeywordRepository({
-      dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+      dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
       resource: 'tickets',
     });
 
@@ -168,7 +174,11 @@ describe('a default limit is data on the repository', () => {
   });
 
   test('a limit that is not a positive integer is refused at construction', () => {
-    expect(() => build({ defaultLimit: 0 })).toThrow(/defaultLimit/);
-    expect(() => build({ defaultLimit: 1.5 })).toThrow(/defaultLimit/);
+    expect(() => {
+      return build({ defaultLimit: 0 });
+    }).toThrow(/defaultLimit/);
+    expect(() => {
+      return build({ defaultLimit: 1.5 });
+    }).toThrow(/defaultLimit/);
   });
 });

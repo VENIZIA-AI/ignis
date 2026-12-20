@@ -12,6 +12,7 @@ const METHODS = new Set([
   'psubscribe',
   'subscribe',
 ]);
+
 const SCHEDULERS = new Set([
   'createClientFn',
   'createServerFn',
@@ -44,9 +45,9 @@ const isRegistration = (node: ts.CallExpression, file: ts.SourceFile) => {
     return true;
   }
 
-  const hasFunction = node.arguments.some(
-    (item) => ts.isArrowFunction(item) || ts.isFunctionExpression(item),
-  );
+  const hasFunction = node.arguments.some((item) => {
+    return ts.isArrowFunction(item) || ts.isFunctionExpression(item);
+  });
 
   return METHODS.has(name) && (hasFunction || node.arguments.length > 1);
 };
@@ -67,8 +68,9 @@ const isFramesCall = (opts: { node: ts.Node; methods: string[] }) => {
   );
 };
 
-const isLoopRegistration = (node: ts.Node) =>
-  ts.isForOfStatement(node) && node.awaitModifier !== undefined;
+const isLoopRegistration = (node: ts.Node) => {
+  return ts.isForOfStatement(node) && node.awaitModifier !== undefined;
+};
 
 const SHORT_CIRCUITS: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.AmpersandAmpersandToken,
@@ -109,7 +111,9 @@ const opensFrame = (node: ts.Node, file: ts.SourceFile): boolean => {
 
   return (
     isFramesCall({ node, methods: ['root', 'run'] }) ||
-    ts.forEachChild(node, (child) => opensFrame(child, file) || undefined) === true
+    ts.forEachChild(node, (child) => {
+      return opensFrame(child, file) || undefined;
+    }) === true
   );
 };
 
@@ -124,9 +128,9 @@ const callbacksOf = (node: ts.Node, file: ts.SourceFile): boolean[] => {
   }
 
   if (ts.isObjectLiteralExpression(node)) {
-    return node.properties.flatMap((property) =>
-      callbacksOf(ts.isPropertyAssignment(property) ? property.initializer : property, file),
-    );
+    return node.properties.flatMap((property) => {
+      return callbacksOf(ts.isPropertyAssignment(property) ? property.initializer : property, file);
+    });
   }
 
   if (ts.isBinaryExpression(node)) {
@@ -142,7 +146,9 @@ const isFramed = (node: ts.CallExpression | ts.ForOfStatement, file: ts.SourceFi
     return opensFrame(node.statement, file);
   }
 
-  const callbacks = node.arguments.flatMap((item) => callbacksOf(item, file));
+  const callbacks = node.arguments.flatMap((item) => {
+    return callbacksOf(item, file);
+  });
 
   return callbacks.length > 0 && callbacks.every(Boolean);
 };
@@ -186,51 +192,51 @@ const scan = (opts: { path: string; text: string }) => {
  * would otherwise run with the rights of whoever started it.
  */
 const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
-  'core-server/base/applications/server.ts | on()': {
+  'core-server/applications/server.ts | on()': {
     count: 1,
     reason: 'process signals: not framed, shutdown runs no request work',
   },
-  'core-server/base/applications/server.ts | setTimeout()': {
+  'core-server/applications/server.ts | setTimeout()': {
     count: 1,
     reason: 'stop timeout the caller awaits',
   },
-  'core-server/base/controllers/grpc/adapter.ts | addEventListener(abort)': {
+  'core-server/controllers/grpc/adapter.ts | addEventListener(abort)': {
     count: 1,
     reason: 'internal: forwards the shutdown signal',
   },
-  'core-server/base/controllers/grpc/adapter.ts | on(allowedMethods)': {
+  'core-server/controllers/grpc/adapter.ts | on(allowedMethods)': {
     count: 1,
     reason: 'not a registration',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | on(connection)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | on(connection)': {
     count: 1,
     reason: 'internal bookkeeping',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | on(error)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | on(error)': {
     count: 1,
     reason: 'logs only',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | on(session)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | on(session)': {
     count: 1,
     reason: 'internal bookkeeping',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | once(aborted)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | once(aborted)': {
     count: 1,
     reason: 'internal: aborts the call signal',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | once(close)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | once(close)': {
     count: 2,
     reason: 'internal bookkeeping',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | once(error)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | once(error)': {
     count: 1,
     reason: 'a bind failure the caller awaits',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | setTimeout()': {
+  'core-server/controllers/grpc/native/listener.helper.ts | setTimeout()': {
     count: 1,
     reason: 'stream timeout, internal',
   },
-  'core-server/base/controllers/grpc/native/native.writer.ts | setImmediate()': {
+  'core-server/controllers/grpc/native/native.writer.ts | setImmediate()': {
     count: 1,
     reason: 'resets a refused stream',
   },
@@ -238,13 +244,13 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'internal: the server aborts the shutdown signal in a root frame',
   },
-  'core-server/base/controllers/grpc/timeout.guard.ts | setTimeout()': {
+  'core-server/controllers/grpc/timeout.guard.ts | setTimeout()': {
     count: 1,
     reason: 'sets a timeout on the connection',
   },
   'core-server/components/mail/helpers/executors/internal-queue-executor.helper.ts | setTimeout()':
     { count: 2, reason: 'feeds the sequential queue, which hands off' },
-  'core-server/components/mail/utilities/attachment.ts | for await': {
+  'core-server/components/mail/message/attachment.ts | for await': {
     count: 1,
     reason: 'reads a stream the caller awaits',
   },
@@ -268,7 +274,7 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'internal event of the transport',
   },
-  'helpers/modules/network/utilities/url-safety/guard.ts | addEventListener(abort)': {
+  'helpers/modules/network/url/safety/guard.ts | addEventListener(abort)': {
     count: 1,
     reason: 'abort of a lookup the caller awaits',
   },
@@ -281,15 +287,15 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'internal bookkeeping',
   },
-  'helpers/modules/queue/kafka/base/base.ts | on(BROKER_CONNECT)': {
+  'helpers/modules/queue/kafka/base.ts | on(BROKER_CONNECT)': {
     count: 1,
     reason: 'client events: not framed, no work of the application',
   },
-  'helpers/modules/queue/kafka/base/base.ts | on(BROKER_DISCONNECT)': {
+  'helpers/modules/queue/kafka/base.ts | on(BROKER_DISCONNECT)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/base/base.ts | on(BROKER_FAILED)': {
+  'helpers/modules/queue/kafka/base.ts | on(BROKER_FAILED)': {
     count: 1,
     reason: 'client events: not framed',
   },
@@ -326,8 +332,9 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     reason: 'client events: not framed',
   },
   'helpers/modules/queue/kafka/consumer/consumer.ts | on(STREAM_ERROR)': {
-    count: 2,
-    reason: 'reported through reportStreamError, which frames the hook',
+    count: 3,
+    reason:
+      'two report through reportStreamError, which frames the hook; the third only logs on a stream the consumer throws away, so it runs no user code',
   },
   'helpers/modules/queue/mqtt/helper.ts | on(close)': {
     count: 1,
@@ -349,39 +356,39 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'acknowledgement of the subscribe: logs only',
   },
-  'helpers/modules/redis/base/abstract.helper.ts | on(connect)': {
+  'helpers/modules/redis/abstract.helper.ts | on(connect)': {
     count: 1,
     reason: 'connection state: not framed',
   },
-  'helpers/modules/redis/base/abstract.helper.ts | on(error)': {
+  'helpers/modules/redis/abstract.helper.ts | on(error)': {
     count: 1,
     reason: 'connection state: not framed',
   },
-  'helpers/modules/redis/base/abstract.helper.ts | on(ready)': {
+  'helpers/modules/redis/abstract.helper.ts | on(ready)': {
     count: 1,
     reason: 'connection state: not framed',
   },
-  'helpers/modules/redis/base/abstract.helper.ts | on(reconnecting)': {
+  'helpers/modules/redis/abstract.helper.ts | on(reconnecting)': {
     count: 1,
     reason: 'connection state: not framed',
   },
-  'helpers/modules/redis/base/abstract.helper.ts | subscribe()': {
+  'helpers/modules/redis/abstract.helper.ts | subscribe()': {
     count: 1,
     reason: 'acknowledgement: logs only; an application frames its own message listener',
   },
-  'helpers/modules/redis/utility/utility.ts | once(error)': {
+  'helpers/modules/redis/connection/connection.ts | once(error)': {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
-  'helpers/modules/redis/utility/utility.ts | once(ready)': {
+  'helpers/modules/redis/connection/connection.ts | once(ready)': {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
-  'helpers/modules/redis/utility/utility.ts | setTimeout()': {
+  'helpers/modules/redis/connection/connection.ts | setTimeout()': {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
-  'helpers/modules/secrets/base/abstract.helper.ts | setTimeout()': {
+  'helpers/modules/secret/abstract.helper.ts | setTimeout()': {
     count: 1,
     reason: 'the injected timer; the handler it gets is a framed listener',
   },
@@ -401,23 +408,23 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 2,
     reason: 'Redis errors: log only',
   },
-  'helpers/utilities/abort-signals.ts | addEventListener(abort)': {
+  'helpers/modules/execution/cancellation.ts | addEventListener(abort)': {
     count: 1,
     reason: 'forwards the abort of any input, a timer included, as the built-in does',
   },
-  'helpers/utilities/retry.utility.ts | addEventListener(abort)': {
+  'helpers/modules/retry/retry.ts | addEventListener(abort)': {
     count: 1,
     reason: 'abort of work the caller awaits',
   },
-  'helpers/utilities/retry.utility.ts | setTimeout()': {
+  'helpers/modules/retry/retry.ts | setTimeout()': {
     count: 2,
     reason: 'backoff and timeout of work the caller awaits',
   },
-  'kernel/base/datasources/root.ts | setTimeout()': {
+  'kernel/datasources/root.ts | setTimeout()': {
     count: 1,
     reason: 'close timeout the caller awaits',
   },
-  'kernel/base/events/event-bus.ts | queueMicrotask()': {
+  'kernel/events/event-bus.ts | queueMicrotask()': {
     count: 1,
     reason: 'runs the handler through the hand-off captured at publish',
   },
@@ -431,14 +438,18 @@ const unframedRegistrations = async () => {
   for (const name of ['core-server', 'helpers', 'kernel']) {
     const source = join(PACKAGES, name, 'src');
 
-    for await (const path of new Bun.Glob('**/*.{ts,tsx}').scan({ cwd: source })) {
+    const sourcePaths = new Bun.Glob('**/*.{ts,tsx}').scan({ cwd: source });
+
+    for await (const path of sourcePaths) {
       if (path.startsWith('__tests__') || path.includes('socket-io/client')) {
         continue;
       }
 
       const text = await Bun.file(join(source, path)).text();
 
-      for (const key of scan({ path: `${name}/${path}`, text })) {
+      const registrationKeys = scan({ path: `${name}/${path}`, text });
+
+      for (const key of registrationKeys) {
         counts[key] = (counts[key] ?? 0) + 1;
       }
     }
@@ -451,7 +462,9 @@ describe('the listener registrations of the framework', () => {
   test('each opens an execution frame, or is listed with why it does not', async () => {
     const counts = await unframedRegistrations();
     const listed = Object.fromEntries(
-      Object.entries(UNFRAMED).map(([key, entry]) => [key, entry.count]),
+      Object.entries(UNFRAMED).map(([key, entry]) => {
+        return [key, entry.count];
+      }),
     );
 
     expect(counts).toEqual(listed);

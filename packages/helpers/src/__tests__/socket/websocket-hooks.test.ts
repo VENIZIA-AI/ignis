@@ -1,29 +1,50 @@
 /** WebSocketServerHelper user-hook safety suite, complementing websocket.test.ts (happy/async-rejection paths): covers hooks that throw SYNCHRONOUSLY, which would otherwise escape the Bun socket handlers and take the process down. */
 
-import { getError } from '@/modules/error';
-import { AbstractRedisHelper, type IRedisHelper, type TRedisClient } from '@/modules/redis';
+import { getError } from '#src/modules/error/index';
+import {
+  AbstractRedisHelper,
+  type IRedisHelper,
+  type TRedisClient,
+} from '#src/modules/redis/index';
 import {
   type IWebSocketClient,
   type TWebSocketServerOptions,
   WebSocketClientStates,
   WebSocketEvents,
   WebSocketServerHelper,
-} from '@/modules/socket/websocket';
+} from '#src/modules/socket/websocket/index';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 
-const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+const flush = () => {
+  return new Promise<void>((resolve) => {
+    return setImmediate(resolve);
+  });
+};
 
 class MockRedisClient extends EventEmitter {
   status = 'ready';
-  quit = mock(() => Promise.resolve('OK'));
-  publish = mock(() => Promise.resolve(1));
-  subscribe = mock(() => Promise.resolve(1));
-  psubscribe = mock(() => Promise.resolve(1));
+  quit = mock(() => {
+    return Promise.resolve('OK');
+  });
+
+  publish = mock(() => {
+    return Promise.resolve(1);
+  });
+
+  subscribe = mock(() => {
+    return Promise.resolve(1);
+  });
+
+  psubscribe = mock(() => {
+    return Promise.resolve(1);
+  });
 }
 
 const toRedisClient = (client: MockRedisClient): TRedisClient => {
-  const isRedisClient = (value: unknown): value is TRedisClient => value instanceof EventEmitter;
+  const isRedisClient = (value: unknown): value is TRedisClient => {
+    return value instanceof EventEmitter;
+  };
 
   if (!isRedisClient(client)) {
     throw new Error('[toRedisClient] The fake is not an event emitter');
@@ -57,11 +78,15 @@ const createMockRedisHelper = () => {
 const createMockSocket = (clientId: string) => {
   return {
     data: { clientId },
-    send: mock(() => 1),
+    send: mock(() => {
+      return 1;
+    }),
     close: mock(() => {}),
     subscribe: mock(() => {}),
     unsubscribe: mock(() => {}),
-    isSubscribed: mock(() => false),
+    isSubscribed: mock(() => {
+      return false;
+    }),
     cork: mock(() => {}),
     remoteAddress: '127.0.0.1',
     readyState: 1,
@@ -76,8 +101,17 @@ const createHelper = (opts?: Partial<TWebSocketServerOptions>) => {
   const helper = new WebSocketServerHelper({
     identifier: 'test-ws-server',
     redisConnection,
-    server: { publish: mock(() => 1), pendingWebSockets: 0 },
-    authenticate: { fn: () => ({ userId: 'user-a' }) },
+    server: {
+      publish: mock(() => {
+        return 1;
+      }),
+      pendingWebSockets: 0,
+    },
+    authenticate: {
+      fn: () => {
+        return { userId: 'user-a' };
+      },
+    },
     ...opts,
   } as TWebSocketServerOptions);
 
@@ -120,12 +154,12 @@ describe('WebSocketServerHelper | synchronously throwing hooks', () => {
     const socket = createMockSocket('client-a');
     await connectAndAuthenticate({ helper, clientId: 'client-a', socket });
 
-    expect(() =>
-      helper.onClientMessage({
+    expect(() => {
+      return helper.onClientMessage({
         clientId: 'client-a',
         raw: JSON.stringify({ event: 'custom-event', data: { value: 1 } }),
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 
   test('a throwing validateRoomFn does not escape the socket message handler', async () => {
@@ -137,12 +171,12 @@ describe('WebSocketServerHelper | synchronously throwing hooks', () => {
     const socket = createMockSocket('client-a');
     await connectAndAuthenticate({ helper, clientId: 'client-a', socket });
 
-    expect(() =>
-      helper.onClientMessage({
+    expect(() => {
+      return helper.onClientMessage({
         clientId: 'client-a',
         raw: JSON.stringify({ event: WebSocketEvents.JOIN, data: { rooms: ['room-a'] } }),
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 
   test('a throwing clientDisconnectedFn does not escape the socket close handler', async () => {
@@ -154,7 +188,9 @@ describe('WebSocketServerHelper | synchronously throwing hooks', () => {
     const socket = createMockSocket('client-a');
     await connectAndAuthenticate({ helper, clientId: 'client-a', socket });
 
-    expect(() => helper.onClientDisconnect({ clientId: 'client-a' })).not.toThrow();
+    expect(() => {
+      return helper.onClientDisconnect({ clientId: 'client-a' });
+    }).not.toThrow();
     expect(helper.getClients({ id: 'client-a' })).toBeUndefined();
   });
 
@@ -187,9 +223,9 @@ describe('WebSocketServerHelper | synchronously throwing hooks', () => {
     await connectAndAuthenticate({ helper, clientId: 'client-a', socket });
     helper.enableClientEncryption({ clientId: 'client-a' });
 
-    expect(() =>
-      helper.sendToClient({ clientId: 'client-a', event: 'a-event', data: { value: 1 } }),
-    ).not.toThrow();
+    expect(() => {
+      return helper.sendToClient({ clientId: 'client-a', event: 'a-event', data: { value: 1 } });
+    }).not.toThrow();
   });
 
   test('a throwing clientConnectedFn does not drop the authenticated client', async () => {

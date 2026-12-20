@@ -1,7 +1,8 @@
+import { DurationUnits } from '#src/common/constants/duration';
+import { getError } from '#src/modules/error/index';
+import type { ILogger } from '#src/modules/logger/index';
+import { type ITCPSocketServerOptions, NetworkTCPServer } from '#src/modules/network/index';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { getError } from '@/modules/error';
-import type { ILogger } from '@/modules/logger';
-import { type ITcpSocketServerOptions, NetworkTcpServer } from '@/modules/network';
 import { type AddressInfo, connect, type Server, Socket } from 'node:net';
 
 interface IDeferred<T> {
@@ -19,16 +20,17 @@ const createDeferred = <T>(): IDeferred<T> => {
   return { promise, resolve };
 };
 
-const openServers: Array<NetworkTcpServer> = [];
+const openServers: Array<NetworkTCPServer> = [];
+
 const openSockets: Array<Socket> = [];
 
 let serverCounter = 0;
 
 const startServer = (
-  opts: Partial<Omit<ITcpSocketServerOptions, 'createServerFn'>> = {},
-): Promise<{ server: NetworkTcpServer; port: number }> => {
+  opts: Partial<Omit<ITCPSocketServerOptions, 'createServerFn'>> = {},
+): Promise<{ server: NetworkTCPServer; port: number }> => {
   return new Promise((resolve) => {
-    const server = NetworkTcpServer.newInstance({
+    const server = NetworkTCPServer.newInstance({
       identifier: `tcp-server-test-${serverCounter++}`,
       serverOptions: {},
       listenOptions: { port: 0, host: '127.0.0.1' },
@@ -89,11 +91,13 @@ const buildErrorRecorder = (opts: { scope: string; recorded: Array<ILoggedError>
     error: (...args: Array<unknown>) => {
       recorded.push({ scope, args });
     },
-    for: (nextScope: string) => buildErrorRecorder({ scope: nextScope, recorded }),
+    for: (nextScope: string) => {
+      return buildErrorRecorder({ scope: nextScope, recorded });
+    },
   };
 };
 
-const captureLoggerErrors = (opts: { server: NetworkTcpServer }): Array<ILoggedError> => {
+const captureLoggerErrors = (opts: { server: NetworkTCPServer }): Array<ILoggedError> => {
   const recorded: Array<ILoggedError> = [];
 
   opts.server.logger = buildErrorRecorder({ scope: '', recorded });
@@ -118,7 +122,11 @@ const waitForLoggedError = async (opts: {
 };
 
 afterEach(async () => {
-  await Promise.all(openSockets.splice(0).map((socket) => closeSocket({ socket })));
+  await Promise.all(
+    openSockets.splice(0).map((socket) => {
+      return closeSocket({ socket });
+    }),
+  );
 
   const servers = openServers.splice(0);
 
@@ -133,7 +141,7 @@ afterEach(async () => {
   }
 });
 
-describe('NetworkTcpServer - lifecycle and client registry', () => {
+describe('NetworkTCPServer - lifecycle and client registry', () => {
   test('server listens on the OS assigned port and hands the server to onServerReady', async () => {
     let readyServer: Server | undefined;
     const { port } = await startServer({
@@ -242,10 +250,10 @@ describe('NetworkTcpServer - lifecycle and client registry', () => {
   });
 });
 
-describe('NetworkTcpServer - authentication flow', () => {
+describe('NetworkTCPServer - authentication flow', () => {
   test('the constructor REJECTS a required authentication without a duration', () => {
     expect(() => {
-      NetworkTcpServer.newInstance({
+      NetworkTCPServer.newInstance({
         identifier: 'tcp-server-invalid-auth',
         serverOptions: {},
         listenOptions: { port: 0, host: '127.0.0.1' },
@@ -257,7 +265,10 @@ describe('NetworkTcpServer - authentication flow', () => {
   test('a new client starts unauthorized and doAuthenticate promotes it', async () => {
     const connected = createDeferred<{ id: string }>();
     const { server, port } = await startServer({
-      authenticateOptions: { required: true, duration: 30_000 },
+      authenticateOptions: {
+        required: true,
+        duration: { value: 30_000, unit: DurationUnits.MILLISECOND },
+      },
       onClientConnected: (options) => {
         connected.resolve({ id: options.id });
       },
@@ -280,7 +291,10 @@ describe('NetworkTcpServer - authentication flow', () => {
 
   test('an unauthenticated client is warned and kicked once the duration elapses', async () => {
     const { port } = await startServer({
-      authenticateOptions: { required: true, duration: 50 },
+      authenticateOptions: {
+        required: true,
+        duration: { value: 50, unit: DurationUnits.MILLISECOND },
+      },
     });
 
     const socket = await connectClient({ port });
@@ -304,7 +318,10 @@ describe('NetworkTcpServer - authentication flow', () => {
     const duration = 50;
     const connected = createDeferred<{ id: string }>();
     const { server, port } = await startServer({
-      authenticateOptions: { required: true, duration },
+      authenticateOptions: {
+        required: true,
+        duration: { value: duration, unit: DurationUnits.MILLISECOND },
+      },
       onClientConnected: (options) => {
         connected.resolve({ id: options.id });
       },
@@ -354,7 +371,10 @@ describe('NetworkTcpServer - authentication flow', () => {
     try {
       const closed = createDeferred<void>();
       const { port } = await startServer({
-        authenticateOptions: { required: true, duration },
+        authenticateOptions: {
+          required: true,
+          duration: { value: duration, unit: DurationUnits.MILLISECOND },
+        },
         onClientClose: () => {
           closed.resolve();
         },
@@ -376,7 +396,10 @@ describe('NetworkTcpServer - authentication flow', () => {
   test('authenticating a client clears its pending kick timer', async () => {
     const connected = createDeferred<{ id: string }>();
     const { server, port } = await startServer({
-      authenticateOptions: { required: true, duration: 30_000 },
+      authenticateOptions: {
+        required: true,
+        duration: { value: 30_000, unit: DurationUnits.MILLISECOND },
+      },
       onClientConnected: (options) => {
         connected.resolve({ id: options.id });
       },
@@ -392,7 +415,7 @@ describe('NetworkTcpServer - authentication flow', () => {
   });
 });
 
-describe('NetworkTcpServer - hook hardening', () => {
+describe('NetworkTCPServer - hook hardening', () => {
   test('onClientError is WIRED and receives the socket error', async () => {
     const failed = createDeferred<{ id: string; error: Error }>();
 
@@ -506,7 +529,7 @@ describe('NetworkTcpServer - hook hardening', () => {
   });
 });
 
-describe('NetworkTcpServer - emit guards', () => {
+describe('NetworkTCPServer - emit guards', () => {
   test('emit to an UNKNOWN client logs and writes nothing', async () => {
     const { server } = await startServer({});
     const recorded = captureLoggerErrors({ server });

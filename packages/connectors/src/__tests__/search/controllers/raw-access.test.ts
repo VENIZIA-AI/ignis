@@ -1,21 +1,19 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { z } from 'zod';
-import { describe, expect, test } from 'bun:test';
-
-import { repository, controller as controllerDecorator } from '@venizia/ignis-kernel';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { SearchRawAccess } from '#src/search/core/controllers/raw-access';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchRawAccess } from '@/search/core/controllers/raw-access';
-import { SearchModes } from '@/search/core/repositories/common';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-
+import { controller as controllerDecorator, repository } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { z } from 'zod';
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 /**
  * `mode: 'raw'` and multi-search hand the engine their parameters as they are: the model's default filter and hidden fields
@@ -41,11 +39,24 @@ class RawAccessDataSource extends FakeSearchDataSource {
 @repository({ model: ProductDocument, dataSource: RawAccessDataSource })
 class RawAccessProductRepository extends DefaultSearchRepository<TProductDocument> {}
 
-const fakeContext = <TInput>(input: TInput) => ({
-  req: { valid: () => input, header: () => undefined },
-  header: () => undefined,
-  json: (body: unknown) => body,
-});
+const fakeContext = <TInput>(input: TInput) => {
+  return {
+    req: {
+      valid: () => {
+        return input;
+      },
+      header: () => {
+        return undefined;
+      },
+    },
+    header: () => {
+      return undefined;
+    },
+    json: (body: unknown) => {
+      return body;
+    },
+  };
+};
 
 let sequence = 0;
 
@@ -85,7 +96,9 @@ const refusal = async (task: Promise<unknown>) => {
 };
 
 const RAW = { mode: SearchModes.RAW, params: { q: '*' } };
+
 const KEYWORD = { mode: SearchModes.KEYWORD, query: 'foo', queryBy: ['title'] };
+
 const MULTI = { searches: [{ collection: 'products', query: 'foo' }] };
 
 describe('an unscoped controller that did not opt in', () => {
@@ -173,7 +186,11 @@ describe('a controller that opts in with modes.raw', () => {
 
 describe('a scoped controller', () => {
   test("refuses mode 'raw' as before", async () => {
-    const { controller } = build({ scope: () => ({ status: 'm-a' }) });
+    const { controller } = build({
+      scope: () => {
+        return { status: 'm-a' };
+      },
+    });
 
     const error = await refusal(controller['search']({ context: fakeContext(RAW) as never }));
 
@@ -181,9 +198,14 @@ describe('a scoped controller', () => {
   });
 
   test('cannot opt in: the definition throws', () => {
-    expect(() =>
-      build({ scope: () => ({ status: 'm-a' }), modes: { raw: { use: true } } }),
-    ).toThrow(/cannot allow mode 'raw'/);
+    expect(() => {
+      return build({
+        scope: () => {
+          return { status: 'm-a' };
+        },
+        modes: { raw: { use: true } },
+      });
+    }).toThrow(/cannot allow mode 'raw'/);
   });
 });
 
@@ -230,8 +252,11 @@ describe('a controller that allows some modes refuses the others in the handler 
 
 describe('the search body needs at least one mode', () => {
   test('defineRouteConfigs refuses an empty allowedModes with raw off', () => {
-    expect(() =>
-      SearchControllerFactory.defineRouteConfigs({ selectSchema: z.object({}), allowedModes: [] }),
-    ).toThrow('at least one mode');
+    expect(() => {
+      return SearchControllerFactory.defineRouteConfigs({
+        selectSchema: z.object({}),
+        allowedModes: [],
+      });
+    }).toThrow('at least one mode');
   });
 });

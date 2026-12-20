@@ -1,10 +1,10 @@
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { datasource, MetadataRegistry, model, RelationTypes } from '@venizia/ignis-kernel';
 import type { IVirtualColumn } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import type { IIncludeWiringEngine } from './include-wiring-cases';
+import type { IIncludeWiringEngine } from './include-wiring-cases.ts';
 
 /** What the repository answers for rows, or the error it throws, as a plain value. */
 const failureOf = async (task: () => Promise<unknown>) => {
@@ -57,44 +57,135 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
     },
   ];
   const yes = isPg ? sql.raw('true') : sql.raw('1 = 1');
-  const jsonOf = ({ body }: { body: string }) =>
-    isPg ? sql.raw(`'${body}'::jsonb`) : sql.raw(`'${body}'`);
+
+  const jsonOf = ({ body }: { body: string }) => {
+    return isPg ? sql.raw(`'${body}'::jsonb`) : sql.raw(`'${body}'`);
+  };
 
   /** Values that look like numbers or JSON but are not of the declared type, read the same at the root and in an include. */
   const strictVirtual: Record<string, IVirtualColumn> = {
-    numberAsText: { sql: () => sql.raw('42'), type: 'text' },
-    textAsInteger: { sql: () => sql.raw("'42'"), type: 'integer' },
-    paddedInteger: { sql: () => sql.raw("' 7 '"), type: 'integer' },
-    hexInteger: { sql: () => sql.raw("'0x10'"), type: 'integer' },
-    exponentInteger: { sql: () => sql.raw("'1e3'"), type: 'integer' },
-    infinityReal: { sql: () => sql.raw("'Infinity'"), type: 'real' },
-    paddedReal: { sql: () => sql.raw("' 1.5 '"), type: 'real' },
-    badJson: { sql: () => sql.raw("'{oops'"), type: 'json' },
+    numberAsText: {
+      sql: () => {
+        return sql.raw('42');
+      },
+      type: 'text',
+    },
+    textAsInteger: {
+      sql: () => {
+        return sql.raw("'42'");
+      },
+      type: 'integer',
+    },
+    paddedInteger: {
+      sql: () => {
+        return sql.raw("' 7 '");
+      },
+      type: 'integer',
+    },
+    hexInteger: {
+      sql: () => {
+        return sql.raw("'0x10'");
+      },
+      type: 'integer',
+    },
+    exponentInteger: {
+      sql: () => {
+        return sql.raw("'1e3'");
+      },
+      type: 'integer',
+    },
+    infinityReal: {
+      sql: () => {
+        return sql.raw("'Infinity'");
+      },
+      type: 'real',
+    },
+    paddedReal: {
+      sql: () => {
+        return sql.raw("' 1.5 '");
+      },
+      type: 'real',
+    },
+    badJSON: {
+      sql: () => {
+        return sql.raw("'{oops'");
+      },
+      type: 'json',
+    },
   };
   const ownerVirtual: Record<string, IVirtualColumn> = {
     ...strictVirtual,
-    fullName: { sql: ({ table }) => sql`${table.first} || ' ' || ${table.last}`, type: 'text' },
+    fullName: {
+      sql: ({ table }) => {
+        return sql`${table.first} || ' ' || ${table.last}`;
+      },
+      type: 'text',
+    },
     itemCount: {
-      sql: ({ table }) => sql`(select count(*) from virt_item i where i.owner_id = ${table.id})`,
+      sql: ({ table }) => {
+        return sql`(select count(*) from virt_item i where i.owner_id = ${table.id})`;
+      },
       type: 'integer',
     },
-    ratio: { sql: ({ table }) => sql`${table.id} * 0.5`, type: 'real' },
-    isFirst: { sql: ({ table }) => sql`${table.id} = 1`, type: 'boolean' },
-    tags: { sql: () => jsonOf({ body: '{"a":[1,2]}' }), type: 'json' },
+    ratio: {
+      sql: ({ table }) => {
+        return sql`${table.id} * 0.5`;
+      },
+      type: 'real',
+    },
+    isFirst: {
+      sql: ({ table }) => {
+        return sql`${table.id} = 1`;
+      },
+      type: 'boolean',
+    },
+    tags: {
+      sql: () => {
+        return jsonOf({ body: '{"a":[1,2]}' });
+      },
+      type: 'json',
+    },
     // A line comment ends the expression: the bracket the reader writes must not be swallowed by it.
-    commented: { sql: ({ table }) => sql`${table.first} -- a note`, type: 'text' },
-    hiddenOne: { sql: () => sql.raw("'h'"), type: 'text' },
-    notInteger: { sql: () => sql.raw("'abc'"), type: 'integer' },
+    commented: {
+      sql: ({ table }) => {
+        return sql`${table.first} -- a note`;
+      },
+      type: 'text',
+    },
+    hiddenOne: {
+      sql: () => {
+        return sql.raw("'h'");
+      },
+      type: 'text',
+    },
+    notInteger: {
+      sql: () => {
+        return sql.raw("'abc'");
+      },
+      type: 'integer',
+    },
   };
   const itemVirtual: Record<string, IVirtualColumn> = {
     ...strictVirtual,
-    total: { sql: ({ table }) => sql`${table.price} * ${table.qty}`, type: 'integer' },
-    always: { sql: () => yes, type: 'boolean' },
+    total: {
+      sql: ({ table }) => {
+        return sql`${table.price} * ${table.qty}`;
+      },
+      type: 'integer',
+    },
+    always: {
+      sql: () => {
+        return yes;
+      },
+      type: 'boolean',
+    },
   };
 
   class Owner extends Entity {
     static schema = owner;
-    static relations = () => ownerRelations;
+    static relations = () => {
+      return ownerRelations;
+    };
   }
   model({
     name: `virt_owner_${engine}`,
@@ -104,7 +195,9 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
 
   class Item extends Entity {
     static schema = item;
-    static relations = () => itemRelations;
+    static relations = () => {
+      return itemRelations;
+    };
   }
   model({
     name: `virt_item_${engine}`,
@@ -206,7 +299,9 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
     });
 
     test('a value that does not fit its type is refused, not coerced', async () => {
-      const failure = await failureOf(() => one({ fields: ['notInteger'] }));
+      const failure = await failureOf(() => {
+        return one({ fields: ['notInteger'] });
+      });
       expect(failure?.statusCode).toBe(500);
       expect(failure?.message).toContain("'notInteger'");
     });
@@ -219,20 +314,22 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
       'exponentInteger',
       'infinityReal',
       'paddedReal',
-      'badJson',
+      'badJSON',
     ];
     const refusedOnSqlite = ['textAsInteger'];
     const strictCases = [...refusedOnBoth, ...(isPg ? [] : refusedOnSqlite)];
 
     for (const name of strictCases) {
       test(`${name} is refused at the root and in an include, with no value in the message`, async () => {
-        const root = await failureOf(() => one({ fields: [name] }));
-        const level = await failureOf(() =>
-          one({
+        const root = await failureOf(() => {
+          return one({ fields: [name] });
+        });
+        const level = await failureOf(() => {
+          return one({
             fields: ['id'],
             include: [{ relation: 'items', scope: { fields: ['id', name] } }],
-          }),
-        );
+          });
+        });
 
         expect(root?.statusCode).toBe(500);
         expect(level?.statusCode).toBe(500);
@@ -253,7 +350,9 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
     test('an include level reads them as the root does', async () => {
       const include = [{ relation: 'items', scope: { fields: ['id', 'total', 'always'] } }];
       const row = await one({ fields: ['id', 'fullName'], include });
-      const items = [...row.items].sort((a, b) => a.id - b.id);
+      const items = [...row.items].sort((a, b) => {
+        return a.id - b.id;
+      });
       expect(row.fullName).toBe('Ada Lovelace');
       // The deleted item 14 stays out, as the default filter of the item model says.
       expect(items).toEqual([
@@ -315,12 +414,12 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
     });
 
     test('a where or an order on a virtual column is a 400', async () => {
-      const where = await failureOf(() =>
-        opened.owners.find({ filter: { where: { fullName: 'Ada Lovelace' } } }),
-      );
-      const order = await failureOf(() =>
-        opened.owners.find({ filter: { order: ['fullName ASC'] } }),
-      );
+      const where = await failureOf(() => {
+        return opened.owners.find({ filter: { where: { fullName: 'Ada Lovelace' } } });
+      });
+      const order = await failureOf(() => {
+        return opened.owners.find({ filter: { order: ['fullName ASC'] } });
+      });
       expect(where?.statusCode).toBe(400);
       expect(where?.message).toContain("'fullName'");
       expect(where?.message).toContain('read-only');
@@ -330,9 +429,9 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
     });
 
     test('an extras entry the app wrote is still refused', async () => {
-      const failure = await failureOf(() =>
-        opened.owners.find({ filter: { where: { id: 1 }, fields: ['id'] } }),
-      );
+      const failure = await failureOf(() => {
+        return opened.owners.find({ filter: { where: { id: 1 }, fields: ['id'] } });
+      });
       expect(failure).toBeUndefined();
       const raw = sql.raw("'x'").as('raw');
       const ownerWithRaw = await context.open({ setup });
@@ -355,42 +454,58 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
         }
       }
       const repository = new Overridden(new Source2(), { entityClass: Owner });
-      const refused = await failureOf(() =>
-        repository.find({ filter: { where: { id: 1 }, fields: ['id'] } }),
-      );
+      const refused = await failureOf(() => {
+        return repository.find({ filter: { where: { id: 1 }, fields: ['id'] } });
+      });
       await ownerWithRaw.close();
       expect(refused?.statusCode).toBe(500);
       expect(refused?.message).toContain('extras');
     });
 
     test('a request that selects a virtual column in fields is allowed', () => {
-      const fields = () => opened.owners.assertRequestFilter({ filter: { fields: ['fullName'] } });
+      const fields = () => {
+        return opened.owners.assertRequestFilter({ filter: { fields: ['fullName'] } });
+      };
+
       expect(fields).not.toThrow();
     });
 
     test('a hidden virtual column answers as an unknown name does, everywhere', async () => {
       const answer = async (name: string) => {
-        const same = (failure: { statusCode?: unknown; message: string } | undefined) =>
-          failure && {
-            statusCode: failure.statusCode,
-            message: failure.message.replaceAll(name, 'X'),
-          };
+        const same = (failure: { statusCode?: unknown; message: string } | undefined) => {
+          return (
+            failure && {
+              statusCode: failure.statusCode,
+              message: failure.message.replaceAll(name, 'X'),
+            }
+          );
+        };
+
         const reads = {
-          where: () => opened.owners.find({ filter: { where: { [name]: 'x' } } }),
-          order: () => opened.owners.find({ filter: { order: [`${name} ASC`] } }),
-          fields: () => opened.owners.find({ filter: { fields: ['id', name] } }),
-          includeWhere: () =>
-            opened.items.find({
+          where: () => {
+            return opened.owners.find({ filter: { where: { [name]: 'x' } } });
+          },
+          order: () => {
+            return opened.owners.find({ filter: { order: [`${name} ASC`] } });
+          },
+          fields: () => {
+            return opened.owners.find({ filter: { fields: ['id', name] } });
+          },
+          includeWhere: () => {
+            return opened.items.find({
               filter: { include: [{ relation: 'owner', scope: { where: { [name]: 'x' } } }] },
-            }),
-          includeOrder: () =>
-            opened.items.find({
+            });
+          },
+          includeOrder: () => {
+            return opened.items.find({
               filter: { include: [{ relation: 'owner', scope: { order: [`${name} ASC`] } }] },
-            }),
-          includeFields: () =>
-            opened.items.find({
+            });
+          },
+          includeFields: () => {
+            return opened.items.find({
               filter: { include: [{ relation: 'owner', scope: { fields: ['id', name] } }] },
-            }),
+            });
+          },
         };
         const entries = await Promise.all(
           Object.entries(reads).map(async ([key, read]) => {
@@ -411,7 +526,9 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
 
     test('a where on a virtual column is a 400 in an include scope too', async () => {
       const include = [{ relation: 'items', scope: { where: { total: 10 } } }];
-      const failure = await failureOf(() => opened.owners.find({ filter: { include } }));
+      const failure = await failureOf(() => {
+        return opened.owners.find({ filter: { include } });
+      });
       expect(failure?.statusCode).toBe(400);
       expect(failure?.message).toContain('read-only');
     });
@@ -445,7 +562,9 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
 
       class Probe extends Entity {
         static schema = probeTable;
-        static relations = () => probeRelations;
+        static relations = () => {
+          return probeRelations;
+        };
       }
       // The declaration is wrong on purpose, so the decorator is applied without its types.
       const decorator = Reflect.apply(model, undefined, [
@@ -453,17 +572,38 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
       ]);
       Reflect.apply(decorator, undefined, [Probe]);
 
-      return { repository: () => new Repository(undefined, { entityClass: Probe }), probe: Probe };
+      return {
+        repository: () => {
+          return new Repository(undefined, { entityClass: Probe });
+        },
+        probe: Probe,
+      };
     };
 
-    const text1 = { sql: () => sql.raw("'x'"), type: 'text' };
+    const text1 = {
+      sql: () => {
+        return sql.raw("'x'");
+      },
+      type: 'text',
+    };
     const refusals: Array<[string, unknown, string]> = [
       ['a column name', { first: text1 }, "'first'"],
       ['a relation name', { items: text1 }, "'items'"],
       ['the reserved prefix', { [RESERVED]: text1 }, '__ignis_'],
       ['a type that is not supported', { x: { sql: text1.sql, type: 'bigint' } }, "'bigint'"],
       ['a sql that is not a function', { x: { sql: "'x'", type: 'text' } }, "'x'"],
-      ['a sql that does not build SQL', { x: { sql: () => 'x', type: 'text' } }, "'x'"],
+      [
+        'a sql that does not build SQL',
+        {
+          x: {
+            sql: () => {
+              return 'x';
+            },
+            type: 'text',
+          },
+        },
+        "'x'",
+      ],
     ];
 
     for (const [title, virtual, needle] of refusals) {
@@ -502,7 +642,9 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
         dataSource: ProbeSource,
       });
 
-      expect(() => new ProbeSource().getSchema()).toThrow("'bigint'");
+      expect(() => {
+        return new ProbeSource().getSchema();
+      }).toThrow("'bigint'");
     });
 
     test('a level of an include is checked when its schema was given by hand', async () => {
@@ -525,7 +667,9 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
       }
       class Leaf extends Entity {
         static schema = leaf;
-        static relations = () => leafRelations;
+        static relations = () => {
+          return leafRelations;
+        };
       }
       const sideName = `virt_side_${engine}`;
       const leafName = `virt_leaf_${engine}`;
@@ -577,11 +721,11 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
         }
         datasource({ driver: context.driver })(HandSource);
 
-        const failure = await failureOf(() =>
-          new Repository(new HandSource(), { entityClass: Leaf }).find({
+        const failure = await failureOf(() => {
+          return new Repository(new HandSource(), { entityClass: Leaf }).find({
             filter: { include: [{ relation: 'side' }] },
-          }),
-        );
+          });
+        });
 
         expect(failure?.message).toContain("'bigint'");
       } finally {

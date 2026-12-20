@@ -1,3 +1,12 @@
+import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
+import type {
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import type { TNullable } from '@venizia/ignis-helpers/common';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import type {
   IExtraOptions,
   TByIdFilter,
@@ -8,14 +17,9 @@ import type {
   TWhere,
 } from '@venizia/ignis-kernel';
 import { AuditFields, RepositoryErrors, ScopeOperations } from '@venizia/ignis-kernel';
-import type { IRelationalDataSource } from '@/relational/core/datasources/common';
-import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import type { TNullable } from '@venizia/ignis-helpers/common';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
 import type { AnyColumn } from 'drizzle-orm';
-import type { IRelationalExtraOptions } from './common';
-import { DefaultRelationalRepository } from './default';
+import type { IRelationalExtraOptions } from './common/index.ts';
+import { DefaultRelationalRepository } from './default.ts';
 
 /** Drizzle's root `AnyColumn<TPartial>` is the exact dialect-free twin of `AnyPgColumn<TPartial>`, so a `timestamp('deleted_at')` still satisfies this bound. */
 export type TDeletedAtColumn = AnyColumn<{
@@ -55,7 +59,9 @@ export class SoftDeletableRelationalRepository<
 
     // Each own entry is DEFINED, never assigned: an own `__proto__` key from a JSON body stays a plain
     // key (the update path then refuses it as an unknown column) instead of replacing the patch's prototype.
-    for (const [key, value] of Object.entries(opts.data ?? {})) {
+    const entries = Object.entries(opts.data ?? {});
+
+    for (const [key, value] of entries) {
       Reflect.defineProperty(patch, key, {
         value,
         enumerable: true,

@@ -1,17 +1,17 @@
+import { ScopeFilter } from '#src/common/index';
+import type { TRelationConfig, TTableSchemaWithId } from '#src/relational/core/models/common/index';
 import {
   AbstractEntity,
   MetadataRegistry,
   RelationTypes,
   ScopeThrough,
 } from '@venizia/ignis-kernel';
-import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { getTableName } from 'drizzle-orm';
 import { index, integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { ScopeFilterUtility } from '@/common';
-import type { TTableSchemaWithId, TRelationConfig } from '@/relational/core/models/common';
-import { RecordingLogger } from '../relational/transaction/recording-logger';
-import { useExecutionRunner } from '../testing/execution-runner';
+import { RecordingLogger } from '../relational/transaction/recording-logger.ts';
+import { useExecutionRunner } from '../testing/execution-runner.ts';
 
 /**
  * A `through` declaration that cannot work fails at boot, naming the model: a name built at runtime
@@ -28,16 +28,22 @@ const variantTable = pgTable(
     id: serial('id').primaryKey(),
     productId: integer('product_id')
       .notNull()
-      .references((): AnyPgColumn => productTable.id),
+      .references((): AnyPgColumn => {
+        return productTable.id;
+      }),
   },
-  (table) => [index('boot_variant_product_idx').on(table.productId)],
+  (table) => {
+    return [index('boot_variant_product_idx').on(table.productId)];
+  },
 );
 
 const optionTable = pgTable('boot_option', {
   id: serial('id').primaryKey(),
   variantId: integer('variant_id')
     .notNull()
-    .references((): AnyPgColumn => variantTable.id),
+    .references((): AnyPgColumn => {
+      return variantTable.id;
+    }),
 });
 
 /** A table whose parent is itself: the smallest real cycle. */
@@ -45,9 +51,13 @@ const categoryTable = pgTable(
   'boot_category',
   {
     id: serial('id').primaryKey(),
-    parentId: integer('parent_id').references((): AnyPgColumn => categoryTable.id),
+    parentId: integer('parent_id').references((): AnyPgColumn => {
+      return categoryTable.id;
+    }),
   },
-  (table) => [index('boot_category_parent_idx').on(table.parentId)],
+  (table) => {
+    return [index('boot_category_parent_idx').on(table.parentId)];
+  },
 );
 
 /** The same child with no index on its foreign key. */
@@ -55,7 +65,9 @@ const looseVariantTable = pgTable('boot_loose_variant', {
   id: serial('id').primaryKey(),
   productId: integer('product_id')
     .notNull()
-    .references((): AnyPgColumn => productTable.id),
+    .references((): AnyPgColumn => {
+      return productTable.id;
+    }),
 });
 
 class Entity extends AbstractEntity {
@@ -106,7 +118,10 @@ const register = (opts: {
 }) => {
   const target = entityOf({ schema: opts.schema });
   target.schema = opts.schema;
-  target.relations = () => opts.relations ?? [];
+
+  target.relations = () => {
+    return opts.relations ?? [];
+  };
 
   registry.models.register({
     target,
@@ -114,7 +129,16 @@ const register = (opts: {
   });
 };
 
-const parent = () => register({ schema: productTable, access: { resolve: () => null } });
+const parent = () => {
+  return register({
+    schema: productTable,
+    access: {
+      resolve: () => {
+        return null;
+      },
+    },
+  });
+};
 
 const child = (opts: {
   schema: TTableSchemaWithId;
@@ -129,13 +153,18 @@ const child = (opts: {
 };
 
 const check = (logger?: RecordingLogger) => {
-  ScopeFilterUtility.assertScopeFilterSupported({ logger });
+  ScopeFilter.assertSupported({ logger });
 };
 
-beforeEach(() => useExecutionRunner({ isInstalled: true }));
-afterAll(() => useExecutionRunner({ isInstalled: false }));
+beforeEach(() => {
+  return useExecutionRunner({ isInstalled: true });
+});
 
-describe('ScopeFilterUtility.assertScopeFilterSupported - access.through', () => {
+afterAll(() => {
+  return useExecutionRunner({ isInstalled: false });
+});
+
+describe('ScopeFilter.assertSupported - access.through', () => {
   afterEach(() => {
     registry.models.reset();
   });
@@ -151,7 +180,12 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - access.through', () =>
   test('refuses a model that declares both a resolver and a through, or neither', () => {
     register({
       schema: variantTable,
-      access: { resolve: () => null, through: through('product') },
+      access: {
+        resolve: () => {
+          return null;
+        },
+        through: through('product'),
+      },
     });
     expect(check).toThrow(/boot_variant.*resolve or through/);
 
@@ -208,7 +242,14 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - access.through', () =>
   });
 
   test('refuses a parent that has no access of its own', () => {
-    register({ schema: productTable, access: { resolve: () => null } });
+    register({
+      schema: productTable,
+      access: {
+        resolve: () => {
+          return null;
+        },
+      },
+    });
     registry.models.get({ name: 'boot_product' })!.metadata = { settings: {} } as never;
     child({ schema: variantTable, relation: 'product', target: productTable });
 
@@ -260,7 +301,9 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - access.through', () =>
     child({ schema: looseVariantTable, relation: 'product', target: productTable });
     const logger = new RecordingLogger();
 
-    expect(() => check(logger)).not.toThrow();
+    expect(() => {
+      return check(logger);
+    }).not.toThrow();
     expect(logger.countAt({ level: 'warn' })).toBe(1);
     expect(logger.calls[0].args[0]).toBe('boot_loose_variant');
   });

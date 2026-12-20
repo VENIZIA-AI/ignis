@@ -16,7 +16,7 @@ Part 1 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 Runtime-neutral base of every application: a DI container that holds the configs, the post-start and post-stop hooks and the core bindings. Server hosting lives in the `@venizia/ignis` subclass.
 
 ```ts
-export declare abstract class AbstractApplication extends Container {
+export declare abstract class AbstractApplication extends ArtifactApplication {
     protected configs: IApplicationConfigs;
     protected projectRoot: string;
     private postStartHooks;
@@ -56,7 +56,7 @@ export declare abstract class AbstractApplication extends Container {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/abstract.ts`
+Source: `packages/kernel/src/applications/abstract.ts`
 
 ## `AbstractAuthRegistry`
 
@@ -97,16 +97,16 @@ export declare abstract class AbstractAuthRegistry<TItem> extends BaseHelper {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/base/abstract-auth-registry.ts`
+Source: `packages/kernel/src/auth/registry.ts`
 
-## `AbstractCrudController`
+## `AbstractCRUDController`
 
 *class*
 
-Base tier of a generated CRUD controller - the repository handle; the response helpers (`respond`, `setListHeaders`) live on BaseRestController so hand-written controllers share them. Read and write verbs are layered on by ReadableCrudController / PersistableCrudController.
+Base tier of a generated CRUD controller - the repository handle; the response helpers (`respond`, `setListHeaders`) live on BaseRESTController so hand-written controllers share them. Read and write verbs are layered on by ReadableCRUDController / PersistableCRUDController.
 
 ```ts
-export declare abstract class AbstractCrudController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends BaseRestController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
+export declare abstract class AbstractCRUDController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends BaseRESTController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
     repository: AbstractRepository<TDataObject, TPersistObject>;
     constructor(opts: {
         scope: string;
@@ -129,7 +129,7 @@ export declare abstract class AbstractCrudController<TEntity extends AbstractEnt
     bulkWhereError(opts: {
         context: TRouteContext<RouteEnv>;
         where?: object;
-    }): import("../../index.js").TJsonResponse<unknown, 400> | undefined;
+    }): import("../../index.ts").TJSONResponse<unknown, 400> | undefined;
     /** Bulk `where` from the query or the JSON body (long id lists outgrow a URL). Both, or none, is a 400. */
     resolveBulkWhere<WhereType extends object>(opts: {
         context: TRouteContext<RouteEnv>;
@@ -149,16 +149,16 @@ type TBulkWhereResolution<WhereType> = {
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/crud/abstract.ts`
+Source: `packages/kernel/src/controllers/factory/crud/abstract.ts`
 
-## `AbstractRestController`
+## `AbstractRESTController`
 
 *class*
 
 Abstract base class for all REST controllers, providing route registration and auth middleware integration.
 
 ```ts
-export declare abstract class AbstractRestController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, Definitions extends Record<string, IAuthRouteConfig> = Record<string, IAuthRouteConfig>> extends BaseHelper implements IController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
+export declare abstract class AbstractRESTController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, Definitions extends Record<string, IAuthRouteConfig> = Record<string, IAuthRouteConfig>> extends BaseHelper implements IController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions> {
     isConfigured: boolean;
     router: OpenAPIHono<RouteEnv, RouteSchema, BasePath>;
     path: string;
@@ -186,7 +186,7 @@ export declare abstract class AbstractRestController<RouteEnv extends Env = Env,
     }): RouteConfig & HonoRouteConfig & {
         getRoutingPath(): string;
     };
-    /** Like getRouteConfigs but adds HTML response schema for JSX rendering. */
+    /** Like getRouteConfigs but adds HTML response schema for JSX rendering. It goes through `getRouteConfigs`, so an override of that method also runs for a JSX route. */
     getJSXRouteConfigs<RouteConfig extends IAuthRouteConfig>(opts: {
         configs: RouteConfig;
     }): RouteConfig & HonoRouteConfig & {
@@ -209,7 +209,7 @@ export declare abstract class AbstractRestController<RouteEnv extends Env = Env,
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/rest/abstract.ts`
+Source: `packages/kernel/src/controllers/rest/abstract.ts`
 
 ## `AnyObjectSchema`
 
@@ -221,7 +221,7 @@ Zod schema of an object with any keys; the fallback response schema when a route
 export declare const AnyObjectSchema: z.ZodObject<{}, z.core.$catchall<z.ZodAny>>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/schema-builders.ts`
+Source: `packages/kernel/src/controllers/common/schema-builders.ts`
 
 ## `api`
 
@@ -230,12 +230,12 @@ Source: `packages/kernel/src/base/controllers/common/schema-builders.ts`
 Generic route decorator. Registers route config in metadata registry.
 
 ```ts
-export declare const api: <RestRouteConfigType extends IAuthRouteConfig>(opts: {
-    configs: RestRouteConfigType;
+export declare const api: <RESTRouteConfigType extends IAuthRouteConfig>(opts: {
+    configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+Source: `packages/kernel/src/decorators/routes/rest.ts`
 
 ## `ArtifactIndexFields`
 
@@ -254,7 +254,7 @@ export declare class ArtifactIndexFields extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/constants.ts`
+Source: `packages/kernel/src/applications/common/constants.ts`
 
 ## `authenticate`
 
@@ -263,13 +263,10 @@ Source: `packages/kernel/src/base/applications/common/constants.ts`
 Route middleware factory: `authenticate({ strategies, mode })` authenticates a request with the named strategies, `mode` defaulting to `any`.
 
 ```ts
-export declare const authenticate: (opts: {
-    strategies: string[];
-    mode?: TAuthMode;
-}) => import("hono").MiddlewareHandler<Env>;
+export declare const authenticate: import("../index.ts").TAuthenticateFn<Env>;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/middlewares/authenticate.middleware.ts`
+Source: `packages/kernel/src/auth/authenticate/middlewares/authenticate.middleware.ts`
 
 ## `AuthenticateBindingKeys`
 
@@ -281,9 +278,9 @@ internal are bound by the component from it, and a service injects them.
 
 ```ts
 export declare class AuthenticateBindingKeys {
-    static readonly REST_OPTIONS: TBindingKey<TAuthenticationRestOptions>;
-    /** The `REST_OPTIONS` key typed for your own request bodies: `bind<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>>({ key: AuthenticateBindingKeys.restOptions<SIRQ, SURQ, CPRQ>() })`. */
-    static restOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest>(): TBindingKey<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>>;
+    static readonly REST_OPTIONS: TBindingKey<TAuthenticationRESTOptions>;
+    /** The `REST_OPTIONS` key typed for your own request bodies: `bind<TAuthenticationRESTOptions<SIRQ, SURQ, CPRQ>>({ key: AuthenticateBindingKeys.restOptions<SIRQ, SURQ, CPRQ>() })`. */
+    static restOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest>(): TBindingKey<TAuthenticationRESTOptions<SIRQ, SURQ, CPRQ>>;
     /** What an application binds for JWT or JWKS: the options with their `standard` (JWS or JWKS). */
     static readonly JWT_OPTIONS: TBindingKey<TJWTTokenServiceOptions>;
     /** Internal. The inner options of a JWS setup, bound by the component from `JWT_OPTIONS` and injected by `JWSTokenService`. */
@@ -298,7 +295,7 @@ export declare class AuthenticateBindingKeys {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/keys.ts`
+Source: `packages/kernel/src/auth/authenticate/common/keys.ts`
 
 ## `AuthenticateStrategy`
 
@@ -314,7 +311,7 @@ export declare class AuthenticateStrategy extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/authentication.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/authentication.ts`
 
 ## `Authentication`
 
@@ -336,7 +333,7 @@ export declare class Authentication {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/authentication.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/authentication.ts`
 
 ## `AuthenticationErrors`
 
@@ -470,7 +467,7 @@ export declare const AuthenticationErrors: {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/errors.ts`
+Source: `packages/kernel/src/auth/authenticate/common/errors.ts`
 
 ## `AuthenticationFieldCodecs`
 
@@ -490,7 +487,7 @@ export declare class AuthenticationFieldCodecs {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/codecs.ts`
+Source: `packages/kernel/src/auth/authenticate/common/codecs.ts`
 
 ## `AuthenticationModes`
 
@@ -505,7 +502,7 @@ export declare class AuthenticationModes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/authentication.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/authentication.ts`
 
 ## `AuthenticationProvider`
 
@@ -528,7 +525,7 @@ export declare class AuthenticationProvider<RouteEnv extends Env = Env> extends 
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/providers/authentication.provider.ts`
+Source: `packages/kernel/src/auth/authenticate/providers/authentication.provider.ts`
 
 ## `AuthenticationStrategyRegistry`
 
@@ -590,7 +587,7 @@ export declare class AuthenticationStrategyRegistry extends AbstractAuthRegistry
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/strategies/strategy-registry.ts`
+Source: `packages/kernel/src/auth/authenticate/strategies/strategy-registry.ts`
 
 ## `AuthenticationTokenTypes`
 
@@ -606,7 +603,7 @@ export declare class AuthenticationTokenTypes {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/authentication.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/authentication.ts`
 
 ## `Authorization`
 
@@ -624,7 +621,7 @@ export declare class Authorization {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationActions`
 
@@ -652,7 +649,7 @@ export declare class AuthorizationActions {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationDecisions`
 
@@ -671,7 +668,7 @@ export declare class AuthorizationDecisions extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationDomainScopes`
 
@@ -688,7 +685,7 @@ export declare class AuthorizationDomainScopes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationDomainSources`
 
@@ -705,7 +702,7 @@ export declare class AuthorizationDomainSources extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationEnforcerRegistry`
 
@@ -778,7 +775,7 @@ export declare class AuthorizationEnforcerRegistry extends AbstractAuthRegistry<
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/enforcers/enforcer-registry.ts`
+Source: `packages/kernel/src/auth/authorize/enforcers/enforcer-registry.ts`
 
 ## `AuthorizationEnforcerTypes`
 
@@ -793,7 +790,7 @@ export declare class AuthorizationEnforcerTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `AuthorizationErrors`
 
@@ -856,7 +853,7 @@ export declare const AuthorizationErrors: {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/errors.ts`
+Source: `packages/kernel/src/auth/authorize/common/errors.ts`
 
 ## `AuthorizationPermissionBuilder`
 
@@ -942,7 +939,7 @@ export declare class AuthorizationPermissionBuilder {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/builders/permission.builder.ts`
+Source: `packages/kernel/src/auth/authorize/builders/permission.builder.ts`
 
 ## `AuthorizationPolicyBuilder`
 
@@ -983,6 +980,8 @@ export declare class AuthorizationPolicyBuilder {
         domain?: TNullable<TPolicyDomainInput>;
         effect: TAuthorizationDecision;
     }): TBuilderCustomGrantRow;
+    /** The five columns every edge row shares; `V` keeps the variant literal. */
+    private static edge;
     /** Assign a role to a user (casbin `g`). `domain` null ⇒ `*` (every domain). */
     static assignRole(opts: {
         user: {
@@ -1134,4 +1133,4 @@ type TBuilderCustomGrantRow = Omit<TBuilderGrantRow, 'action'> & {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/builders/policy.builder.ts`
+Source: `packages/kernel/src/auth/authorize/builders/policy.builder.ts`

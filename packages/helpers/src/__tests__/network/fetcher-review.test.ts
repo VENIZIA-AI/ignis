@@ -3,22 +3,31 @@
  * ceiling, the default cap of a guarded call, a hook that fails, replay of a JSON body and the axios size error.
  */
 
-import { afterAll, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { z } from 'zod';
+import { DurationMultipliers, DurationUnits } from '#src/common/constants/duration';
+import { HTTP } from '#src/common/constants/http';
+import { SizeUnits } from '#src/common/constants/size';
 import {
   AxiosFetcher,
   AxiosNetworkRequest,
-} from '@/modules/network/http-request/fetcher/axios-fetcher';
-import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import { HttpRetry } from '@/modules/network/http-request/fetcher/common/utilities';
-import type { IFetchGuard } from '@/modules/network/http-request/fetcher/common/guard';
-import { UrlFetchError } from '@/modules/network/utilities/url-safety/common/errors';
-import { HTTP } from '@/common/constants/http';
-import { UrlPolicy } from '@/modules/network/utilities/url-safety/policy';
+} from '#src/modules/network/http-request/fetcher/axios-fetcher';
+import type { IFetchGuard } from '#src/modules/network/http-request/fetcher/common/guard';
+import { HTTPRetry } from '#src/modules/network/http-request/fetcher/common/utilities';
+import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import { URLPolicy } from '#src/modules/network/url/safety/policy';
+import { RetryDefaults } from '#src/modules/retry/common/constants';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { z } from 'zod';
 
-const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
+const FAST: IRetryBackoffOptions = {
+  initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+  maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+};
+
 const hits: Array<{ path: string; method: string; body: string }> = [];
+
 let limitCalls = 0;
 
 const server = Bun.serve({
@@ -59,8 +68,15 @@ const server = Bun.serve({
 });
 
 const base = `http://127.0.0.1:${server.port}`;
+
 const engine: IFetchGuard = {
-  createRoute: () => ({ vet: async ({ url }) => ({ url: new URL(url), addresses: [] }) }),
+  createRoute: () => {
+    return {
+      vet: async ({ url }) => {
+        return { url: new URL(url), addresses: [] };
+      },
+    };
+  },
 };
 
 afterAll(async () => {
@@ -68,7 +84,7 @@ afterAll(async () => {
 });
 
 const refusal = async (task: Promise<unknown>): Promise<string> => {
-  const error = await RejectionUtility.rejectionOf({ task });
+  const error = await Rejection.of({ task });
 
   return error instanceof Error ? error.message : String(error);
 };
@@ -124,7 +140,9 @@ describe('a guard refuses every option that chooses the connection', () => {
       fetcher.get({
         url: `${base}/x`,
         guard: {},
-        adapter: async () => Promise.reject(new Error('x')),
+        adapter: async () => {
+          return Promise.reject(new Error('x'));
+        },
       }),
     );
     expect(result4).toContain('adapter');
@@ -153,17 +171,60 @@ describe('a guard refuses every option that chooses the connection', () => {
   }
 
   for (const [option, value] of [
-    ['transformRequest', [() => undefined]],
-    ['transformResponse', [() => undefined]],
-    ['paramsSerializer', { serialize: () => '' }],
-    ['formSerializer', { visitor: () => true }],
-    ['onUploadProgress', () => undefined],
-    ['onDownloadProgress', () => undefined],
+    [
+      'transformRequest',
+      [
+        () => {
+          return undefined;
+        },
+      ],
+    ],
+    [
+      'transformResponse',
+      [
+        () => {
+          return undefined;
+        },
+      ],
+    ],
+    [
+      'paramsSerializer',
+      {
+        serialize: () => {
+          return '';
+        },
+      },
+    ],
+    [
+      'formSerializer',
+      {
+        visitor: () => {
+          return true;
+        },
+      },
+    ],
+    [
+      'onUploadProgress',
+      () => {
+        return undefined;
+      },
+    ],
+    [
+      'onDownloadProgress',
+      () => {
+        return undefined;
+      },
+    ],
     ['cancelToken', {}],
     ['auth', { username: 'u', password: 'p' }],
     ['baseURL', 'http://evil.example'],
     ['allowAbsoluteUrls', false],
-    ['withXSRFToken', () => true],
+    [
+      'withXSRFToken',
+      () => {
+        return true;
+      },
+    ],
   ] as const) {
     test(`axios: ${option} is refused with a guard, per call and in defaultConfigs, and nothing is sent`, async () => {
       const before = hits.length;
@@ -184,16 +245,16 @@ describe('a guard refuses every option that chooses the connection', () => {
     });
   }
 
-  test("axios: a baseUrl on AxiosNetworkRequest is refused in the caller's words", async () => {
+  test("axios: a baseURL on AxiosNetworkRequest is refused in the caller's words", async () => {
     const request = new AxiosNetworkRequest({
       name: 'a',
-      networkOptions: { baseUrl: base },
+      networkOptions: { baseURL: base },
       guardEngine: engine,
     });
     const message = await refusal(request.getNetworkService().get({ url: `${base}/x`, guard: {} }));
 
     expect(message).toContain('needs one absolute url');
-    expect(message).toContain('AxiosFetcher without baseUrl');
+    expect(message).toContain('AxiosFetcher without baseURL');
   });
 
   test('axios: a transformRequest that would move the request to a unix socket never runs', async () => {
@@ -263,20 +324,20 @@ describe('a guard refuses every option that chooses the connection', () => {
 describe('Retry-After', () => {
   test('a wait above the backoff ceiling ends the retries and rethrows the 429', async () => {
     const before = hits.length;
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: new NativeFetcher({ name: 'n' }).get({
         url: `${base}/long-wait`,
         retry: { maxAttempts: 4, backoff: FAST },
       }),
     });
 
-    expect(UrlFetchError.is(error)).toBe(true);
-    expect((error as UrlFetchError).status).toBe(429);
+    expect(URLFetchError.is(error)).toBe(true);
+    expect((error as URLFetchError).status).toBe(429);
     expect(hits.length - before).toBe(1);
   });
 
   test("the default ceiling is the retry helper's 30 seconds", () => {
-    const error = new UrlFetchError({
+    const error = new URLFetchError({
       message: 'x',
       status: 429,
       url: 'http://x',
@@ -284,38 +345,47 @@ describe('Retry-After', () => {
       response: new Response(null),
     });
 
-    expect(HttpRetry.DEFAULT_MAX_DELAY_MS).toBe(30_000);
-    expect(HttpRetry.readRetryAfterMs({ error })).toBe(100_000_000);
+    expect(DurationMultipliers.toMilliseconds(RetryDefaults.MAX_DELAY)).toBe(30_000);
+    expect(HTTPRetry.readRetryAfter({ error })).toEqual({
+      value: 100_000,
+      unit: DurationUnits.SECOND,
+    });
   });
 
   test('an HTTP date is read, and a negative, a fractional or a garbled value is ignored', () => {
-    const make = (value: string) =>
-      new UrlFetchError({
+    const make = (value: string) => {
+      return new URLFetchError({
         message: 'x',
         status: 503,
         url: 'http://x',
         headers: new Headers({ 'retry-after': value }),
         response: new Response(null),
       });
+    };
+
     const now = Date.parse('2026-11-19T10:00:00Z');
 
-    expect(HttpRetry.readRetryAfterMs({ error: make('Thu, 19 Nov 2026 10:00:05 GMT'), now })).toBe(
-      5000,
+    expect(HTTPRetry.readRetryAfter({ error: make('Thu, 19 Nov 2026 10:00:05 GMT'), now })).toEqual(
+      {
+        value: 5000,
+        unit: DurationUnits.MILLISECOND,
+      },
     );
-    expect(HttpRetry.readRetryAfterMs({ error: make('-5'), now })).toBeUndefined();
-    expect(HttpRetry.readRetryAfterMs({ error: make('1.5'), now })).toBeUndefined();
-    expect(HttpRetry.readRetryAfterMs({ error: make('soon'), now })).toBeUndefined();
+    expect(HTTPRetry.readRetryAfter({ error: make('-5'), now })).toBeUndefined();
+    expect(HTTPRetry.readRetryAfter({ error: make('1.5'), now })).toBeUndefined();
+    expect(HTTPRetry.readRetryAfter({ error: make('soon'), now })).toBeUndefined();
   });
 });
 
 describe('a guarded call caps the body it reads', () => {
-  test('with a schema and no maxBytes the default 10 MB cap still applies (declared length)', async () => {
+  test('with a schema and no maxSize the default 10 MB cap still applies (declared length)', async () => {
     const original = globalThis.fetch;
 
-    globalThis.fetch = (async () =>
-      new Response('{}', {
+    globalThis.fetch = (async () => {
+      return new Response('{}', {
         headers: { 'content-type': 'application/json', 'content-length': '20000000' },
-      })) as unknown as typeof fetch;
+      });
+    }) as unknown as typeof fetch;
 
     try {
       const message = await refusal(
@@ -333,7 +403,7 @@ describe('a guarded call caps the body it reads', () => {
     }
   });
 
-  test('an unguarded call with no maxBytes stays uncapped', async () => {
+  test('an unguarded call with no maxSize stays uncapped', async () => {
     const nativeFetcher = new NativeFetcher({ name: 'n' });
     const response = await nativeFetcher.get({ url: `${base}/limit` });
 
@@ -344,17 +414,17 @@ describe('a guarded call caps the body it reads', () => {
 });
 
 describe('axios: the size cap is a refusal, not a transport error', () => {
-  test('maxBytes overflow is the url-refused error and is not retried', async () => {
+  test('maxSize overflow is the url-refused error and is not retried', async () => {
     const before = hits.length;
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: new AxiosFetcher({ name: 'a' }).get({
         url: `${base}/limit`,
-        maxBytes: 100,
+        maxSize: { value: 100, unit: SizeUnits.BYTE },
         retry: { maxAttempts: 3, backoff: FAST },
       }),
     });
 
-    expect(UrlPolicy.isRefusedError({ error })).toBe(true);
+    expect(URLPolicy.isRefusedError({ error })).toBe(true);
     expect(hits.length - before).toBe(1);
   });
 });
@@ -364,8 +434,8 @@ describe('hooks', () => {
     const original = globalThis.fetch;
     let isCancelled = false;
 
-    globalThis.fetch = (async () =>
-      new Response(
+    globalThis.fetch = (async () => {
+      return new Response(
         new ReadableStream({
           start(controller) {
             controller.enqueue(new TextEncoder().encode('data'));
@@ -374,7 +444,8 @@ describe('hooks', () => {
             isCancelled = true;
           },
         }),
-      )) as unknown as typeof fetch;
+      );
+    }) as unknown as typeof fetch;
 
     try {
       const message = await refusal(
@@ -473,29 +544,34 @@ describe('acceptStatus as a list', () => {
     const fetcher = new NativeFetcher({ name: 'n' });
     const missing = await fetcher.get({ url: `${base}/missing`, acceptStatus: [NOT_FOUND] });
     const plain = await fetcher.get({ url: `${base}/x`, acceptStatus: [NOT_FOUND] });
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `${base}/down`, acceptStatus: [NOT_FOUND] }),
     });
 
     expect(missing.status).toBe(NOT_FOUND);
     expect(plain.status).toBe(HTTP.ResultCodes.RS_2.Ok);
-    expect((error as UrlFetchError).status).toBe(UNAVAILABLE);
+    expect((error as URLFetchError).status).toBe(UNAVAILABLE);
   });
 
   test('a function decides alone: it can refuse a 2xx', async () => {
-    const error = await RejectionUtility.rejectionOf({
-      task: new NativeFetcher({ name: 'n' }).get({ url: `${base}/x`, acceptStatus: () => false }),
+    const error = await Rejection.of({
+      task: new NativeFetcher({ name: 'n' }).get({
+        url: `${base}/x`,
+        acceptStatus: () => {
+          return false;
+        },
+      }),
     });
 
-    expect(UrlFetchError.is(error)).toBe(true);
+    expect(URLFetchError.is(error)).toBe(true);
   });
 
   test('an empty list is 2xx only', async () => {
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: new NativeFetcher({ name: 'n' }).get({ url: `${base}/missing`, acceptStatus: [] }),
     });
 
-    expect((error as UrlFetchError).status).toBe(NOT_FOUND);
+    expect((error as URLFetchError).status).toBe(NOT_FOUND);
   });
 
   test('an accepted status is never retried', async () => {

@@ -1,6 +1,6 @@
-import { DuckTypingUtility } from '@/common/internal';
-import type { IRelationalTransaction } from '@/relational/core/datasources/common';
-import type { IConnectorDriver } from '@/relational/core/drivers';
+import { DuckTyping } from '#src/common/internal/index';
+import type { IRelationalTransaction } from '#src/relational/core/datasources/common/index';
+import type { IConnectorDriver } from '#src/relational/core/drivers/index';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IDataSourceOpening, ITransaction, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
@@ -153,8 +153,12 @@ export abstract class AbstractRelationalDataSource<
   protected override createOpening(): IDataSourceOpening<TConnector, Client> {
     return {
       ...super.createOpening(),
-      getConnector: () => this.wireDriverFromMetadata(),
-      getClient: () => this.readClient(),
+      getConnector: () => {
+        return this.wireDriverFromMetadata();
+      },
+      getClient: () => {
+        return this.readClient();
+      },
     };
   }
 
@@ -197,7 +201,9 @@ export abstract class AbstractRelationalDataSource<
    */
   override close(): Promise<void> {
     // A stop that arrives while the first use is still opening waits for that open, then closes what it built.
-    this.closePromise ??= this.settleOpening().then(() => this.endConnection());
+    this.closePromise ??= this.settleOpening().then(() => {
+      return this.endConnection();
+    });
 
     return this.closePromise;
   }
@@ -350,7 +356,9 @@ export abstract class AbstractRelationalDataSource<
   private restoreSettings(opts: { saved: Settings }): void {
     const { settings } = this;
 
-    for (const key of Object.keys(settings)) {
+    const keys = Object.keys(settings);
+
+    for (const key of keys) {
       if (!(key in opts.saved)) {
         Reflect.deleteProperty(settings, key);
       }
@@ -369,8 +377,8 @@ export abstract class AbstractRelationalDataSource<
     const { client } = opts;
 
     const drain =
-      DuckTypingUtility.getMethod({ value: client, name: 'end' }) ??
-      DuckTypingUtility.getMethod({ value: client, name: 'close' });
+      DuckTyping.getMethod({ value: client, name: 'end' }) ??
+      DuckTyping.getMethod({ value: client, name: 'close' });
 
     if (!drain) {
       this.logger

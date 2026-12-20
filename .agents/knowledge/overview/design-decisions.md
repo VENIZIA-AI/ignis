@@ -42,7 +42,7 @@ and parameter index - never a silent `undefined`.
 
 `@repository({ model, dataSource })` auto-injects the DataSource at constructor param[0] unless an
 explicit `@inject` already claims that slot. Source: `registerDataSourceInjection` in
-`packages/kernel/src/base/metadata/persistents/repository/injection.ts` calls
+`packages/kernel/src/decorators/persistents/repository/injection.ts` calls
 `validateFirstConstructorParameter` (`repository/validate.ts`), which checks the first parameter type
 extends `AbstractDataSource` and is compatible with the declared `dataSource`, before wiring it.
 This removes the single most repetitive line in every repository class without hiding what gets
@@ -72,10 +72,9 @@ Mixins compose the application surface. The metadata registry does not use them:
 (`packages/kernel/src/helpers/inversion/registry.ts`) holds five namespace objects (`artifacts`,
 `models`, `datasources`, `repositories`, `controllers`), so a concern adds its handling without
 widening one class. On the application side,
-`packages/kernel/src/base/mixins/common/types.ts` declares one interface per registration surface -
-`IComponentMixin`, `IControllerMixin`, `IRepositoryMixin`, `IServiceMixin`, `IConfigurationMixin`
-and `IArtifactRegistrationMixin` among them; read the file for the current set, it grows as
-surfaces are added. `IRestApplication` extends only the ones it actually needs rather than
+`packages/kernel/src/mixins/common/types.ts` declares one interface per registration surface -
+`IComponentMixin`, `IControllerMixin`, `IRepositoryMixin`, `IServiceMixin` and `IStaticServeMixin`;
+read the file for the current set. `IRESTApplication` extends only the ones it actually needs rather than
 inheriting one base class that accretes all of them.
 
 Repository cross-cutting behavior is deliberately *not* mixed in. Hidden-field exclusion and
@@ -96,11 +95,10 @@ path, because the column was never fetched.
 ## Convention over configuration
 
 This repo puts controllers under `controllers/`, services under `services/`, and so on - a
-human-readable convention, not a rule the tool checks. `ignis-artifacts generate` finds an artifact
-by its stereotype decorator, walking every `.ts` file under `--root`, so a class registers no
-matter which directory or file name holds it. `configs.artifacts`, the generated index, is what an
-engineer or agent reads to see what is actually registered; `--root`, `--out` and `--ignore` are
-the override knobs.
+human-readable convention, not a rule the tool checks. The artifact scanner finds an artifact
+by its stereotype decorator, walking every `.ts` file under `src`, so a class registers no
+matter which directory or file name holds it. `configs.artifacts` is what an engineer or agent
+reads to see what is registered; `ArtifactGroup.application({ ignore })` is the override knob.
 
 ## A browser-pure kernel, proven by a gate
 

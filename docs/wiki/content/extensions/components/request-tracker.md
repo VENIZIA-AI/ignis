@@ -12,7 +12,7 @@ Automatic request logging middleware that assigns a UUID request ID to every req
 | **Package** | `@venizia/ignis` |
 | **Component** | `RequestTrackerComponent` |
 | **Middleware** | `RequestSpyMiddleware` |
-| **Utility** | `NetworkUtility.getIncomingIp()` |
+| **Incoming IP** | `getIncomingIp()`, private to `request-spy.middleware.ts` |
 | **Runtime** | Bun |
 
 #### Import Paths
@@ -46,7 +46,7 @@ The HTTP method is padded to 8 characters for consistent alignment.
 
 ## How it works
 
-- **One middleware, and an ID it does not install.** `requestId()` comes from `RestApplication.registerDefaultMiddlewares()`, which runs before any component, so it is already in place when `binding()` resolves `RequestSpyMiddleware` from the DI container and registers it. The generator is IGNIS's `RequestIdGenerator`, not hono's `crypto.randomUUID` default - that keeps a server and a browser-Worker BFF stamping the same format.
+- **One middleware, and an ID it does not install.** `requestId()` comes from `RESTApplication.registerDefaultMiddlewares()`, which runs before any component, so it is already in place when `binding()` resolves `RequestSpyMiddleware` from the DI container and registers it. The generator is IGNIS's `RequestIdGenerator`, not hono's `crypto.randomUUID` default - that keeps a server and a browser-Worker BFF stamping the same format.
 - **IP resolution is best-effort, never fatal.** The middleware falls through several sources before giving up - see the resolution order below. An unresolved IP never fails the request; this middleware observes traffic, it does not gate it.
 - **Body logging is environment-gated, and it fails closed.** `RequestSpyMiddleware` reads `NODE_ENV` once in its constructor and logs the body only when the value is one of `local`, `debug`, `development`, `dev`, `sit`. Anything else - `staging`, `uat`, `production`, or `NODE_ENV` unset entirely - logs query only. Query is always logged in every environment.
 
@@ -55,7 +55,7 @@ The HTTP method is padded to 8 characters for consistent alignment.
 - **Body parsing follows Content-Type, but only in a development environment.** There, `value()` calls `parseBody` for every request - see the outcomes table below for what each Content-Type resolves to. Outside development, `value()` calls `parseBody` only when the Content-Type includes `application/json`; every other body reaches the route unread. A parse failure throws `'Malformed Body Payload'` (HTTP 400).
 
 > [!WARNING]
-> A form body (`multipart/form-data` or `application/x-www-form-urlencoded`) is not parsed here outside development. A route that declares a form body gets its own `FormBodyMiddleware.read` middleware, and `parseMultipartBody` maps its own parse failure - both land on the same `400 core.request.body_malformed`. Application code that calls `context.req.formData()` itself, ahead of any framework reader, gets a raw `TypeError` outside development - a `500`, not a `400`. Call `readFormBody({ req: context.req })` from `@venizia/ignis-helpers` instead; see [Request Utility](/references/utilities/request).
+> A form body (`multipart/form-data` or `application/x-www-form-urlencoded`) is not parsed here outside development. A route that declares a form body gets its own `FormBodyMiddleware.read` middleware, and `Multipart.read` maps its own parse failure - both land on the same `400 core.request.body_malformed`. Application code that calls `context.req.formData()` itself, ahead of any framework reader, gets a raw `TypeError` outside development - a `500`, not a `400`. Call `RequestReader.readForm({ req: context.req })` from `@venizia/ignis-helpers` instead; see [Request Utility](/references/utilities/request).
 - **The middleware is an `IProvider`, not a plain function.** `RequestSpyMiddleware` implements `IProvider<MiddlewareHandler>` from `@venizia/ignis-inversion`. The container instantiates the class, so it can hold `isDebugMode` state as an instance field. It then calls `.value()` to obtain the actual Hono handler.
 
 > [!TIP]
@@ -80,7 +80,7 @@ async parseBody(opts: { req: TContext['req'] }): Promise<unknown>
 ### Understand the client IP resolution order
 | Priority | Source | Notes |
 |----------|--------|-------|
-| 1 | `NetworkUtility.getIncomingIp(context)` | Native connection info - `hono/bun` |
+| 1 | `getIncomingIp(context)` | Native connection info - `hono/bun` |
 | 2 | `x-real-ip` header | Set by reverse proxies (e.g., Nginx `proxy_set_header X-Real-IP`) |
 | 3 | `x-forwarded-for` header | Standard proxy header |
 | 4 | `'unknown'` | Logged when none of the above resolve - the request still proceeds |
@@ -161,5 +161,5 @@ this.isDebugMode = !!env && EnvironmentNames.DEVELOPMENT_ENVS.has(env);
 **Files:**
 
 - [`packages/core-server/src/components/request-tracker/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/request-tracker/component.ts) - `RequestTrackerComponent`
-- [`packages/core-server/src/base/middlewares/request-spy/request-spy.middleware.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/base/middlewares/request-spy/request-spy.middleware.ts) - `RequestSpyMiddleware`
-- [`packages/core-server/src/utilities/network.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/utilities/network.utility.ts) - `NetworkUtility.getIncomingIp()`
+- [`packages/core-server/src/middlewares/request-spy/request-spy.middleware.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/middlewares/request-spy/request-spy.middleware.ts) - `RequestSpyMiddleware`
+- [`packages/core-server/src/middlewares/request-spy/request-spy.middleware.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/middlewares/request-spy/request-spy.middleware.ts) - `getIncomingIp()`

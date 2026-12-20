@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { CodemodCommand } from '../cli/codemod';
 import { AsyncStyleCommand } from '../cli/codemod/async-style';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
 describe('devz codemod async-style', () => {
   let root: string;
@@ -16,18 +17,18 @@ describe('devz codemod async-style', () => {
     const scratch = join(process.cwd(), 'app_data');
     mkdirSync(scratch, { recursive: true });
     root = mkdtempSync(join(scratch, 'async-'));
-    execFileSync('git', ['init', '-q'], { cwd: root });
+    GitFixture.init({ root });
     mkdirSync(join(root, 'src'), { recursive: true });
     logs = [];
     warnings = [];
     errors = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation((...args) => {
       warnings.push(args.join(' '));
     });
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });
@@ -37,9 +38,17 @@ describe('devz codemod async-style', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  const write = (path: string, content: string) => writeFileSync(join(root, path), content);
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const code = (args: string[]) => AsyncStyleCommand.run({ root, args });
+  const write = (path: string, content: string) => {
+    return writeFileSync(join(root, path), content);
+  };
+
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
+  const code = (args: string[]) => {
+    return AsyncStyleCommand.run({ root, args });
+  };
 
   /** Commits the tree: `--write` only changes tracked files with no local changes. */
   const commit = () => {
@@ -404,6 +413,30 @@ describe('devz codemod async-style', () => {
     expect(result).toBe(0);
     expect(read('src/a.ts')).toContain(directive);
     expect(read('src/a.ts')).toContain('return f();');
+  });
+
+  test('a directive for a rule the codemod does not load is kept and is not a finding', async () => {
+    const source = [
+      '/* eslint-disable @typescript-eslint/naming-convention */',
+      'export const headers = { Accept: 1 };',
+      '/* eslint-enable @typescript-eslint/naming-convention */',
+      'export const read = async () => {',
+      '  const value = await f();',
+      '  return value;',
+      '};',
+      '',
+    ].join('\n');
+    write('src/a.ts', source);
+    write('src/b.ts', `/* eslint no-such-plugin/rule: error */\n${RETURN_AWAIT}`);
+    commit();
+
+    const result = await code(['--write', '--all']);
+    expect(warnings).toEqual([]);
+    expect(result).toBe(0);
+    expect(read('src/a.ts')).toBe(source);
+    expect(read('src/b.ts')).toContain('return f();');
+    const check = await code(['--check']);
+    expect(check).toBe(0);
   });
 
   test('a file that does not parse is reported, not thrown', async () => {

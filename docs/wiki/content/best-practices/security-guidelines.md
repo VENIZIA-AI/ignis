@@ -29,24 +29,24 @@ Never hard-coding a secret is not enough on its own. An options object holding o
 
 | Function | Use For | Behavior |
 |----------|---------|----------|
-| `RedactUtility.redactSecrets({ value })` | Any object/array being logged | Recursively replaces every value whose key matches a secret-looking name with `'[REDACTED]'` |
-| `RedactUtility.redactUrlCredentials({ url })` | A connection/broker URL string | Strips the password out of the URL's authority section |
+| `Redact.secrets({ value })` | Any object/array being logged | Recursively replaces every value whose key matches a secret-looking name with `'[REDACTED]'` |
+| `Redact.urlCredentials({ url })` | A connection/broker URL string | Strips the password out of the URL's authority section |
 
 `mqtts://user:hunter2@broker:8883` becomes `mqtts://user:[REDACTED]@broker:8883`. A value that doesn't parse as a URL, or one with no password, is returned unchanged.
 
 ```typescript
-import { RedactUtility } from '@venizia/ignis-helpers';
+import { Redact } from '@venizia/ignis-helpers';
 
-this.logger.info('[connect] Options: %s', RedactUtility.redactSecrets({ value: connectionOptions }));
-this.logger.info('[connect] Broker: %s', RedactUtility.redactUrlCredentials({ url: brokerUrl }));
+this.logger.info('[connect] Options: %s', Redact.secrets({ value: connectionOptions }));
+this.logger.info('[connect] Broker: %s', Redact.urlCredentials({ url: brokerUrl }));
 ```
 
-`RedactUtility.redactSecrets` matches on the **key name**, case-insensitively, at any depth:
+`Redact.secrets` matches on the **key name**, case-insensitively, at any depth:
 
 - Options-object spellings: `password`, `passphrase`, `secret`, `token`, `apiKey`, `privateKey`, `credential`, `credentials`, `authorization`, `connectionString`, ...
 - Any `*_token` / `*Token` key: `access_token`, `refresh_token`, `vaultToken`, ...
 - Any `*_credential` / `*Credential` key, singular or plural: `dbCredential`, `api_credentials`, ...
-- Named secrets: cloud and signing keys (`secretAccessKey`, `signingKey`, `encryptionKey`, `masterKey`, `hmacKey`, `licenseKey`), session and one-time values (`jwt`, `sessionId`, `sid`, `otp`, `totp`, `resetCode`, `verificationCode`, `authorization_code`), `signature` / `sig`, card and national-id numbers (`cvv`, `cardNumber`, `ssn`, `nationalId`), `passwd` / `pwd`, `redisUrl` / `mongoUri`, and the kebab spellings (`id-token`, `refresh-token`, `client-secret`, `private-key`). Plain names such as `primaryKey`, `cacheKey` and `code` stay visible.
+- Named secrets: cloud and signing keys (`secretAccessKey`, `signingKey`, `encryptionKey`, `masterKey`, `hmacKey`, `licenseKey`), session and one-time values (`jwt`, `sessionId`, `sid`, `otp`, `totp`, `resetCode`, `verificationCode`, `authorization_code`), `signature` / `sig`, card and national-id numbers (`cvv`, `cardNumber`, `ssn`, `nationalId`), `passwd` / `pwd`, `redisURL` / `mongoURI`, and the kebab spellings (`id-token`, `refresh-token`, `client-secret`, `private-key`). Plain names such as `primaryKey`, `cacheKey` and `code` stay visible.
 
 String values are scrubbed as well: the password of a url (`scheme://user:password@host`), a `Bearer` / `Basic` credential and credential-like query parameters (`access_token`, `signature`, `code`, ...) read `[REDACTED]` wherever they sit in a string, an `Error` message and stack included. The request log masks the OAuth callback `code` and `state` parameters.
 - Vault wire keys: `client_token`, `secret_id`, `role_id`
@@ -59,7 +59,7 @@ These are the primitives the framework itself uses. MQTT broker URLs (`MQTTClien
 > [!WARNING]
 > `APP_ENV_LOGGER_DO_REDACT=false` turns both functions into the identity function. It is a local-debugging kill-switch and must never be set in production. The check is fail-closed - only the literal string `false` disables redaction - and is read per call, so it can be flipped at runtime.
 
-To keep the key masking on whatever the switch says, pass `force: true`: `RedactUtility.redactSecrets({ value, force: true })`, and the same option on `redactUrlCredentials` and `toJsonSafe`. The logger never passes it, so the switch keeps working for log lines.
+To keep the key masking on whatever the switch says, pass `force: true`: `Redact.secrets({ value, force: true })`, and the same option on `Redact.urlCredentials` and `toJSONSafe`. The logger never passes it, so the switch keeps working for log lines.
 
 `force` masks by key name only, so a card number under `number` or an email under `email` is not masked. Its output is also the log-shaped copy, not a faithful document: strings over `APP_ENV_LOGGER_MAX_STRING_LENGTH` (2048 by default) are cut, a second reference to the same object reads `[Circular]`, and binary and `Map` values are summarized. Use it for a copy that is logged or inspected, not as the payload you write to a file or send to a third party.
 
@@ -69,13 +69,13 @@ To keep the key masking on whatever the switch says, pass `force: true`: `Redact
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { OpenApiResponses } from '@venizia/ignis';
+import { OpenAPIResponse } from '@venizia/ignis';
 
 const CreateUserRoute = {
   method: 'post',
   path: '/users',
   request: {
-    body: OpenApiResponses.jsonContent({
+    body: OpenAPIResponse.jsonContent({
       schema: z.object({
         email: z.string().email(),           // Valid email
         age: z.number().int().min(18),       // Adult only
@@ -83,7 +83,7 @@ const CreateUserRoute = {
       }),
     }),
   },
-  responses: OpenApiResponses.jsonResponse({ /* ... */ }),
+  responses: OpenAPIResponse.json({ /* ... */ }),
 } as const;
 ```
 
@@ -174,21 +174,21 @@ When handling file uploads, prevent **path traversal attacks** and ensure safe f
 
 **Problem:** Malicious filenames like `../../../etc/passwd` can write files outside intended directories.
 
-**Solution:** Use `RequestUtility.sanitizeFilename()` to strip dangerous patterns:
+**Solution:** Use `Multipart.sanitizeFilename()` to strip dangerous patterns:
 
 ```typescript
-import { RequestUtility } from '@venizia/ignis-helpers';
+import { Multipart } from '@venizia/ignis-helpers';
 
 // ❌ DANGEROUS - User-controlled filename
 const unsafeFilename = req.body.filename; // Could be "../../../etc/passwd"
 fs.writeFileSync(`./uploads/${unsafeFilename}`, data);
 
 // ✅ SAFE - Sanitized filename
-const safeFilename = RequestUtility.sanitizeFilename({ filename: req.body.filename });
+const safeFilename = Multipart.sanitizeFilename({ filename: req.body.filename });
 fs.writeFileSync(`./uploads/${safeFilename}`, data);
 ```
 
-**What `RequestUtility.sanitizeFilename()` does:**
+**What `Multipart.sanitizeFilename()` does:**
 - Extracts basename (removes directory paths)
 - Removes dangerous characters (`../`, special chars)
 - Replaces consecutive dots with single dot
@@ -196,12 +196,12 @@ fs.writeFileSync(`./uploads/${safeFilename}`, data);
 
 ### Safe File Download Headers
 
-Use `RequestUtility.buildContentDispositionHeader()` for secure download responses:
+Use `Multipart.contentDisposition()` for secure download responses:
 
 ```typescript
 import { z } from '@hono/zod-openapi';
 import { get, type TRouteContext } from '@venizia/ignis';
-import { HTTP, RequestUtility } from '@venizia/ignis-helpers';
+import { HTTP, Multipart } from '@venizia/ignis-helpers';
 
 @get({
   configs: {
@@ -213,13 +213,13 @@ import { HTTP, RequestUtility } from '@venizia/ignis-helpers';
 })
 async downloadFile(context: TRouteContext) {
   const { filename } = context.req.valid<{ filename: string }>('param');
-  const safeFilename = RequestUtility.sanitizeFilename({ filename });
+  const safeFilename = Multipart.sanitizeFilename({ filename });
   const fileBuffer = await fs.readFile(`./uploads/${safeFilename}`);
 
   return new Response(fileBuffer, {
     headers: {
       [HTTP.Headers.CONTENT_TYPE]: 'application/octet-stream',
-      [HTTP.Headers.CONTENT_DISPOSITION]: RequestUtility.buildContentDispositionHeader({
+      [HTTP.Headers.CONTENT_DISPOSITION]: Multipart.contentDisposition({
         filename: safeFilename,
         type: 'attachment',
       }),
@@ -230,15 +230,15 @@ async downloadFile(context: TRouteContext) {
 
 ### Built-in Multipart Parsing
 
-Use `RequestUtility.parseMultipartBody()` for safe file uploads with automatic sanitization:
+Use `Multipart.read()` for safe file uploads with automatic sanitization:
 
 ```typescript
 import { post, type TRouteContext } from '@venizia/ignis';
-import { HTTP, RequestUtility } from '@venizia/ignis-helpers';
+import { HTTP, Multipart } from '@venizia/ignis-helpers';
 
 @post({ configs: { path: '/upload' } })
 async uploadFile(context: TRouteContext) {
-  const { files } = await RequestUtility.parseMultipartBody({
+  const { files } = await Multipart.read({
     context,
     storage: 'disk',        // or 'memory' for buffer
     uploadDir: './uploads', // Target directory
@@ -258,7 +258,7 @@ async uploadFile(context: TRouteContext) {
 - Generates unique filenames (prevents overwrites)
 - Returns file metadata (size, mimetype) for validation
 
-> **Reference:** See [Request Utility](../references/utilities/request.md) for full API documentation.
+> **Reference:** See [Request](../references/utilities/request.md) for full API documentation.
 
 ## 6. Secure Dependencies
 
@@ -292,7 +292,7 @@ config: { middlewares: { cors: { enable: true, origin: '*' } } }
 
 **Production (Restrictive):**
 ```typescript
-import { HTTP } from '@venizia/ignis-helpers';
+import { DurationUnits, HTTP } from '@venizia/ignis-helpers';
 
 config: {
   middlewares: {
@@ -304,7 +304,7 @@ config: {
       allowHeaders: [HTTP.Headers.CONTENT_TYPE, HTTP.Headers.AUTHORIZATION, 'X-Request-ID'],
       exposeHeaders: ['X-Request-ID'],
       credentials: true,
-      maxAge: 86400, // Cache preflight for 24 hours
+      maxAge: { value: 24, unit: DurationUnits.HOUR }, // Cache preflight for 24 hours
     },
   },
 }
@@ -401,7 +401,10 @@ const redisHelper = new RedisSingleHelper({
 const distributedRateLimiter = async (opts: { key: string; max: number; windowSeconds: number }) => {
   const current = await redisHelper.incr({ key: opts.key });
   if (current === 1) {
-    await redisHelper.expire({ key: opts.key, seconds: opts.windowSeconds });
+    await redisHelper.expire({
+      key: opts.key,
+      expiresIn: { value: opts.windowSeconds, unit: DurationUnits.SECOND },
+    });
   }
   return current <= opts.max;
 };
@@ -477,11 +480,13 @@ after the request id, ahead of every other middleware, including the request spy
 registered in `setupMiddlewares()` runs after all of that.
 
 ```typescript
+import { SizeUnits } from '@venizia/ignis-helpers/common';
+
 const application = new MyApplication({
   scope: 'MyApp',
   config: {
     // ...the rest of IApplicationConfigs
-    middlewares: { bodyLimit: { enable: true, maxSize: 1024 * 1024 } }, // 1MB
+    middlewares: { bodyLimit: { enable: true, maxSize: { value: 1, unit: SizeUnits.MEGABYTE } } },
   },
 });
 ```
@@ -548,7 +553,7 @@ The message of a 4xx `getError` is returned in every environment - so never put 
 - Admin actions
 
 > [!NOTE]
-> When logging a request or connection config that might carry credentials, wrap it in `RedactUtility.redactSecrets()` (or `RedactUtility.redactUrlCredentials()` for a URL) rather than logging it raw. See [Redaction at Log Time](#redaction-at-log-time) above. The framework's MQTT logging does this; its outbound HTTP logging writes no header value.
+> When logging a request or connection config that might carry credentials, wrap it in `Redact.secrets()` (or `Redact.urlCredentials()` for a URL) rather than logging it raw. See [Redaction at Log Time](#redaction-at-log-time) above. The framework's MQTT logging does this; its outbound HTTP logging writes no header value.
 
 ## Security Checklist
 

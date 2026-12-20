@@ -1,6 +1,6 @@
+import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TErrorDefinition, TRegisterErrors } from '@venizia/ignis-helpers/core';
 import { ErrorScopes } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
 
 /** Codes a client branches on for a rejected static-asset request. A throw site may override `message` to name the offending value. */
 export const StaticAssetErrors = {
@@ -57,6 +57,15 @@ export const StaticAssetErrors = {
       code: 'core.static_asset.upload_metadata_invalid',
     },
     statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+    category: ErrorScopes.VALIDATION,
+  },
+  /** A policy request names more files than `directUpload.maxFiles` allows for this request. */
+  UPLOAD_TOO_MANY_FILES: {
+    message: {
+      text: 'Too many files in one request',
+      code: 'core.static_asset.upload_too_many_files',
+    },
+    statusCode: HTTP.ResultCodes.RS_4.UnprocessableEntity,
     category: ErrorScopes.VALIDATION,
   },
   /** With a `validation` on, `commit` takes the token `upload-validate` returned, not the one the policy issued. */

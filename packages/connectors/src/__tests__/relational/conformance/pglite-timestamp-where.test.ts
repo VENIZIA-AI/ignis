@@ -1,27 +1,27 @@
-import type { OpenAPIHono } from '@hono/zod-openapi';
+import type { TTableInsert, TTableObject } from '#src/relational/core/models/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { isoTimestamp } from '#src/relational/postgres/models/columns';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/common/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
 import type { PGlite } from '@electric-sql/pglite';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { Rejection } from '@venizia/dev-configs/testing';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   BaseAppErrorMiddleware,
-  CrudControllerFactory,
   controller,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   datasource,
   model,
   repository as repositoryDecorator,
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { date, integer, pgTable, timestamp } from 'drizzle-orm/pg-core';
-import type { TTableInsert, TTableObject } from '@/relational/core/models';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { isoTimestamp } from '@/relational/postgres/models/columns';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
-import { idsOfBody, TIMESTAMP_TABLE, TimestampWhereCases } from './timestamp-where-cases';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { idsOfBody, TIMESTAMP_TABLE, TimestampWhereCases } from './timestamp-where-cases.ts';
 
 const eventTable = pgTable(TIMESTAMP_TABLE, {
   id: integer('id').primaryKey(),
@@ -60,6 +60,7 @@ class TimestampDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
 }
 
 let client: PGlite;
+
 let dataSource: TimestampDataSource;
 
 @repositoryDecorator({ model: TimestampEvent, dataSource: 'TimestampDataSource' })
@@ -99,7 +100,9 @@ afterAll(async () => {
   await dataSource.endDriver();
 });
 
-const find = (where: object) => repository.find({ filter: { where } });
+const find = (where: object) => {
+  return repository.find({ filter: { where } });
+};
 
 TimestampWhereCases.register({ engine: 'Postgres', columns: ['at', 'atNaive'], find });
 
@@ -107,17 +110,27 @@ describe('Postgres - a date column', () => {
   test('is filtered with a date string', async () => {
     const rows = await find({ onDay: { gt: '2026-11-07' } });
 
-    expect(rows.map((row) => row.id)).toEqual([3]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([3]);
   });
 
   test('is filtered with a date-time string and an in list', async () => {
     const rows = await find({ onDay: { in: ['2026-11-06', '2026-11-08T00:00:00Z'] } });
 
-    expect(rows.map((row) => row.id).sort()).toEqual([1, 3]);
+    expect(
+      rows
+        .map((row) => {
+          return row.id;
+        })
+        .sort(),
+    ).toEqual([1, 3]);
   });
 
   test('refuses a bad value with a 400 that names the column', async () => {
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: find({ onDay: 'someday' }),
       message: /'onDay'/,
     });
@@ -128,7 +141,11 @@ describe('Postgres - a column that takes a string natively', () => {
   test('keeps accepting a string, unconverted', async () => {
     const rows = await find({ atIso: { gt: '2026-11-07T00:00:00.000Z' } });
 
-    expect(rows.map((row) => row.id)).toEqual([3]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([3]);
   });
 });
 
@@ -136,9 +153,9 @@ describe('Postgres - a generated CRUD route', () => {
   let router: OpenAPIHono;
 
   beforeAll(async () => {
-    const RouteController = CrudControllerFactory.build({
+    const RouteController = CRUDControllerFactory.build({
       repository: TimestampEventRepository,
-      routes: CrudRoutes.READ,
+      routes: CRUDRoutes.READ,
     });
 
     @controller({ path: '/events' })

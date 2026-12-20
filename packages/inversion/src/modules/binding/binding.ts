@@ -1,14 +1,14 @@
-import { getError } from '../error';
-import { BaseHelper } from '@/common/base-helper';
-import { type TBindingKey, type TClass, type TConstValue } from '@/common/types';
-import type { IContainer } from '../container/common/types';
-import { BindingScopes, BindingValueTypes, type TBindingScope } from './common/constants';
+import { BaseHelper } from '#src/common/base-helper';
+import { type TBindingKey, type TClass, type TConstValue } from '#src/common/types';
+import type { IContainer } from '../container/common/types.ts';
+import { getError } from '../error/index.ts';
+import { BindingScopes, BindingValueTypes, type TBindingScope } from './common/constants.ts';
 import {
   type IBinding,
   type IProvider,
   type TBindingProvider,
   type TBindingResolverValue,
-} from './common/types';
+} from './common/types.ts';
 
 /** One container entry under `key`, resolved to a class, a value or a provider (set with `toClass`, `toValue`, `toProvider`). Scope is transient unless `setScope` selects singleton; a key with a dot gets its first segment as a tag. */
 export class Binding<T = unknown> extends BaseHelper implements IBinding<T> {
@@ -91,7 +91,9 @@ export class Binding<T = unknown> extends BaseHelper implements IBinding<T> {
   }
 
   setTags(...tags: string[]): this {
-    tags.forEach((t) => this.tags.add(t));
+    tags.forEach((t) => {
+      return this.tags.add(t);
+    });
 
     return this;
   }

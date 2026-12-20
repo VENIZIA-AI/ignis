@@ -1,4 +1,4 @@
-import type { BaseApplication } from '@/base/applications/base';
+import type { BaseApplication } from '#src/applications/base';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { Binding } from '@venizia/ignis-inversion';
@@ -20,20 +20,20 @@ import {
   type TBasicTokenServiceOptions,
   type TJWKSTokenServiceOptions,
 } from '@venizia/ignis-kernel';
-import { AuthControllerFactory, JWKSController } from '../controllers';
-import { ServiceCertsController } from '../controllers/service-certs';
+import { AuthControllerFactory, JWKSController } from '../controllers/index.ts';
+import { ServiceCertsController } from '../controllers/service-certs/index.ts';
 import {
   AbstractBearerTokenService,
   BasicTokenService,
   JWKSIssuerTokenService,
   JWKSVerifierTokenService,
   JWSTokenService,
-} from '../services';
-import { JoseLoader } from '../services/jose-loader';
-import { JWKSUrlPolicy } from '../services/jwks-url-policy';
-import { ServiceAssertionSignerService } from '../services/service/signer.service';
-import { ServiceAssertionVerifierService } from '../services/service/verifier.service';
-import { ServiceAuthenticationStrategy } from '../strategies/service.strategy';
+} from '../services/index.ts';
+import { JoseLoader } from '../services/jose-loader/index.ts';
+import { JWKSURLPolicy } from '../services/jwks-url-policy/index.ts';
+import { ServiceAssertionSignerService } from '../services/service/signer.service.ts';
+import { ServiceAssertionVerifierService } from '../services/service/verifier.service.ts';
+import { ServiceAuthenticationStrategy } from '../strategies/service.strategy.ts';
 
 const DEFAULT_SECRET = 'unknown_secret';
 
@@ -226,8 +226,8 @@ export class AuthenticateComponent extends BaseComponent {
       case JWKSModes.VERIFIER: {
         const verifierOpts = jwksOptions;
 
-        if (!verifierOpts.jwksUrl) {
-          throw getError({ message: '[defineJWKSAuth] jwksUrl is required for verifier mode' });
+        if (!verifierOpts.jwksURL) {
+          throw getError({ message: '[defineJWKSAuth] jwksURL is required for verifier mode' });
         }
 
         AbstractBearerTokenService.resolveClaimsConfig({
@@ -235,10 +235,10 @@ export class AuthenticateComponent extends BaseComponent {
           options: verifierOpts,
         });
 
-        JWKSUrlPolicy.assertUrl({
+        JWKSURLPolicy.assertURL({
           scope: 'defineJWKSAuth',
-          label: 'jwksUrl',
-          url: verifierOpts.jwksUrl,
+          label: 'jwksURL',
+          url: verifierOpts.jwksURL,
           trusted: verifierOpts.jwks?.trusted,
         });
 
@@ -294,16 +294,18 @@ export class AuthenticateComponent extends BaseComponent {
     }
 
     // A caller's key set decides who may call: https, loopback, or an origin listed in jwks.trusted. Checked at boot, so a bad URL never waits for its first request.
-    JWKSUrlPolicy.resolveTrustedOrigins({
+    JWKSURLPolicy.resolveTrustedOrigins({
       scope: 'defineServiceAuth',
       trusted: serviceOptions.jwks?.trusted,
     });
 
-    for (const [caller, entry] of Object.entries(serviceOptions.callers ?? {})) {
-      JWKSUrlPolicy.assertUrl({
+    const callerEntries = Object.entries(serviceOptions.callers ?? {});
+
+    for (const [caller, entry] of callerEntries) {
+      JWKSURLPolicy.assertURL({
         scope: 'defineServiceAuth',
-        label: `callers[${JSON.stringify(caller)}].jwksUrl`,
-        url: typeof entry === 'string' ? entry : entry.jwksUrl,
+        label: `callers[${JSON.stringify(caller)}].jwksURL`,
+        url: typeof entry === 'string' ? entry : entry.jwksURL,
         trusted: serviceOptions.jwks?.trusted,
       });
     }

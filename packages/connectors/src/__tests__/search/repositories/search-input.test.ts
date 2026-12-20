@@ -1,5 +1,5 @@
+import { SearchInputSchema, SearchModes } from '#src/search/core/repositories/common/index';
 import { describe, expect, test } from 'bun:test';
-import { SearchInputSchema, SearchModes } from '@/search/core/repositories/common';
 
 describe('SearchInputSchema', () => {
   test('a valid semantic payload parses', () => {

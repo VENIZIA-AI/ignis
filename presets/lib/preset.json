@@ -6,9 +6,6 @@
     "@types/bun": "catalog:",
     "@venizia/dev-configs": "workspace:*",
     "@venizia/ignis": "workspace:*",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
@@ -16,8 +13,9 @@
   },
   "scripts": {
     "typecheck": "bun check",
-    "lint": "devz lint",
-    "lint:fix": "devz lint --fix",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off",
+    "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
     "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload",
     "clean": "devz clean"
   },

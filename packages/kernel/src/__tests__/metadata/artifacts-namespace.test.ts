@@ -1,6 +1,11 @@
-import { ArtifactIndexHelper } from '@/base/applications/artifact-index';
-import { service } from '@/base/metadata';
-import { ArtifactTypes, BindingKeys, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
+import { ArtifactIndexHelper } from '#src/applications/artifact-index';
+import { service } from '#src/decorators/index';
+import {
+  ArtifactTypes,
+  BindingKey,
+  BindingScopes,
+  MetadataRegistry,
+} from '#src/helpers/inversion/index';
 import { describe, expect, test } from 'bun:test';
 
 describe('MetadataRegistry.artifacts', () => {
@@ -12,7 +17,11 @@ describe('MetadataRegistry.artifacts', () => {
     artifacts.register({ target: Probe, metadata: { type: ArtifactTypes.SERVICE, order: 4 } });
 
     expect(artifacts.get({ target: Probe })).toEqual({ type: ArtifactTypes.SERVICE, order: 4 });
-    expect(artifacts.list().filter((target) => target === Probe)).toHaveLength(1);
+    expect(
+      artifacts.list().filter((target) => {
+        return target === Probe;
+      }),
+    ).toHaveLength(1);
   });
 
   test('get and has read own metadata only', () => {
@@ -45,9 +54,15 @@ describe('MetadataRegistry.artifacts', () => {
 
     const ours: ReadonlyArray<object> = [A, B, C, D];
     const services = artifacts.list({ type: ArtifactTypes.SERVICE });
-    expect(services.filter((target) => ours.includes(target))).toEqual([A, C, D]);
     expect(
-      artifacts.list({ namespace: 'services' }).filter((target) => ours.includes(target)),
+      services.filter((target) => {
+        return ours.includes(target);
+      }),
+    ).toEqual([A, C, D]);
+    expect(
+      artifacts.list({ namespace: 'services' }).filter((target) => {
+        return ours.includes(target);
+      }),
     ).toEqual([A, C]);
     expect(artifacts.list({ namespace: 'registryProbeWorkers' })).toEqual([D]);
     expect(
@@ -88,17 +103,18 @@ describe('MetadataRegistry.artifacts', () => {
     const { artifacts } = MetadataRegistry.getInstance();
     artifacts.addProvide({
       target: Holder,
-      metadata: { methodName: 'first', key: BindingKeys.build<unknown>({ key: 'ns.first' }) },
+      metadata: { methodName: 'first', key: BindingKey.build<unknown>({ key: 'ns.first' }) },
     });
     artifacts.addProvide({
       target: Holder,
-      metadata: { methodName: 'second', key: BindingKeys.build<unknown>({ key: 'ns.second' }) },
+      metadata: { methodName: 'second', key: BindingKey.build<unknown>({ key: 'ns.second' }) },
     });
 
-    expect(artifacts.provides({ target: Holder }).map((m) => String(m.key))).toEqual([
-      'ns.first',
-      'ns.second',
-    ]);
+    expect(
+      artifacts.provides({ target: Holder }).map((m) => {
+        return String(m.key);
+      }),
+    ).toEqual(['ns.first', 'ns.second']);
     expect(artifacts.provides({ target: class Other {} })).toEqual([]);
   });
 
@@ -147,7 +163,9 @@ describe('MetadataRegistry.artifacts', () => {
     class FirstClass {}
 
     const custom = ArtifactIndexHelper.getInstance().buildDiscoveredIndex().custom ?? {};
-    const ours = Object.keys(custom).filter((type) => type.startsWith('registry-probe-'));
+    const ours = Object.keys(custom).filter((type) => {
+      return type.startsWith('registry-probe-');
+    });
 
     expect(ours.indexOf('registry-probe-second')).toBeLessThan(
       ours.indexOf('registry-probe-first'),

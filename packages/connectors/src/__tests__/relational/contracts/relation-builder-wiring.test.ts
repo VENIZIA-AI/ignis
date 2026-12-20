@@ -1,17 +1,16 @@
-import { describe, expect, test } from 'bun:test';
-import { Relations } from 'drizzle-orm';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-import { RelationTypes } from '@venizia/ignis-kernel';
 // Imported as a VALUE, not a type: the module body of `connectors/relational/datasources/base.ts`
 // installs the concrete relation builder (`RelationBuilderRegistry.set({ builder: RelationsFactory.create })`)
 // as a side effect of that module loading. Referencing `BaseRelationalDataSource` below - and only
 // this reference - is what guarantees the install has run before `datasources.schema()` is exercised. A
 // later "unused import" cleanup that deletes this import would silently disable this test's guard.
-import { BaseRelationalDataSource } from '@/relational/core';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
+import { BaseRelationalDataSource } from '#src/relational/core/index';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { MetadataRegistry, RelationTypes } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { Relations } from 'drizzle-orm';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 const parentTable = pgTable('relation_wiring_parent', {
   id: serial('id').primaryKey(),
@@ -29,10 +28,13 @@ const relationsConfig: Array<TRelationConfig> = [
 
 class RelationWiringParentEntity extends BasePostgresEntity<typeof parentTable> {
   static override schema = parentTable;
-  static override relations = () => relationsConfig;
+  static override relations = () => {
+    return relationsConfig;
+  };
 }
 
 class RelationWiringParentRepository {}
+
 class RelationWiringParentDataSource extends BasePostgresDataSource {
   override configure(): void {}
 

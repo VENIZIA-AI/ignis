@@ -1,7 +1,7 @@
-import { BaseApplication } from '@/base/applications/base';
-import { SecretProviders, type TSecretsRegistration } from '@venizia/ignis-helpers';
+import { BaseApplication } from '#src/applications/base';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 /**
  * The system-envs provider always returns a non-empty bundle, but a `keys` mapping onto absent
@@ -22,7 +22,7 @@ class EmptyHydrateApp extends BaseApplication {
   override preConfigure() {}
   override postConfigure() {}
   override setupMiddlewares() {}
-  override registerSecrets(): TSecretsRegistration {
+  override registerSecrets(): TSecretRegistration {
     return {
       provider: SecretProviders.SYSTEM_ENVS,
       hydrate: [{ path: 'secret/data/app', keys: { [MISSING_SOURCE]: 'APP_ENV_MISSING_TARGET' } }],
@@ -31,6 +31,7 @@ class EmptyHydrateApp extends BaseApplication {
 }
 
 const originalNodeEnv = process.env.NODE_ENV;
+
 afterEach(() => {
   process.env.NODE_ENV = originalNodeEnv;
   delete process.env[MISSING_SOURCE];
@@ -44,7 +45,7 @@ describe('hydrateSecrets empty-bundle handling', () => {
       config: { path: { base: '', isStrict: false } },
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: app.hydrateSecrets(),
       message: /empty secret bundle/i,
     });

@@ -7,9 +7,6 @@
  */
 import 'dotenv-flow/config';
 
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { Pool } from 'pg';
 import type { IdType } from '@venizia/ignis';
 import {
   AuthorizationActions,
@@ -17,7 +14,10 @@ import {
   AuthorizationPolicyBuilder,
 } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-import { UuidV7Generator } from '@venizia/ignis-helpers/uuid';
+import { UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { Pool } from 'pg';
 
 const pool = new Pool({
   host: Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_HOST') }) ?? '0.0.0.0',
@@ -39,6 +39,7 @@ const pool = new Pool({
 });
 
 const username = process.argv[2];
+
 if (!username) {
   console.error('Usage: bun run scripts/seed-user-policies.ts <username>');
   process.exit(1);
@@ -233,6 +234,7 @@ const buildPolicies = (opts: { userId: string; ids: ISeedIds }): IPolicyRow[] =>
   };
 
   const policies = policyMap[username];
+
   if (!policies) {
     console.error(`[seed-policies] No policy mapping for username: ${username}`);
     process.exit(1);
@@ -246,6 +248,7 @@ const seedUserPolicies = async () => {
   const ids: ISeedIds = JSON.parse(readFileSync(idsPath, 'utf-8'));
 
   const client = await pool.connect();
+
   try {
     // Look up userId from User table
     const userResult = await client.query(`SELECT id FROM "User" WHERE username = $1`, [username]);
@@ -266,7 +269,7 @@ const seedUserPolicies = async () => {
            (id, variant, subject_type, subject_id, target_type, target_id, action, effect, domain_type, domain_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
-          UuidV7Generator.generate(),
+          UUIDV7Generator.generate(),
           p.variant,
           p.subjectType,
           p.subjectId,

@@ -12,9 +12,9 @@ Every option, binding key, class, and method the Authentication component expose
 
 - [`packages/core-server/src/components/auth/authenticate/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate) - component, services, strategies, controllers
 - [`packages/core-server/src/components/auth/models/entities/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities) - entity column helpers
-- [`packages/kernel/src/base/auth/authenticate/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate) - constants, binding keys, option types, the provider and the strategy registry
-- [`packages/kernel/src/base/auth/models/requests/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/models/requests) - request schemas
-- [`packages/kernel/src/base/auth/base/abstract-auth-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/base/abstract-auth-registry.ts) - `AbstractAuthRegistry`
+- [`packages/kernel/src/auth/authenticate/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate) - constants, binding keys, option types, the provider and the strategy registry
+- [`packages/kernel/src/auth/models/requests/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/models/requests) - request schemas
+- [`packages/kernel/src/auth/registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/registry.ts) - `AbstractAuthRegistry`
 
 ## Find what you need
 
@@ -68,14 +68,14 @@ import {
   authenticate,
 
   // Entity column helpers
-  AuthModelColumns,
+  AuthModelColumn,
   UserStatuses,
   UserTypes,
   RoleStatuses,
 } from '@venizia/ignis';
 
 import type {
-  TAuthenticationRestOptions,
+  TAuthenticationRESTOptions,
   TJWTTokenServiceOptions,
   IJWSTokenServiceOptions,
   IJWKSIssuerOptions,
@@ -164,7 +164,7 @@ Details per method:
 
 - `defineJWSAuth` validates `jwtSecret`, `getTokenExpiresFn` and `claims`, and binds `IJWSTokenServiceOptions`.
 - `defineJWKSAuth` in `issuer` mode validates keys, format, `kid`, `getTokenExpiresFn` and `claims`, then registers `JWKSIssuerTokenService` and `JWKSController`.
-- `defineJWKSAuth` in `verifier` mode validates `jwksUrl`, `claims` and `verify.algorithms`, then registers `JWKSVerifierTokenService`.
+- `defineJWKSAuth` in `verifier` mode validates `jwksURL`, `claims` and `verify.algorithms`, then registers `JWKSVerifierTokenService`.
 - `defineServiceAuth` validates `name` and `resolvePrincipal`. With `keys` present it also registers the signer and mounts the certs route.
 - `defineBasicAuth` validates that `verifyCredentials` is present and registers `BasicTokenService`; it skips (debug log) if `basicOptions` is not bound.
 - `defineControllers` requires `jwtOptions` when `useAuthController: true`.
@@ -176,7 +176,7 @@ Details per method:
 
 | Constant | Key string | Type | Required | Default |
 |----------|-----------|------|----------|---------|
-| `AuthenticateBindingKeys.REST_OPTIONS` | `@app/authenticate/rest-options` | `TAuthenticationRestOptions` | No | <code v-pre>{ useAuthController: false }</code> |
+| `AuthenticateBindingKeys.REST_OPTIONS` | `@app/authenticate/rest-options` | `TAuthenticationRESTOptions` | No | <code v-pre>{ useAuthController: false }</code> |
 | `AuthenticateBindingKeys.JWT_OPTIONS` | `@app/authenticate/jwt-options` | `TJWTTokenServiceOptions` | Conditional | -- |
 | `AuthenticateBindingKeys.JWS_OPTIONS` | `@app/authenticate/jws-options` | `IJWSTokenServiceOptions` | Internal | Bound by the component from `JWT_OPTIONS` |
 | `AuthenticateBindingKeys.JWKS_ISSUER_OPTIONS` | `@app/authenticate/jwks-issuer-options` | `IJWKSIssuerOptions` | Internal | Bound by the component from `JWT_OPTIONS` |
@@ -250,9 +250,9 @@ type TJWKSTokenServiceOptions = IJWKSIssuerOptions | IJWKSVerifierOptions; // di
 | Option | Type | Default | Required | Description |
 |--------|------|---------|----------|-------------|
 | `mode` | `typeof JWKSModes.VERIFIER` | -- | Yes | Must be `'verifier'` |
-| `jwksUrl` | `string` | -- | Yes | URL of the issuer's JWKS endpoint |
-| `cacheTtlMs` | `number` | `43_200_000` (12h) | No | `createRemoteJWKSet` `cacheMaxAge` |
-| `cooldownMs` | `number` | `30_000` (30s) | No | `createRemoteJWKSet` `cooldownDuration` |
+| `jwksURL` | `string` | -- | Yes | URL of the issuer's JWKS endpoint |
+| `cacheTTL` | `IDuration` | `{ value: 12, unit: DurationUnits.HOUR }` | No | `createRemoteJWKSet` `cacheMaxAge` |
+| `cooldown` | `IDuration` | `{ value: 30, unit: DurationUnits.SECOND }` | No | `createRemoteJWKSet` `cooldownDuration` |
 | `aesAlgorithm` | `AESAlgorithmType` | `'aes-256-cbc'` | No | AES algorithm for payload decryption |
 | `applicationSecret` | `string` | -- | No | Must match the issuer's secret to decrypt payloads |
 | `fieldCodecs` | `IPayloadFieldCodec[]` | `[]` | No | Must match the issuer's codecs to decrypt custom fields |
@@ -262,7 +262,7 @@ type TJWKSTokenServiceOptions = IJWKSIssuerOptions | IJWKSVerifierOptions; // di
 
 `verify.algorithms` lists the accepted JWS algorithms, for example `['RS256']`: a verifier cannot know what the issuer signs with. `verify` also takes `subject`, `clockTolerance`, `maxTokenAge`, `typ` and `requiredClaims`.
 
-Each `jwks.trusted` entry is an exact origin (`http://identity-service`, `http://10.0.0.5:8080`). Without it the `jwksUrl` is `https:` or a loopback host. See [JWKS over http](#jwks-over-http).
+Each `jwks.trusted` entry is an exact origin (`http://identity-service`, `http://10.0.0.5:8080`). Without it the `jwksURL` is `https:` or a loopback host. See [JWKS over http](#jwks-over-http).
 
 > [!IMPORTANT]
 > `JWKSVerifierTokenService` cannot sign tokens - `getSigner()`, `getSigningKey()`, and `getDefaultTokenExpiresFn()` all throw. Only `verify()` and `extractCredentials()` are functional.
@@ -273,15 +273,15 @@ A JWKS URL is `https:`. It may be `http:` only when its host is loopback (`local
 
 | Where | Option |
 |-------|--------|
-| JWKS verifier | `options.jwks.trusted`, beside `jwksUrl` |
-| Service-assertion callers | `IServiceAuthOptions.jwks.trusted`, which covers every `callers[...].jwksUrl` |
+| JWKS verifier | `options.jwks.trusted`, beside `jwksURL` |
+| Service-assertion callers | `IServiceAuthOptions.jwks.trusted`, which covers every `callers[...].jwksURL` |
 
 - **Exact origins.** An entry is an origin, written as the URL parser writes it: `http://identity-service`, `http://10.0.0.5:8080`, `http://[fd00::1]:8443`. The same rule validates `policy.hosts.trusted` of the [url guard](../../helpers/network/api.md#iurlsafetypolicy).
 - **Ports.** An origin names its port, so each port is its own entry. An entry without a port is port 80, and `:80` is never written (the parser drops it).
 - **Valid only as the parser writes it.** An entry is refused at boot, naming the entry, when `new URL(entry).origin` is not the entry: a bare host (`identity-service`), the old `host:port` form, a path, a trailing slash, a query, credentials, upper case, a default port, a wildcard, a range, a number the parser rewrites (`http://2130706433`, `http://010.0.0.5`) or an IPv4-mapped address (`http://[::ffff:10.0.0.5]`). Entries are not trimmed.
 - **Not hosts.** `http://0.0.0.0` and `http://[::]` mean "any local address" and are refused, and so is port 0.
 - **The mapped form is the same machine.** `[::ffff:a00:5]` is `10.0.0.5` written as an IPv6 address. Listing one does not list the other, so list the form your JWKS URL uses.
-- **Port 0.** A `jwksUrl` on port 0 refuses the boot, whatever the entries: nothing listens there.
+- **Port 0.** A `jwksURL` on port 0 refuses the boot, whatever the entries: nothing listens there.
 - **No wildcards, ranges or CIDR.** There is no rule for private networks: what a name resolves to can change, so you opt in origin by origin. Loopback is always allowed.
 - **Redirects are not followed.** The key set fetch reads only a `200`, so an `https:` URL cannot lead to an `http:` host; a URL that redirects fails verification.
 - **Checked at boot.** The component checks the verifier URL and every caller URL when the application starts; the services check again before they fetch.
@@ -294,12 +294,12 @@ A JWKS URL is `https:`. It may be `http:` only when its host is loopback (`local
 
 `credentials` is `{ username: string; password: string }` and `context` is a `TContext`.
 
-### TAuthenticationRestOptions
+### TAuthenticationRESTOptions
 
 Discriminated union on `useAuthController` - when `true`, `controllerOpts` becomes required:
 
 ```typescript
-type TAuthenticationRestOptions = {} & (
+type TAuthenticationRESTOptions = {} & (
   | { useAuthController?: false | undefined }
   | { useAuthController: true; controllerOpts: TDefineAuthControllerOpts }
 );
@@ -563,7 +563,7 @@ The constructor validates `jwtSecret`, `getTokenExpiresFn` and `claims`, throwin
 
 **File:** [`packages/core-server/src/components/auth/authenticate/services/bearer/jwks/verifier.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/services/bearer/jwks/verifier.service.ts)
 
-`initialize()` calls `createRemoteJWKSet(jwksUrl, { cacheMaxAge: cacheTtlMs ?? 43_200_000, cooldownDuration: cooldownMs ?? 30_000 })`. `getSigner`/`getSigningKey`/`getDefaultTokenExpiresFn` all throw - this service is verify-only.
+`initialize()` calls `createRemoteJWKSet(jwksURL, { cacheMaxAge: cacheTTL ?? 12 hours, cooldownDuration: cooldown ?? 30 seconds })`, both durations converted to milliseconds. `getSigner`/`getSigningKey`/`getDefaultTokenExpiresFn` all throw - this service is verify-only.
 
 ### BasicTokenService
 
@@ -607,7 +607,7 @@ Serves the JWKS endpoint (default path `/certs`, configurable via `rest.path`). 
 **File:** [`packages/core-server/src/components/auth/authenticate/controllers/jwks/controller.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/controllers/jwks/controller.ts)
 
 ```typescript
-class JWKSController extends BaseRestController {
+class JWKSController extends BaseRESTController {
   constructor(@inject(...) private jwksService: JWKSIssuerTokenService) {
     super({ scope: JWKSController.name, path: '/certs', isStrict: true });
   }
@@ -632,13 +632,13 @@ The component applies `@controller({ path })` to `JWKSController` dynamically at
 
 ## Controller factory
 
-`AuthControllerFactory.build(opts: TDefineAuthControllerOpts): typeof AuthController` builds a `BaseRestController` subclass at runtime.
+`AuthControllerFactory.build(opts: TDefineAuthControllerOpts): typeof AuthController` builds a `BaseRESTController` subclass at runtime.
 
 **File:** [`packages/core-server/src/components/auth/authenticate/controllers/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/controllers/factory.ts)
 
 **How it works:**
 
-1. **Class creation.** `class AuthController extends BaseRestController {}` inside the factory closure, decorated with `@controller({ path: restPath })`, `isStrict: true`.
+1. **Class creation.** `class AuthController extends BaseRESTController {}` inside the factory closure, decorated with `@controller({ path: restPath })`, `isStrict: true`.
 2. **Service injection.** `inject({ key: serviceKey })(AuthController, undefined, 0)` is applied *after* class definition - the programmatic equivalent of decorating constructor parameter 0. The constructor throws `400` if the resolved service is falsy.
 3. **Routes.** Defined in `binding()` via `this.defineRoute()` - see the endpoint table in [Usage & Examples](./usage#api-endpoints).
 4. **Schemas.** Each endpoint uses `payload.<name>.{request,response}.schema` if you provide it. Otherwise it falls back to a built-in default, or `AnyObjectSchema` where there's no built-in schema for that response.
@@ -682,14 +682,14 @@ type TPolicyDefinitionCommonColumns<
 
 Both are generic. `extraVariants` declares app-owned edge kinds that live in the same table, and `Metadata` types the `metadata` column - it defaults to `TSubsetGrantMetadata` (`{ ops: string[] }`), what subset grants write.
 
-`subjectId`, `targetId` and `domainId` are not in the common shape. `AuthModelColumns.buildPolicyDefinition` adds all three per `idType`, as `text` or `integer`. The domain lives in two columns, `domainType` and `domainId`, never one - see [Usage & Examples](./usage#entity-column-helpers).
+`subjectId`, `targetId` and `domainId` are not in the common shape. `AuthModelColumn.buildPolicyDefinition` adds all three per `idType`, as `text` or `integer`. The domain lives in two columns, `domainType` and `domainId`, never one - see [Usage & Examples](./usage#entity-column-helpers).
 
 ## File structure
 
 The contract lives in the kernel; the server-side wiring lives in `core-server`. Each package re-exports the other's half, so `@venizia/ignis` still resolves every name below.
 
 ```
-packages/kernel/src/base/auth/
+packages/kernel/src/auth/
 ├── authenticate/
 │   ├── common/
 │   │   ├── codecs.ts             # AuthenticationFieldCodecs (ROLES_CODEC, build() factory)
@@ -703,11 +703,10 @@ packages/kernel/src/base/auth/
 │   │   └── authentication.provider.ts   # AuthenticationProvider
 │   └── strategies/
 │       └── strategy-registry.ts         # AuthenticationStrategyRegistry
-├── base/
-│   └── abstract-auth-registry.ts        # AbstractAuthRegistry (shared by authenticate + authorize)
 ├── context-variables.ts                 # Hono ContextVariableMap augmentation
-└── models/
-    └── requests/                        # SignInRequestSchema, SignUpRequestSchema, ChangePasswordRequestSchema
+├── models/
+│   └── requests/                        # SignInRequestSchema, SignUpRequestSchema, ChangePasswordRequestSchema
+└── registry.ts                          # AbstractAuthRegistry (shared by authenticate + authorize)
 
 packages/core-server/src/components/auth/
 ├── authenticate/
@@ -725,7 +724,7 @@ packages/core-server/src/components/auth/
 │   ├── strategies/                      # JWSAuthenticationStrategy, JWKS*, BasicAuthenticationStrategy, ServiceAuthenticationStrategy
 │   └── component.ts                     # AuthenticateComponent
 └── models/
-    └── entities/                        # columns.ts (AuthModelColumns) + the model types
+    └── entities/                        # columns.ts (AuthModelColumn) + the model types
 ```
 
 ## See also

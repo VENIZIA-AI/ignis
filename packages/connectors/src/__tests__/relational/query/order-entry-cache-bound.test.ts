@@ -1,9 +1,9 @@
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
-import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
+import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 
 /**
  * The dialect remembers parsed order entries, and one dialect instance serves every request of an
@@ -80,6 +80,7 @@ describe('toOrderBy - the parse cache does not hold long entries', () => {
 
 /** Mirrors ORDER_ENTRY_CACHE_CAP and ORDER_ENTRY_CACHE_MAX_LENGTH in core/repositories/dialect/filter.ts. */
 const CACHE_CAP = 1024;
+
 const CACHE_MAX_LENGTH = 256;
 
 /** The private cache, read by name. Renaming `_orderEntryCache` makes these tests fail loudly here. */
@@ -96,8 +97,13 @@ const readCache = (dialect: PostgresQueryDialect): Map<unknown, unknown> => {
 };
 
 describe('toOrderBy - the parse cache bounds, read from the cache', () => {
-  const order = (dialect: PostgresQueryDialect, entry: string, expressions?: Record<string, SQL>) =>
-    dialect.toOrderBy({ tableName: TABLE_NAME, schema: table, order: [entry], expressions });
+  const order = (
+    dialect: PostgresQueryDialect,
+    entry: string,
+    expressions?: Record<string, SQL>,
+  ) => {
+    return dialect.toOrderBy({ tableName: TABLE_NAME, schema: table, order: [entry], expressions });
+  };
 
   test('more distinct entries than the cap never grow the cache past the cap', () => {
     const dialect = new PostgresQueryDialect();

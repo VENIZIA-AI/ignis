@@ -1,28 +1,30 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { Hono } from 'hono';
 import type {
   IAuthenticationStrategy,
   IAuthUser,
   TAuthMode,
-} from '@/base/auth/authenticate/common';
-import { AuthenticationModes } from '@/base/auth/authenticate/common';
-import { AuthenticationProvider } from '@/base/auth/authenticate/providers/authentication.provider';
-import { AuthenticationStrategyRegistry } from '@/base/auth/authenticate/strategies/strategy-registry';
+} from '#src/auth/authenticate/common/index';
+import { AuthenticationModes } from '#src/auth/authenticate/common/index';
+import { AuthenticationProvider } from '#src/auth/authenticate/providers/authentication.provider';
+import { AuthenticationStrategyRegistry } from '#src/auth/authenticate/strategies/strategy-registry';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { Hono } from 'hono';
 
 /**
  * A verified credential is not yet a user. A strategy that answers without a user id has not authenticated the request
  * in either mode, and in `any` mode the next strategy still gets its turn.
  */
-const strategy = (user: Partial<IAuthUser> | Error): IAuthenticationStrategy => ({
-  name: 'test',
-  authenticate: async () => {
-    if (user instanceof Error) {
-      throw user;
-    }
+const strategy = (user: Partial<IAuthUser> | Error): IAuthenticationStrategy => {
+  return {
+    name: 'test',
+    authenticate: async () => {
+      if (user instanceof Error) {
+        throw user;
+      }
 
-    return user as IAuthUser;
-  },
-});
+      return user as IAuthUser;
+    },
+  };
+};
 
 const build = (opts: {
   strategies: Record<string, IAuthenticationStrategy>;
@@ -32,7 +34,9 @@ const build = (opts: {
   echoUser?: boolean;
 }) => {
   spyOn(AuthenticationStrategyRegistry, 'getInstance').mockReturnValue({
-    resolveStrategy: ({ name }: { name: string }) => opts.strategies[name],
+    resolveStrategy: ({ name }: { name: string }) => {
+      return opts.strategies[name];
+    },
   } as unknown as AuthenticationStrategyRegistry);
 
   const app = new Hono();
@@ -45,11 +49,12 @@ const build = (opts: {
   app.get(
     '/profile',
     new AuthenticationProvider().value()({ strategies: opts.names, mode: opts.mode }),
-    (context) =>
-      context.json({
+    (context) => {
+      return context.json({
         ok: true,
         user: opts.echoUser ? context.get('auth.current.user') : undefined,
-      }),
+      });
+    },
   );
 
   return app;

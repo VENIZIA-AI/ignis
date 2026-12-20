@@ -1,17 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { basename, isAbsolute, relative, resolve } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path';
 import { CatalogCheck } from '../checks/catalog';
 import { ModuleCyclesCheck } from '../checks/module-cycles';
+import type { IPurityClaim, IPurityOptions } from '../checks/purity/manifest';
 import { PurityCheck } from '../checks/purity/run';
 import { SplitReport } from '../checks/split-report';
 import { TestControlsCheck } from '../checks/test-controls';
 import type { IControlEntry } from '../checks/test-controls';
-import { DeadTestCodeCandidateTypes, DeadTestCodeCheck } from '../checks/test-dead-code';
-import { TestMutateCheck } from '../checks/test-mutate';
-import type { ILedger } from '../checks/test-mutate';
-import { TestWeightCheck } from '../checks/test-weight';
-import type { IPurityClaim, IPurityOptions } from '../checks/purity/manifest';
-import { CliOutput } from '../common/cli-output';
+import { CLIOutput } from '../common/cli-output';
 
 const USAGE = `Usage: devz check <name> [options]
 
@@ -21,20 +17,12 @@ Checks:
   split-report [--dist <dir>] [folder...]     report hub files, stray types, missing barrels, long files, cycles (never a gate)
   catalog [--glob <pattern>]... [--pinned <file>]... [--preset-prefix <prefix>]
                                               guard dependency ranges against the root workspaces.catalog
-  test-weight [--top <n>] <junit.xml>...      per-file time, cases, assertions, duplicates and skips from bun's JUnit report
-  test-dead-code                              list support files under __tests__ that no other file refers to (candidates)
-  test-mutate <ledger.json>                   replay a mutation ledger: the survivor must go red under each mutant
   test-controls <registry.json>               fail when a registered positive-control test is gone
 
 purity
   --claims <file>   a module that exports PURITY_CLAIMS (the claims) and, optionally, PURITY_OPTIONS
   [package]         probe only the rows of this package; a token that matches nothing fails
   --json            print the verdict as JSON (no paths of this machine, no timing) instead of the report
-
-
-test-weight, test-dead-code, test-mutate, test-controls: the tools of the trim-tests method, see
-  .agents/knowledge/process/trimming-tests.md in the IGNIS repository. Produce the JUnit files with
-  bun test ./src --parallel=6 --max-concurrency=6 --reporter=junit --reporter-outfile=<file>.
 
 module-cycles
   <dir>, or --dist <dir>   the built folder (dist/esm); exits 1 when more cycles than --max, 2 on a usage error
@@ -140,112 +128,20 @@ const parseRepeatable = (opts: {
 
 /** `devz check <name>`: runs one of the shared repository gates in the current folder. */
 export class CheckCommand {
-  private static runTestWeight(opts: { root: string; args: string[] }): number {
-    const parsed = parseRepeatable({ args: opts.args, repeatable: [], single: ['top'] });
-
-    if (typeof parsed === 'string' || parsed.positionals.length === 0) {
-      CliOutput.error(
-        `devz check test-weight: ${typeof parsed === 'string' ? parsed : 'give at least one JUnit file'}\n${USAGE}`,
-      );
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const reports = parsed.positionals.map((file) => {
-      const path = resolve(opts.root, file);
-
-      return {
-        label: basename(file).replace(/\.xml$/, ''),
-        xml: existsSync(path) ? readFileSync(path, 'utf8') : '',
-      };
-    });
-    const missing = parsed.positionals.filter((file) => !existsSync(resolve(opts.root, file)));
-
-    if (missing.length > 0) {
-      CliOutput.error(`devz check test-weight: not found: ${missing.join(', ')}`);
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const top = parsed.values.top?.[0] === undefined ? undefined : Number(parsed.values.top[0]);
-
-    for (const line of TestWeightCheck.formatReport({
-      report: TestWeightCheck.analyseJunit({ reports }),
-      top,
-    })) {
-      CliOutput.log(line);
-    }
-
-    return 0;
-  }
-
-  private static runTestDeadCode(opts: { root: string; args: string[] }): number {
-    if (opts.args.length > 0) {
-      CliOutput.error(`devz check test-dead-code: unexpected argument "${opts.args[0]}"\n${USAGE}`);
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const candidates = DeadTestCodeCheck.find({ root: opts.root });
-
-    for (const type of [
-      DeadTestCodeCandidateTypes.UNREFERENCED,
-      DeadTestCodeCandidateTypes.FOLDER_REFERENCED,
-    ]) {
-      const own = candidates.filter((candidate) => candidate.type === type);
-      CliOutput.log(`${type}: ${own.length}`);
-
-      for (const candidate of own) {
-        CliOutput.log(`  ${candidate.file}`);
-      }
-    }
-
-    CliOutput.log(
-      '\nThese are candidates: delete one, run the package suite, and keep it if anything fails or loads it by a built path.',
-    );
-
-    return 0;
-  }
-
-  private static runTestMutate(opts: { root: string; args: string[] }): number {
-    const [file, ...extra] = opts.args;
-
-    if (file === undefined || extra.length > 0) {
-      CliOutput.error(`devz check test-mutate: give one ledger file\n${USAGE}`);
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const path = resolve(opts.root, file);
-
-    if (!existsSync(path)) {
-      CliOutput.error(`devz check test-mutate: ledger not found: ${file}`);
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const ledger: ILedger = JSON.parse(readFileSync(path, 'utf8'));
-
-    if (!Array.isArray(ledger.mutants)) {
-      CliOutput.error(`devz check test-mutate: ${file} has no "mutants" array`);
-
-      return USAGE_ERROR_CODE;
-    }
-
-    const results = TestMutateCheck.replayLedger({ root: opts.root, ledger });
-
-    for (const line of TestMutateCheck.formatLedgerResults({ results })) {
-      CliOutput.log(line);
-    }
-
-    return results.every((result) => result.ok) ? 0 : 1;
-  }
+  /** The checks `run` dispatches, in the order `devz --help` lists them. */
+  static readonly NAMES: readonly string[] = [
+    'purity',
+    'module-cycles',
+    'split-report',
+    'catalog',
+    'test-controls',
+  ];
 
   private static async runTestControls(opts: { root: string; args: string[] }): Promise<number> {
     const [file, ...extra] = opts.args;
 
     if (file === undefined || extra.length > 0) {
-      CliOutput.error(`devz check test-controls: give one registry file\n${USAGE}`);
+      CLIOutput.error(`devz check test-controls: give one registry file\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -253,7 +149,7 @@ export class CheckCommand {
     const path = resolve(opts.root, file);
 
     if (!existsSync(path)) {
-      CliOutput.error(`devz check test-controls: registry not found: ${file}`);
+      CLIOutput.error(`devz check test-controls: registry not found: ${file}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -261,7 +157,7 @@ export class CheckCommand {
     const registry: { controls?: IControlEntry[] } = JSON.parse(readFileSync(path, 'utf8'));
 
     if (!Array.isArray(registry.controls)) {
-      CliOutput.error(`devz check test-controls: ${file} has no "controls" array`);
+      CLIOutput.error(`devz check test-controls: ${file} has no "controls" array`);
 
       return USAGE_ERROR_CODE;
     }
@@ -269,17 +165,17 @@ export class CheckCommand {
     const report = await TestControlsCheck.run({ root: opts.root, controls: registry.controls });
 
     if (report.problems.length === 0) {
-      CliOutput.log(`test-controls: OK - ${report.checked} registered controls found`);
+      CLIOutput.log(`test-controls: OK - ${report.checked} registered controls found`);
 
       return 0;
     }
 
-    CliOutput.error(
+    CLIOutput.error(
       `test-controls: ${report.problems.length} of ${report.checked} registered controls are gone:`,
     );
 
     for (const problem of report.problems) {
-      CliOutput.error(`  [${problem.entry.gate}] ${problem.message}`);
+      CLIOutput.error(`  [${problem.entry.gate}] ${problem.message}`);
     }
 
     return 1;
@@ -289,13 +185,15 @@ export class CheckCommand {
     const parsed = parseRepeatable({ args: opts.args, repeatable: [], single: ['dist'] });
 
     if (typeof parsed === 'string') {
-      CliOutput.error(`devz check split-report: ${parsed}\n${USAGE}`);
+      CLIOutput.error(`devz check split-report: ${parsed}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
 
     const targets = parsed.positionals.length
-      ? parsed.positionals.map((target) => resolve(opts.root, target))
+      ? parsed.positionals.map((target) => {
+          return resolve(opts.root, target);
+        })
       : SplitReport.defaultTargets({ root: opts.root });
 
     for (const packageDir of targets) {
@@ -313,7 +211,7 @@ export class CheckCommand {
     });
 
     if (typeof parsed === 'string' || parsed.positionals.length > 0) {
-      CliOutput.error(
+      CLIOutput.error(
         `devz check catalog: ${typeof parsed === 'string' ? parsed : `unexpected argument "${parsed.positionals[0]}"`}\n${USAGE}`,
       );
 
@@ -328,23 +226,23 @@ export class CheckCommand {
     });
 
     if (report.noCatalog) {
-      CliOutput.error('check-catalog: no `workspaces.catalog` in the root package.json');
+      CLIOutput.error('check-catalog: no `workspaces.catalog` in the root package.json');
 
       return 1;
     }
 
     if (report.problems.length === 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `check-catalog: OK - ${report.entries} entries, ${report.referenced} referenced`,
       );
 
       return 0;
     }
 
-    CliOutput.error(`check-catalog: ${report.problems.length} problem(s):`);
+    CLIOutput.error(`check-catalog: ${report.problems.length} problem(s):`);
 
     for (const problem of report.problems) {
-      CliOutput.error(`  ${problem.file}: ${problem.message}`);
+      CLIOutput.error(`  ${problem.file}: ${problem.message}`);
     }
 
     return 1;
@@ -355,7 +253,7 @@ export class CheckCommand {
     const [name, ...rest] = args;
 
     if (name === undefined || name === '--help' || name === '-h') {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return name === undefined ? USAGE_ERROR_CODE : 0;
     }
@@ -363,8 +261,12 @@ export class CheckCommand {
     if (name === 'module-cycles') {
       return ModuleCyclesCheck.run({
         args: rest,
-        print: (line) => CliOutput.log(line),
-        printError: (line) => CliOutput.error(line),
+        print: (line) => {
+          return CLIOutput.log(line);
+        },
+        printError: (line) => {
+          return CLIOutput.error(line);
+        },
       });
     }
 
@@ -376,30 +278,18 @@ export class CheckCommand {
       return CheckCommand.runCatalog({ root, args: rest });
     }
 
-    if (name === 'test-weight') {
-      return CheckCommand.runTestWeight({ root, args: rest });
-    }
-
-    if (name === 'test-dead-code') {
-      return CheckCommand.runTestDeadCode({ root, args: rest });
-    }
-
-    if (name === 'test-mutate') {
-      return CheckCommand.runTestMutate({ root, args: rest });
-    }
-
     if (name === 'test-controls') {
       return CheckCommand.runTestControls({ root, args: rest });
     }
 
     if (name !== 'purity') {
-      CliOutput.error(`devz check: unknown check "${name}"\n${USAGE}`);
+      CLIOutput.error(`devz check: unknown check "${name}"\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
 
     if (rest.includes('--help') || rest.includes('-h')) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
@@ -407,13 +297,13 @@ export class CheckCommand {
     const parsed = parsePurityArguments(rest);
 
     if (typeof parsed === 'string') {
-      CliOutput.error(`devz check purity: ${parsed}\n${USAGE}`);
+      CLIOutput.error(`devz check purity: ${parsed}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
 
     if (parsed.claimsFile === undefined) {
-      CliOutput.error(`devz check purity: --claims <file> is required\n${USAGE}`);
+      CLIOutput.error(`devz check purity: --claims <file> is required\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -423,7 +313,7 @@ export class CheckCommand {
       : resolve(root, parsed.claimsFile);
 
     if (!existsSync(claimsPath)) {
-      CliOutput.error(`devz check purity: claims file not found: ${parsed.claimsFile}`);
+      CLIOutput.error(`devz check purity: claims file not found: ${parsed.claimsFile}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -431,7 +321,7 @@ export class CheckCommand {
     const claimsModule: IClaimsModule = await import(claimsPath);
 
     if (!Array.isArray(claimsModule.PURITY_CLAIMS)) {
-      CliOutput.error(`devz check purity: ${parsed.claimsFile} does not export PURITY_CLAIMS`);
+      CLIOutput.error(`devz check purity: ${parsed.claimsFile} does not export PURITY_CLAIMS`);
 
       return USAGE_ERROR_CODE;
     }
@@ -443,8 +333,12 @@ export class CheckCommand {
       options: claimsModule.PURITY_OPTIONS,
       filter: parsed.filter,
       claimsFile: relative(root, claimsPath),
-      print: (line) => (parsed.json ? lines.push(line) : CliOutput.log(line)),
-      printError: (line) => CliOutput.error(line),
+      print: (line) => {
+        return parsed.json ? lines.push(line) : CLIOutput.log(line);
+      },
+      printError: (line) => {
+        return CLIOutput.error(line);
+      },
     });
 
     if (report === undefined) {
@@ -452,7 +346,7 @@ export class CheckCommand {
     }
 
     if (parsed.json) {
-      CliOutput.log(JSON.stringify(report, null, 2));
+      CLIOutput.log(JSON.stringify(report, null, 2));
     }
 
     return report.failed > 0 ? 1 : 0;

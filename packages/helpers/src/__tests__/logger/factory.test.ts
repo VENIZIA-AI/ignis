@@ -1,4 +1,3 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
   AbstractLogger,
   ConsoleLogger,
@@ -8,8 +7,9 @@ import {
   LoggerFactory,
   LogLevels,
   type TLogLevel,
-} from '@/modules/logger';
-import { WinstonLogger } from '@/modules/logger/winston';
+} from '#src/modules/logger/index';
+import { WinstonLogger } from '#src/modules/logger/winston/index';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 /** Minimal recording provider, shaped for assertions. */
 class RecordingProviderLogger extends AbstractLogger {
@@ -68,7 +68,10 @@ class RecordingProviderLogger extends AbstractLogger {
 const captureConsoleLog = (body: () => void): Array<string> => {
   const lines: Array<string> = [];
   const original = console.log;
-  console.log = (message: string) => lines.push(message);
+
+  console.log = (message: string) => {
+    return lines.push(message);
+  };
 
   try {
     body();
@@ -90,11 +93,18 @@ const buildCountingProvider = () => {
       state.scopes.push(scope);
 
       return {
-        info: (message: string) => state.seen.push(`${scope}|${message}`),
+        info: (message: string) => {
+          return state.seen.push(`${scope}|${message}`);
+        },
       } as unknown as ILogger;
     },
   };
-  const getsFor = (scope: string) => state.scopes.filter((seen) => seen === scope).length;
+
+  const getsFor = (scope: string) => {
+    return state.scopes.filter((seen) => {
+      return seen === scope;
+    }).length;
+  };
 
   return { state, provider, getsFor };
 };
@@ -116,7 +126,9 @@ describe('LoggerFactory - the default provider', () => {
     expect(Reflect.get(wrapper, '_delegate')).toBeUndefined();
     expect(LoggerFactory.isChosen()).toBe(false);
 
-    captureConsoleLog(() => wrapper.info('resolve now'));
+    captureConsoleLog(() => {
+      return wrapper.info('resolve now');
+    });
 
     expect(LoggerFactory.currentProvider()).toBe(ConsoleLogger);
     expect(Reflect.get(wrapper, '_delegate')).toBeInstanceOf(ConsoleLogger);
@@ -175,11 +187,15 @@ describe('LoggerFactory - swap-on-use provider registration', () => {
 
   test('a wrapper that already wrote to the console upgrades in place once a provider is chosen', () => {
     const resolved = LoggerFactory.getLogger(['Upgrade']);
-    const before = captureConsoleLog(() => resolved.info('before registration'));
+    const before = captureConsoleLog(() => {
+      return resolved.info('before registration');
+    });
     expect(before).toEqual(['[Upgrade] before registration']);
 
     LoggerFactory.use({ provider: RecordingProviderLogger });
-    const after = captureConsoleLog(() => resolved.info('after registration'));
+    const after = captureConsoleLog(() => {
+      return resolved.info('after registration');
+    });
 
     expect(after).toEqual([]);
     expect(RecordingProviderLogger.writes).toEqual([
@@ -286,7 +302,9 @@ describe('LoggerFactory.reset', () => {
     expect(LoggerFactory.currentProvider()).toBe(ConsoleLogger);
     expect(LoggerFactory.currentLevel()).toBeUndefined();
 
-    const lines = captureConsoleLog(() => wrapper.info('back'));
+    const lines = captureConsoleLog(() => {
+      return wrapper.info('back');
+    });
     expect(lines).toEqual(['[Delta] back']);
     expect(RecordingProviderLogger.writes).toEqual([]);
   });
@@ -331,6 +349,10 @@ describe('LoggerFactory - the delegator gates debug for a provider that has no g
     logger.log(LogLevels.DEBUG, 'hidden too');
     logger.info('kept');
 
-    expect(RecordingProviderLogger.writes.map((write) => write.message)).toEqual(['kept']);
+    expect(
+      RecordingProviderLogger.writes.map((write) => {
+        return write.message;
+      }),
+    ).toEqual(['kept']);
   });
 });

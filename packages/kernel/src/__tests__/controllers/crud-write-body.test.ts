@@ -1,22 +1,22 @@
-import { CrudRoutes } from '@/base/controllers/common';
-import type { TCrudRoutes } from '@/base/controllers/common';
-import type { TAnyObjectSchema } from '@/base/controllers/common/schema-builders';
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import { RouteConfigResolver } from '@/base/controllers/factory/definition';
+import { BindingNamespaces } from '#src/common/bindings';
+import { CRUDRoutes } from '#src/controllers/common/index';
+import type { TCRUDRoutes } from '#src/controllers/common/index';
+import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
+import { RouteConfigResolver } from '#src/controllers/factory/definition';
 import {
   controller as controllerDecorator,
   model,
   repository as repositoryDecorator,
-} from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { AuditFields } from '@/base/models/common/constants';
-import { BindingNamespaces } from '@/common/bindings';
-import { BindingKeys, Container } from '@/helpers/inversion';
+} from '#src/decorators/index';
+import { BindingKey, Container } from '#src/helpers/inversion/index';
+import { AuditFields } from '#src/models/common/constants';
+import { AbstractEntity } from '#src/models/index';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
-import { untyped } from '../support/untyped';
-import { answer, StubRepository } from './stub-repository';
+import { untyped } from '../support/untyped.ts';
+import { answer, StubRepository } from './stub-repository.ts';
 
 /** The shape an entity with the audit and timestamp enrichers exposes; `deletedAt` is soft-delete state, not a stamp. */
 const auditedShape = {
@@ -30,7 +30,9 @@ const auditedShape = {
 };
 
 const auditedSchema = z.object(auditedShape);
+
 const plainSchema = z.object({ id: z.string().optional(), code: z.string() });
+
 const plainUpdateSchema = z.object({ code: z.string().optional() });
 
 /** What a relational entity with both enrichers reports. */
@@ -38,7 +40,9 @@ const AUDIT_KEYS = ['createdBy', 'modifiedBy', 'createdAt', 'modifiedAt'];
 
 /** A `.transform()` pipe is no object schema, so the typed signature refuses it; handed over untyped to reach the runtime guard. */
 const transformedSchema = untyped<TAnyObjectSchema>(
-  z.object({ code: z.string() }).transform((value) => value),
+  z.object({ code: z.string() }).transform((value) => {
+    return value;
+  }),
 );
 
 type TRouteWithBody = {
@@ -66,7 +70,7 @@ const buildRoutes = (opts: {
   create: TAnyObjectSchema;
   update?: TAnyObjectSchema;
   serverStampedKeys?: string[];
-  routes?: TCrudRoutes;
+  routes?: TCRUDRoutes;
 }) => {
   return RouteConfigResolver.defineControllerRouteConfigs({
     isStrict: true,
@@ -87,7 +91,9 @@ const toDocumentedBody = (opts: { route: TRouteWithBody | undefined }) => {
       request: { body: listedRoute(opts).request.body },
       responses: { 200: { description: 'ok' } },
     }),
-    (context) => context.text('ok'),
+    (context) => {
+      return context.text('ok');
+    },
   );
 
   const document = application.getOpenAPI31Document({
@@ -118,7 +124,9 @@ describe('the CRUD factory default write bodies leave out what the entity stamps
     expect(toBodyKeys({ route: routes.CREATE })).toEqual(Object.keys(auditedShape).sort());
     expect(toBodyKeys({ route: routes.UPDATE_BY_ID })).toEqual(
       Object.keys(auditedShape)
-        .filter((key) => key !== 'id')
+        .filter((key) => {
+          return key !== 'id';
+        })
         .sort(),
     );
   });
@@ -156,9 +164,9 @@ describe('the CRUD factory default write bodies leave out what the entity stamps
       },
     });
 
-    const bodies = [routes.CREATE, routes.UPDATE_BY_ID, routes.UPDATE_BY].map((route) =>
-      toBody({ route }),
-    );
+    const bodies = [routes.CREATE, routes.UPDATE_BY_ID, routes.UPDATE_BY].map((route) => {
+      return toBody({ route });
+    });
 
     expect(bodies).toHaveLength(3);
 
@@ -190,9 +198,9 @@ describe('the default body is the entity schema itself when nothing is dropped',
   });
 
   test('a refined schema with nothing to drop is used as it is, refinement included', () => {
-    const refinedSchema = z
-      .object({ code: z.string() })
-      .refine((value) => value.code !== 'RESERVED');
+    const refinedSchema = z.object({ code: z.string() }).refine((value) => {
+      return value.code !== 'RESERVED';
+    });
     const routes = buildRoutes({ create: refinedSchema });
 
     expect(toBody({ route: routes.CREATE })).toBe(refinedSchema);
@@ -203,21 +211,25 @@ describe('the default body is the entity schema itself when nothing is dropped',
   test('a refined schema that must lose a key points at routes.<route>.request.body', () => {
     const refinedSchema = z
       .object({ code: z.string(), createdAt: z.string().optional() })
-      .refine((value) => value.code !== 'RESERVED');
+      .refine((value) => {
+        return value.code !== 'RESERVED';
+      });
 
-    expect(() =>
-      buildRoutes({
+    expect(() => {
+      return buildRoutes({
         create: refinedSchema,
         update: plainUpdateSchema,
         serverStampedKeys: ['createdAt'],
-      }),
-    ).toThrow(
+      });
+    }).toThrow(
       '[RouteConfigResolver.defineControllerRouteConfigs] Cannot build the default create body | keys to leave out: createdAt | The schema is refined or transformed, so zod cannot remove them | Pass routes.create.request.body',
     );
   });
 
   test('a custom body on every write route leaves a refined entity schema alone', () => {
-    const refinedSchema = z.object(auditedShape).refine((value) => value.code !== 'RESERVED');
+    const refinedSchema = z.object(auditedShape).refine((value) => {
+      return value.code !== 'RESERVED';
+    });
     const customBody = z.object({ code: z.string() });
 
     const routes = buildRoutes({
@@ -240,9 +252,9 @@ describe('the default body is the entity schema itself when nothing is dropped',
     });
 
     expect(toBody({ route: routes.CREATE })).toBe(transformedSchema);
-    expect(() => buildRoutes({ create: plainSchema, update: transformedSchema })).toThrow(
-      'Pass routes.updateById.request.body',
-    );
+    expect(() => {
+      return buildRoutes({ create: plainSchema, update: transformedSchema });
+    }).toThrow('Pass routes.updateById.request.body');
   });
 
   test('a named schema keeps its component when nothing is dropped', () => {
@@ -320,19 +332,19 @@ const resolveVariantController = (opts: {
   const { entity, controllerName } = opts;
   const repositoryName = `${controllerName}Repository`;
   const VariantRepository = repositoryClassOf({ entity, name: repositoryName });
-  const VariantCrudController = CrudControllerFactory.build({
+  const VariantCRUDController = CRUDControllerFactory.build({
     repository: VariantRepository,
-    routes: { ...CrudRoutes.READ, create: true, updateById: true },
+    routes: { ...CRUDRoutes.READ, create: true, updateById: true },
   });
 
   @controllerDecorator({ path: '/variants' })
-  class VariantController extends VariantCrudController {}
+  class VariantController extends VariantCRUDController {}
 
   const repositoryInstance = new VariantRepository();
   const container = new Container();
   container
     .bind({
-      key: BindingKeys.build<unknown>({
+      key: BindingKey.build<unknown>({
         namespace: BindingNamespaces.REPOSITORY,
         key: repositoryName,
       }),
@@ -358,7 +370,7 @@ const toRouteBodySchemas = async (opts: {
   };
 };
 
-describe('CrudControllerFactory.build reads which keys the model stamps', () => {
+describe('CRUDControllerFactory.build reads which keys the model stamps', () => {
   test('the default stamped list is the audit keys and deletedAt', () => {
     expect(AuditFields.values()).toEqual([
       'createdBy',

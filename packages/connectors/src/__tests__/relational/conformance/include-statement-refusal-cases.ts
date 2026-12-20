@@ -1,15 +1,15 @@
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
-import { IncludeStatement } from '@/relational/core/query/include-statement';
 import {
   expectExact,
   expectRefusedUnsent,
+  type IIncludeContext,
   plainOf,
   selectOf,
-  toolsOf,
-  type IIncludeContext,
   type TConfig,
-} from './include-statement-harness';
+  toolsOf,
+} from './include-statement-harness.ts';
 
 /** Every refusal not covered elsewhere, with no SQL sent, and reads under casing and a PostgreSQL schema. */
 export const defineIncludeRefusalCases = (context: IIncludeContext) => {
@@ -22,10 +22,16 @@ export const defineIncludeRefusalCases = (context: IIncludeContext) => {
   const aliased = core.alias(item, 'other');
   const itemTwin = tableOf('item', { id: integer('id').primaryKey(), up: integer('up') });
   // 101 columns: one more than a level below the root may hold.
-  const wideNames = Array.from({ length: 100 }, (_, at) => `c${at}`);
+  const wideNames = Array.from({ length: 100 }, (_, at) => {
+    return `c${at}`;
+  });
   const wide = tableOf('wide', {
     id: integer('id').primaryKey(),
-    ...Object.fromEntries(wideNames.map((value) => [value, integer(value)])),
+    ...Object.fromEntries(
+      wideNames.map((value) => {
+        return [value, integer(value)];
+      }),
+    ),
   });
   const stranger = tableOf('item', { id: integer('id').primaryKey(), up: integer('up') });
   const schema = {
@@ -35,32 +41,52 @@ export const defineIncludeRefusalCases = (context: IIncludeContext) => {
     aliased,
     wide,
     odd: tableOf('odd', { id: integer('id').primaryKey() }),
-    shopRelations: relations(shop, ({ one, many }: any) => ({
-      declared: one(item, { fields: [shop.id], references: [item.id] }),
-      wide: one(wide, { fields: [shop.id], references: [wide.id] }),
-      wides: many(wide),
-      many: many(itemTwin),
-    })),
-    wideRelations: relations(wide, ({ one }: any) => ({
-      owner: one(shop, { fields: [wide.c1], references: [shop.id] }),
-    })),
-    itemRelations: relations(itemTwin, ({ one }: any) => ({
-      shop: one(shop, { fields: [itemTwin.up], references: [shop.id] }),
-    })),
+    shopRelations: relations(shop, ({ one, many }: any) => {
+      return {
+        declared: one(item, { fields: [shop.id], references: [item.id] }),
+        wide: one(wide, { fields: [shop.id], references: [wide.id] }),
+        wides: many(wide),
+        many: many(itemTwin),
+      };
+    }),
+    wideRelations: relations(wide, ({ one }: any) => {
+      return {
+        owner: one(shop, { fields: [wide.c1], references: [shop.id] }),
+      };
+    }),
+    itemRelations: relations(itemTwin, ({ one }: any) => {
+      return {
+        shop: one(shop, { fields: [itemTwin.up], references: [shop.id] }),
+      };
+    }),
   };
   const strangerSchema = {
     shop,
     item,
-    shopRelations: relations(shop, ({ one }: any) => ({
-      borrowed: one(item, { fields: [stranger.id], references: [item.id] }),
-      lent: one(item, { fields: [shop.id], references: [stranger.id] }),
-    })),
+    shopRelations: relations(shop, ({ one }: any) => {
+      return {
+        borrowed: one(item, { fields: [stranger.id], references: [item.id] }),
+        lent: one(item, { fields: [shop.id], references: [stranger.id] }),
+      };
+    }),
   };
   const setup = `create table shop (id integer primary key, name text); insert into shop values (1, 's1');
     create table item (id integer primary key, up integer); insert into item values (1, 1);
     create table odd (id integer primary key);
-    create table wide (id integer primary key, ${wideNames.map((value) => `${value} integer`).join(', ')});
-    insert into wide values (1, ${wideNames.map((_, at) => at).join(', ')}), (2, ${wideNames.map((_, at) => at + (at === 1 ? 0 : 100)).join(', ')});`;
+    create table wide (id integer primary key, ${wideNames
+      .map((value) => {
+        return `${value} integer`;
+      })
+      .join(', ')});
+    insert into wide values (1, ${wideNames
+      .map((_, at) => {
+        return at;
+      })
+      .join(', ')}), (2, ${wideNames
+      .map((_, at) => {
+        return at + (at === 1 ? 0 : 100);
+      })
+      .join(', ')});`;
   const itself: TConfig = { with: {} };
   itself.with.many = { with: { shop: itself } };
 
@@ -100,8 +126,9 @@ export const defineIncludeRefusalCases = (context: IIncludeContext) => {
       await opened.close();
     });
 
-    const refused = (opts: { db: any; tableKey: string; config: TConfig; message: string }) =>
-      expectRefusedUnsent({ context, ...opts });
+    const refused = (opts: { db: any; tableKey: string; config: TConfig; message: string }) => {
+      return expectRefusedUnsent({ context, ...opts });
+    };
 
     test('the statement counter sees a read', async () => {
       const prepared = spyOn(opened.db.session, 'prepareQuery');
@@ -111,7 +138,9 @@ export const defineIncludeRefusalCases = (context: IIncludeContext) => {
     });
 
     for (const [title, tableKey, config, message] of refusals) {
-      test(`refuses ${title}`, () => refused({ db: opened.db, tableKey, config, message }));
+      test(`refuses ${title}`, () => {
+        return refused({ db: opened.db, tableKey, config, message });
+      });
     }
 
     for (const [side, relationName] of [
@@ -167,8 +196,12 @@ export const defineIncludeRefusalCases = (context: IIncludeContext) => {
         config,
       });
       const [rows] = built.fields;
-      expect(() => rows.decoder.mapFromDriverValue('{}')).toThrow('did not come back as an array');
-      expect(() => rows.decoder.mapFromDriverValue('[5]')).toThrow('A row did not come back');
+      expect(() => {
+        return rows.decoder.mapFromDriverValue('{}');
+      }).toThrow('did not come back as an array');
+      expect(() => {
+        return rows.decoder.mapFromDriverValue('[5]');
+      }).toThrow('A row did not come back');
     });
 
     test('refuses a one relation, or a nested relation, of the wrong shape', () => {
@@ -181,9 +214,11 @@ export const defineIncludeRefusalCases = (context: IIncludeContext) => {
         });
         const [field] = built.fields;
 
-        return ({ value }: { value: string }) =>
-          () =>
-            field.decoder.mapFromDriverValue(value);
+        return ({ value }: { value: string }) => {
+          return () => {
+            return field.decoder.mapFromDriverValue(value);
+          };
+        };
       };
 
       const ids = { columns: { id: true } };
@@ -211,12 +246,16 @@ export const defineIncludeRefusalCases = (context: IIncludeContext) => {
         schema: {
           casingShop,
           casingItem,
-          casingShopRelations: relations(casingShop, ({ many }: any) => ({
-            list: many(casingItem),
-          })),
-          casingItemRelations: relations(casingItem, ({ one }: any) => ({
-            owner: one(casingShop, { fields: [casingItem.upShop], references: [casingShop.id] }),
-          })),
+          casingShopRelations: relations(casingShop, ({ many }: any) => {
+            return {
+              list: many(casingItem),
+            };
+          }),
+          casingItemRelations: relations(casingItem, ({ one }: any) => {
+            return {
+              owner: one(casingShop, { fields: [casingItem.upShop], references: [casingShop.id] }),
+            };
+          }),
         },
         setup: `create table casing_shop (id integer primary key, shop_name text); insert into casing_shop values (1, 'a'), (2, 'b');
           create table casing_item (id integer primary key, up_shop integer, item_rank integer); insert into casing_item values (11, 1, 2), (12, 1, 1), (21, 2, 1);`,
@@ -251,10 +290,14 @@ export const defineIncludeRefusalCases = (context: IIncludeContext) => {
           schema: {
             crate,
             piece,
-            crateRelations: relations(crate, ({ many }: any) => ({ pieces: many(piece) })),
-            pieceRelations: relations(piece, ({ one }: any) => ({
-              crate: one(crate, { fields: [piece.up], references: [crate.id] }),
-            })),
+            crateRelations: relations(crate, ({ many }: any) => {
+              return { pieces: many(piece) };
+            }),
+            pieceRelations: relations(piece, ({ one }: any) => {
+              return {
+                crate: one(crate, { fields: [piece.up], references: [crate.id] }),
+              };
+            }),
           },
           setup: `create schema inventory; create table inventory.crate (id integer primary key, name text); insert into inventory.crate values (1, 'a'), (2, 'b');
             create table inventory.piece (id integer primary key, up integer); insert into inventory.piece values (11, 1), (21, 2);`,

@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import { BaseHelper } from '@/common/base-helper';
-import { Logger } from '@/common/logger';
-import { type TBindingKey, type TClass, type TMetadataKey } from '@/common/types';
-import { MetadataKeys } from '../metadata/common/constants';
+import { BaseHelper } from '#src/common/base-helper';
+import { Logger } from '#src/common/logger';
+import { type TBindingKey, type TClass, type TMetadataKey } from '#src/common/types';
+import { MetadataKeys } from '../metadata/common/constants.ts';
 import {
   type IBindingKeyRecord,
   type IInjectMetadata,
   type IPropertyMetadata,
-} from './common/types';
+} from './common/types.ts';
 
 /** Central metadata registry for storing and retrieving decorator metadata. */
 export class MetadataRegistry extends BaseHelper {
@@ -67,9 +67,9 @@ export class MetadataRegistry extends BaseHelper {
   getMethodNames<T = unknown>(opts: { target: TClass<T> }): string[] {
     const { target } = opts;
     const prototype = target.prototype;
-    const methods = Object.getOwnPropertyNames(prototype).filter(
-      (name) => name !== 'constructor' && typeof prototype[name] === 'function',
-    );
+    const methods = Object.getOwnPropertyNames(prototype).filter((name) => {
+      return name !== 'constructor' && typeof prototype[name] === 'function';
+    });
 
     return methods;
   }

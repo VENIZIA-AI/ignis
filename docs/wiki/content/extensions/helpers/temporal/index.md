@@ -301,7 +301,7 @@ dayjs.tz.setDefault('Asia/Ho_Chi_Minh');
 export { dayjs };
 ```
 
-Those five plugins and that zone are what IGNIS configured. Then point every import at your module: `import { dayjs } from '@/utilities/dayjs'`.
+Those five plugins and that zone are what IGNIS configured. Then point every import at your module: `import { dayjs } from '#src/utilities/dayjs'`.
 
 > [!WARNING]
 > Keep `customParseFormat`. Without it, `dayjs(value, format)` ignores the format and never says so: `dayjs('09/10/2026', 'DD/MM/YYYY')` reads as 10 September instead of 9 October.
@@ -315,7 +315,7 @@ Those five plugins and that zone are what IGNIS configured. Then point every imp
 | `getPreviousWeekday({ date })` | `temporal.previousWeekday({ value })` |
 | `getDateTz({ date, timezone })` | `temporal.format({ value, tz })` for text, with `dddd` for the weekday name; `temporal.parts({ value, tz })` for fields |
 | `getDateTz({ ..., timeOffset })` | `temporal.add({ value, amount: timeOffset, unit: TemporalUnits.HOUR })` |
-| `sleep()`, `hrTime()` | `Execution.sleep({ ms })` and `PerformanceUtility.getSeconds()`, both from `@venizia/ignis-helpers` |
+| `sleep()`, `hrTime()` | `Execution.sleep({ duration })` and `Timing.seconds()`, both from `@venizia/ignis-helpers` |
 
 The new weekday methods read the day in the helper's zone. The removed ones read it in the server's own zone.
 
@@ -486,7 +486,7 @@ interface ITemporalAdapter {
 
 ## See also
 
-- [UID](/extensions/helpers/uid/) - `UuidHelper.inspect()` reads the creation time out of a v7 id
+- [UID](/extensions/helpers/uid/) - `UUIDHelper.inspect()` reads the creation time out of a v7 id
 - [Duration](/references/utilities/duration) - fixed units for sizing a window, not calendar dates
 - [Helpers Overview](/extensions/helpers/) - all available helpers
 - [Temporal proposal](https://tc39.es/proposal-temporal/docs/) - the API the default adapter drives

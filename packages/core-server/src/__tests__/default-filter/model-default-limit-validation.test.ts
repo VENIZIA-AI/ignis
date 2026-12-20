@@ -1,16 +1,18 @@
-import { describe, test, expect } from 'bun:test';
-import { model } from '@/base/metadata';
+import { model } from '#src/metadata/index';
 import { type IModelSettings } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** `@model({ settings: { query: { limit } } })` validates at decoration (boot) time: a provided default or ceiling MUST be a positive integer, failing fast before the query path ever runs. */
 describe('@model - query.limit validation', () => {
   let made = 0;
 
-  const decorate = (settings: IModelSettings) => () => {
-    @model({ type: 'entity', settings, name: `LimitProbe${made++}` })
-    class M {}
+  const decorate = (settings: IModelSettings) => {
+    return () => {
+      @model({ type: 'entity', settings, name: `LimitProbe${made++}` })
+      class M {}
 
-    return M;
+      return M;
+    };
   };
 
   test('accepts a positive integer', () => {

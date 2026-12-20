@@ -1,6 +1,6 @@
-import { NotesService, type Note } from '@/generated/notes/v1/notes_pb';
+import { type Note, NotesService } from '#src/generated/notes/v1/notes_pb';
 import { BearerToken } from '@clients/bearer-token';
-import { Code, ConnectError, createClient, type Client } from '@connectrpc/connect';
+import { type Client, Code, ConnectError, createClient } from '@connectrpc/connect';
 import { createGrpcWebTransport } from '@connectrpc/connect-web';
 
 /**
@@ -13,7 +13,13 @@ export class NotesWebClient {
   constructor(opts: { baseUrl: string }) {
     const transport = createGrpcWebTransport({
       baseUrl: opts.baseUrl,
-      interceptors: [BearerToken.interceptor({ read: () => this.token })],
+      interceptors: [
+        BearerToken.interceptor({
+          read: () => {
+            return this.token;
+          },
+        }),
+      ],
     });
 
     this.client = createClient(NotesService, transport);

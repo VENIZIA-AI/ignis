@@ -1,20 +1,20 @@
-import { HTTP } from '@/common/constants';
-import { getError } from '../../error';
-import { DEFAULT_UID_DELIMITER, UidCaseForms } from './constants';
-import type { TUidCaseForm } from './constants';
-import type { IUidSegment } from './types';
+import { HTTP } from '#src/common/constants/index';
+import { getError } from '../../error/index.ts';
+import { DEFAULT_UID_DELIMITER, UIDCaseForms } from './constants.ts';
+import type { TUIDCaseForm } from './constants.ts';
+import type { IUIDSegment } from './types.ts';
 
 /**
- * The prefix and delimiter rules every prefixed id shares, so `OpaqueUidHelper` and
- * `TokenUidHelper` refuse the same things for the same reasons. Internal: not exported from the
+ * The prefix and delimiter rules every prefixed id shares, so `OpaqueUIDHelper` and
+ * `TokenUIDHelper` refuse the same things for the same reasons. Internal: not exported from the
  * barrel. `scope` is the calling helper's name, which is what an error message leads with.
  */
-export class UidSegments {
+export class UIDSegment {
   /** An enabled prefix in the wrong case defeats the reason for choosing one: an id meant to survive a case-insensitive column stops being one the moment its prefix disagrees. */
   static resolvePrefix(opts: {
     scope: string;
-    prefix?: IUidSegment;
-    caseForm: TUidCaseForm;
+    prefix?: IUIDSegment;
+    caseForm: TUIDCaseForm;
   }): string {
     const { scope, prefix, caseForm } = opts;
 
@@ -32,9 +32,9 @@ export class UidSegments {
     }
 
     const expected =
-      caseForm === UidCaseForms.UPPER
+      caseForm === UIDCaseForms.UPPER
         ? value.toUpperCase()
-        : caseForm === UidCaseForms.LOWER
+        : caseForm === UIDCaseForms.LOWER
           ? value.toLowerCase()
           : value;
 
@@ -55,7 +55,7 @@ export class UidSegments {
    */
   static resolveDelimiter(opts: {
     scope: string;
-    delimiter?: IUidSegment;
+    delimiter?: IUIDSegment;
     hasPrefix: boolean;
     alphabet: string;
     /** Appended to the refusal that names shared characters, for a caller who can act on it. */
@@ -83,7 +83,9 @@ export class UidSegments {
       });
     }
 
-    const shared = [...new Set(value)].filter((character) => alphabet.includes(character));
+    const shared = [...new Set(value)].filter((character) => {
+      return alphabet.includes(character);
+    });
 
     if (shared.length > 0) {
       throw getError({

@@ -1,7 +1,7 @@
+import { ErrorLogLevels, type TErrorLogLevel } from '#src/modules/error/index';
+import { LogLevels } from '#src/modules/logger/common/index';
+import type { TLogLevel } from '#src/modules/logger/common/index';
 import { describe, expect, test } from 'bun:test';
-import { ErrorLogLevels, type TErrorLogLevel } from '@/modules/error';
-import { LogLevels } from '@/modules/logger/common';
-import type { TLogLevel } from '@/modules/logger/common';
 
 /** Resolves to `true` only while the unions are mutually assignable, to `never` on any drift. */
 type TAssertEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;

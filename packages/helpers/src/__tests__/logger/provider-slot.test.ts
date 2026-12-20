@@ -1,9 +1,9 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PACKAGE_ROOT } from '../package/package-root';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 
 /**
  * Prelude of every probe: a fake provider, a recorder over the console, and `loadTwoCopies()`, which loads the factory
@@ -65,7 +65,7 @@ const runInFreshProcess = async (opts: {
         JSON.stringify(corePath),
       ) + opts.body,
     );
-    const result = SpawnUtility.spawnSyncBounded({
+    const result = Spawn.syncBounded({
       cmd: ['bun', script],
       cwd: PACKAGE_ROOT,
       stdout: 'pipe',
@@ -75,7 +75,9 @@ const runInFreshProcess = async (opts: {
     const line = result.stdout
       .toString()
       .split('\n')
-      .find((text) => text.startsWith('RESULT:'));
+      .find((text) => {
+        return text.startsWith('RESULT:');
+      });
 
     if (!line) {
       throw new Error(`[provider-slot] no result | stderr: ${result.stderr.toString()}`);

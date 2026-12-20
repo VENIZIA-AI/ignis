@@ -1,22 +1,22 @@
-import type { BaseRestController, TRouteContext, TRouteHandler } from '@/base/controllers';
-import type { IAuthRouteConfig } from '@/base';
+import type { BaseRESTController, TRouteContext, TRouteHandler } from '#src/controllers/index';
 import type { IBucketRef, IObjectRef } from '@venizia/ignis-helpers';
-import { ResolverUtility } from '@venizia/ignis-helpers/common';
+import { Resolver } from '@venizia/ignis-helpers/common';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import type { IAuthRouteConfig } from '@venizia/ignis-kernel';
 import {
   StaticAssetErrors,
   type TStaticAssetObjectParams,
   type TStaticAssetRouteKey,
-} from '../../common';
+} from '../../common/index.ts';
+import type { IStaticAssetResolvedEntry } from '../../component/entry.ts';
+import type { TMetaLinkCompatibleSchema } from '../../models/index.ts';
+import { StaticAssetKeyScope } from '../../objects/key-scope.ts';
 import type {
   StaticAssetUploadCommitService,
   StaticAssetUploadPolicyService,
-} from '../../services';
-import type { TMetaLinkCompatibleSchema } from '../../models';
-import type { IStaticAssetResolvedEntry } from '../../utilities/entry.utility';
-import { StaticAssetKeyScopeUtility } from '../../utilities/key-scope.utility';
-import type { TStaticAssetRouteOverride } from '../../utilities/route-options.utility';
+} from '../../services/index.ts';
+import type { TStaticAssetRouteOverride } from './options.ts';
 
 /** The part of an entry a route belongs to: a route is registered only when its feature is on. */
 export class StaticAssetFeatures {
@@ -34,7 +34,7 @@ export interface IStaticAssetRouteEnv extends Omit<
   IStaticAssetResolvedEntry<TMetaLinkCompatibleSchema>,
   'directUpload'
 > {
-  logger: BaseRestController['logger'];
+  logger: BaseRESTController['logger'];
   /** The resolved options with the services the component bound: the instances an application resolves from the container. */
   directUpload?: NonNullable<
     IStaticAssetResolvedEntry<TMetaLinkCompatibleSchema>['directUpload']
@@ -61,7 +61,7 @@ export interface IStaticAssetRoute {
   }) => TStaticAssetRouteOverride['middleware'];
 }
 
-export class StaticAssetRouteUtility {
+export class StaticAssetRoute {
   /** A route builder reaches for an option its feature guarantees; a miss is a bug in the table, never in the input. */
   static requireFeature<T>(opts: { value: T | undefined; feature: TStaticAssetFeature }): T {
     if (opts.value === undefined) {
@@ -85,7 +85,7 @@ export class StaticAssetRouteUtility {
   }): Promise<{ bucket: IBucketRef; object: IObjectRef }> {
     const { ctx, env, isObject = false } = opts;
     // Read per request: an application may read an environment variable lazily.
-    const bucketName = await ResolverUtility.resolveValueAsync({ value: env.bucket });
+    const bucketName = await Resolver.resolveValueAsync({ value: env.bucket });
 
     if (!env.helper.isValidBucketName({ bucket: { name: bucketName } })) {
       throw getError({ error: StaticAssetErrors.BUCKET_NAME_INVALID });
@@ -101,7 +101,7 @@ export class StaticAssetRouteUtility {
       throw getError({ error: StaticAssetErrors.OBJECT_NAME_INVALID });
     }
 
-    StaticAssetKeyScopeUtility.assertInScope({ key, keyPrefix: env.keyPrefix });
+    StaticAssetKeyScope.assertInScope({ key, keyPrefix: env.keyPrefix });
 
     return { bucket: { name: bucketName }, object: { key } };
   }

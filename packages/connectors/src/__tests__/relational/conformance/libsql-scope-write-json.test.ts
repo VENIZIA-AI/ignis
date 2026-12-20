@@ -1,20 +1,20 @@
-import type { TScopeResolution } from './scope-resolution';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
+import type { TScopeResolution } from './scope-resolution.ts';
 import {
-  defineScopeWriteJsonCases,
-  type IJsonRow,
-  type IJsonScopeContext,
-  type TJsonScopeMode,
-} from './scope-write-json-cases';
+  defineScopeWriteJSONCases,
+  type IJSONRow,
+  type IJSONScopeContext,
+  type TJSONScopeMode,
+} from './scope-write-json-cases.ts';
 
 /** The write side of an access scope on a JSON member, on SQLite (libsql); the cases are shared with PGlite. */
 const TABLE_NAME = 'lite_json_scope_items';
@@ -26,7 +26,10 @@ const itemsTable = sqliteTable(TABLE_NAME, {
 });
 
 let scope: TScopeResolution = {};
-const resolve = () => scope;
+
+const resolve = () => {
+  return scope;
+};
 
 @model({ name: TABLE_NAME, type: 'entity', settings: { access: { resolve } } })
 class RejectItem extends BaseSqliteEntity<typeof itemsTable> {
@@ -51,8 +54,8 @@ class SharedItem extends BaseSqliteEntity<typeof itemsTable> {
   static override schema = itemsTable;
 }
 
-@datasource({ driver: LibSqlDriver })
-class JsonScopeSqliteDataSource extends BaseSqliteDataSource<
+@datasource({ driver: LibSQLDriver })
+class JSONScopeSqliteDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
   {},
@@ -60,7 +63,7 @@ class JsonScopeSqliteDataSource extends BaseSqliteDataSource<
 > {
   constructor(opts: { client: Client }) {
     super({
-      name: JsonScopeSqliteDataSource.name,
+      name: JSONScopeSqliteDataSource.name,
       config: { url: ':memory:' },
       schema: { [TABLE_NAME]: itemsTable },
     });
@@ -72,9 +75,10 @@ class JsonScopeSqliteDataSource extends BaseSqliteDataSource<
 }
 
 let client: Client;
-let dataSource: JsonScopeSqliteDataSource;
 
-const repositoryOf = (opts: { mode: TJsonScopeMode }) => {
+let dataSource: JSONScopeSqliteDataSource;
+
+const repositoryOf = (opts: { mode: TJSONScopeMode }) => {
   switch (opts.mode) {
     case 'assign': {
       return new DefaultSqliteRepository<typeof itemsTable>(dataSource, {
@@ -99,7 +103,7 @@ beforeAll(async () => {
   await client.execute(
     `CREATE TABLE ${TABLE_NAME} (id integer primary key autoincrement, name text not null, meta text)`,
   );
-  dataSource = new JsonScopeSqliteDataSource({ client });
+  dataSource = new JSONScopeSqliteDataSource({ client });
 });
 
 afterAll(() => {
@@ -110,7 +114,7 @@ const isMeta = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 };
 
-const parseMeta = (value: unknown): IJsonRow['meta'] => {
+const parseMeta = (value: unknown): IJSONRow['meta'] => {
   if (typeof value !== 'string') {
     return null;
   }
@@ -120,7 +124,7 @@ const parseMeta = (value: unknown): IJsonRow['meta'] => {
   return isMeta(parsed) ? parsed : null;
 };
 
-const context: IJsonScopeContext = {
+const context: IJSONScopeContext = {
   setScope: (opts) => {
     scope = opts.scope;
   },
@@ -138,27 +142,40 @@ const context: IJsonScopeContext = {
   rows: async () => {
     const { rows } = await client.execute(`SELECT name, meta FROM ${TABLE_NAME} ORDER BY id`);
 
-    return rows.map((row): IJsonRow => ({ name: String(row.name), meta: parseMeta(row.meta) }));
+    return rows.map((row): IJSONRow => {
+      return { name: String(row.name), meta: parseMeta(row.meta) };
+    });
   },
   names: async (opts) => {
     const found = await repositoryOf(opts).find({ filter: { order: ['id asc'] } });
 
-    return found.map((row) => row.name);
+    return found.map((row) => {
+      return row.name;
+    });
   },
   count: async (opts) => {
     const { count } = await repositoryOf(opts).count({ where: {} });
 
     return count;
   },
-  create: (opts) => repositoryOf(opts).create({ data: opts.data }),
-  update: (opts) =>
-    repositoryOf(opts).updateBy({
+  create: (opts) => {
+    return repositoryOf(opts).create({ data: opts.data });
+  },
+  update: (opts) => {
+    return repositoryOf(opts).updateBy({
       where: opts.where,
       data: opts.data,
       options: { force: opts.force },
-    }),
-  remove: (opts) =>
-    repositoryOf(opts).deleteBy({ where: opts.where, options: { force: opts.force } }),
+    });
+  },
+  remove: (opts) => {
+    return repositoryOf(opts).deleteBy({ where: opts.where, options: { force: opts.force } });
+  },
 };
 
-defineScopeWriteJsonCases({ engine: 'libsql', context: () => context });
+defineScopeWriteJSONCases({
+  engine: 'libsql',
+  context: () => {
+    return context;
+  },
+});

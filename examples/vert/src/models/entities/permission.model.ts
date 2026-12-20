@@ -1,8 +1,8 @@
-import { AuthModelColumns, model } from '@venizia/ignis';
+import { AuthModelColumn, model } from '@venizia/ignis';
 import {
+  ModelFactory,
   PostgresIdEnricher,
   PostgresTzEnricher,
-  ModelFactory,
   type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
 import { pgTable } from 'drizzle-orm/pg-core';
@@ -10,7 +10,7 @@ import { pgTable } from 'drizzle-orm/pg-core';
 export const permissionTable = pgTable('Permission', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
   ...PostgresTzEnricher.generateColumnDefs(),
-  ...AuthModelColumns.buildPermission({ idType: 'string' }),
+  ...AuthModelColumn.buildPermission({ idType: 'string' }),
 });
 
 @model()

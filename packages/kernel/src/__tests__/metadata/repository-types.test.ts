@@ -1,15 +1,15 @@
-import { AbstractDataSource } from '@/base/datasources';
-import { repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { RepositoryTypes } from '@/base/repositories';
-import { BindingNamespaces } from '@/common/bindings';
+import { BindingNamespaces } from '#src/common/bindings';
+import { AbstractDataSource } from '#src/datasources/index';
+import { repository } from '#src/decorators/index';
 import {
   ArtifactTypes,
-  BindingKeys,
+  BindingKey,
   Container,
   MetadataKeys,
   MetadataRegistry,
-} from '@/helpers/inversion';
+} from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
+import { RepositoryTypes } from '#src/repositories/index';
 import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import { describe, expect, test } from 'bun:test';
 
@@ -31,7 +31,7 @@ class TypesProbeDataSource extends AbstractDataSource {
 
 const registry = MetadataRegistry.getInstance();
 
-const dataSourceKey = BindingKeys.build<unknown>({
+const dataSourceKey = BindingKey.build<unknown>({
   namespace: BindingNamespaces.DATASOURCE,
   key: TypesProbeDataSource.name,
 });

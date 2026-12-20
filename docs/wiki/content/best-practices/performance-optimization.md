@@ -7,10 +7,10 @@ Optimize your IGNIS application for speed and scalability.
 Identify bottlenecks before optimizing:
 
 ```typescript
-import { PerformanceUtility } from '@venizia/ignis-helpers';
+import { Timing } from '@venizia/ignis-helpers';
 
 // `logger` is optional and typed `ILogger` - it falls back to `console` when omitted.
-await PerformanceUtility.executeWithMeasure({
+await Timing.measure({
   logger: this.logger,
   scope: 'DataProcessing',
   description: 'Process large dataset',
@@ -22,7 +22,7 @@ await PerformanceUtility.executeWithMeasure({
 
 Logs execution time automatically.
 
-> **Deep Dive:** See [Performance Utility](../references/utilities/performance.md) for advanced profiling.
+> **Deep Dive:** See [Timing](../references/utilities/performance.md) for advanced profiling.
 
 ## 2. Offload CPU-Intensive Tasks
 
@@ -144,7 +144,7 @@ if (!cached) {
   await redis.set({
     key: 'users:active',
     value: users,
-    options: { expiresIn: 5 * 60 * 1000 }, // 5 min TTL (milliseconds)
+    options: { expiresIn: { value: 5, unit: DurationUnits.MINUTE } }, // 5 min TTL
   });
 }
 ```

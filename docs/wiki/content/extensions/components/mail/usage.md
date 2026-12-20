@@ -143,13 +143,13 @@ await this.mailService.send({
 | `path` as a URL (`https://...`, `data:...`) | Treated as a file name under the root, never fetched |
 | `href` or `raw` (Nodemailer sources) | Refused - `core.mail.attachment_path_refused` (400) |
 | `content` that is not bytes, text or a stream | Refused - `core.mail.invalid_configuration` (400) |
-| All attachments of one message over `maxAttachmentBytes` (default 25 MB) | Refused - `core.mail.attachment_too_large` (413) |
+| All attachments of one message over `maxAttachmentSize` (default 25 MB) | Refused - `core.mail.attachment_too_large` (413) |
 
 The size limit counts every attachment of the message together, so it also bounds each one. A file is sized before it is opened and counted again while it is read. A stream is counted while it drains: once the running total passes the limit, the read stops and the rest is never buffered. When a send is refused, every attachment stream it was given is destroyed.
 
-The limit counts decoded bytes, and base64 adds about 37% on the wire. The 25 MB default therefore sends about 34 MB, over the 25 MB cap of Gmail and of Mailgun - set `maxAttachmentBytes: 18 * 1024 * 1024` for those. Plan memory for about four times the limit per send in flight.
+The limit counts decoded bytes, and base64 adds about 37% on the wire. The 25 MB default therefore sends about 34 MB, over the 25 MB cap of Gmail and of Mailgun - set `maxAttachmentSize: { value: 18, unit: SizeUnits.MEGABYTE }` for those. Plan memory for about four times the limit per send in flight.
 
-Both options are checked when the component starts. `maxAttachmentBytes` must be a positive integer, and `attachmentRoot` an absolute path to an existing directory. Anything else fails the boot with `Invalid mail options`.
+Both options are checked when the component starts. `maxAttachmentSize` must be a positive size (`{ value, unit }`), and `attachmentRoot` an absolute path to an existing directory. Anything else fails the boot with `Invalid mail options`.
 
 > [!WARNING]
 > Never copy `attachments` from a request body into a message. Map what the caller uploaded to `content` yourself. `path` names a file on your server, so a caller who controls it chooses which file gets mailed. `attachmentRoot` limits that choice to one directory. It does not make `path` safe to hand over.
@@ -292,7 +292,7 @@ try {
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { BindingKeys } from '@venizia/ignis';
+import { BindingKey } from '@venizia/ignis';
 
 const templateSchema = z.object({
   content: z.string(),
@@ -306,7 +306,7 @@ async syncTemplatesFromDatabase() {
   });
 
   const configRepository = this.application.get({
-    key: BindingKeys.build<ConfigurationRepository>({ key: 'repositories.ConfigurationRepository' }),
+    key: BindingKey.build<ConfigurationRepository>({ key: 'repositories.ConfigurationRepository' }),
   });
 
   const templateConfigs = await configRepository.find({
@@ -314,7 +314,7 @@ async syncTemplatesFromDatabase() {
   });
 
   templateConfigs.forEach(config => {
-    // jValue is a TJsonValue: parse it, never read its keys unchecked
+    // jValue is a TJSONValue: parse it, never read its keys unchecked
     const parsed = templateSchema.safeParse(config.jValue);
 
     if (!parsed.success) {
@@ -360,14 +360,14 @@ Retry backoff:
 | `backoff` config | Delay |
 |---|---|
 | `{ type: 'exponential', delay }` | `delay * 2^(attempt - 1)` |
-| `{ type: 'fixed', delay }` | the raw `delay` |
-| Not set | `1000ms` |
+| `{ type: 'fixed', delay }` | the `delay` |
+| Not set | 1 second |
 
 The `delay` option and a retry wait at most `2147483647ms` (about 24.8 days), the longest delay a timer holds.
 
 ### BullMQ executor
 
-Redis-backed, distributed, backed by `BullMQHelper`. Job persistence, worker concurrency, prioritization, and delayed execution come from BullMQ itself. `removeOnComplete: true`, and `removeOnFail` keeps a failed job for `MailDefaults.FAILED_JOB_RETENTION` (7 days, at most 1000 jobs). Default enqueue options: `attempts: 3`, `backoff: { type: 'exponential', delay: 1000 }`.
+Redis-backed, distributed, backed by `BullMQHelper`. Job persistence, worker concurrency, prioritization, and delayed execution come from BullMQ itself. `removeOnComplete: true`, and `removeOnFail` keeps a failed job for `MailDefaults.FAILED_JOB_RETENTION` (7 days, at most 1000 jobs). Default enqueue options: `attempts: 3`, `backoff: { type: 'exponential', delay: { value: 1, unit: DurationUnits.SECOND } }`.
 
 **Mode gates what the executor can do:**
 
@@ -411,7 +411,7 @@ const executor = this.application.get<BullMQMailExecutorHelper>({
   key: MailKeys.MAIL_QUEUE_EXECUTOR_INSTANCE,
 });
 
-executor.addWorker({ workerIdentifier: 'mail-queue-worker-extra', concurrency: 10, lockDuration: 60000 });
+executor.addWorker({ workerIdentifier: 'mail-queue-worker-extra', concurrency: 10, lockDuration: { value: 60, unit: DurationUnits.SECOND } });
 
 executor.getWorkerCount(); // e.g. 2
 executor.getMode();        // e.g. 'both'
@@ -426,12 +426,12 @@ await executor.clearWorkers();  // close and remove every worker
 await executor.setProcessor(
   async (email: string) => {
     // your processing logic
-    return { success: true, message: 'Sent', expiresInMinutes: 10 };
+    return { success: true, message: 'Sent', expiresIn: { value: 10, unit: DurationUnits.MINUTE } };
   },
   {
     numberOfWorkers: 3,       // default: 1
     concurrencyPerWorker: 10, // default: 5
-    lockDuration: 60000,      // job lock duration in ms, default: 30000
+    lockDuration: { value: 60, unit: DurationUnits.SECOND }, // job lock duration, default: 30 seconds
   },
 );
 ```
@@ -448,7 +448,7 @@ await executor.setProcessor(
 
 `NumericCodeGenerator` draws from `crypto.getRandomValues` with rejection sampling, so no code is likelier than another, and pads with `padStart()`: code `42` at length `6` becomes `"000042"`.
 
-`RandomTokenGenerator` reads `crypto.getRandomValues` and encodes through `TokenUidHelper`: 32 bytes produce a 43-character string, URL-safe, no padding. `bytes` must be an integer of at least `16`.
+`RandomTokenGenerator` reads `crypto.getRandomValues` and encodes through `TokenUIDHelper`: 32 bytes produce a 43-character string, URL-safe, no padding. `bytes` must be an integer of at least `16`.
 
 `DefaultVerificationDataGenerator` composes the two generators via `@inject`.
 
@@ -456,7 +456,7 @@ await executor.setProcessor(
 
 - A short numeric code (manual entry: SMS, email)
 - A long base64url token (URL-based verification links)
-- Separate expiries: the code expires after `codeExpiryMinutes`, the token after `tokenExpiryHours`
+- Separate expiries: the code expires after `codeExpiry`, the token after `tokenExpiry`
 - ISO 8601 generation timestamps, `codeAttempts: 0`, `lastCodeSentAt` set to now
 
 **End-to-end verification flow:**
@@ -478,9 +478,9 @@ export class AuthService extends BaseService {
   async sendVerificationEmail(userEmail: string) {
     const verificationData = this.verificationGenerator.generateVerificationData({
       codeLength: 6,
-      tokenBytes: 32,
-      codeExpiryMinutes: 10,
-      tokenExpiryHours: 24,
+      tokenLength: 32,
+      codeExpiry: { value: 10, unit: DurationUnits.MINUTE },
+      tokenExpiry: { value: 24, unit: DurationUnits.HOUR },
     });
 
     // Persist verificationData to your own user/verification table here.

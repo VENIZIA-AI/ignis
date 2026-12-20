@@ -9,59 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 9 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `TRepositoryPersistObject`
-
-*type*
-
-Persist object of a repository, from its `$inferPersist` phantom marker; same contract and `object` fallback as {@link TRepositoryDataObject}.
-
-```ts
-export type TRepositoryPersistObject<Repository> = Repository extends {
-    $inferPersist?: infer TPersist;
-} ? TPersist extends object ? TPersist : object : object;
-```
-
-Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
-
-## `TRequestContextResolver`
-
-*type*
-
-Reads the host's ambient request context, synchronously. `undefined` means THERE IS NO REQUEST
-CONTEXT - a distinct state from a context that carries no user, and callers act on the difference.
-
-```ts
-export type TRequestContextResolver = () => Context | undefined;
-```
-
-Source: `packages/kernel/src/base/request-context/common/types.ts`
-
-## `TResponseExtra`
-
-*type*
-
-A figure a list route offers beside its rows:
-- a function runs when the client names it;
-- `{ isDefault: true, compute }` always runs, unless the client switches it off with `-name`;
-- `{ keys, compute }` is a group - the client names the keys it wants (`facets(status,tag)`), and
-  `compute` receives exactly those, so one aggregate pass serves them all.
-
-```ts
-export type TResponseExtra = (() => TValueOrPromise<unknown>) | {
-    isDefault: boolean;
-    compute: () => TValueOrPromise<unknown>;
-    keys?: never;
-} | {
-    keys: ReadonlyArray<string>;
-    compute: (opts: {
-        keys: Array<string>;
-    }) => TValueOrPromise<unknown>;
-    isDefault?: never;
-};
-```
-
-Source: `packages/kernel/src/base/controllers/rest/extras.ts`
-
 ## `TResponseFormat`
 
 *type*
@@ -72,7 +19,7 @@ Union of the `ResponseFormats` values.
 export type TResponseFormat = TConstValue<typeof ResponseFormats>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `TResponseHeaderObject`
 
@@ -90,7 +37,7 @@ export type TResponseHeaderObject = {
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `TResponseHeaders`
 
@@ -102,7 +49,7 @@ OpenAPI response headers format
 export type TResponseHeaders = Record<string, TResponseHeaderObject>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `TRouteAuthConfig`
 
@@ -117,7 +64,7 @@ export type TRouteAuthConfig = {
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `TRouteAuthenticateConfig`
 
@@ -135,7 +82,7 @@ export type TRouteAuthenticateConfig = {
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `TRouteAuthorizeConfig`
 
@@ -149,7 +96,7 @@ export type TRouteAuthorizeConfig = {
 } | IAuthorizationSpec | IAuthorizationSpec[];
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `TRouteContext`
 
@@ -161,7 +108,7 @@ The context of a route whose config is not named: `req.valid()` answers the type
 export type TRouteContext<RouteEnv extends Env = Env> = TContextOf<IAuthRouteConfig, RouteEnv>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/context.ts`
+Source: `packages/kernel/src/controllers/common/types/context.ts`
 
 ## `TRouteHandler`
 
@@ -173,7 +120,7 @@ A handler of a route whose config is not named.
 export type TRouteHandler<RouteEnv extends Env = Env> = (context: TRouteContext<RouteEnv>) => TValueOrPromise<Response | TypedResponse<unknown>>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/context.ts`
+Source: `packages/kernel/src/controllers/common/types/context.ts`
 
 ## `TRoutePathScope`
 
@@ -185,7 +132,7 @@ Valid route path scope values.
 export type TRoutePathScope = TConstValue<typeof RoutePathScopes>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `TScopeFilterMissingBehavior`
 
@@ -197,7 +144,7 @@ Valid scope-filter missing-behavior values.
 export type TScopeFilterMissingBehavior = TConstValue<typeof ScopeFilterMissingBehaviors>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `TScopeOperation`
 
@@ -241,7 +188,7 @@ export declare class ScopeOperations {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `TScopeOperationGroup`
 
@@ -253,7 +200,7 @@ All six values: a concrete operation or a group. What `ScopeOperations.includes`
 export type TScopeOperationGroup = TConstValue<typeof ScopeOperations>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `TScopeWriteGuard`
 
@@ -265,7 +212,7 @@ Valid scope write-guard values.
 export type TScopeWriteGuard = TConstValue<typeof ScopeWriteGuards>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `TSearchErrorCode`
 
@@ -279,18 +226,6 @@ export type TSearchErrorCode = TConstValue<typeof SearchErrorCodes>;
 
 Source: `packages/kernel/src/common/error-codes.ts`
 
-## `TSecFetchSite`
-
-*type*
-
-One value of the `Sec-Fetch-Site` header, taken from `SecFetchSiteValues`.
-
-```ts
-export type TSecFetchSite = (typeof SecFetchSiteValues)[number];
-```
-
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
-
 ## `TServiceCallerEntry`
 
 *type*
@@ -299,13 +234,15 @@ One entry in the caller allowlist: the JWKS url, or that url plus settings for t
 
 ```ts
 export type TServiceCallerEntry = string | {
-    jwksUrl: string;
+    jwksURL: string;
     /** Widens the accepted age for THIS caller only. Falls back to the service-wide setting. */
-    acceptMaxAgeSeconds?: number;
+    acceptMaxAge?: IDuration;
+    /** Renamed `acceptMaxAge`: the old key is refused at compile time only. */
+    acceptMaxAgeSeconds?: never;
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/service.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/service.ts`
 
 ## `TSignInRequest`
 
@@ -317,7 +254,7 @@ Parsed body of `SignInRequestSchema`.
 export type TSignInRequest = z.infer<typeof SignInRequestSchema>;
 ```
 
-Source: `packages/kernel/src/base/auth/models/requests/sign-in.schema.ts`
+Source: `packages/kernel/src/auth/models/requests/sign-in.schema.ts`
 
 ## `TSignUpRequest`
 
@@ -329,7 +266,7 @@ Parsed body of `SignUpRequestSchema`.
 export type TSignUpRequest = z.infer<typeof SignUpRequestSchema>;
 ```
 
-Source: `packages/kernel/src/base/auth/models/requests/sign-up.schema.ts`
+Source: `packages/kernel/src/auth/models/requests/sign-up.schema.ts`
 
 ## `TStoredRepositoryMetadata`
 
@@ -362,7 +299,7 @@ export type TSubsetGrantMetadata = {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/builders/policy.builder.ts`
+Source: `packages/kernel/src/auth/authorize/builders/policy.builder.ts`
 
 ## `TUpdateData`
 
@@ -376,7 +313,7 @@ export type TUpdateData<T = object> = Partial<T> & {
 };
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `TVirtualColumnType`
 
@@ -388,7 +325,24 @@ Valid virtual column type values.
 export type TVirtualColumnType = TConstValue<typeof VirtualColumnTypes>;
 ```
 
-Source: `packages/kernel/src/base/models/common/constants.ts`
+Source: `packages/kernel/src/models/common/constants.ts`
+
+## `TypedContext`
+
+*class*
+
+Casts of the Hono context that the types cannot prove.
+
+```ts
+export declare class TypedContext {
+    /** Casts middleware context to TContext (safe -- structurally identical to Context). */
+    static as<E extends Env>(opts: {
+        context: unknown;
+    }): TContext<E, string>;
+}
+```
+
+Source: `packages/kernel/src/controllers/context/context.ts`
 
 ## `unary`
 
@@ -397,12 +351,12 @@ Source: `packages/kernel/src/base/models/common/constants.ts`
 Unary RPC decorator. Equivalent to @rpc but automatically sets method to 'unary'.
 
 ```ts
-export declare const unary: <RpcRouteConfigType extends Omit<IRpcMetadata, "method">>(opts: {
-    configs: RpcRouteConfigType;
+export declare const unary: <RPCRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
+    configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rpc.ts`
+Source: `packages/kernel/src/decorators/routes/rpc.ts`
 
 ## `UserStatuses`
 
@@ -448,7 +402,7 @@ export declare class VirtualColumnTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/models/common/constants.ts`
+Source: `packages/kernel/src/models/common/constants.ts`
 
 ## `WhereQuerySchema`
 
@@ -467,7 +421,7 @@ export declare const WhereQuerySchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `WhereSchema`
 
@@ -479,4 +433,4 @@ Query conditions, with nested AND/OR.
 export declare const WhereSchema: z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`

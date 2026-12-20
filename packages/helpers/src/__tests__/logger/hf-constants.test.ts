@@ -1,5 +1,3 @@
-import { describe, expect, test } from 'bun:test';
-import { LogLevels } from '@/modules/logger';
 import {
   BUFFER_SIZE,
   ENTRY_SIZE,
@@ -7,8 +5,10 @@ import {
   HF_LEVEL_NAMES,
   HF_MESSAGE_MAX_BYTES,
   HF_SCOPE_MAX_BYTES,
-} from '@/modules/logger/hf/common';
-import { HfLogRing } from '@/modules/logger/hf/ring';
+} from '#src/modules/logger/hf/common/index';
+import { HfLogRing } from '#src/modules/logger/hf/ring';
+import { LogLevels } from '#src/modules/logger/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('hf constants', () => {
   test('every TLogLevel has a code and the legacy five keep their numbers', () => {

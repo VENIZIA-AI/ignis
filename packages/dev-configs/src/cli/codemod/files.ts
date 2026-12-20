@@ -3,6 +3,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'build', '.git']);
+
 const SOURCE_PATTERN = /\.(?:ts|tsx|mts|cts)$/;
 
 /**
@@ -11,7 +12,7 @@ const SOURCE_PATTERN = /\.(?:ts|tsx|mts|cts)$/;
  * no ignore file to read, so the walk skips every dot-directory as well as `node_modules`, `dist`,
  * `build` and `.git`.
  */
-export class CodemodFiles {
+export class CodemodFile {
   /** Every `.ts`, `.tsx`, `.mts` or `.cts` file (declaration files excluded) the codemod may touch under `target`, or every file `pattern` matches; a file target is returned as it is. */
   static collect(opts: { target: string; pattern?: RegExp }): string[] {
     const { target, pattern } = opts;
@@ -20,7 +21,7 @@ export class CodemodFiles {
       return [target];
     }
 
-    return CodemodFiles.fromGit({ target, pattern }) ?? CodemodFiles.fromWalk({ target, pattern });
+    return CodemodFile.fromGit({ target, pattern }) ?? CodemodFile.fromWalk({ target, pattern });
   }
 
   /**
@@ -71,10 +72,20 @@ export class CodemodFiles {
 
     return output
       .split('\0')
-      .filter((path) => path !== '' && CodemodFiles.isSource({ name: path, pattern }))
-      .filter((path) => !path.split('/').some((segment) => SKIPPED_DIRECTORIES.has(segment)))
-      .map((path) => join(target, path))
-      .filter((path) => existsSync(path) && statSync(path).isFile());
+      .filter((path) => {
+        return path !== '' && CodemodFile.isSource({ name: path, pattern });
+      })
+      .filter((path) => {
+        return !path.split('/').some((segment) => {
+          return SKIPPED_DIRECTORIES.has(segment);
+        });
+      })
+      .map((path) => {
+        return join(target, path);
+      })
+      .filter((path) => {
+        return existsSync(path) && statSync(path).isFile();
+      });
   }
 
   /**
@@ -104,7 +115,9 @@ export class CodemodFiles {
         return undefined;
       }
 
-      for (const path of output.split('\0')) {
+      const outputPaths = output.split('\0');
+
+      for (const path of outputPaths) {
         if (path !== '') {
           paths.add(join(cwd, path));
         }
@@ -119,16 +132,18 @@ export class CodemodFiles {
     const { target, pattern } = opts;
     const files: string[] = [];
 
-    for (const entry of readdirSync(target, { withFileTypes: true })) {
+    const directoryEntries = readdirSync(target, { withFileTypes: true });
+
+    for (const entry of directoryEntries) {
       if (entry.isDirectory()) {
         if (!SKIPPED_DIRECTORIES.has(entry.name) && !entry.name.startsWith('.')) {
-          files.push(...CodemodFiles.fromWalk({ target: join(target, entry.name), pattern }));
+          files.push(...CodemodFile.fromWalk({ target: join(target, entry.name), pattern }));
         }
 
         continue;
       }
 
-      if (CodemodFiles.isSource({ name: entry.name, pattern })) {
+      if (CodemodFile.isSource({ name: entry.name, pattern })) {
         files.push(join(target, entry.name));
       }
     }

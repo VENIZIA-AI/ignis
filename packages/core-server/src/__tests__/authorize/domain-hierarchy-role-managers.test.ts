@@ -1,7 +1,7 @@
-import { DomainHierarchyRoleManager } from '@/components/auth/authorize/role-managers/domain-hierarchy';
-import { MembershipRoleManager } from '@/components/auth/authorize/role-managers/membership';
-import { describe, expect, it } from 'bun:test';
+import { DomainHierarchyRoleManager } from '#src/components/auth/authorize/role-managers/domain-hierarchy';
+import { MembershipRoleManager } from '#src/components/auth/authorize/role-managers/membership';
 import type { ILogger } from '@venizia/ignis-helpers/core';
+import { describe, expect, it } from 'bun:test';
 
 const noopLogger = (): ILogger => {
   const noop = (): void => {};
@@ -13,7 +13,9 @@ const noopLogger = (): ILogger => {
     error: noop,
     emerg: noop,
     log: noop,
-    for: () => logger,
+    for: () => {
+      return logger;
+    },
   };
 
   return logger;
@@ -181,11 +183,12 @@ describe('DomainHierarchyRoleManager - shared overlay', () => {
 });
 
 describe('MembershipRoleManager', () => {
-  const twoOrganizersOverlay = (): Map<string, Set<string>> =>
-    new Map<string, Set<string>>([
+  const twoOrganizersOverlay = (): Map<string, Set<string>> => {
+    return new Map<string, Set<string>>([
       ['Merchant_123', new Set(['Organizer_456'])],
       ['Merchant_999', new Set(['Organizer_789'])],
     ]);
+  };
 
   it('a user who joined the parent organizer is a member of its child merchant', async () => {
     const manager = new MembershipRoleManager({ overlay: twoOrganizersOverlay() });

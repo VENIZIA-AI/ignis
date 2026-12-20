@@ -1,13 +1,18 @@
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { isoTimestamp } from '#src/relational/sqlite/models/columns';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   BaseAppErrorMiddleware,
-  CrudControllerFactory,
   controller,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   datasource,
   model,
   repository as repositoryDecorator,
@@ -15,12 +20,7 @@ import {
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { isoTimestamp } from '@/relational/sqlite/models/columns';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { idsOfBody, TIMESTAMP_TABLE, TimestampWhereCases } from './timestamp-where-cases';
+import { idsOfBody, TIMESTAMP_TABLE, TimestampWhereCases } from './timestamp-where-cases.ts';
 
 const eventTable = sqliteTable(TIMESTAMP_TABLE, {
   id: integer('id').primaryKey(),
@@ -35,7 +35,7 @@ class TimestampEvent extends BaseSqliteEntity<typeof eventTable> {
   static override schema = eventTable;
 }
 
-@datasource({ driver: LibSqlDriver })
+@datasource({ driver: LibSQLDriver })
 class TimestampDataSource extends BaseSqliteDataSource<
   { url: string },
   TAnyDataSourceSchema,
@@ -59,6 +59,7 @@ class TimestampDataSource extends BaseSqliteDataSource<
 class TimestampEventRepository extends DefaultSqliteRepository<typeof eventTable> {}
 
 let client: Client;
+
 let repository: TimestampEventRepository;
 
 beforeAll(async () => {
@@ -87,8 +88,9 @@ afterAll(() => {
   client.close();
 });
 
-const find = (where: object): Promise<Array<{ id: number }>> =>
-  repository.find({ filter: { where } });
+const find = (where: object): Promise<Array<{ id: number }>> => {
+  return repository.find({ filter: { where } });
+};
 
 TimestampWhereCases.register({ engine: 'SQLite', columns: ['at', 'atSeconds'], find });
 
@@ -96,7 +98,11 @@ describe('SQLite - a seconds-resolution column', () => {
   test('compares an instant inside the second at the second', async () => {
     const rows = await find({ atSeconds: '2026-11-07T00:00:00.999Z' });
 
-    expect(rows.map((row) => row.id)).toEqual([2]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([2]);
   });
 });
 
@@ -104,7 +110,11 @@ describe('SQLite - a column that takes a string natively', () => {
   test('keeps accepting a string, unconverted', async () => {
     const rows = await find({ atIso: { gt: '2026-11-07T00:00:00.000Z' } });
 
-    expect(rows.map((row) => row.id)).toEqual([3]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([3]);
   });
 
   test('keeps a plain text column out of the conversion', async () => {
@@ -114,7 +124,7 @@ describe('SQLite - a column that takes a string natively', () => {
   });
 
   test('refuses a bad value with a 400 that names the column', async () => {
-    await RejectionUtility.expectRejection({ task: find({ at: 'someday' }), message: /'at'/ });
+    await Rejection.expect({ task: find({ at: 'someday' }), message: /'at'/ });
   });
 });
 
@@ -122,9 +132,9 @@ describe('SQLite - a generated CRUD route', () => {
   let router: OpenAPIHono;
 
   beforeAll(async () => {
-    const RouteController = CrudControllerFactory.build({
+    const RouteController = CRUDControllerFactory.build({
       repository: TimestampEventRepository,
-      routes: CrudRoutes.READ,
+      routes: CRUDRoutes.READ,
     });
 
     @controller({ path: '/events' })

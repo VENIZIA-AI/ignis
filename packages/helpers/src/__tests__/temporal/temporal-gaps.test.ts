@@ -1,25 +1,29 @@
-import { describe, expect, test } from 'bun:test';
-import path from 'node:path';
-import dayjs from 'dayjs';
-import quarterOfYear from 'dayjs/plugin/quarterOfYear.js';
-import timezone from 'dayjs/plugin/timezone.js';
-import utc from 'dayjs/plugin/utc.js';
 import {
   IntlTemporalAdapter,
   TemporalHelper,
   TemporalInclusivities,
   TemporalUnits,
-} from '@/modules/temporal';
-import type { TTemporalUnit } from '@/modules/temporal';
-import { PACKAGE_ROOT } from '../package/package-root';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+} from '#src/modules/temporal/index';
+import type { TTemporalUnit } from '#src/modules/temporal/index';
+import { Spawn } from '@venizia/dev-configs/testing';
+import { describe, expect, test } from 'bun:test';
+import dayjs from 'dayjs';
+import quarterOfYear from 'dayjs/plugin/quarterOfYear.js';
+import timezone from 'dayjs/plugin/timezone.js';
+import utc from 'dayjs/plugin/utc.js';
+import path from 'node:path';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 
 dayjs.extend(utc);
+
 dayjs.extend(timezone);
+
 dayjs.extend(quarterOfYear);
 
 const SAIGON = 'Asia/Ho_Chi_Minh';
+
 const NEW_YORK = 'America/New_York';
+
 const VALUE = '2026-10-15T14:30:00+07:00';
 
 /** The status code a call throws with, or undefined when it does not throw. */
@@ -37,9 +41,21 @@ describe('null is not a date', () => {
   const helper = new TemporalHelper({ tz: SAIGON });
 
   test('toDate, compare and format refuse null with a 400, never 1970', () => {
-    expect(statusOf(() => helper.toDate({ value: JSON.parse('null') }))).toBe(400);
-    expect(statusOf(() => helper.compare({ value: JSON.parse('null'), other: 0 }))).toBe(400);
-    expect(statusOf(() => helper.format({ value: JSON.parse('null') }))).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.toDate({ value: JSON.parse('null') });
+      }),
+    ).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.compare({ value: JSON.parse('null'), other: 0 });
+      }),
+    ).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.format({ value: JSON.parse('null') });
+      }),
+    ).toBe(400);
   });
 
   test('isValid, tryToDate and a format fallback answer without throwing', () => {
@@ -54,10 +70,16 @@ describe('null is not a date', () => {
   });
 
   test('a broken pattern or zone still throws, fallback or not', () => {
-    expect(statusOf(() => helper.format({ value: VALUE, pattern: 'yyyy', fallback: '--' }))).toBe(
-      500,
-    );
-    expect(statusOf(() => helper.tryToDate({ value: VALUE, tz: 'Mars/Base' }))).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.format({ value: VALUE, pattern: 'yyyy', fallback: '--' });
+      }),
+    ).toBe(500);
+    expect(
+      statusOf(() => {
+        return helper.tryToDate({ value: VALUE, tz: 'Mars/Base' });
+      }),
+    ).toBe(400);
   });
 });
 
@@ -111,8 +133,16 @@ describe('set', () => {
   });
 
   test('a field out of its range is a 400', () => {
-    expect(statusOf(() => helper.set({ value: VALUE, month: 13 }))).toBe(400);
-    expect(statusOf(() => helper.set({ value: VALUE, hour: 1.5 }))).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.set({ value: VALUE, month: 13 });
+      }),
+    ).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.set({ value: VALUE, hour: 1.5 });
+      }),
+    ).toBe(400);
   });
 });
 
@@ -139,7 +169,9 @@ describe('comparisons', () => {
     expect(helper.isBetween({ value: VALUE, from: to, to: from, inclusivity: '(]' })).toBe(true);
     expect(helper.isBetween({ value: VALUE, from, to, inclusivity: '[]', unit: 'day' })).toBe(true);
     expect(
-      statusOf(() => helper.isBetween({ value: VALUE, from, to, inclusivity: JSON.parse('"[["') })),
+      statusOf(() => {
+        return helper.isBetween({ value: VALUE, from, to, inclusivity: JSON.parse('"[["') });
+      }),
     ).toBe(400);
   });
 });
@@ -156,7 +188,11 @@ describe('durations', () => {
       '1d 02:03:04.005',
     );
     expect(helper.formatDuration({ milliseconds: -65_000, pattern: 'm:ss' })).toBe('-1:05');
-    expect(statusOf(() => helper.formatDuration({ milliseconds: 1, pattern: 'YYYY' }))).toBe(500);
+    expect(
+      statusOf(() => {
+        return helper.formatDuration({ milliseconds: 1, pattern: 'YYYY' });
+      }),
+    ).toBe(500);
   });
 
   test('maxUnits keeps the largest units only', () => {
@@ -166,7 +202,11 @@ describe('durations', () => {
       ),
     );
     expect(helper.formatDuration({ milliseconds: 93_784_000, maxUnits: 2 })).toBe('1d2h');
-    expect(statusOf(() => helper.formatDuration({ milliseconds: 1, maxUnits: 0 }))).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.formatDuration({ milliseconds: 1, maxUnits: 0 });
+      }),
+    ).toBe(400);
   });
 });
 
@@ -174,7 +214,9 @@ describe('clone and names', () => {
   const names = {
     'vi-VN': {
       weekdaysShort: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
-      monthsShort: Array.from({ length: 12 }, (_, index) => `Th${index + 1}`),
+      monthsShort: Array.from({ length: 12 }, (_, index) => {
+        return `Th${index + 1}`;
+      }),
       meridiem: ['AM', 'PM'] as const,
     },
   };
@@ -209,7 +251,9 @@ describe('clone and names', () => {
 
   test('a list of the wrong length fails when the helper is built', () => {
     expect(
-      statusOf(() => new TemporalHelper({ names: { 'vi-VN': { weekdaysShort: ['T2'] } } })),
+      statusOf(() => {
+        return new TemporalHelper({ names: { 'vi-VN': { weekdaysShort: ['T2'] } } });
+      }),
     ).toBe(500);
   });
 });
@@ -251,19 +295,28 @@ describe('diff counts as dayjs does, add takes fractions of elapsed time', () =>
       const helper = new TemporalHelper({ tz });
       const mismatches: Array<string> = [];
 
+      const mismatchesOf = (opts: { value: string; unit: TTemporalUnit }): Array<string> => {
+        const { value, unit } = opts;
+        const found: Array<string> = [];
+
+        for (const other of INSTANTS) {
+          const counted = helper.diff({ value, other, unit });
+          const expected = dayjs(value).tz(tz).diff(dayjs(other).tz(tz), unit);
+
+          if (
+            counted !== expected ||
+            counted !== -helper.diff({ value: other, other: value, unit }) + 0
+          ) {
+            found.push(`${value} | ${other} | ${unit} | ${counted} vs ${expected}`);
+          }
+        }
+
+        return found;
+      };
+
       for (const unit of UNITS) {
         for (const value of INSTANTS) {
-          for (const other of INSTANTS) {
-            const counted = helper.diff({ value, other, unit });
-            const expected = dayjs(value).tz(tz).diff(dayjs(other).tz(tz), unit);
-
-            if (
-              counted !== expected ||
-              counted !== -helper.diff({ value: other, other: value, unit }) + 0
-            ) {
-              mismatches.push(`${value} | ${other} | ${unit} | ${counted} vs ${expected}`);
-            }
-          }
+          mismatches.push(...mismatchesOf({ value, unit }));
         }
       }
 
@@ -299,9 +352,15 @@ describe('diff counts as dayjs does, add takes fractions of elapsed time', () =>
     expect(helper.add({ value: start, amount: 0.25, unit: 'minute' }).toISOString()).toBe(
       '2026-08-25T00:00:15.000Z',
     );
-    expect(statusOf(() => helper.add({ value: start, amount: 1.5, unit: 'day' }))).toBe(400);
     expect(
-      statusOf(() => helper.add({ value: start, amount: Number.POSITIVE_INFINITY, unit: 'hour' })),
+      statusOf(() => {
+        return helper.add({ value: start, amount: 1.5, unit: 'day' });
+      }),
+    ).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.add({ value: start, amount: Number.POSITIVE_INFINITY, unit: 'hour' });
+      }),
     ).toBe(400);
   });
 });
@@ -331,7 +390,11 @@ describe('the date-picker bridge', () => {
   });
 
   test('a bad zone is a 400', () => {
-    expect(statusOf(() => saigon.fromWallClock({ value: 0, sourceTz: 'Mars/Base' }))).toBe(400);
+    expect(
+      statusOf(() => {
+        return saigon.fromWallClock({ value: 0, sourceTz: 'Mars/Base' });
+      }),
+    ).toBe(400);
   });
 
   test.each(['America/New_York', 'Asia/Tokyo'])(
@@ -348,7 +411,7 @@ describe('the date-picker bridge', () => {
       console.log(helper.format({ value: stored, pattern: 'DD/MM/YYYY HH:mm' }));
       console.log(back.getTime() === picked.getTime());
     `;
-      const run = SpawnUtility.spawnSyncBounded({
+      const run = Spawn.syncBounded({
         cmd: [process.execPath, '-e', script],
         cwd: PACKAGE_ROOT,
         env: { ...process.env, TZ: hostZone },
@@ -372,7 +435,7 @@ describe('names do not depend on the host zone', () => {
       const helper = new TemporalHelper({ tz: 'Asia/Ho_Chi_Minh', locale: 'en-US' });
       console.log(helper.format({ value: '2026-01-01T03:00:00+07:00', pattern: 'dddd ddd dd MMMM MMM L LL' }));
     `;
-    const run = SpawnUtility.spawnSyncBounded({
+    const run = Spawn.syncBounded({
       cmd: [process.execPath, '-e', script],
       cwd: PACKAGE_ROOT,
       env: { ...process.env, TZ: 'America/Los_Angeles' },
@@ -406,7 +469,11 @@ describe('a helper-wide fallback, and names matched by language', () => {
 
   test('clone keeps the fallback; a helper without one still refuses null', () => {
     expect(helper.clone({ locale: 'en-US' }).format({ value: null })).toBe('Invalid Date');
-    expect(statusOf(() => new TemporalHelper().format({ value: JSON.parse('null') }))).toBe(400);
+    expect(
+      statusOf(() => {
+        return new TemporalHelper().format({ value: JSON.parse('null') });
+      }),
+    ).toBe(400);
   });
 
   test('a call in another tag of the same language uses the entry', () => {

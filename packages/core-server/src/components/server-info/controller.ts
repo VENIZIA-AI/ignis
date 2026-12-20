@@ -1,15 +1,15 @@
-import { BaseRestController } from '@/base/controllers';
-import { OpenApiResponses } from '@venizia/ignis-kernel';
+import { BaseRESTController } from '#src/controllers/index';
 import { z } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { ServerInfoCacheControls, ServerInfoRestPaths } from './common';
-import { ServerInfoReporter } from './reporter';
+import { OpenAPIResponse } from '@venizia/ignis-kernel';
+import { ServerInfoCacheControls, ServerInfoRESTPaths } from './common/index.ts';
+import { ServerInfoReporter } from './reporter.ts';
 
 const RouteConfigs = {
   TIME: {
     method: HTTP.Methods.GET,
-    path: ServerInfoRestPaths.TIME,
-    responses: OpenApiResponses.jsonResponse({
+    path: ServerInfoRESTPaths.TIME,
+    responses: OpenAPIResponse.json({
       schema: z
         .object({
           server: z.object({
@@ -53,7 +53,7 @@ const RouteConfigs = {
  * clock and a time zone, nothing else. No version, runtime, pid, memory or environment - those
  * belong to the gated `/health/stats`. A new route here needs that same test.
  */
-export class ServerInfoController extends BaseRestController {
+export class ServerInfoController extends BaseRESTController {
   constructor() {
     super({ scope: ServerInfoController.name });
 

@@ -1,4 +1,4 @@
-import { Statuses } from './common';
+import { Statuses } from './common.ts';
 
 /** Database migration statuses. */
 export class MigrationStatuses {

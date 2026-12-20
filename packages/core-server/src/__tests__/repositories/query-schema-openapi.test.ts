@@ -1,7 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-
 import { FilterSchema, InclusionSchema, LimitSchema } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** The schemas are built in `@venizia/ignis-filter` with plain `zod` and decorated here, so this failure mode is silent: if the decorator never runs, everything still compiles and every request still validates - the API documentation just quietly loses every description. Assert against a generated document rather than a schema's internals, which is where the metadata actually has to end up. */
 /** The nested assertions are the point of the builder. `.openapi()` returns a NEW schema instead of mutating, so a consumer cannot annotate `relation` or `scope` after `InclusionSchema` is composed - the composed node would still hold the undecorated children. If these three ever go undefined while the top-level ones pass, the decorator stopped reaching inner nodes. */
@@ -23,7 +22,9 @@ const documentForQuery = (schema: ReturnType<typeof z.object>): Record<string, a
       request: { query: schema },
       responses: { 200: { description: 'ok' } },
     }),
-    (context) => context.json({}),
+    (context) => {
+      return context.json({});
+    },
   );
 
   return toDocument(application);
@@ -39,7 +40,9 @@ const documentForBody = (schema: ReturnType<typeof z.object>): Record<string, an
       request: { body: { content: { 'application/json': { schema } } } },
       responses: { 200: { description: 'ok' } },
     }),
-    (context) => context.json({}),
+    (context) => {
+      return context.json({});
+    },
   );
 
   return toDocument(application);
@@ -49,8 +52,12 @@ describe('the query schemas reach OpenAPI with their documentation intact', () =
   test('top-level parameters carry their descriptions', () => {
     const document = documentForQuery(z.object({ filter: FilterSchema, limit: LimitSchema }));
     const parameters = document.paths['/probe'].get.parameters as Array<Record<string, any>>;
-    const describedBy = (name: string) =>
-      parameters.find((parameter) => parameter.name === name)?.schema?.description;
+
+    const describedBy = (name: string) => {
+      return parameters.find((parameter) => {
+        return parameter.name === name;
+      })?.schema?.description;
+    };
 
     expect(describedBy('limit')).toBe(
       'Maximum number of items to return. Defaults to 10 for top-level list queries.',

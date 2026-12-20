@@ -1,3 +1,10 @@
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   MetadataRegistry,
@@ -6,17 +13,10 @@ import {
   ScopeFilters,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import type { PGlite } from '@electric-sql/pglite';
-import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 /**
  * `ScopeFilters.UNRESTRICTED` under `include`: each relation resolves its OWN `scopeFilter`
@@ -26,7 +26,9 @@ import { EmptyPGlite } from '../fixtures/empty-pglite';
  * engine.
  */
 const MERCHANT_TABLE = 'scope_unrestricted_merchant';
+
 const PRODUCT_TABLE = 'scope_unrestricted_product';
+
 const REVIEW_TABLE = 'scope_unrestricted_review';
 
 const merchantTable = pgTable(MERCHANT_TABLE, {
@@ -85,7 +87,9 @@ const reviewRelationsConfig: TRelationConfig[] = [
 type TScopeState = TNullable<string> | typeof ScopeFilters.UNRESTRICTED;
 
 let currentMerchantScope: TScopeState = 'tenant-a';
+
 let currentProductScope: TScopeState = 'tenant-a';
+
 let currentReviewScope: TScopeState = 'tenant-a';
 
 const resolveScope = (state: TScopeState) => {
@@ -99,41 +103,67 @@ const resolveScope = (state: TScopeState) => {
 @model({
   name: MERCHANT_TABLE,
   type: 'entity',
-  settings: { access: { resolve: () => resolveScope(currentMerchantScope) } },
+  settings: {
+    access: {
+      resolve: () => {
+        return resolveScope(currentMerchantScope);
+      },
+    },
+  },
 })
 class ScopeUnrestrictedMerchantEntity extends BasePostgresEntity<typeof merchantTable> {
   static override schema = merchantTable;
-  static override relations = (): TRelationConfig[] => merchantRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return merchantRelationsConfig;
+  };
 }
 
 @model({
   name: PRODUCT_TABLE,
   type: 'entity',
-  settings: { access: { resolve: () => resolveScope(currentProductScope) } },
+  settings: {
+    access: {
+      resolve: () => {
+        return resolveScope(currentProductScope);
+      },
+    },
+  },
 })
 class ScopeUnrestrictedProductEntity extends BasePostgresEntity<typeof productTable> {
   static override schema = productTable;
-  static override relations = (): TRelationConfig[] => productRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return productRelationsConfig;
+  };
 }
 
 @model({
   name: REVIEW_TABLE,
   type: 'entity',
-  settings: { access: { resolve: () => resolveScope(currentReviewScope) } },
+  settings: {
+    access: {
+      resolve: () => {
+        return resolveScope(currentReviewScope);
+      },
+    },
+  },
 })
 class ScopeUnrestrictedReviewEntity extends BasePostgresEntity<typeof reviewTable> {
   static override schema = reviewTable;
-  static override relations = (): TRelationConfig[] => reviewRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return reviewRelationsConfig;
+  };
 }
 
 const merchantRelationsBuilt = RelationsFactory.create({
   source: merchantTable,
   relations: merchantRelationsConfig,
 });
+
 const productRelationsBuilt = RelationsFactory.create({
   source: productTable,
   relations: productRelationsConfig,
 });
+
 const reviewRelationsBuilt = RelationsFactory.create({
   source: reviewTable,
   relations: reviewRelationsConfig,
@@ -197,7 +227,9 @@ interface IMerchantRow {
 }
 
 let client: PGlite;
+
 let dataSource: ScopeUnrestrictedIncludeDataSource;
+
 let merchantRepository: PGliteDefaultRepository<typeof merchantTable>;
 
 beforeAll(async () => {
@@ -292,9 +324,21 @@ describe('toInclude - parent UNRESTRICTED, child scoped: the child stays scoped'
       filter: { order: ['id asc'], include: [{ relation: 'products' }] },
     });
 
-    expect(merchants.map((merchant) => merchant.name)).toEqual(['Merchant A', 'Merchant B']);
-    expect(merchants[0].products?.map((product) => product.name)).toEqual(['a-product-under-m1']);
-    expect(merchants[1].products?.map((product) => product.name)).toEqual(['a-product-under-m2']);
+    expect(
+      merchants.map((merchant) => {
+        return merchant.name;
+      }),
+    ).toEqual(['Merchant A', 'Merchant B']);
+    expect(
+      merchants[0].products?.map((product) => {
+        return product.name;
+      }),
+    ).toEqual(['a-product-under-m1']);
+    expect(
+      merchants[1].products?.map((product) => {
+        return product.name;
+      }),
+    ).toEqual(['a-product-under-m2']);
   });
 });
 
@@ -307,11 +351,18 @@ describe('toInclude - parent scoped, child UNRESTRICTED: the child is unscoped, 
       filter: { order: ['id asc'], include: [{ relation: 'products' }] },
     });
 
-    expect(merchants.map((merchant) => merchant.name)).toEqual(['Merchant A']);
-    expect(merchants[0].products?.map((product) => product.name).sort()).toEqual([
-      'a-product-under-m1',
-      'leaked-b-product-under-m1',
-    ]);
+    expect(
+      merchants.map((merchant) => {
+        return merchant.name;
+      }),
+    ).toEqual(['Merchant A']);
+    expect(
+      merchants[0].products
+        ?.map((product) => {
+          return product.name;
+        })
+        .sort(),
+    ).toEqual(['a-product-under-m1', 'leaked-b-product-under-m1']);
   });
 });
 
@@ -328,16 +379,31 @@ describe('toInclude - nested include, three levels, mixed', () => {
       },
     });
 
-    expect(merchants.map((merchant) => merchant.name)).toEqual(['Merchant A', 'Merchant B']);
+    expect(
+      merchants.map((merchant) => {
+        return merchant.name;
+      }),
+    ).toEqual(['Merchant A', 'Merchant B']);
 
     const [merchantA, merchantB] = merchants;
-    expect(merchantA.products?.map((product) => product.name)).toEqual(['a-product-under-m1']);
-    expect(merchantA.products?.[0].reviews?.map((review) => review.body).sort()).toEqual([
-      'cross-tenant-review-under-a-product',
-      'good-a-review',
-    ]);
+    expect(
+      merchantA.products?.map((product) => {
+        return product.name;
+      }),
+    ).toEqual(['a-product-under-m1']);
+    expect(
+      merchantA.products?.[0].reviews
+        ?.map((review) => {
+          return review.body;
+        })
+        .sort(),
+    ).toEqual(['cross-tenant-review-under-a-product', 'good-a-review']);
 
-    expect(merchantB.products?.map((product) => product.name)).toEqual(['a-product-under-m2']);
+    expect(
+      merchantB.products?.map((product) => {
+        return product.name;
+      }),
+    ).toEqual(['a-product-under-m2']);
     expect(merchantB.products?.[0].reviews).toEqual([]);
   });
 
@@ -353,20 +419,31 @@ describe('toInclude - nested include, three levels, mixed', () => {
       },
     });
 
-    expect(merchants.map((merchant) => merchant.name)).toEqual(['Merchant A']);
-    expect(merchants[0].products?.map((product) => product.name).sort()).toEqual([
-      'a-product-under-m1',
-      'leaked-b-product-under-m1',
-    ]);
+    expect(
+      merchants.map((merchant) => {
+        return merchant.name;
+      }),
+    ).toEqual(['Merchant A']);
+    expect(
+      merchants[0].products
+        ?.map((product) => {
+          return product.name;
+        })
+        .sort(),
+    ).toEqual(['a-product-under-m1', 'leaked-b-product-under-m1']);
 
-    const productWithReviews = merchants[0].products?.find(
-      (product) => product.name === 'a-product-under-m1',
-    );
-    expect(productWithReviews?.reviews?.map((review) => review.body)).toEqual(['good-a-review']);
+    const productWithReviews = merchants[0].products?.find((product) => {
+      return product.name === 'a-product-under-m1';
+    });
+    expect(
+      productWithReviews?.reviews?.map((review) => {
+        return review.body;
+      }),
+    ).toEqual(['good-a-review']);
 
-    const productWithoutReviews = merchants[0].products?.find(
-      (product) => product.name === 'leaked-b-product-under-m1',
-    );
+    const productWithoutReviews = merchants[0].products?.find((product) => {
+      return product.name === 'leaked-b-product-under-m1';
+    });
     expect(productWithoutReviews?.reviews).toEqual([]);
   });
 });

@@ -9,158 +9,14 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 6 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `PersistableCrudController`
-
-*class*
-
-Write tier: create / updateById / updateBy / deleteById / deleteBy, and the restore verbs for a repository that has them. Inherits the read verbs.
-
-```ts
-export declare abstract class PersistableCrudController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends ReadableCrudController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
-    /** POST / */
-    create(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 201>>;
-    /**
-     * 400 when the validated body leaves no field to write - `{}`, or only keys the body schema drops.
-     * The repository would otherwise fail with a 500.
-     */
-    assertNonEmptyUpdate(opts: {
-        scope: string;
-        data: object;
-    }): void;
-    /** PATCH /:id */
-    updateById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
-    /** PATCH / */
-    updateBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-    /** DELETE /:id */
-    deleteById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
-    /** DELETE / */
-    deleteBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-    /** POST /:id/restore */
-    restoreById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
-    /** POST /restore */
-    restoreBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-}
-```
-
-Source: `packages/kernel/src/base/controllers/factory/crud/persistable.ts`
-
-## `post`
-
-*const*
-
-POST route decorator. Equivalent to @api but automatically sets method to 'post'.
-
-```ts
-export declare const post: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
-}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
-```
-
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
-
-## `PostgresErrorCodes`
-
-*const*
-
-PostgreSQL SQLSTATE codes representing a CLIENT error (HTTP 400) - caused by the request/data, not a server fault. @see https://www.postgresql.org/docs/current/errcodes-appendix.html
-
-```ts
-export declare const PostgresErrorCodes: {
-    readonly DATA_EXCEPTION: "22000";
-    readonly STRING_DATA_TOO_LONG: "22001";
-    readonly NUMERIC_VALUE_OUT_OF_RANGE: "22003";
-    readonly NULL_VALUE_NOT_ALLOWED: "22004";
-    readonly INVALID_DATETIME_FORMAT: "22007";
-    readonly DATETIME_FIELD_OVERFLOW: "22008";
-    readonly INVALID_TIME_ZONE_DISPLACEMENT_VALUE: "22009";
-    readonly SUBSTRING_ERROR: "22011";
-    readonly DIVISION_BY_ZERO: "22012";
-    readonly INVALID_PARAMETER_VALUE: "22023";
-    readonly INVALID_ESCAPE_SEQUENCE: "22025";
-    readonly STRING_DATA_LENGTH_MISMATCH: "22026";
-    readonly DUPLICATE_JSON_OBJECT_KEY_VALUE: "22030";
-    readonly INVALID_JSON_TEXT: "22032";
-    readonly FLOATING_POINT_EXCEPTION: "22P01";
-    readonly INVALID_TEXT_REPRESENTATION: "22P02";
-    readonly INVALID_BINARY_REPRESENTATION: "22P03";
-    readonly UNTRANSLATABLE_CHARACTER: "22P05";
-    readonly INTEGRITY_CONSTRAINT_VIOLATION: "23000";
-    readonly RESTRICT_VIOLATION: "23001";
-    readonly NOT_NULL_VIOLATION: "23502";
-    readonly FOREIGN_KEY_VIOLATION: "23503";
-    readonly UNIQUE_VIOLATION: "23505";
-    readonly CHECK_VIOLATION: "23514";
-    readonly EXCLUSION_VIOLATION: "23P01";
-    readonly WITH_CHECK_OPTION_VIOLATION: "44000";
-};
-```
-
-Source: `packages/kernel/src/base/middlewares/app-error/definition.ts`
-
-## `PostgresErrors`
-
-*class*
-
-Finds the Postgres error in a thrown value, through the `cause` chain an ORM builds around a driver error. The error handler uses it; so can your code.
-
-```ts
-export declare class PostgresErrors {
-    /** How many `cause` hops the walk follows: the thrown error is hop 0, so an error 10 hops down is found and one 11 hops down is not. */
-    static readonly MAX_DEPTH = 10;
-    /** Reads one property and never throws: a getter that throws, or a Proxy trap that does, reads as `undefined`. */
-    private static read;
-    /** The first spelling of a field that holds a string, or `undefined`. */
-    private static readString;
-    /** Normalizes one driver error into the result type, or `undefined` when its `code` is not a SQLSTATE. */
-    private static normalize;
-    /**
-     * Finds the Postgres error in a thrown value, looking through `cause` (an ORM wraps the driver error, sometimes more than once). The outermost error with a SQLSTATE `code` wins.
-     * Never throws: a value that is not an object, a cycle, a getter that throws and a Proxy all end in `undefined`.
-     */
-    static find(opts: {
-        error: unknown;
-    }): IPostgresError | undefined;
-}
-```
-
-Source: `packages/kernel/src/base/middlewares/app-error/postgres-errors.ts`
-
-## `put`
-
-*const*
-
-PUT route decorator. Equivalent to @api but automatically sets method to 'put'.
-
-```ts
-export declare const put: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
-}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
-```
-
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
-
-## `ReadableCrudController`
+## `ReadableCRUDController`
 
 *class*
 
 Read tier: count / find / findById / findOne. Read-only controllers can extend this directly.
 
 ```ts
-export declare abstract class ReadableCrudController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends AbstractCrudController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
+export declare abstract class ReadableCRUDController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends AbstractCRUDController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
     /** Narrows EVERY read of this controller - override it to scope rows to a tenant, an owner or a status. Public because a generated controller's declaration cannot carry a protected member (TS4094). */
     getBaseWhere(_opts: {
         context: TRouteContext<RouteEnv>;
@@ -168,23 +24,23 @@ export declare abstract class ReadableCrudController<TEntity extends AbstractEnt
     /** GET /count */
     count(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
     /** GET / - paginated list with a Content-Range header. */
     find(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
     /** GET /:id */
     findById(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
     /** GET /find-one */
     findOne(opts: {
         context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    }): Promise<import("../../index.ts").TJSONResponse<unknown, 200>>;
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/crud/readable.ts`
+Source: `packages/kernel/src/controllers/factory/crud/readable.ts`
 
 ## `ReadPermissionRegistry`
 
@@ -241,7 +97,7 @@ export declare class RelationTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `RepositoryErrorCodes`
 
@@ -258,7 +114,7 @@ export declare class RepositoryErrorCodes {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `RepositoryErrors`
 
@@ -279,7 +135,7 @@ export declare const RepositoryErrors: {
 };
 ```
 
-Source: `packages/kernel/src/base/repositories/common/errors.ts`
+Source: `packages/kernel/src/repositories/common/errors.ts`
 
 ## `REQUEST_ID_KEY`
 
@@ -291,7 +147,7 @@ Hono context key the request id is stamped under; not-found and app-error read t
 export declare const REQUEST_ID_KEY = "requestId";
 ```
 
-Source: `packages/kernel/src/base/middlewares/common/constants.ts`
+Source: `packages/kernel/src/middlewares/common/constants.ts`
 
 ## `RequestContextRegistry`
 
@@ -315,7 +171,7 @@ export declare class RequestContextRegistry {
 }
 ```
 
-Source: `packages/kernel/src/base/request-context/registry.ts`
+Source: `packages/kernel/src/request-context/registry.ts`
 
 ## `RequestDomainResolver`
 
@@ -339,7 +195,7 @@ export declare class RequestDomainResolver {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/providers/request-domain.ts`
+Source: `packages/kernel/src/auth/authorize/providers/request-domain.ts`
 
 ## `RequestErrors`
 
@@ -376,7 +232,7 @@ export declare const RequestErrors: {
 };
 ```
 
-Source: `packages/kernel/src/base/middlewares/common/errors.ts`
+Source: `packages/kernel/src/middlewares/common/errors.ts`
 
 ## `RequestFilterGuard`
 
@@ -431,16 +287,16 @@ export declare class RequestFilterGuard {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
+Source: `packages/kernel/src/repositories/common/request-filter-guard.ts`
 
-## `ResponseExtras`
+## `ResponseExtra`
 
 *class*
 
 Parses `x-request-extra` and resolves it against what a route offers.
 
 ```ts
-export declare class ResponseExtras {
+export declare class ResponseExtra {
     /** The entries of the header, in the order written. Malformed input is a 400 naming it. */
     static parse(opts: {
         header?: string | null;
@@ -464,7 +320,7 @@ export declare class ResponseExtras {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/rest/extras.ts`
+Source: `packages/kernel/src/controllers/rest/extras.ts`
 
 ## `ResponseFormats`
 
@@ -479,18 +335,16 @@ export declare class ResponseFormats extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
-## `RestApplication`
+## `RESTApplication`
 
 *class*
 
 Adds the Hono router surface on top of `AbstractApplication` - no listening server, so this is the layer a browser Worker or gRPC-only host can extend without pulling in `Bun.serve`.
 
 ```ts
-export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends AbstractApplication {
-    private registeredBindings;
-    private artifactOptions;
+export declare abstract class RESTApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends AbstractApplication {
     /** The router, and nothing else. What runtime is underneath and what socket is bound are `ServerApplication`'s to know - a browser Worker has neither, and carrying the union here made `RuntimeModules.detect()` answer `'node'` inside a Worker. */
     protected server: {
         hono: Hono<AppEnv, AppSchema, BasePath>;
@@ -540,9 +394,6 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
      */
     protected getBootSequence(): IBootSequenceStep[];
     initialize(): Promise<void>;
-    /** The application hook currently running, so `registerArtifact` can tell a hand registration inside `preConfigure`/`postConfigure` from one the index step made. */
-    private runningApplicationHook;
-    private runApplicationHook;
     /**
      * Bound keys carrying one of `tags` that nothing has resolved since the counts were last reset.
      * The counter answers "who was read", never "who is dead" - an unread binding may be an
@@ -561,125 +412,41 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
         steps: IBootSequenceStep[];
     }): Promise<void>;
     protected inspectRoutes(): void;
-    /**
-     * `configured` is the drain's state, mutated in place: a fresh `Set` gives a one-shot complete
-     * drain (`RestComponent`); `registerDynamicBindings` passes its persistent per-namespace `Set`,
-     * which is why a second sweep touches only what the first one missed.
-     */
-    drainByTag<T>(opts: {
-        tag: string;
-        configured: Set<string>;
-        onEach: (opts: {
-            binding: Binding<T>;
-        }) => Promise<void>;
-    }): Promise<void>;
-    protected registerDynamicBindings<T extends IConfigurable = IConfigurable>(opts: IRegisterDynamicBindingsOptions<T>): Promise<void>;
-    /** The same-key guard behind every artifact registration (`component`/`controller`/`service`/`repository`/`dataSource`). `allowOverride` defaults true to match `bind()`'s overwrite behavior; `allowOverride: false` on one registration, or `bootChecks.binding.allowOverride: false` for the whole application, opts into strict mode. */
-    protected assertNoBindingCollision(opts: {
-        key: TBindingKey;
-        allowOverride?: boolean;
-        caller: string;
-    }): void;
-    /** Resolution order for every registration: explicit `opts` > the class's `@injectable` defaults > the derived key and the kind's default scope. `order` and `when` are `registerArtifacts`' concern, not this one. */
-    private registerArtifact;
-    configuration<Base extends BaseConfiguration<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
-    registerConfigurations(): Promise<void>;
-    component<Base extends BaseComponent<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
-    registerComponents(): Promise<void>;
-    /**
-     * Second DATASOURCE sweep, for datasources components contributed at any depth. Calls
-     * `registerDynamicBindings` directly: `this.registerDataSources()` is polymorphic and an override
-     * would run twice. Runs after every component, so a component a datasource registers is never configured.
-     */
-    registerContributedDataSources(): Promise<void>;
     /** REST only - the kernel has no gRPC (it reaches `node:module`). `BaseApplication` adds the gRPC branch on top. */
     registerControllers(): Promise<void>;
-    /** SINGLETON like `component()`: `RestComponent` mounts the one instance it resolves, so a second resolution must be that instance, not an unmounted twin. */
-    controller<Base>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
-    service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
-    repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
-    dataSource<Base extends IDataSource<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
-    /** The boot step body behind `configs.artifacts`, also callable by hand: registers every kind in dependency order across the given indexes. */
-    registerArtifacts(index: TArtifactIndexInput): Promise<void>;
-    /** Registers every class a stereotype decorated, with no `configs.artifacts` entry anywhere. `when` and `order` apply exactly as they do to a declared index - which is how one process running several applications keeps them apart. */
-    registerDiscoveredArtifacts(): Promise<void>;
-    /**
-     * The artifact boot step. `configs.discoverArtifacts` adds every decorated class in the import
-     * graph; `configs.artifacts` adds exactly what it lists. Both together register the union.
-     *
-     * An absent `artifacts` still registers nothing. Reading it as "register everything" would change
-     * what an existing application boots with, silently, and the failure would surface as ten times
-     * the bindings rather than as an error.
-     */
-    protected registerConfiguredArtifacts(): Promise<void>;
-    /** Each `@provide` method becomes a lazy provider: the component is resolved (SINGLETON) and the method called on first `get`, so a provided value may depend on datasources or secrets that do not exist yet at registration time. */
-    private bindProvidedKeys;
-    registerDataSources(): Promise<void>;
-    /**
-     * Closes every datasource the boot configured, so a stopped application holds no pool, socket or
-     * WASM instance. A failure, or a `close()` still pending after `dataSourceCloseTimeoutMs`, is logged
-     * and never stops the rest. A datasource configured by hand is closed by whoever configured it.
-     */
-    protected closeDataSources(): Promise<void>;
-}
-
-interface IRegisterDynamicBindingsOptions<T extends IConfigurable = IConfigurable> {
-    namespace: TBindingNamespace;
-    onBeforeConfigure?: (opts: {
-        binding: Binding<T>;
-    }) => Promise<void>;
-    onAfterConfigure?: (opts: {
-        binding: Binding<T>;
-        instance: T;
-    }) => Promise<void>;
 }
 ```
 
-Source: `packages/kernel/src/base/applications/rest.ts`
+Source: `packages/kernel/src/applications/rest.ts`
 
-## `RestBindingKeys`
-
-*class*
-
-Binding keys of the REST component.
-
-```ts
-export declare class RestBindingKeys {
-    /** Untyped on purpose: `IRestComponentConfig` has no fields, so a type would check nothing. */
-    static readonly REST_COMPONENT_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<unknown>;
-}
-```
-
-Source: `packages/kernel/src/base/components/controller/rest/common/types.ts`
-
-## `RestComponent`
+## `RESTComponent`
 
 *class*
 
-Generic over the same Hono env/schema/base-path `RestApplication` is: a bare `RestApplication`
-parameter (defaulting to `RestApplication<Env, {}, '/'>`) fails to typecheck when passed `this`
-from inside a differently-instantiated generic `RestApplication` subclass - `defaultHook`'s
+Generic over the same Hono env/schema/base-path `RESTApplication` is: a bare `RESTApplication`
+parameter (defaulting to `RESTApplication<Env, {}, '/'>`) fails to typecheck when passed `this`
+from inside a differently-instantiated generic `RESTApplication` subclass - `defaultHook`'s
 contravariance makes the defaulted instantiation incompatible with an arbitrary one. Matching the
 caller's own instantiation here removes the mismatch instead of widening to `any`.
 
 ```ts
-export declare class RestComponent<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends BaseComponent {
+export declare class RESTComponent<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends BaseComponent {
     private application;
-    constructor(application: RestApplication<AppEnv, AppSchema, BasePath>);
+    constructor(application: RESTApplication<AppEnv, AppSchema, BasePath>);
     binding(): Promise<void>;
 }
 ```
 
-Source: `packages/kernel/src/base/components/controller/rest/rest.component.ts`
+Source: `packages/kernel/src/controllers/rest/component.ts`
 
-## `RestPaths`
+## `RESTPaths`
 
 *class*
 
 Standard REST API path constants for CRUD controllers.
 
 ```ts
-export declare class RestPaths {
+export declare class RESTPaths {
     static readonly ROOT = "/";
     static readonly COUNT = "/count";
     static readonly FIND_ONE = "/find-one";
@@ -687,7 +454,7 @@ export declare class RestPaths {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `RoleStatuses`
 

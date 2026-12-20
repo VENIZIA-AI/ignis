@@ -1,8 +1,8 @@
-import { getError } from './modules/error/app-error';
-import { MessageCode } from './modules/error/message-code';
+import { getError } from './modules/error/app-error.ts';
+import { MessageCode } from './modules/error/message-code.ts';
 
-export * from './common';
-export * from './modules';
+export * from './common/index.ts';
+export * from './modules/index.ts';
 
 // Lives in the package entry, the one module every consumer evaluates and the only one
 // declared in `sideEffects`: a bundler keeps it, so MessageCode throws ApplicationError in a

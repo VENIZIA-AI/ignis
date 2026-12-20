@@ -1,0 +1,231 @@
+import type { ILintConfig } from './lint-types';
+import { type ILintPresetOptions, LintPreset } from './preset';
+import {
+  EqeqeqRule,
+  NoRestrictedImportsRule,
+  NoUnusedVarsRule,
+  PreferNullishCoalescingRule,
+  SwitchCaseBracesRule,
+} from './rules';
+
+/** File globs the rules are scoped to. */
+const TS_FILES = ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'];
+
+const JS_TS_FILES = ['**/*.js', '**/*.cjs', '**/*.mjs', '**/*.jsx', ...TS_FILES];
+
+/** The native rules of the base preset: what oxlint runs without a plugin. */
+const NATIVE_CONFIG: ILintConfig = {
+  plugins: ['typescript', 'unicorn'],
+  categories: { correctness: 'off' },
+  options: { typeAware: true },
+  env: { builtin: true },
+  rules: {
+    // eslint:recommended
+    'constructor-super': 'error',
+    'for-direction': 'error',
+    'getter-return': 'error',
+    'no-async-promise-executor': 'error',
+    'no-case-declarations': 'error',
+    'no-class-assign': 'error',
+    'no-compare-neg-zero': 'error',
+    'no-cond-assign': 'error',
+    'no-const-assign': 'error',
+    'no-constant-binary-expression': 'error',
+    'no-control-regex': 'error',
+    'no-debugger': 'error',
+    'no-delete-var': 'error',
+    'no-dupe-else-if': 'error',
+    'no-dupe-keys': 'error',
+    'no-duplicate-case': 'error',
+    'no-empty': 'error',
+    'no-empty-character-class': 'error',
+    'no-empty-pattern': 'error',
+    'no-empty-static-block': 'error',
+    'no-ex-assign': 'error',
+    'no-extra-boolean-cast': 'error',
+    'no-fallthrough': 'error',
+    'no-func-assign': 'error',
+    'no-global-assign': 'error',
+    'no-import-assign': 'error',
+    'no-invalid-regexp': 'error',
+    'no-irregular-whitespace': 'error',
+    'no-loss-of-precision': 'error',
+    'no-misleading-character-class': 'error',
+    'no-new-native-nonconstructor': 'error',
+    'no-nonoctal-decimal-escape': 'error',
+    'no-obj-calls': 'error',
+    'no-prototype-builtins': 'error',
+    'no-regex-spaces': 'error',
+    'no-self-assign': 'error',
+    'no-setter-return': 'error',
+    'no-shadow-restricted-names': 'error',
+    'no-sparse-arrays': 'error',
+    'no-this-before-super': 'error',
+    'no-unassigned-vars': 'error',
+    'no-unreachable': 'error',
+    'no-unsafe-finally': 'error',
+    'no-unsafe-negation': 'error',
+    'no-unsafe-optional-chaining': 'error',
+    'no-unused-labels': 'error',
+    // Off while oxlint 1.98 reports used TypeScript `private` members (oxc #31360, #31547, #31538); tsc `noUnusedLocals` covers unused private members. Turn it on again when those issues close.
+    'no-unused-private-class-members': 'off',
+    'no-useless-backreference': 'error',
+    'no-useless-catch': 'error',
+    'no-with': 'error',
+    'preserve-caught-error': 'error',
+    'require-yield': 'error',
+    'use-isnan': 'error',
+    'valid-typeof': 'error',
+    'no-array-constructor': 'error',
+
+    // Strict rules on top
+    [NoUnusedVarsRule.NAME]: NoUnusedVarsRule.build(),
+    'no-useless-escape': 'warn',
+    'no-unused-expressions': 'error',
+    'no-new-wrappers': 'error',
+    'no-throw-literal': 'error',
+    [EqeqeqRule.NAME]: EqeqeqRule.build(),
+    'no-void': 'error',
+    'no-caller': 'error',
+    'no-shadow': 'error',
+    'no-use-before-define': 'error',
+    [SwitchCaseBracesRule.NAME]: SwitchCaseBracesRule.build(),
+    'unicorn/prefer-node-protocol': 'error',
+
+    // typescript-eslint
+    'typescript/ban-ts-comment': 'error',
+    'typescript/no-duplicate-enum-values': 'error',
+    'typescript/no-extra-non-null-assertion': 'error',
+    'typescript/no-misused-new': 'error',
+    'typescript/no-namespace': 'error',
+    'typescript/no-non-null-asserted-optional-chain': 'error',
+    'typescript/no-unnecessary-type-constraint': 'error',
+    'typescript/no-unsafe-declaration-merging': 'error',
+    'typescript/no-wrapper-object-types': 'error',
+    'typescript/prefer-as-const': 'error',
+    'typescript/prefer-namespace-keyword': 'error',
+    'typescript/triple-slash-reference': 'error',
+    'typescript/adjacent-overload-signatures': 'error',
+    'typescript/prefer-for-of': 'error',
+    // An overload with TSDoc of its own is one on purpose.
+    'typescript/unified-signatures': ['error', { ignoreOverloadsWithDifferentJSDoc: true }],
+
+    // The base code rules: arrows over `function`, a logger over `console`, a `default` in every `switch`.
+    'func-style': ['error', 'expression'],
+    'no-console': 'error',
+    'default-case': 'error',
+
+    // typescript-eslint, type-aware
+    'typescript/await-thenable': 'error',
+    'typescript/no-floating-promises': 'error',
+    // `||` on a string is mostly an intentional empty-string fallback (`value?.trim() || fallback`);
+    // `??` keeps `''` and changes behaviour. Objects and numbers still report.
+    [PreferNullishCoalescingRule.NAME]: PreferNullishCoalescingRule.build({
+      ignorePrimitives: { string: true },
+    }),
+    'typescript/return-await': 'error',
+  },
+  overrides: [
+    {
+      // A test writes what it needs to prove its subject.
+      files: ['**/__tests__/**', '**/*.test.{ts,tsx,mts,cts}', '**/*.spec.{ts,tsx,mts,cts}'],
+      rules: { 'func-style': 'off', 'no-console': 'off', 'default-case': 'off' },
+    },
+    {
+      // TypeScript itself reports these.
+      files: TS_FILES,
+      rules: {
+        'constructor-super': 'off',
+        'getter-return': 'off',
+        'no-class-assign': 'off',
+        'no-const-assign': 'off',
+        'no-dupe-keys': 'off',
+        'no-func-assign': 'off',
+        'no-import-assign': 'off',
+        'no-new-native-nonconstructor': 'off',
+        'no-obj-calls': 'off',
+        'no-setter-return': 'off',
+        'no-this-before-super': 'off',
+        'no-unreachable': 'off',
+        'no-unsafe-negation': 'off',
+        'no-with': 'off',
+        'prefer-rest-params': 'error',
+        'prefer-spread': 'error',
+        // A value import of a type becomes a runtime import when Bun runs a decorated class's source
+        // (emitDecoratorMetadata) and fails with `Export named 'X' not found`. `import('pkg').T` type
+        // annotations stay allowed: they are type-only by construction, and type an optional peer.
+        'typescript/consistent-type-imports': [
+          'error',
+          {
+            prefer: 'type-imports',
+            fixStyle: 'inline-type-imports',
+            disallowTypeAnnotations: false,
+          },
+        ],
+      },
+    },
+    {
+      files: JS_TS_FILES,
+      rules: {
+        'prefer-const': 'error',
+        'no-var': 'error',
+        curly: ['error', 'all'],
+        [NoRestrictedImportsRule.NAME]: NoRestrictedImportsRule.build(),
+      },
+    },
+  ],
+};
+
+/** The native rules of the base preset, for the presets that build on it. Internal: apps call `BaseLintConfig.create`. */
+export class NativeBasePreset {
+  static build(): ILintConfig {
+    return NATIVE_CONFIG;
+  }
+}
+
+/**
+ * The base preset: the native rules, the naming convention, the house rules, the async style rules and the
+ * blank-line rules, in one config. Type-aware rules (`no-floating-promises`, `return-await`, ...) run with
+ * `bun lint`; nothing else needs installing. Not ported: `prefer-optional-chain` (oxlint nursery) and
+ * `no-invalid-this` (covered by `noImplicitThis` in `tsconfig.base.json`).
+ *
+ * `prefer-nullish-coalescing` allows `||` on a string (`name?.trim() || 'guest'`) and reports it on every other nullable
+ * type. A project that wants `||` on a number too sets the rule with its options, in `lint.toml`:
+ * `"typescript/prefer-nullish-coalescing" = ["error", { ignorePrimitives = { string = true, number = true } }]`.
+ *
+ * ```toml
+ * # .configs/linters/lint.toml
+ * [lint]
+ * config = ".configs/linters/oxlint.config.ts"
+ * ```
+ *
+ * ```ts
+ * // .configs/linters/oxlint.config.ts
+ * import { BaseLintConfig } from '@venizia/dev-configs/linters';
+ *
+ * export default BaseLintConfig.create();
+ * ```
+ *
+ * `create` is for a project that adds a rule `lint.toml` cannot spell, or a plugin of its own. `jsPlugins`, `rules` and
+ * `overrides` come after ours; a rule set in `rules` applies to every file, tests included, so a rule the preset turns off
+ * for tests needs its own override to stay off there.
+ *
+ * ```ts
+ * // .configs/linters/oxlint.config.ts, with `config = ".configs/linters/oxlint.config.ts"` in lint.toml
+ * import { BaseLintConfig } from '@venizia/dev-configs/linters';
+ *
+ * export default BaseLintConfig.create({
+ *   jsPlugins: ['./acme-plugin.mjs'],
+ *   rules: { 'acme/no-foo': 'error' },
+ * });
+ * ```
+ */
+export class BaseLintConfig {
+  static create(opts: ILintPresetOptions = {}): ILintConfig {
+    return LintPreset.assemble({
+      config: NativeBasePreset.build(),
+      house: LintPreset.houseBase(),
+      options: opts,
+    });
+  }
+}

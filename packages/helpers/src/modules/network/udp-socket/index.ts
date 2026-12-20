@@ -1,1 +1,1 @@
-export * from './network-udp-client';
+export * from './network-udp-client.ts';

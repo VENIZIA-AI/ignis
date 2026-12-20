@@ -1,32 +1,52 @@
+import { DurationUnits } from '#src/common/constants/duration';
 /** SocketIOServerHelper Test Suite */
-
-import { RuntimeModules } from '@/common/constants';
-import { getError } from '@/modules/error';
-import { AbstractRedisHelper, type IRedisHelper, type TRedisClient } from '@/modules/redis';
+import { RuntimeModules } from '#src/common/constants/index';
+import { getError } from '#src/modules/error/index';
+import {
+  AbstractRedisHelper,
+  type IRedisHelper,
+  type TRedisClient,
+} from '#src/modules/redis/index';
 import {
   type ISocketIOClient,
   SocketIOClientStates,
   SocketIOConstants,
   SocketIOServerHelper,
   type TSocketIOServerOptions,
-} from '@/modules/socket/socket-io';
+} from '#src/modules/socket/socket-io/index';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { createServer } from 'node:http';
 import { Server as IOServer, type Socket as IOSocket } from 'socket.io';
 import { io as connectClient } from 'socket.io-client';
 
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+const wait = (ms: number) => {
+  return new Promise<void>((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
+
+const flush = () => {
+  return new Promise<void>((resolve) => {
+    return setImmediate(resolve);
+  });
+};
 
 class MockRedisClient extends EventEmitter {
   status = 'ready';
-  quit = mock(() => Promise.resolve('OK'));
-  connect = mock(() => Promise.resolve());
+  quit = mock(() => {
+    return Promise.resolve('OK');
+  });
+
+  connect = mock(() => {
+    return Promise.resolve();
+  });
 }
 
 const toRedisClient = (client: MockRedisClient): TRedisClient => {
-  const isRedisClient = (value: unknown): value is TRedisClient => value instanceof EventEmitter;
+  const isRedisClient = (value: unknown): value is TRedisClient => {
+    return value instanceof EventEmitter;
+  };
 
   if (!isRedisClient(client)) {
     throw new Error('[toRedisClient] The fake is not an event emitter');
@@ -64,8 +84,9 @@ type TMockSocket = IOSocket & {
   disconnect: ReturnType<typeof mock>;
 };
 
-const isMockSocket = (value: unknown): value is TMockSocket =>
-  value instanceof EventEmitter && 'emitted' in value && 'handshake' in value;
+const isMockSocket = (value: unknown): value is TMockSocket => {
+  return value instanceof EventEmitter && 'emitted' in value && 'handshake' in value;
+};
 
 /** Socket.IO sockets are EventEmitters; the fake records outbound emits while still dispatching inbound ones. */
 const createMockSocket = (id: string): TMockSocket => {
@@ -87,9 +108,15 @@ const createMockSocket = (id: string): TMockSocket => {
       query: {},
       auth: { token: 'test-token' },
     },
-    join: mock(() => Promise.resolve()),
-    leave: mock(() => Promise.resolve()),
-    disconnect: mock(() => emitter),
+    join: mock(() => {
+      return Promise.resolve();
+    }),
+    leave: mock(() => {
+      return Promise.resolve();
+    }),
+    disconnect: mock(() => {
+      return emitter;
+    }),
     emit: (topic: string, ...args: unknown[]) => {
       emitted.push({ topic, args });
 
@@ -134,7 +161,11 @@ const createMockEmitter = () => {
   return {
     sent,
     relays,
-    emitter: { compress: () => target },
+    emitter: {
+      compress: () => {
+        return target;
+      },
+    },
   };
 };
 
@@ -168,7 +199,9 @@ const createHelper = (opts?: Partial<TSocketIOServerOptions>) => {
     engine: {},
     serverOptions: {},
     redisConnection,
-    authenticateFn: () => true,
+    authenticateFn: () => {
+      return true;
+    },
     ...opts,
   } as TSocketIOServerOptions);
 
@@ -195,23 +228,29 @@ afterEach(async () => {
 
 describe('SocketIOServerHelper | constructor', () => {
   test('rejects the Node runtime: IGNIS runs on Bun only', () => {
-    // @ts-expect-error - 'node' is not a supported runtime
-    expect(() => createHelper({ runtime: 'node' })).toThrow(/Unsupported runtime/);
+    expect(() => {
+      // @ts-expect-error - 'node' is not a supported runtime
+      return createHelper({ runtime: 'node' });
+    }).toThrow(/Unsupported runtime/);
   });
 
   test('rejects a BUN runtime without an engine', () => {
-    expect(() => createHelper({ runtime: RuntimeModules.BUN, engine: undefined })).toThrow(
-      /Invalid @socket.io\/bun-engine/,
-    );
+    expect(() => {
+      return createHelper({ runtime: RuntimeModules.BUN, engine: undefined });
+    }).toThrow(/Invalid @socket.io\/bun-engine/);
   });
 
   test('rejects an unsupported runtime', () => {
-    // @ts-expect-error - 'deno' is not a supported runtime
-    expect(() => createHelper({ runtime: 'deno' })).toThrow(/Unsupported runtime/);
+    expect(() => {
+      // @ts-expect-error - 'deno' is not a supported runtime
+      return createHelper({ runtime: 'deno' });
+    }).toThrow(/Unsupported runtime/);
   });
 
   test('rejects a missing redis connection', () => {
-    expect(() => createHelper({ redisConnection: undefined })).toThrow(/Invalid redis connection/);
+    expect(() => {
+      return createHelper({ redisConnection: undefined });
+    }).toThrow(/Invalid redis connection/);
   });
 
   test('duplicates one redis client per adapter role (pub, sub, emitter)', () => {
@@ -232,8 +271,8 @@ describe('SocketIOServerHelper | constructor', () => {
 
   test('honours custom timeouts and rooms', () => {
     const { helper } = createHelper({
-      authenticateTimeout: 50,
-      pingInterval: 60,
+      authenticateTimeout: { value: 50, unit: DurationUnits.MILLISECOND },
+      pingInterval: { value: 60, unit: DurationUnits.MILLISECOND },
       defaultRooms: ['room-a'],
     });
 
@@ -254,25 +293,32 @@ describe('SocketIOServerHelper | on', () => {
   test('rejects an empty topic or a missing handler', () => {
     const { helper } = createHelper();
 
-    expect(() => helper.on({ topic: '', handler: () => {} })).toThrow(/Invalid topic/);
-    // @ts-expect-error - a handler is required
-    expect(() => helper.on({ topic: 'a-topic' })).toThrow(/Invalid event handler/);
+    expect(() => {
+      return helper.on({ topic: '', handler: () => {} });
+    }).toThrow(/Invalid topic/);
+    expect(() => {
+      // @ts-expect-error - a handler is required
+      return helper.on({ topic: 'a-topic' });
+    }).toThrow(/Invalid event handler/);
   });
 
   test('rejects binding before the IO server is initialized', () => {
     const { helper } = createHelper();
     Reflect.set(helper, 'io', undefined);
 
-    expect(() => helper.on({ topic: 'a-topic', handler: () => {} })).toThrow(
-      /IOServer is not initialized/,
-    );
+    expect(() => {
+      return helper.on({ topic: 'a-topic', handler: () => {} });
+    }).toThrow(/IOServer is not initialized/);
   });
 
   test('binds the handler on the IO server', () => {
     const { helper, io } = createHelper();
 
     const received: unknown[] = [];
-    const handler = (value: unknown) => received.push(value);
+
+    const handler = (value: unknown) => {
+      return received.push(value);
+    };
 
     helper.on({ topic: 'a-topic', handler });
 
@@ -316,7 +362,9 @@ describe('SocketIOServerHelper | connection lifecycle', () => {
   });
 
   test('disconnects the client when the authenticate timeout elapses', async () => {
-    const { helper } = createHelper({ authenticateTimeout: 20 });
+    const { helper } = createHelper({
+      authenticateTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
+    });
     const socket = createMockSocket('client-a');
 
     helper.onClientConnect({ socket });
@@ -339,8 +387,10 @@ describe('SocketIOServerHelper | connection lifecycle', () => {
 
   test('a client dropping mid-authentication does not leave the auth timer armed', async () => {
     const { helper } = createHelper({
-      authenticateTimeout: 20,
-      authenticateFn: () => new Promise<boolean>(() => {}),
+      authenticateTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
+      authenticateFn: () => {
+        return new Promise<boolean>(() => {});
+      },
     });
     const socket = createMockSocket('client-a');
 
@@ -370,7 +420,9 @@ describe('SocketIOServerHelper | connection lifecycle', () => {
 
 describe('SocketIOServerHelper | authentication', () => {
   test('authenticates a client, joins the default rooms and emits AUTHENTICATED', async () => {
-    const { helper, sent } = createHelper({ pingInterval: 10_000 });
+    const { helper, sent } = createHelper({
+      pingInterval: { value: 10, unit: DurationUnits.SECOND },
+    });
     const socket = createMockSocket('client-a');
 
     helper.onClientConnect({ socket });
@@ -380,11 +432,17 @@ describe('SocketIOServerHelper | authentication', () => {
     expect(client.state).toBe(SocketIOClientStates.AUTHENTICATED);
     expect(socket.join).toHaveBeenCalledTimes(3);
     expect(socket.join).toHaveBeenCalledWith(SocketIOConstants.ROOM_AUTHENTICATED);
-    expect(sent.map((entry) => entry.topic)).toContain(SocketIOConstants.EVENT_AUTHENTICATED);
+    expect(
+      sent.map((entry) => {
+        return entry.topic;
+      }),
+    ).toContain(SocketIOConstants.EVENT_AUTHENTICATED);
   });
 
   test('passes the handshake to authenticateFn', async () => {
-    const authenticateFn = mock(() => true);
+    const authenticateFn = mock(() => {
+      return true;
+    });
     const { helper } = createHelper({ authenticateFn });
     const socket = createMockSocket('client-a');
 
@@ -395,7 +453,9 @@ describe('SocketIOServerHelper | authentication', () => {
   });
 
   test('clears the authenticate timeout once the client is authenticated', async () => {
-    const { helper } = createHelper({ authenticateTimeout: 20 });
+    const { helper } = createHelper({
+      authenticateTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
+    });
     const socket = createMockSocket('client-a');
 
     helper.onClientConnect({ socket });
@@ -410,45 +470,38 @@ describe('SocketIOServerHelper | authentication', () => {
   });
 
   test('starts the ping interval after authentication and clears it on disconnect', async () => {
-    const { helper } = createHelper({ pingInterval: 20 });
+    const { helper } = createHelper({
+      pingInterval: { value: 20, unit: DurationUnits.MILLISECOND },
+    });
     const socket = createMockSocket('client-a');
 
     helper.onClientConnect({ socket });
     await authenticate({ socket });
     await wait(50);
 
-    const pings = socket.emitted.filter((entry) => entry.topic === SocketIOConstants.EVENT_PING);
+    const pings = socket.emitted.filter((entry) => {
+      return entry.topic === SocketIOConstants.EVENT_PING;
+    });
     expect(pings.length).toBeGreaterThanOrEqual(2);
 
     helper.disconnect({ socket });
-    const pingsAfterDisconnect = socket.emitted.filter(
-      (entry) => entry.topic === SocketIOConstants.EVENT_PING,
-    ).length;
+    const pingsAfterDisconnect = socket.emitted.filter((entry) => {
+      return entry.topic === SocketIOConstants.EVENT_PING;
+    }).length;
 
     await wait(50);
     expect(
-      socket.emitted.filter((entry) => entry.topic === SocketIOConstants.EVENT_PING).length,
+      socket.emitted.filter((entry) => {
+        return entry.topic === SocketIOConstants.EVENT_PING;
+      }).length,
     ).toBe(pingsAfterDisconnect);
   });
 
   test('rejects the client when authenticateFn resolves false', async () => {
-    const { helper } = createHelper({ authenticateFn: () => false });
-    const socket = createMockSocket('client-a');
-
-    helper.onClientConnect({ socket });
-    await authenticate({ socket });
-    await flush();
-
-    expect(socket.emitted.map((entry) => entry.topic)).toContain(
-      SocketIOConstants.EVENT_UNAUTHENTICATE,
-    );
-    expect(socket.disconnect).toHaveBeenCalledTimes(1);
-    expect(helper.getClients({ id: 'client-a' })).toBeUndefined();
-  });
-
-  test('rejects the client when authenticateFn rejects', async () => {
     const { helper } = createHelper({
-      authenticateFn: () => Promise.reject(getError({ message: 'async auth boom' })),
+      authenticateFn: () => {
+        return false;
+      },
     });
     const socket = createMockSocket('client-a');
 
@@ -456,9 +509,32 @@ describe('SocketIOServerHelper | authentication', () => {
     await authenticate({ socket });
     await flush();
 
-    expect(socket.emitted.map((entry) => entry.topic)).toContain(
-      SocketIOConstants.EVENT_UNAUTHENTICATE,
-    );
+    expect(
+      socket.emitted.map((entry) => {
+        return entry.topic;
+      }),
+    ).toContain(SocketIOConstants.EVENT_UNAUTHENTICATE);
+    expect(socket.disconnect).toHaveBeenCalledTimes(1);
+    expect(helper.getClients({ id: 'client-a' })).toBeUndefined();
+  });
+
+  test('rejects the client when authenticateFn rejects', async () => {
+    const { helper } = createHelper({
+      authenticateFn: () => {
+        return Promise.reject(getError({ message: 'async auth boom' }));
+      },
+    });
+    const socket = createMockSocket('client-a');
+
+    helper.onClientConnect({ socket });
+    await authenticate({ socket });
+    await flush();
+
+    expect(
+      socket.emitted.map((entry) => {
+        return entry.topic;
+      }),
+    ).toContain(SocketIOConstants.EVENT_UNAUTHENTICATE);
     expect(socket.disconnect).toHaveBeenCalledTimes(1);
   });
 
@@ -472,18 +548,24 @@ describe('SocketIOServerHelper | authentication', () => {
 
     helper.onClientConnect({ socket });
 
-    expect(() => socket.emit(SocketIOConstants.EVENT_AUTHENTICATE)).not.toThrow();
+    expect(() => {
+      return socket.emit(SocketIOConstants.EVENT_AUTHENTICATE);
+    }).not.toThrow();
 
     await flush();
     await flush();
-    expect(socket.emitted.map((entry) => entry.topic)).toContain(
-      SocketIOConstants.EVENT_UNAUTHENTICATE,
-    );
+    expect(
+      socket.emitted.map((entry) => {
+        return entry.topic;
+      }),
+    ).toContain(SocketIOConstants.EVENT_UNAUTHENTICATE);
     expect(helper.getClients({ id: 'client-a' })).toBeUndefined();
   });
 
   test('ignores an authenticate request from an already authenticated client', async () => {
-    const authenticateFn = mock(() => true);
+    const authenticateFn = mock(() => {
+      return true;
+    });
     const { helper } = createHelper({ authenticateFn });
     const socket = createMockSocket('client-a');
 
@@ -520,16 +602,23 @@ describe('SocketIOServerHelper | authentication', () => {
     const client = helper.getClients({ id: 'client-a' }) as ISocketIOClient;
     expect(client?.state).toBe(SocketIOClientStates.AUTHENTICATED);
     expect(socket.disconnect).not.toHaveBeenCalled();
-    expect(sent.map((entry) => entry.topic)).not.toContain(SocketIOConstants.EVENT_UNAUTHENTICATE);
-    expect(socket.emitted.map((entry) => entry.topic)).not.toContain(
-      SocketIOConstants.EVENT_UNAUTHENTICATE,
-    );
+    expect(
+      sent.map((entry) => {
+        return entry.topic;
+      }),
+    ).not.toContain(SocketIOConstants.EVENT_UNAUTHENTICATE);
+    expect(
+      socket.emitted.map((entry) => {
+        return entry.topic;
+      }),
+    ).not.toContain(SocketIOConstants.EVENT_UNAUTHENTICATE);
   });
 
   test('a rejecting clientConnectedFn does not drop the authenticated client', async () => {
     const { helper } = createHelper({
-      clientConnectedFn: () =>
-        Promise.reject(getError({ message: 'async clientConnectedFn boom' })),
+      clientConnectedFn: () => {
+        return Promise.reject(getError({ message: 'async clientConnectedFn boom' }));
+      },
     });
     const socket = createMockSocket('client-a');
 
@@ -546,7 +635,7 @@ describe('SocketIOServerHelper | authentication', () => {
 /** The Redis emitter reaches a socket only after a pub/sub round trip; the relay reproduces that delay. */
 const REDIS_ROUND_TRIP_MS = 5;
 
-const startHttpServer = async () => {
+const startHTTPServer = async () => {
   const httpServer = createServer();
   await new Promise<void>((resolve) => {
     httpServer.listen(0, '127.0.0.1', () => {
@@ -565,8 +654,12 @@ const startHttpServer = async () => {
 
 describe('SocketIOServerHelper | rejection over a real transport', () => {
   test('the rejected client receives the unauthenticated notice before the disconnect', async () => {
-    const { helper, relays } = createHelper({ authenticateFn: () => false });
-    const { httpServer, host } = await startHttpServer();
+    const { helper, relays } = createHelper({
+      authenticateFn: () => {
+        return false;
+      },
+    });
+    const { httpServer, host } = await startHTTPServer();
     const ioServer = new IOServer(httpServer);
 
     helper['io'] = ioServer;
@@ -613,7 +706,9 @@ describe('SocketIOServerHelper | rejection over a real transport', () => {
 
 describe('SocketIOServerHelper | rooms', () => {
   test('joins the rooms returned by validateRoomFn', async () => {
-    const validateRoomFn = mock(() => ['room-a']);
+    const validateRoomFn = mock(() => {
+      return ['room-a'];
+    });
     const { helper } = createHelper({ validateRoomFn });
     const socket = createMockSocket('client-a');
 
@@ -644,7 +739,9 @@ describe('SocketIOServerHelper | rooms', () => {
   });
 
   test('ignores a join with no rooms', async () => {
-    const validateRoomFn = mock(() => ['room-a']);
+    const validateRoomFn = mock(() => {
+      return ['room-a'];
+    });
     const { helper } = createHelper({ validateRoomFn });
     const socket = createMockSocket('client-a');
 
@@ -668,12 +765,16 @@ describe('SocketIOServerHelper | rooms', () => {
     helper.onClientConnect({ socket });
     await authenticate({ socket });
 
-    expect(() => socket.emit(SocketIOConstants.EVENT_JOIN, { rooms: ['room-a'] })).not.toThrow();
+    expect(() => {
+      return socket.emit(SocketIOConstants.EVENT_JOIN, { rooms: ['room-a'] });
+    }).not.toThrow();
   });
 
   test('a rejecting validateRoomFn does not escape the socket listener', async () => {
     const { helper } = createHelper({
-      validateRoomFn: () => Promise.reject(getError({ message: 'async validateRoomFn boom' })),
+      validateRoomFn: () => {
+        return Promise.reject(getError({ message: 'async validateRoomFn boom' }));
+      },
     });
     const socket = createMockSocket('client-a');
 
@@ -681,7 +782,9 @@ describe('SocketIOServerHelper | rooms', () => {
     await authenticate({ socket });
     socket.join.mockClear();
 
-    expect(() => socket.emit(SocketIOConstants.EVENT_JOIN, { rooms: ['room-a'] })).not.toThrow();
+    expect(() => {
+      return socket.emit(SocketIOConstants.EVENT_JOIN, { rooms: ['room-a'] });
+    }).not.toThrow();
     await flush();
     expect(socket.join).not.toHaveBeenCalled();
   });
@@ -773,9 +876,12 @@ describe('SocketIOServerHelper | send', () => {
     // @ts-expect-error - the emitter is unset on purpose
     helper['emitter'] = undefined;
 
-    expect(() =>
-      helper.send({ destination: 'client-a', payload: { topic: 'a-topic', data: { value: 1 } } }),
-    ).not.toThrow();
+    expect(() => {
+      return helper.send({
+        destination: 'client-a',
+        payload: { topic: 'a-topic', data: { value: 1 } },
+      });
+    }).not.toThrow();
   });
 });
 

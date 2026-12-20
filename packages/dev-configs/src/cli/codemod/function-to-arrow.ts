@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type ts from 'typescript';
-import { CliOutput } from '../../common/cli-output';
+import { CLIOutput } from '../../common/cli-output';
 import type { TConstValue } from '../../linters/rules/common';
-import { CodemodFiles } from './files';
+import { CodemodFile } from './files';
 
 type TTypeScript = typeof ts;
 
@@ -134,7 +134,9 @@ export class FunctionToArrow {
     );
     const host: ts.CompilerHost = {
       ...typescript.createCompilerHost({}),
-      getSourceFile: (name) => (name === fileName ? sourceFile : undefined),
+      getSourceFile: (name) => {
+        return name === fileName ? sourceFile : undefined;
+      },
     };
     const checker = typescript
       .createProgram([fileName], { noLib: true, noResolve: true, allowJs: false }, host)
@@ -199,7 +201,9 @@ export class FunctionToArrow {
       seen.add(parent);
       const symbol = checker.getSymbolAtLocation(parent.name);
 
-      for (const use of (symbol && references.get(symbol)) ?? []) {
+      const symbolReferences = (symbol && references.get(symbol)) ?? [];
+
+      for (const use of symbolReferences) {
         earliest = Math.min(earliest, FunctionToArrow.runsFrom({ ...opts, node: use, seen }));
       }
     }
@@ -218,22 +222,24 @@ export class FunctionToArrow {
   }): TArrowSkipReason | undefined {
     const { typescript, sourceFile, references, declaration, symbol } = opts;
     const uses = references.get(symbol) ?? [];
-    const isConstructed = uses.some(
-      ({ parent }) =>
+    const isConstructed = uses.some(({ parent }) => {
+      return (
         (typescript.isNewExpression(parent) &&
           parent.expression.getText(sourceFile) === declaration.name?.text) ||
-        (typescript.isPropertyAccessExpression(parent) && parent.name.text === 'prototype'),
-    );
+        (typescript.isPropertyAccessExpression(parent) && parent.name.text === 'prototype')
+      );
+    });
 
     if (isConstructed) {
       return ArrowSkipReasons.CONSTRUCTED;
     }
 
     const start = declaration.getStart(sourceFile);
-    const isHoisted = uses.some(
-      (node) =>
-        FunctionToArrow.runsFrom({ ...opts, node, seen: new Set<ts.Node>([declaration]) }) < start,
-    );
+    const isHoisted = uses.some((node) => {
+      return (
+        FunctionToArrow.runsFrom({ ...opts, node, seen: new Set<ts.Node>([declaration]) }) < start
+      );
+    });
 
     return isHoisted ? ArrowSkipReasons.HOISTED : undefined;
   }
@@ -249,7 +255,11 @@ export class FunctionToArrow {
     const { typescript, sourceFile, checker, references, declaration, name } = opts;
     const modifiers = typescript.getModifiers(declaration) ?? [];
 
-    if (modifiers.some((modifier) => modifier.kind === typescript.SyntaxKind.DefaultKeyword)) {
+    if (
+      modifiers.some((modifier) => {
+        return modifier.kind === typescript.SyntaxKind.DefaultKeyword;
+      })
+    ) {
       return ArrowSkipReasons.EXPORT_DEFAULT;
     }
 
@@ -319,9 +329,9 @@ export class FunctionToArrow {
       if (!typescript.isFunctionDeclaration(node) || !node.name) {
         if (
           typescript.isFunctionDeclaration(node) &&
-          (typescript.getModifiers(node) ?? []).some(
-            (modifier) => modifier.kind === typescript.SyntaxKind.DefaultKeyword,
-          )
+          (typescript.getModifiers(node) ?? []).some((modifier) => {
+            return modifier.kind === typescript.SyntaxKind.DefaultKeyword;
+          })
         ) {
           skipped.push({
             name: 'default',
@@ -353,7 +363,9 @@ export class FunctionToArrow {
         return;
       }
 
-      const modifiers = (typescript.getModifiers(node) ?? []).map((modifier) => modifier.kind);
+      const modifiers = (typescript.getModifiers(node) ?? []).map((modifier) => {
+        return modifier.kind;
+      });
       const isExported = modifiers.includes(typescript.SyntaxKind.ExportKeyword);
       const isAsync = modifiers.includes(typescript.SyntaxKind.AsyncKeyword);
       let signature = source.slice(name.end, node.body.getStart(sourceFile)).trimEnd();
@@ -378,14 +390,22 @@ export class FunctionToArrow {
     let output = source;
 
     // From the end; where a header starts at the point a semicolon goes in, the header is replaced first.
-    for (const edit of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
+    const sortedEdits = edits.sort((a, b) => {
+      return b.start - a.start || b.end - a.end;
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
     return {
       output,
-      rewritten: edits.filter((edit) => edit.end !== edit.start).length,
-      skipped: skipped.sort((a, b) => a.line - b.line),
+      rewritten: edits.filter((edit) => {
+        return edit.end !== edit.start;
+      }).length,
+      skipped: skipped.sort((a, b) => {
+        return a.line - b.line;
+      }),
     };
   }
 
@@ -413,14 +433,20 @@ export class FunctionToArrowCommand {
       args.includes(FunctionToArrowFlags.HELP) ||
       args.includes(FunctionToArrowFlags.HELP_SHORT)
     ) {
-      CliOutput.log(USAGE);
+      CLIOutput.log(USAGE);
 
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
-    const unknown = flags.filter((flag) => !FunctionToArrowFlags.isValid(flag));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
+    const unknown = flags.filter((flag) => {
+      return !FunctionToArrowFlags.isValid(flag);
+    });
     const isWrite = flags.includes(FunctionToArrowFlags.WRITE);
     const isCheck = flags.includes(FunctionToArrowFlags.CHECK);
     const isDryRun = flags.includes(FunctionToArrowFlags.DRY_RUN);
@@ -428,14 +454,18 @@ export class FunctionToArrowCommand {
     if (unknown.length > 0 || (isWrite && (isCheck || isDryRun))) {
       const problem =
         unknown.length > 0
-          ? `unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}`
+          ? `unknown option ${unknown
+              .map((flag) => {
+                return `"${flag}"`;
+              })
+              .join(', ')}`
           : `${FunctionToArrowFlags.WRITE} contradicts a dry run`;
-      CliOutput.error(`devz codemod: ${problem}\n${USAGE}`);
+      CLIOutput.error(`devz codemod: ${problem}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
 
-    const refusal = CodemodFiles.refusal({
+    const refusal = CodemodFile.refusal({
       command: 'function-to-arrow',
       isWrite,
       isAll: flags.includes(FunctionToArrowFlags.ALL),
@@ -443,7 +473,7 @@ export class FunctionToArrowCommand {
     });
 
     if (refusal) {
-      CliOutput.error(`${refusal}\n${USAGE}`);
+      CLIOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -454,23 +484,25 @@ export class FunctionToArrowCommand {
       const loaded = await import('typescript');
       typescript = loaded.default;
     } catch {
-      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
+      CLIOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
 
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     let changedCount = 0;
     let rewrittenCount = 0;
     let refusedCount = 0;
     const skips: Array<string> = [];
 
     for (const target of targets) {
-      const files = CodemodFiles.collect({ target });
-      const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
+      const files = CodemodFile.collect({ target });
+      const dirty = isWrite ? CodemodFile.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        CliOutput.warn(
+        CLIOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -485,7 +517,9 @@ export class FunctionToArrowCommand {
         const result = FunctionToArrow.rewrite({ typescript, fileName: file, source });
         const shown = relative(root, file).split('\\').join('/') || file;
         skips.push(
-          ...result.skipped.map((skip) => `  ${shown}:${skip.line}  ${skip.name}  ${skip.reason}`),
+          ...result.skipped.map((skip) => {
+            return `  ${shown}:${skip.line}  ${skip.name}  ${skip.reason}`;
+          }),
         );
 
         if (result.rewritten === 0) {
@@ -494,7 +528,7 @@ export class FunctionToArrowCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          CliOutput.warn(
+          CLIOutput.warn(
             `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
@@ -502,7 +536,7 @@ export class FunctionToArrowCommand {
 
         changedCount += 1;
         rewrittenCount += result.rewritten;
-        CliOutput.log(
+        CLIOutput.log(
           `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.rewritten} function(s))`,
         );
 
@@ -513,16 +547,16 @@ export class FunctionToArrowCommand {
     }
 
     if (skips.length > 0) {
-      CliOutput.log(`left as they are (${skips.length}):\n${skips.join('\n')}`);
+      CLIOutput.log(`left as they are (${skips.length}):\n${skips.join('\n')}`);
     }
 
-    CliOutput.log(
+    CLIOutput.log(
       `devz codemod function-to-arrow: ${rewrittenCount} function(s) ${isWrite ? 'rewritten' : 'would be rewritten'} in ${changedCount} file(s), ${skips.length} left` +
         (refusedCount > 0 ? `, ${refusedCount} file(s) refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      CliOutput.log(
+      CLIOutput.log(
         `Nothing was written. Run again with ${FunctionToArrowFlags.WRITE} to apply, then run your typecheck, formatter and tests.`,
       );
     }

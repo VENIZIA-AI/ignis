@@ -9,208 +9,104 @@ description: "Every export of @venizia/dev-configs/linters, from the built decla
 
 Part 1 of 2 of [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters).
 
-## `AstNode`
+## `BaseLintConfig`
 
 *class*
 
-Reads an AST node without trusting its type: TypeScript nodes carry fields estree does not declare.
+The base preset: the native rules, the naming convention, the house rules, the async style rules and the
+blank-line rules, in one config. Type-aware rules (`no-floating-promises`, `return-await`, ...) run with
+`bun lint`; nothing else needs installing. Not ported: `prefer-optional-chain` (oxlint nursery) and
+`no-invalid-this` (covered by `noImplicitThis` in `tsconfig.base.json`).
+
+`prefer-nullish-coalescing` allows `||` on a string (`name?.trim() || 'guest'`) and reports it on every other nullable
+type. A project that wants `||` on a number too sets the rule with its options, in `lint.toml`:
+`"typescript/prefer-nullish-coalescing" = ["error", { ignorePrimitives = { string = true, number = true } }]`.
+
+```toml
+# .configs/linters/lint.toml
+[lint]
+config = ".configs/linters/oxlint.config.ts"
+```
 
 ```ts
-export declare class AstNode {
-    /** A field of an AST node. */
-    static readField(opts: {
-        node: unknown;
-        key: string;
-    }): unknown;
-    /** Whether `value` is an AST node: an object with a string `type`. */
-    static isNode(value: unknown): value is Rule.Node;
-    /** The node's `type`, or `undefined` for anything that is not an AST node. */
-    static getType(opts: {
-        node: unknown;
-    }): string | undefined;
+// .configs/linters/oxlint.config.ts
+import { BaseLintConfig } from '@venizia/dev-configs/linters';
+
+export default BaseLintConfig.create();
+```
+
+`create` is for a project that adds a rule `lint.toml` cannot spell, or a plugin of its own. `jsPlugins`, `rules` and
+`overrides` come after ours; a rule set in `rules` applies to every file, tests included, so a rule the preset turns off
+for tests needs its own override to stay off there.
+
+```ts
+// .configs/linters/oxlint.config.ts, with `config = ".configs/linters/oxlint.config.ts"` in lint.toml
+import { BaseLintConfig } from '@venizia/dev-configs/linters';
+
+export default BaseLintConfig.create({
+  jsPlugins: ['./acme-plugin.mjs'],
+  rules: { 'acme/no-foo': 'error' },
+});
+```
+
+```ts
+export declare class BaseLintConfig {
+    static create(opts?: ILintPresetOptions): ILintConfig;
 }
 ```
 
-Source: `packages/dev-configs/src/linters/house/common.ts`
+Source: `packages/dev-configs/src/linters/base.ts`
 
-## `AstNodeTypes`
+## `BlankLineBetweenDeclarationsRule`
 
 *class*
 
-The estree node types the house rules visit - computed visitor keys, so the names stay PascalCase as ESLint needs them.
+`@venizia/blank-line-between-declarations`. Two statements of a module, one right after the other, have a blank line
+between them: `export type A = ...;` directly above `export type B = ...;` is read as one block, and a doc comment
+between them does not make a blank line. The fix adds the blank line. Left alone: two imports, two re-exports with a
+`from` (a barrel), two directives, two overloads of one function, and two statements on the same line. It looks at the
+top level of the module only; `@stylistic/padding-line-between-statements` pads inside a block.
 
 ```ts
-export declare class AstNodeTypes {
-    static readonly NEW_EXPRESSION = "NewExpression";
-    static readonly CALL_EXPRESSION = "CallExpression";
-    static readonly FUNCTION_DECLARATION = "FunctionDeclaration";
-    static readonly FUNCTION_EXPRESSION = "FunctionExpression";
-    static readonly ARROW_FUNCTION_EXPRESSION = "ArrowFunctionExpression";
-    static readonly EXPORT_NAMED_DECLARATION = "ExportNamedDeclaration";
-    static readonly EXPORT_ALL_DECLARATION = "ExportAllDeclaration";
-    static readonly IMPORT_DECLARATION = "ImportDeclaration";
-    static readonly IMPORT_SPECIFIER = "ImportSpecifier";
-    static readonly IMPORT_EXPRESSION = "ImportExpression";
-    static readonly CLASS_DECLARATION = "ClassDeclaration";
-    static readonly CLASS_BODY = "ClassBody";
-    static readonly INTERFACE_DECLARATION = "TSInterfaceDeclaration";
-    static readonly UNION_TYPE = "TSUnionType";
-    static readonly AWAIT_EXPRESSION = "AwaitExpression";
-    static readonly RETURN_STATEMENT = "ReturnStatement";
-    static readonly CATCH_CLAUSE = "CatchClause";
-    static readonly SWITCH_CASE = "SwitchCase";
-    static readonly BLOCK_STATEMENT = "BlockStatement";
-    static readonly ARRAY_EXPRESSION = "ArrayExpression";
-    static readonly AS_EXPRESSION = "TSAsExpression";
-    static readonly ASSIGNMENT_EXPRESSION = "AssignmentExpression";
-    static readonly ASSIGNMENT_PATTERN = "AssignmentPattern";
-    static readonly BINARY_EXPRESSION = "BinaryExpression";
-    static readonly CHAIN_EXPRESSION = "ChainExpression";
-    static readonly CLASS_IMPLEMENTS = "TSClassImplements";
-    static readonly CONDITIONAL_EXPRESSION = "ConditionalExpression";
-    static readonly EMPTY_STATEMENT = "EmptyStatement";
-    static readonly EXPORT_DEFAULT_DECLARATION = "ExportDefaultDeclaration";
-    static readonly EXPORT_SPECIFIER = "ExportSpecifier";
-    static readonly EXPRESSION_STATEMENT = "ExpressionStatement";
-    static readonly IDENTIFIER = "Identifier";
-    static readonly INTERFACE_HERITAGE = "TSInterfaceHeritage";
-    static readonly JSX_ATTRIBUTE = "JSXAttribute";
-    static readonly JSX_ELEMENT = "JSXElement";
-    static readonly JSX_EXPRESSION_CONTAINER = "JSXExpressionContainer";
-    static readonly JSX_FRAGMENT = "JSXFragment";
-    static readonly LITERAL = "Literal";
-    static readonly LITERAL_TYPE = "TSLiteralType";
-    static readonly LOGICAL_EXPRESSION = "LogicalExpression";
-    static readonly MAPPED_TYPE = "TSMappedType";
-    static readonly MEMBER_EXPRESSION = "MemberExpression";
-    static readonly METHOD_DEFINITION = "MethodDefinition";
-    static readonly NON_NULL_EXPRESSION = "TSNonNullExpression";
-    static readonly NULL_KEYWORD = "TSNullKeyword";
-    static readonly OBJECT_EXPRESSION = "ObjectExpression";
-    static readonly PRIVATE_IDENTIFIER = "PrivateIdentifier";
-    static readonly PROGRAM = "Program";
-    static readonly PROPERTY = "Property";
-    static readonly PROPERTY_DEFINITION = "PropertyDefinition";
-    static readonly SATISFIES_EXPRESSION = "TSSatisfiesExpression";
-    static readonly SEQUENCE_EXPRESSION = "SequenceExpression";
-    static readonly SPREAD_ELEMENT = "SpreadElement";
-    static readonly STATIC_BLOCK = "StaticBlock";
-    static readonly TEMPLATE_ELEMENT = "TemplateElement";
-    static readonly TEMPLATE_LITERAL = "TemplateLiteral";
-    static readonly THIS_EXPRESSION = "ThisExpression";
-    static readonly TRY_STATEMENT = "TryStatement";
-    static readonly TYPE_ALIAS_DECLARATION = "TSTypeAliasDeclaration";
-    static readonly TYPE_ASSERTION = "TSTypeAssertion";
-    static readonly TYPE_PARAMETER_INSTANTIATION = "TSTypeParameterInstantiation";
-    static readonly TYPE_QUERY = "TSTypeQuery";
-    static readonly TYPE_REFERENCE = "TSTypeReference";
-    static readonly UNARY_EXPRESSION = "UnaryExpression";
-    static readonly UNDEFINED_KEYWORD = "TSUndefinedKeyword";
-    static readonly VARIABLE_DECLARATION = "VariableDeclaration";
-    static readonly VARIABLE_DECLARATOR = "VariableDeclarator";
+export declare class BlankLineBetweenDeclarationsRule {
+    static readonly NAME = "@venizia/blank-line-between-declarations";
+    static readonly RULE: ILintRule;
+    static build(opts?: {
+        severity?: TLintSeverity;
+    }): TLintRuleEntry;
 }
 ```
 
-Source: `packages/dev-configs/src/linters/house/common.ts`
+Source: `packages/dev-configs/src/linters/house/blank-line-between-declarations.rule.ts`
 
-## `AwaitSupport`
+## `BrowserLintConfig`
 
 *class*
 
-The shared parts of the two `await` rules: where a statement can go before another, what may run first, fresh names.
+`BaseLintConfig` for code that runs in a browser, React or not: the base rules plus the
+secure-context ban (`crypto.randomUUID` is `undefined` on a plain-http origin). Nothing in the base
+is relaxed. `ReactLintConfig` builds on this preset. Takes the same options as `BaseLintConfig.create`.
+
+```toml
+# .configs/linters/lint.toml
+[lint]
+config = ".configs/linters/oxlint.config.ts"
+```
 
 ```ts
-export declare class AwaitSupport {
-    static parentOf(opts: {
-        node: unknown;
-    }): unknown;
-    /** An ESTree node of the lint run: it has a `type` and a `range`. */
-    static isNode(value: unknown): value is Rule.Node;
-    static rangeOf(opts: {
-        node: unknown;
-    }): [number, number] | undefined;
-    /**
-     * The statement that can take a `const` in front of it so that `awaitNode` is evaluated first, or `undefined`
-     * when hoisting would change what runs: the `await` sits in a branch (`?:`, the right of `&&`, `||`, `??`),
-     * in a loop test or update, in an unbraced `if` branch, in an optional chain, or in an arrow expression body.
-     */
-    static hoistTarget(opts: {
-        awaitNode: unknown;
-    }): Rule.Node | undefined;
-    static isPure(opts: {
-        node: unknown;
-    }): boolean;
-    /**
-     * Whether something that does more than read a value runs, inside `statement`, before `awaitNode` does.
-     * Hoisting the `await` in front of the statement would then run it first.
-     */
-    static hasEffectBefore(opts: {
-        statement: Rule.Node;
-        awaitNode: unknown;
-        sourceCode: SourceCode;
-    }): boolean;
-    /** The leading whitespace of the line a node starts on. */
-    static indentOf(opts: {
-        node: Rule.Node;
-        sourceCode: SourceCode;
-    }): string;
-    /** The nearest function or the program that holds `node`: the scope a new name must be free in. */
-    static scopeNodeOf(opts: {
-        node: Rule.Node;
-    }): Rule.Node;
-    /**
-     * The outermost function that holds `node` (the program when no function does): the one namespace a hoisted name
-     * must be unique in. A name that is free in the nearest function only could still shadow, or be shadowed by, the
-     * name another fix hoisted in a function around it or a block inside it.
-     */
-    static outermostScopeOf(opts: {
-        node: Rule.Node;
-    }): Rule.Node;
-    /**
-     * The names handed out in this lint pass, per outermost scope. They are shared by every rule that hoists a name: the
-     * rules run in the same pass over the same text and their fixes are applied together, so two rules that each
-     * remembered their own names both handed out `result`. A `SourceCode` lasts for one pass of one file.
-     */
-    private static readonly PASS_NAMES;
-    /**
-     * `base`, or `base2`, `base3`... the first word that does not appear in the outermost function (or program) holding
-     * `node` and that no rule has handed out already in this lint pass: no two fixes of one pass declare the same name,
-     * and none declares a name that is in scope anywhere around or inside the place it is hoisted to.
-     */
-    static freshName(opts: {
-        node: Rule.Node;
-        base: string;
-        sourceCode: SourceCode;
-    }): string;
-    /**
-     * The range to replace with the name that stands for an `await`: the `await` itself, widened over the parentheses
-     * around it when they only grouped it (`(await f()).x`, `!(await f())`).
-     */
-    static replaceRangeOf(opts: {
-        awaitNode: Rule.Node;
-        sourceCode: SourceCode;
-    }): [number, number];
+// .configs/linters/oxlint.config.ts
+import { BrowserLintConfig } from '@venizia/dev-configs/linters';
+
+export default BrowserLintConfig.create();
+```
+
+```ts
+export declare class BrowserLintConfig {
+    static create(opts?: ILintPresetOptions): ILintConfig;
 }
 ```
 
-Source: `packages/dev-configs/src/linters/house/await-support.ts`
-
-## `BrowserApiPatterns`
-
-*class*
-
-The browser APIs ARDOR (`@venizia/ardor-react`) wraps in a hook, one row each. `@venizia/prefer-framework-api` reads this
-table, so adding a pattern is adding a row here. Only forms a rule can tell apart reliably are rows: a hand-rolled
-debounce or a draft-saving timer is not.
-
-```ts
-export declare class BrowserApiPatterns {
-    static readonly PACKAGE = "@venizia/ardor-react";
-    static readonly TABLE: ReadonlyArray<IBrowserApiPattern>;
-}
-```
-
-Source: `packages/dev-configs/src/linters/house/browser-api-patterns.ts`
+Source: `packages/dev-configs/src/linters/browser.ts`
 
 ## `ConstClassValuesRule`
 
@@ -228,11 +124,11 @@ matches it (`(State|Status)$`), for a project that adopts the rule one name at a
 ```ts
 export declare class ConstClassValuesRule {
     static readonly NAME = "@venizia/const-class-values";
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
+        severity?: TLintSeverity;
         namePattern?: string;
-    }): Linter.RuleEntry;
+    }): TLintRuleEntry;
 }
 ```
 
@@ -251,293 +147,190 @@ unreachable end of the function is not a path. A nested function's own `return` 
 ```ts
 export declare class EffectCleanupConsistencyRule {
     static readonly NAME = "@venizia/effect-cleanup-consistency";
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        severity?: TLintSeverity;
+    }): TLintSeverity;
 }
 ```
 
 Source: `packages/dev-configs/src/linters/house/effect-cleanup-consistency.rule.ts`
 
-## `eslintConfigs`
-
-*const*
-
-The full ESLint preset, owned here: the LoopBack 4 rule set on the ESLint and typescript-eslint
-recommended presets, type-aware through the project service. A project on oxlint uses
-`oxlintConfigs` + `namingConventionConfigs` instead.
-
-```ts
-export declare const eslintConfigs: Linter.Config[];
-```
-
-Source: `packages/dev-configs/src/linters/eslint.ts`
-
-## `FrameworkApiPatterns`
+## `EqeqeqModes`
 
 *class*
 
-The forms the framework replaces outside React, one row each. Unlike `BrowserApiPatterns`, a row counts anywhere in a
-file: a service or a module function can call the API as well as a component.
+`eqeqeq` modes: ALWAYS wants `===` everywhere, SMART still allows `== null` and comparing two literals.
 
 ```ts
-export declare class FrameworkApiPatterns {
-    static readonly TABLE: ReadonlyArray<IFrameworkApiPattern>;
+export declare class EqeqeqModes {
+    static readonly ALWAYS = "always";
+    static readonly SMART = "smart";
+    static readonly SCHEME_SET: Set<string>;
+    static isValid(value: string): value is TEqeqeqMode;
 }
 ```
 
-Source: `packages/dev-configs/src/linters/house/framework-api-patterns.ts`
+Source: `packages/dev-configs/src/linters/rules/common.ts`
 
-## `FrameworkExports`
+## `EqeqeqRule`
 
 *class*
 
-The type names the installed `@venizia/*` packages export, read from their published `.d.ts` files: the names a project
-must import, not write again. Only interfaces and type aliases count (a class or a const is not a type your own
-`interface Logger` copies). A declaration scan only (the TypeScript parser, no program, no type check), memoized per
-package for the life of the process: after an upgrade an ESLint server must be restarted to read the new names.
-
-It never stops a lint run. TypeScript is looked up from the linted package, the working directory and dev-configs' own
-install, and only a copy that has the parser API is used (the native TypeScript 7 has none); a package.json or a `.d.ts`
-that cannot be read is skipped. Whatever is missing, the answer is fewer names, never an exception.
+`eqeqeq`. `smart` still allows `== null` and comparing two literals.
 
 ```ts
-export declare class FrameworkExports {
-    static readonly SCOPE = "@venizia/";
-    private static readonly manifests;
-    private static readonly packages;
-    private static readonly typescripts;
-    /** `value` as the TypeScript module when it has the parser API this scan uses. */
-    private static isParser;
-    /** The text of a file, or `undefined` when it cannot be read. */
-    private static readText;
-    /** A JSON file, or `undefined` when it cannot be read or does not parse. */
-    private static readJson;
-    /**
-     * TypeScript for the linted package: from its own folder, the working directory, or this package's install, the first that
-     * has the parser API. `undefined` when none does (the rule then reports nothing).
-     */
-    static loadTypeScript(opts: {
-        directory: string;
-    }): typeof ts | undefined;
-    /** The nearest package.json at or above `directory`. */
-    static manifestFor(opts: {
-        directory: string;
-    }): IPackageManifest | undefined;
-    /** The folder of the installed package `name`, looked up from `directory` upwards. */
-    private static locate;
-    /** Every `.d.ts` path an `exports` value names, with the subpath it is reached by. */
-    private static entriesOf;
-    /** The declaration file a relative specifier points at (`./x.js` is `./x.d.ts`). */
-    private static resolveRelative;
-    /**
-     * The names `file` exports, each with what it is, following `export *` into relative files and into other `@venizia/*`
-     * packages (an umbrella package re-exports its siblings). A name re-exported by `export { X } from` takes the type it has
-     * where it is declared; `export type { X }` is a type whatever the target says.
-     */
-    private static namesOf;
-    /** Type name to the specifier that exports it (`@venizia/ignis-helpers/common`), for one installed package. */
-    private static readPackage;
-    /**
-     * The type names the `@venizia/*` packages that `directory`'s project depends on export, each with the specifier to import
-     * it from. The project's own package is left out: it may declare what it exports.
-     */
-    static of(opts: {
-        directory: string;
-    }): Map<string, string>;
+export declare class EqeqeqRule {
+    static readonly NAME = "eqeqeq";
+    static build(opts?: {
+        severity?: TLintSeverity;
+        mode?: TEqeqeqMode;
+    }): TLintRuleEntry;
 }
 ```
 
-Source: `packages/dev-configs/src/linters/house/framework-exports.ts`
+Source: `packages/dev-configs/src/linters/rules/eqeqeq.rule.ts`
 
-## `HookSupport`
-
-*class*
-
-The shared parts of the two hook rules: which call is a hook, and which argument is a function.
-
-```ts
-export declare class HookSupport {
-    /** `useX(...)` and `React.useX(...)`: the name the call is made through, or `undefined` when it is not a plain name. */
-    static calleeName(opts: {
-        call: unknown;
-    }): string | undefined;
-    static isHook(opts: {
-        name: string | undefined;
-    }): boolean;
-    static isEffectHook(opts: {
-        name: string | undefined;
-    }): boolean;
-    /** An arrow or a function expression: the two forms a hook callback is written in. */
-    static isCallback(opts: {
-        node: unknown;
-    }): boolean;
-    static isAsync(opts: {
-        node: unknown;
-    }): boolean;
-    /**
-     * The async functions an argument hands over: the argument itself, a property value of an object literal
-     * (`useMutation({ mutationFn: async () => {} })`, an async method too) and an element of an array literal, at any
-     * depth of literals. It does not look inside a function: what a sync callback builds is not an argument.
-     */
-    static asyncFunctionsIn(opts: {
-        node: unknown;
-    }): unknown[];
-}
-```
-
-Source: `packages/dev-configs/src/linters/house/hook-support.ts`
-
-## `HOUSE_PLUGIN_NAMESPACE`
-
-*const*
-
-The ESLint namespace the house rules live under: `@venizia/<rule>`.
-
-```ts
-export declare const HOUSE_PLUGIN_NAMESPACE = "@venizia";
-```
-
-Source: `packages/dev-configs/src/linters/house/common.ts`
-
-## `houseConfigs`
-
-*const*
-
-The ESLint side of a project that lints with oxlint: the naming convention, the house rules and the async style
-rules - everything oxlint cannot express. Run it next to `oxlintConfigs`.
-
-```js
-// .configs/lints/eslint.config.mjs
-import { houseConfigs } from '@venizia/dev-configs/linters';
-
-export default houseConfigs;
-```
-
-```ts
-export declare const houseConfigs: Linter.Config[];
-```
-
-Source: `packages/dev-configs/src/linters/house/configs.ts`
-
-## `houseEslintPlugin`
-
-*const*
-
-The ESLint plugin that carries the house rules oxlint cannot express, registered as `@venizia`.
-
-```ts
-export declare const houseEslintPlugin: ESLint.Plugin;
-```
-
-Source: `packages/dev-configs/src/linters/house/plugin.ts`
-
-## `IBrowserApiPattern`
+## `ILintConfig`
 
 *interface*
 
-One browser API the framework already wraps, and what to use instead.
+The part of an oxlint config the presets read and write. bun lint and oxlint accept it as it is.
 
 ```ts
-export interface IBrowserApiPattern {
-    /** The name `ignore` takes to switch the pattern off. */
-    id: string;
-    match: TBrowserApiMatch;
-    /** What to use: the hooks, named as the message prints them. */
-    hooks: string;
-    /** The hand-written form, as the message prints it. */
-    written: string;
+export interface ILintConfig {
+    plugins?: string[];
+    jsPlugins?: TLintJsPlugin[];
+    categories?: Record<string, 'off' | 'warn' | 'error'>;
+    options?: {
+        typeAware?: boolean;
+        reportUnusedDisableDirectives?: TLintSeverity;
+    };
+    env?: Record<string, boolean>;
+    ignorePatterns?: string[];
+    rules?: Record<string, TLintRuleEntry>;
+    overrides?: ILintOverride[];
 }
 ```
 
-Source: `packages/dev-configs/src/linters/house/browser-api-patterns.ts`
+Source: `packages/dev-configs/src/linters/lint-types.ts`
 
-## `IFrameworkApiPattern`
+## `ILintOverride`
 
 *interface*
 
-One hand-written form `@venizia/prefer-framework-api` reports anywhere in a file.
+Rules for the files that match one of the globs. A glob matches from the folder of the config file, so start it with a double star and a slash.
 
 ```ts
-export interface IFrameworkApiPattern {
-    /** The name `ignore` takes to switch the row off. */
-    id: string;
-    match: TFrameworkApiMatch;
-    /** The whole message. */
+export interface ILintOverride {
+    files: string[];
+    rules?: Record<string, TLintRuleEntry>;
+    plugins?: string[];
+    jsPlugins?: TLintJsPlugin[];
+}
+```
+
+Source: `packages/dev-configs/src/linters/lint-types.ts`
+
+## `ILintPlugin`
+
+*interface*
+
+A plugin of lint rules, registered in a config under a name of its own.
+
+```ts
+export interface ILintPlugin {
+    meta?: {
+        name: string;
+    };
+    rules: Record<string, ILintRule>;
+}
+```
+
+Source: `packages/dev-configs/src/linters/lint-types.ts`
+
+## `ILintPresetOptions`
+
+*interface*
+
+Options of `BaseLintConfig.create` and of the presets built on it. Paths to skip are `ignorePatterns` in `lint.toml`.
+
+```ts
+export interface ILintPresetOptions {
+    /** JS plugins of the project, a package name or a path from the folder of the config file. The house plugin is always registered. */
+    jsPlugins?: TLintJsPlugin[];
+    /** Rules the project sets or changes for every file; they win over the house rules. */
+    rules?: Record<string, TLintRuleEntry>;
+    /** Rules for some files, after everything else. A glob starts with a double star and a slash: it matches from the folder of the config file. */
+    overrides?: ILintOverride[];
+}
+```
+
+Source: `packages/dev-configs/src/linters/preset.ts`
+
+## `ILintRule`
+
+*interface*
+
+A lint rule as ESLint, oxlint and bun lint read a plugin: a meta object and a create function. The loose
+create is on purpose: each rule types its own context, and this type must not name a package a project
+does not install.
+
+```ts
+export interface ILintRule {
+    meta?: object;
+    create(context: never): any;
+}
+```
+
+Source: `packages/dev-configs/src/linters/lint-types.ts`
+
+## `IRestrictedImportPath`
+
+*interface*
+
+One forbidden import path, with the message the author sees.
+
+```ts
+export interface IRestrictedImportPath {
+    name: string;
     message: string;
-    /** The row applies only in a package that depends on a package whose name starts with this. */
-    dependsOn?: string;
-    /** The package that writes the API: the row is not reported in it. */
-    owner?: string;
+    importNames?: string[];
 }
 ```
 
-Source: `packages/dev-configs/src/linters/house/framework-api-patterns.ts`
+Source: `packages/dev-configs/src/linters/rules/no-restricted-imports.rule.ts`
 
-## `ImportSupport`
+## `IRestrictedImportPattern`
 
-*class*
+*interface*
 
-Adds the import a rule's autofix needs, once, and not at all when the name is already in scope.
+One forbidden import pattern: a glob group with the message the author sees.
 
 ```ts
-export declare class ImportSupport {
-    /** The top-level declaration types that bring a name into the file. */
-    private static readonly DECLARATIONS;
-    /** The name a top-level statement declares, whether or not it is exported. */
-    private static declaredName;
-    /** Whether the file imports `name`. */
-    static isImported(opts: {
-        context: Rule.RuleContext;
-        name: string;
-    }): boolean;
-    /** Whether the file declares `name` itself at the top level (a copy or a stand-in, not an import). */
-    static isDeclared(opts: {
-        context: Rule.RuleContext;
-        name: string;
-    }): boolean;
-    /** The name the file binds the import `name` to (`TNullable as N` answers `N`), or `undefined` when it does not import it. */
-    static importedAs(opts: {
-        context: Rule.RuleContext;
-        name: string;
-        asValue?: boolean;
-    }): string | undefined;
-    /** Whether `name` is imported (under its own name or an alias) or declared at the top level of the file. */
-    static isInScope(opts: {
-        context: Rule.RuleContext;
-        name: string;
-    }): boolean;
-    /**
-     * Whether an import can be added to this file: it is an ES module (it has an import or an export) and not a declaration
-     * file. An import added to a script, or to an ambient `.d.ts`, would turn it into a module and change what it declares.
-     */
-    static canAdd(opts: {
-        context: Rule.RuleContext;
-    }): boolean;
-    /** The statement the new import goes before when the file has no import: the first one after the leading directives (`'use client'`). */
-    private static firstAfterDirectives;
-    /**
-     * The fixes that import `name` from `source`: after the last import, or before the first statement that is not a
-     * directive. None when the name is already in scope; `undefined` when an import cannot be added to this file.
-     */
-    static ensure(opts: {
-        context: Rule.RuleContext;
-        fixer: Rule.RuleFixer;
-        name: string;
-        source: string;
-        isType: boolean;
-    }): Array<Rule.Fix> | undefined;
-    /**
-     * The fix that adds `name` to an import the file already has from `source`, when that import is a plain named list: a
-     * second `import { ... } from 'same-module'` line is what `no-duplicate-imports` reports. A type goes into an
-     * `import type` list as it is, and into a value list as `type Name`; a value only goes into a value list.
-     */
-    private static mergeInto;
+export interface IRestrictedImportPattern {
+    group: string[];
+    message: string;
 }
 ```
 
-Source: `packages/dev-configs/src/linters/house/import-support.ts`
+Source: `packages/dev-configs/src/linters/rules/no-restricted-imports.rule.ts`
+
+## `IRestrictedProperty`
+
+*interface*
+
+One forbidden property access, with the message the author sees.
+
+```ts
+export interface IRestrictedProperty {
+    property: string;
+    object?: string;
+    message: string;
+}
+```
+
+Source: `packages/dev-configs/src/linters/rules/no-restricted-properties.rule.ts`
 
 ## `IZodSchemaConventionOptions`
 
@@ -570,6 +363,26 @@ export interface IZodSchemaConventionOptions {
 
 Source: `packages/dev-configs/src/linters/house/zod-schema-convention.rule.ts`
 
+## `LinesBetweenClassMembersRule`
+
+*class*
+
+`@venizia/lines-between-class-members`: a blank line between class members, except after a one-line member, so a
+run of one-line properties stays together. Overload signatures stay together too. The options are fixed: the house
+preset is the only one. The fix adds the blank line.
+
+```ts
+export declare class LinesBetweenClassMembersRule {
+    static readonly NAME = "@venizia/lines-between-class-members";
+    static readonly RULE: ILintRule;
+    static build(opts?: {
+        severity?: TLintSeverity;
+    }): TLintRuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/lines-between-class-members.rule.ts`
+
 ## `MaxParamsOwnRule`
 
 *class*
@@ -584,56 +397,61 @@ constructor whose every parameter is injected (`@inject`). A hook's callback (`u
 export declare class MaxParamsOwnRule {
     static readonly NAME = "@venizia/max-params-own";
     static readonly DEFAULT_MAX = 5;
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
         /** @default 'error' */
-        severity?: TRuleSeverity;
+        severity?: TLintSeverity;
         /** @default 5 */
         max?: number;
-    }): Linter.RuleEntry;
+    }): TLintRuleEntry;
 }
 ```
 
 Source: `packages/dev-configs/src/linters/house/max-params-own.rule.ts`
 
-## `namingConventionConfigs`
+## `NamingConventionRule`
 
-*const*
+*class*
 
-The one rule of `eslintConfigs` that oxlint cannot run yet, as a standalone ESLint preset to run
-next to `oxlintConfigs`. It needs no type information, so ESLint stays fast.
-
-```js
-// .configs/lints/eslint.config.mjs
-import { namingConventionConfigs } from '@venizia/dev-configs/linters';
-
-export default namingConventionConfigs;
-```
+`typescript/naming-convention`, owned here. oxlint runs it natively.
+The selectors are the LoopBack 4 set the base preset carried, kept one for one.
 
 ```ts
-export declare const namingConventionConfigs: Linter.Config[];
+export declare class NamingConventionRule {
+    static readonly NAME = "typescript/naming-convention";
+    static readonly SELECTORS: readonly TNamingSelector[];
+    /**
+     * `extraSelectors` are appended, but position decides nothing: typescript-eslint orders selectors by how specific
+     * they are. To let a name through the base type selectors, give a selector a `filter` and `format: null`.
+     */
+    static build(opts?: {
+        severity?: TLintSeverity;
+        extraSelectors?: TNamingSelector[];
+    }): TLintRuleEntry;
+}
 ```
 
-Source: `packages/dev-configs/src/linters/eslint.ts`
+Source: `packages/dev-configs/src/linters/rules/naming-convention.rule.ts`
 
 ## `NoAsyncHookCallbackRule`
 
 *class*
 
-`@venizia/no-async-hook-callback`. A hook never gets an async function: `useEffect(async () => {})` makes the
-callback return a promise where React expects a cleanup function or nothing. Pass a sync callback and handle
-the promise inside it with `.then`, `.catch` and `.finally`. Every argument of a `use[A-Z]...` call is checked,
-`React.useX` too: an async function as the argument, as the value of a property of an object literal
-(`useMutation({ mutationFn: async () => {} })`) and as an element of an array literal. A sync callback that
-builds an async function inside is not an argument and is left alone.
+`@venizia/no-async-hook-callback`. A hook callback is plain Promise style: no `async` function and no `await`
+anywhere inside a `use[A-Z]...` call (`React.useX` too). `useEffect(async () => {})` makes the callback return a
+promise where React expects a cleanup function or nothing, and an `async function load()` declared inside a sync
+callback and called there has the same shape one step down. Handle the promise with `.then`, `.catch` and
+`.finally`. An async function declared outside every hook call (a handler passed to a component) is left alone, and an async generator is not reported.
 
 ```ts
 export declare class NoAsyncHookCallbackRule {
     static readonly NAME = "@venizia/no-async-hook-callback";
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
+    /** The name of the nearest hook call that has `node` among its arguments, at any depth, or `undefined`. */
+    private static hookAround;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        severity?: TLintSeverity;
+    }): TLintSeverity;
 }
 ```
 
@@ -672,10 +490,10 @@ export declare class NoAwaitNewChainRule {
     private static isFirstToRun;
     /** `Response` becomes `response`, `ns.SignJWT` becomes `signJWT`; anything else is `instance`. */
     private static nameOf;
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        severity?: TLintSeverity;
+    }): TLintSeverity;
 }
 ```
 
@@ -701,14 +519,35 @@ The try also catches a synchronous throw of `f()`, which the chain let through. 
 ```ts
 export declare class NoAwaitPromiseChainRule {
     static readonly NAME = "@venizia/no-await-promise-chain";
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        severity?: TLintSeverity;
+    }): TLintSeverity;
 }
 ```
 
 Source: `packages/dev-configs/src/linters/house/no-await-promise-chain.rule.ts`
+
+## `NoCallInLoopHeadRule`
+
+*class*
+
+`@venizia/no-call-in-loop-head`. The head of a `for...of` or `for...in` names what it walks: `for (const item of items)`.
+A call in the head (`for (const entry of Object.entries(map))`) is reported; the iterable goes into a `const` in front
+of the loop. A call inside a function written in the head is not looked at: it runs only if something calls it.
+No fix: a name for the value is the author's.
+
+```ts
+export declare class NoCallInLoopHeadRule {
+    static readonly NAME = "@venizia/no-call-in-loop-head";
+    static readonly RULE: ILintRule;
+    static build(opts?: {
+        severity?: TLintSeverity;
+    }): TLintRuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/no-call-in-loop-head.rule.ts`
 
 ## `NoInlineAwaitRule`
 
@@ -726,10 +565,10 @@ test, an unbraced `if` branch or an arrow expression body; those cases are repor
 ```ts
 export declare class NoInlineAwaitRule {
     static readonly NAME = "@venizia/no-inline-await";
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        severity?: TLintSeverity;
+    }): TLintSeverity;
 }
 ```
 
@@ -746,10 +585,10 @@ any comment between `&&` and the drawn part.
 ```ts
 export declare class NoLeakedRenderRule {
     static readonly NAME = "@venizia/no-leaked-render";
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        severity?: TLintSeverity;
+    }): TLintSeverity;
 }
 ```
 
@@ -766,10 +605,10 @@ args, and the `extra` every IGNIS layer reads.
 ```ts
 export declare class NoNewErrorRule {
     static readonly NAME = "@venizia/no-new-error";
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        severity?: TLintSeverity;
+    }): TLintSeverity;
 }
 ```
 
@@ -796,6 +635,8 @@ export declare class NoParentImportRule {
     private static readonly maps;
     /** A parsed JSON file (a package.json or a tsconfig without comments), or `undefined` when it cannot be read: a broken file never stops a lint run, the import is reported without a fix. */
     private static readManifest;
+    /** The extensions the `#src/*<ext>` keys of an `imports` field name. */
+    private static extensionsOf;
     /** The import map of the package that owns `directory`, or `undefined` when it has none for `#src/*`. */
     private static mapOf;
     /**
@@ -816,14 +657,59 @@ export declare class NoParentImportRule {
     private static indexSuffix;
     /** Whether the package's tsconfig `paths` maps `#src/*` to a folder index as well. */
     private static pathsResolveFolders;
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): Linter.RuleEntry;
+        severity?: TLintSeverity;
+    }): TLintRuleEntry;
 }
 ```
 
 Source: `packages/dev-configs/src/linters/house/no-parent-import.rule.ts`
+
+## `NoRestrictedImportsRule`
+
+*class*
+
+`no-restricted-imports`. The base forbids the whole of lodash, which defeats tree-shaking.
+
+```ts
+export declare class NoRestrictedImportsRule {
+    static readonly NAME = "no-restricted-imports";
+    static readonly PATHS: readonly IRestrictedImportPath[];
+    static build(opts?: {
+        severity?: TLintSeverity;
+        extraPaths?: IRestrictedImportPath[];
+        extraPatterns?: IRestrictedImportPattern[];
+    }): [TLintSeverity, {
+        paths: IRestrictedImportPath[];
+        patterns?: IRestrictedImportPattern[];
+    }];
+}
+```
+
+Source: `packages/dev-configs/src/linters/rules/no-restricted-imports.rule.ts`
+
+## `NoRestrictedPropertiesRule`
+
+*class*
+
+`no-restricted-properties`. The default bans what exists only in a secure context (https,
+localhost): on a plain-http LAN origin or in a WebView, `crypto.randomUUID` is `undefined` and the
+first call throws. Catches the call, `globalThis.crypto.randomUUID`, the bracket form and
+destructuring; leaves `getRandomValues` alone.
+
+```ts
+export declare class NoRestrictedPropertiesRule {
+    static readonly NAME = "no-restricted-properties";
+    static readonly SECURE_CONTEXT: readonly IRestrictedProperty[];
+    static build(opts?: {
+        severity?: TLintSeverity;
+        extraProperties?: IRestrictedProperty[];
+    }): TLintRuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/rules/no-restricted-properties.rule.ts`
 
 ## `NoReturnAwaitRule`
 
@@ -836,10 +722,10 @@ Source: `packages/dev-configs/src/linters/house/no-parent-import.rule.ts`
 ```ts
 export declare class NoReturnAwaitRule {
     static readonly NAME = "@venizia/no-return-await";
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        severity?: TLintSeverity;
+    }): TLintSeverity;
 }
 ```
 
@@ -864,11 +750,12 @@ export declare class NoShadowFrameworkTypeRule {
     static readonly DEFAULT_MIN_LENGTH = 4;
     /** Whether an interface lists `name` (bare or through a namespace import) among the types it extends. */
     private static extendsSameName;
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
+        severity?: TLintSeverity;
         allow?: Array<string>;
-    }): Linter.RuleEntry;
+        minLength?: number;
+    }): TLintRuleEntry;
 }
 ```
 
@@ -892,16 +779,16 @@ log is a decision. A deliberate silent catch carries an `eslint-disable-next-lin
 ```ts
 export declare class NoSilentCatchRule {
     static readonly NAME = "@venizia/no-silent-catch";
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        severity?: TLintSeverity;
+    }): TLintSeverity;
 }
 ```
 
 Source: `packages/dev-configs/src/linters/house/no-silent-catch.rule.ts`
 
-## `NoTypedRequestJsonRule`
+## `NoTypedRequestJSONRule`
 
 *class*
 
@@ -910,61 +797,117 @@ the client never promised. Declare the body schema on the route and read `contex
 validate what `req.json()` answers with zod. `req.json()` without a type argument is not reported.
 
 ```ts
-export declare class NoTypedRequestJsonRule {
+export declare class NoTypedRequestJSONRule {
     static readonly NAME = "@venizia/no-typed-request-json";
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        severity?: TLintSeverity;
+    }): TLintSeverity;
 }
 ```
 
 Source: `packages/dev-configs/src/linters/house/no-typed-request-json.rule.ts`
 
-## `NoUnbracedCaseRule`
+## `NoUnitSuffixedQuantityRule`
 
 *class*
 
-`@venizia/no-unbraced-case`: the statements of a `case` or `default` sit in one block, `case 'a': { ... }`.
-It is the ESLint twin of oxlint's `unicorn/switch-case-braces` (`SwitchCaseBracesRule`, mode `always`).
-Stacked labels with no statements stay as written. The fix wraps the statements in `{ }`.
+`@venizia/no-unit-suffixed-quantity` (V-C09-005). A duration or a size in an exported option or public member is
+`{ value, unit }` (`IDuration`, `ISize`) and its name has no unit: `timeout`, not `timeoutMs`, and not a bare number
+named `timeout` either. It reports a `number` (or `number[]`) property of an exported interface, type alias or class
+(a `protected` one too) whose name ends in `Ms`, `Seconds`, `Minutes`, `Hours`, `Days`, `Bytes` and the like, or is a
+time word (`timeout`, `delay`, `interval`, `ttl`, `maxAge`, `expiresIn`, `duration`...). Not reported: a `private` member, a
+declaration that is not exported, a type inside a function body, and a name that is a point in time or a count (the
+default `allowed` pattern: `offset*`, `atEpoch*`, `expireAt`, `*EpochSec`). `allowed` replaces that pattern. A member with no
+annotation is read from a numeric literal value (`protected readonly delayMs = 1`).
 
 ```ts
-export declare class NoUnbracedCaseRule {
-    static readonly NAME = "@venizia/no-unbraced-case";
-    static readonly RULE: Rule.RuleModule;
+export declare class NoUnitSuffixedQuantityRule {
+    static readonly NAME = "@venizia/no-unit-suffixed-quantity";
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-    }): Linter.RuleEntry;
+        severity?: TLintSeverity;
+        allowed?: string;
+    }): TLintRuleEntry;
 }
 ```
 
-Source: `packages/dev-configs/src/linters/house/no-unbraced-case.rule.ts`
+Source: `packages/dev-configs/src/linters/house/no-unit-suffixed-quantity.rule.ts`
 
-## `paddingConfigs`
+## `NoUnusedVarsRule`
 
-*const*
+*class*
 
-The blank-line padding rules: after imports, before a `return`, between class members, around block-like statements.
-ESLint-only: oxlint has none of the four rules.
-They need the TypeScript parser of `namingConventionConfigs` or `eslintConfigs`.
+`no-unused-vars`. Unused arguments pass: an override keeps its signature. A `_name` variable is an omitted value (`{ page: _page, ...rest }`) and passes too.
 
 ```ts
-export declare const paddingConfigs: Linter.Config[];
+export declare class NoUnusedVarsRule {
+    static readonly NAME = "no-unused-vars";
+    static build(opts?: {
+        /** @default 'error' */
+        severity?: TLintSeverity;
+        /** @default 'all' */
+        vars?: TUnusedVarsScope;
+        /** @default 'none' */
+        args?: TUnusedArgsMode;
+        /** @default false */
+        ignoreRestSiblings?: boolean;
+        /** Names that may stay unused, e.g. `^_` - a placeholder a signature needs. */
+        argsIgnorePattern?: string;
+        /** @default '^_' */
+        varsIgnorePattern?: string;
+        caughtErrorsIgnorePattern?: string;
+        destructuredArrayIgnorePattern?: string;
+    }): [
+        TLintSeverity,
+        {
+            vars: TUnusedVarsScope;
+            args: TUnusedArgsMode;
+            ignoreRestSiblings: boolean;
+            varsIgnorePattern: string;
+            argsIgnorePattern?: string;
+            caughtErrorsIgnorePattern?: string;
+            destructuredArrayIgnorePattern?: string;
+        }
+    ];
+}
 ```
 
-Source: `packages/dev-configs/src/linters/padding.ts`
+Source: `packages/dev-configs/src/linters/rules/no-unused-vars.rule.ts`
+
+## `PaddingLineBetweenStatementsRule`
+
+*class*
+
+`@venizia/padding-line-between-statements`: a blank line after the imports, before a `return` that follows another
+statement, and around every block-like statement (a statement that ends in a block: `if`, `for`, `try`, a function,
+a class, an immediately invoked function). Stacked `case` labels stay together, or `no-fallthrough` reads the empty one
+as a fall-through. The options are fixed: the house preset is the only one. The fix adds the blank line.
+
+```ts
+export declare class PaddingLineBetweenStatementsRule {
+    static readonly NAME = "@venizia/padding-line-between-statements";
+    static readonly RULE: ILintRule;
+    static build(opts?: {
+        severity?: TLintSeverity;
+    }): TLintRuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/padding-line-between-statements.rule.ts`
 
 ## `PreferExecutionSleepRule`
 
 *class*
 
 `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is
-`Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). Only that exact shape is reported: a callback that
-does anything else is not a sleep.
+`Execution.sleep({ duration })` (`@venizia/ignis-helpers/core`). The callback may be a short arrow, or a block with the one
+`setTimeout(resolve, ms);` statement (or `return setTimeout(resolve, ms);`). A callback that does anything else is
+not a sleep.
 
-The fix replaces the expression and adds the import; `source` is where `Execution` comes from, `null` turns
-the fix off.
+The fix replaces the expression with `{ value: <delay>, unit: DurationUnits.MILLISECOND }` and adds the `Execution`
+import; it needs `DurationUnits` already imported as a value, and without it the finding is reported but not fixed.
+`source` is where `Execution` comes from, `null` (or `false`, the spelling a `lint.toml` has) turns the fix off.
 
 ```ts
 export declare class PreferExecutionSleepRule {
@@ -972,7 +915,7 @@ export declare class PreferExecutionSleepRule {
     static readonly DEFAULT_SOURCE = "@venizia/ignis-helpers/core";
     /** The `setTimeout(<resolve>, <delay>)` call a sleep callback consists of, or `undefined`. */
     private static delayOf;
-    /** `Execution.sleep({ ms })`, with the shorthand when the delay is a variable named `ms`. */
+    /** `Execution.sleep({ duration: { value: <delay>, unit: DurationUnits.MILLISECOND } })`, written with the names the file imports them as. */
     private static call;
     /**
      * Whether the file binds `Execution` to something else: an import from a module other than the helpers or the
@@ -981,12 +924,192 @@ export declare class PreferExecutionSleepRule {
     private static isForeign;
     /** Whether `setTimeout` at `node` resolves to a binding of the file (not the global timer). */
     private static isRebound;
-    static readonly RULE: Rule.RuleModule;
+    static readonly RULE: ILintRule;
     static build(opts?: {
-        severity?: TRuleSeverity;
-        source?: string | null;
-    }): Linter.RuleEntry;
+        severity?: TLintSeverity;
+        source?: string | null | false;
+    }): TLintRuleEntry;
 }
 ```
 
 Source: `packages/dev-configs/src/linters/house/prefer-execution-sleep.rule.ts`
+
+## `PreferFrameworkAPIRule`
+
+*class*
+
+`@venizia/prefer-framework-api`. A browser API that `@venizia/ardor-react` wraps in a hook (`window.matchMedia`, a
+`ResizeObserver`, `navigator.onLine`, a `beforeunload` listener, `navigator.clipboard.writeText`, `window.confirm`...) is
+used through the hook, which owns the subscribe and cleanup. The rows are `BrowserAPIPatterns.TABLE`; the message names
+the hook. The rule is for apps: the package that ships the hooks (the nearest `package.json` is named
+`@venizia/ardor-react`) is not reported.
+
+The rows of `FrameworkAPIPatterns.TABLE` and of the `extra` option are not about React: they report anywhere in a file,
+with their own message, in a package their `dependsOn` and `owner` allow.
+
+For the hook rows, only a reference to the global is reported: a `window`, `navigator` or `document` the file binds itself is not. And only
+where a hook can be called: in a component (a PascalCase function that draws JSX) or a hook (`useX`), see `isInReact`. A
+module function, a class and an event handler making a one-off call are left alone. Hooks the author wants to bypass on
+purpose take an `eslint-disable-next-line` with the reason, or `ignore` lists pattern ids.
+
+```ts
+export declare class PreferFrameworkAPIRule {
+    static readonly NAME = "@venizia/prefer-framework-api";
+    /** The dotted text of `a.b.c` (identifiers only), or `undefined` for anything else. */
+    private static pathOf;
+    /** `window.navigator.onLine` is `navigator.onLine`. */
+    private static withoutGlobalRoot;
+    /** Whether the root identifier of `path` is the global one: no scope of the file binds it. */
+    private static isGlobal;
+    private static readonly FUNCTIONS;
+    /** Whether a function has JSX anywhere in it: with a PascalCase name, that is a component. */
+    private static readonly jsxCache;
+    private static containsJsx;
+    /** The name a function is known by: its own, or the variable it is assigned to (through one `memo(...)` / `forwardRef(...)`). */
+    private static nameOf;
+    /** A hook (`useX`), or a component: a PascalCase function that draws JSX. */
+    private static isReactFunction;
+    /** Whether `fn` is an argument of a hook call (`useEffect(() => ...)`): the callback runs for the component or the hook. */
+    private static isHookCallback;
+    /**
+     * Whether `node` is in a component or a hook, which is where a hook can be called. A subscription (a listener, an
+     * observer) counts through any handler or helper on the way up: it belongs in a hook. A plain read (`window.innerWidth`,
+     * `window.confirm`) counts only in the body of the component or the hook, or in a callback it hands to a hook
+     * (`useEffect`, `useMemo`): inside an event handler, or outside every component (a module function, a class), it is a
+     * one-off call a hook cannot make.
+     */
+    private static isInReact;
+    /** A dev tool's own configuration: what it names never reaches a browser or a deployment (a dev server's proxy target). */
+    private static readonly DEV_TOOL_CONFIG;
+    /** The rows that apply in a file of this package: the table and `extra`, less the ignored ones. */
+    private static rowsFor;
+    /** The listeners the rows outside React need, by node type or selector. */
+    private static rowListeners;
+    /** The name of `a.name` or `a['name']`; empty for `a[name]`, whose name the file does not state. */
+    private static memberName;
+    /** The field each type of an `extra` row cannot do without. */
+    private static readonly ROW_FIELDS;
+    /** Whether an `extra` entry is a row this rule can run. The option schema refuses the others before it gets here. */
+    private static isRow;
+    /** The schema of the `match` of an `extra` row: one shape per type, each with its own field required. */
+    private static matchSchema;
+    /**
+     * Whether `node` is assigned to or deleted, rather than read. A member that a destructuring pattern writes
+     * (`[process.env.APP_ENV_A] = values`) counts as a read and is reported.
+     */
+    private static isWritten;
+    private static readonly FALLBACK_KEYS;
+    /** Whether `node` is the value used when another is missing. */
+    private static isFallback;
+    /** Whether an import declaration brings in types only. */
+    private static isTypeOnly;
+    /** One listener object: two rows that visit the same node both run. */
+    private static merge;
+    static readonly RULE: ILintRule;
+    /**
+     * `hooks: false` leaves out the rows of `BrowserAPIPatterns`, for code that is not React: a `use...` function of another
+     * library reads as a hook. An entry that sets options replaces the earlier ones, so it states `hooks` again.
+     */
+    static build(opts?: {
+        severity?: TLintSeverity;
+        hooks?: boolean;
+        ignore?: ReadonlyArray<string>;
+        extra?: ReadonlyArray<IFrameworkAPIPattern>;
+    }): TLintRuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/prefer-framework-api.rule.ts`
+
+## `PreferHTTPMethodRule`
+
+*class*
+
+`@venizia/prefer-http-method`. An HTTP method written by hand (`method: 'get'`) is `HTTP.Methods.GET`
+(`@venizia/ignis-helpers/common`). Read where the syntax says it is one: `method`, `verb` or `httpMethod` in a route
+config or a request, and a variable or parameter of those names.
+
+The fix is offered for a string that is exactly the constant's value (lowercase), so what is sent does not change,
+and for an uppercase one where the framework reads it (see `isFrameworkRead`). Anything else is reported only:
+the constants are lowercase, and the platform `fetch` does not uppercase `patch`.
+
+It reads syntax only. Another client reached through `require`, a dynamic `import()` or a sub-path of its package
+is not seen, and neither is a `send` on a client socket that carries a `path`: check the diff `--fix` makes. It applies in a project that depends on an IGNIS
+package. `source` is where `HTTP` is imported from; `null` turns the import, and so the fix, off.
+
+```ts
+export declare class PreferHTTPMethodRule {
+    static readonly NAME = "@venizia/prefer-http-method";
+    static readonly DEFAULT_SOURCE = "@venizia/ignis-helpers/common";
+    static readonly RULE: ILintRule;
+    static build(opts?: {
+        severity?: TLintSeverity;
+        source?: string | null;
+    }): TLintRuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/prefer-http-method.rule.ts`
+
+## `PreferNullishCoalescingRule`
+
+*class*
+
+`typescript/prefer-nullish-coalescing`, type-aware. Options are oxlint's, passed through.
+
+```ts
+export declare class PreferNullishCoalescingRule {
+    static readonly NAME = "typescript/prefer-nullish-coalescing";
+    static build(opts?: {
+        severity?: TLintSeverity;
+        ignoreConditionalTests?: boolean;
+        ignoreMixedLogicalExpressions?: boolean;
+        ignoreTernaryTests?: boolean;
+        /** Allow `||` / `||=` where the left side is this primitive, e.g. `{ string: true, number: true }`. */
+        ignorePrimitives?: {
+            bigint?: boolean;
+            boolean?: boolean;
+            number?: boolean;
+            string?: boolean;
+        };
+    }): TLintRuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/rules/prefer-nullish-coalescing.rule.ts`
+
+## `PreferPromiseAllRule`
+
+*class*
+
+`@venizia/prefer-promise-all`. Two awaited declarations in a row where the second does not use what the first
+declares start together: `const [a, b] = await Promise.all([f(), g()])`. It reports and never fixes: it cannot see
+whether the second call depends on an effect of the first, only on its result. A `using` declaration is skipped
+(the order of acquire and dispose matters), and so are two calls on one transaction or connection (an identifier
+such as `tx`, `trx`, `transaction`, `conn` or `connection`, also as `this.tx`): they run one after the other.
+
+```ts
+export declare class PreferPromiseAllRule {
+    static readonly NAME = "@venizia/prefer-promise-all";
+    static readonly RULE: ILintRule;
+    /**
+     * What the awaited call chain of a declaration goes through: the name it starts on (`tx` in
+     * `tx.insert(u).values(x)`, `trx` in `this.trx.run(x)`, the member read off `this`) and whether any call of the
+     * chain is handed a `transaction` property in an options object.
+     */
+    private static chainOf;
+    /** Whether an object literal among `nodes` has a `transaction` (or `tx`, `trx`) key, also in a nested object. */
+    private static hasTransactionProperty;
+    /** Two declarations whose calls go through the same transaction or connection, or both hand one in. */
+    private static isShared;
+    /** `const x = await ...` with one declarator, not a `using` one. */
+    private static isAwaitedDeclaration;
+    /** Whether a name `declaration` declares is read anywhere in `statement`. */
+    private static isUsedIn;
+    static build(opts?: {
+        severity?: TLintSeverity;
+    }): TLintSeverity;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/prefer-promise-all.rule.ts`

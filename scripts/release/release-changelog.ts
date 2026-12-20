@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GithubRelease, GithubReleaseConstants } from './github-release';
-import { ReleaseTracks } from './release-track';
 import { ReleaseStampConstants, ReleaseStampText } from './merge-back';
+import { ReleaseTracks } from './release-track';
 import type { IReleasePlanSummary } from './release-track';
 
 /**

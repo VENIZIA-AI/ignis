@@ -1,8 +1,8 @@
-import { HttpResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { HTTPResponseReader } from '#src/modules/network/http-request/fetcher/common/response-reader';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 
-describe('HttpResponseReader.readFile', () => {
+describe('HTTPResponseReader.readFile', () => {
   test('a 200 gives the blob, the type and the filename, `filename*` first', async () => {
     const response = new Response('abc', {
       headers: {
@@ -11,7 +11,7 @@ describe('HttpResponseReader.readFile', () => {
       },
     });
 
-    const file = await HttpResponseReader.readFile({ response });
+    const file = await HTTPResponseReader.readFile({ response });
 
     const result = await file.blob.text();
     expect(result).toBe('abc');
@@ -20,7 +20,7 @@ describe('HttpResponseReader.readFile', () => {
   });
 
   test('a 200 without Content-Disposition has no filename', async () => {
-    const file = await HttpResponseReader.readFile({
+    const file = await HTTPResponseReader.readFile({
       response: new Response('x', { headers: { 'content-type': 'application/pdf' } }),
     });
 
@@ -34,8 +34,8 @@ describe('HttpResponseReader.readFile', () => {
       headers: { 'content-type': 'application/json' },
     });
 
-    const failure = await RejectionUtility.rejectionOf({
-      task: HttpResponseReader.readFile({ response }),
+    const failure = await Rejection.of({
+      task: HTTPResponseReader.readFile({ response }),
     });
 
     expect(failure).toMatchObject({ statusCode: 404, message: 'No such file' });

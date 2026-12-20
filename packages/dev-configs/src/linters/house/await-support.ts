@@ -7,11 +7,13 @@ export const STATEMENT_LISTS = new Set<string>([
   AstNodeTypes.STATIC_BLOCK,
   AstNodeTypes.SWITCH_CASE,
 ]);
+
 export const FUNCTION_TYPES = new Set<string>([
   AstNodeTypes.FUNCTION_DECLARATION,
   AstNodeTypes.FUNCTION_EXPRESSION,
   AstNodeTypes.ARROW_FUNCTION_EXPRESSION,
 ]);
+
 /** The child of a statement that runs exactly once, before anything else of that statement. */
 const HEAD_FIELD: Record<string, string> = {
   IfStatement: 'test',
@@ -22,6 +24,7 @@ const HEAD_FIELD: Record<string, string> = {
   ReturnStatement: 'argument',
   ThrowStatement: 'argument',
 };
+
 /** Nodes that evaluate to a value without doing anything else, so running them later or earlier changes nothing. */
 const PURE_LEAVES = new Set([
   AstNodeTypes.IDENTIFIER,
@@ -31,6 +34,7 @@ const PURE_LEAVES = new Set([
   AstNodeTypes.FUNCTION_EXPRESSION,
   AstNodeTypes.PRIVATE_IDENTIFIER,
 ]);
+
 /** Wrappers whose parentheses around an `await` carry no meaning once the `await` is a name. */
 const GROUPING_PARENTS = new Set([
   AstNodeTypes.MEMBER_EXPRESSION,
@@ -129,13 +133,24 @@ export class AwaitSupport {
   static isPure(opts: { node: unknown }): boolean {
     const { node } = opts;
     const type = AstNode.getType({ node }) ?? '';
-    const pure = (child: unknown) => AwaitSupport.isPure({ node: child });
-    const field = (key: string) => AstNode.readField({ node, key });
+
+    const pure = (child: unknown) => {
+      return AwaitSupport.isPure({ node: child });
+    };
+
+    const field = (key: string) => {
+      return AstNode.readField({ node, key });
+    };
 
     const all = (key: string) => {
       const list = AstNode.readField({ node, key });
 
-      return Array.isArray(list) && list.every((entry) => entry === null || pure(entry));
+      return (
+        Array.isArray(list) &&
+        list.every((entry) => {
+          return entry === null || pure(entry);
+        })
+      );
     };
 
     if (
@@ -151,25 +166,86 @@ export class AwaitSupport {
     }
 
     const parts = new Map<string, () => boolean>([
-      [AstNodeTypes.TEMPLATE_LITERAL, () => all('expressions')],
-      [AstNodeTypes.MEMBER_EXPRESSION, () => pure(field('object')) && pure(field('property'))],
-      [AstNodeTypes.ARRAY_EXPRESSION, () => all('elements')],
-      [AstNodeTypes.OBJECT_EXPRESSION, () => all('properties')],
-      [AstNodeTypes.PROPERTY, () => pure(field('key')) && pure(field('value'))],
-      [AstNodeTypes.SPREAD_ELEMENT, () => pure(field('argument'))],
+      [
+        AstNodeTypes.TEMPLATE_LITERAL,
+        () => {
+          return all('expressions');
+        },
+      ],
+      [
+        AstNodeTypes.MEMBER_EXPRESSION,
+        () => {
+          return pure(field('object')) && pure(field('property'));
+        },
+      ],
+      [
+        AstNodeTypes.ARRAY_EXPRESSION,
+        () => {
+          return all('elements');
+        },
+      ],
+      [
+        AstNodeTypes.OBJECT_EXPRESSION,
+        () => {
+          return all('properties');
+        },
+      ],
+      [
+        AstNodeTypes.PROPERTY,
+        () => {
+          return pure(field('key')) && pure(field('value'));
+        },
+      ],
+      [
+        AstNodeTypes.SPREAD_ELEMENT,
+        () => {
+          return pure(field('argument'));
+        },
+      ],
       [
         AstNodeTypes.UNARY_EXPRESSION,
-        () => field('operator') !== 'delete' && pure(field('argument')),
+        () => {
+          return field('operator') !== 'delete' && pure(field('argument'));
+        },
       ],
-      [AstNodeTypes.BINARY_EXPRESSION, () => pure(field('left')) && pure(field('right'))],
-      [AstNodeTypes.LOGICAL_EXPRESSION, () => pure(field('left')) && pure(field('right'))],
+      [
+        AstNodeTypes.BINARY_EXPRESSION,
+        () => {
+          return pure(field('left')) && pure(field('right'));
+        },
+      ],
+      [
+        AstNodeTypes.LOGICAL_EXPRESSION,
+        () => {
+          return pure(field('left')) && pure(field('right'));
+        },
+      ],
       [
         AstNodeTypes.CONDITIONAL_EXPRESSION,
-        () => ['test', 'consequent', 'alternate'].every((key) => pure(field(key))),
+        () => {
+          return ['test', 'consequent', 'alternate'].every((key) => {
+            return pure(field(key));
+          });
+        },
       ],
-      [AstNodeTypes.AS_EXPRESSION, () => pure(field('expression'))],
-      [AstNodeTypes.NON_NULL_EXPRESSION, () => pure(field('expression'))],
-      [AstNodeTypes.SATISFIES_EXPRESSION, () => pure(field('expression'))],
+      [
+        AstNodeTypes.AS_EXPRESSION,
+        () => {
+          return pure(field('expression'));
+        },
+      ],
+      [
+        AstNodeTypes.NON_NULL_EXPRESSION,
+        () => {
+          return pure(field('expression'));
+        },
+      ],
+      [
+        AstNodeTypes.SATISFIES_EXPRESSION,
+        () => {
+          return pure(field('expression'));
+        },
+      ],
     ]);
 
     return parts.get(type)?.() ?? false;
@@ -204,7 +280,9 @@ export class AwaitSupport {
           const value = AstNode.readField({ node, key });
           const entries = Array.isArray(value) ? value : [value];
 
-          return entries.some((entry) => entry && entry !== opts.awaitNode && visit(entry));
+          return entries.some((entry) => {
+            return entry && entry !== opts.awaitNode && visit(entry);
+          });
         });
       }
 

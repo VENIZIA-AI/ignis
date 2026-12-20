@@ -4,28 +4,29 @@
   "private": true,
   "description": "IGNIS as a Backend-for-Frontend inside a browser Worker - the same controllers, served from PGlite in OPFS, with no server running",
   "type": "module",
+  "imports": {
+    "#src/*": "./src/worker/*.js"
+  },
   "scripts": {
     "server:dev": "APP_ENV_PGLITE_DATA_DIR=opfs-ahp://ignis-browser-bff vite --config .configs/builders/vite.config.ts",
     "compile": "sh scripts/compile.sh",
     "typecheck": "bun check",
-    "lint": "devz lint",
-    "lint:fix": "devz lint --fix",
-    "test": "bun test --max-concurrency=6",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off",
+    "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
+    "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload --max-concurrency=6",
     "clean": "sh scripts/clean.sh"
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-rc.0",
     "@electric-sql/pglite": "^0.6.3",
     "@hono/zod-openapi": "catalog:",
-    "@minimaltech/ra-core-infra": "0.0.3-17",
-    "@reduxjs/toolkit": "^2.16.0",
     "@venizia/ignis-connectors": "workspace:*",
     "@venizia/ignis-filter": "workspace:*",
     "@venizia/ignis-helpers": "workspace:*",
     "@venizia/ignis-inversion": "workspace:*",
     "@venizia/ignis-kernel": "workspace:*",
     "@venizia/ignis-worker": "workspace:*",
-    "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "catalog:",
@@ -34,9 +35,7 @@
     "ra-core": "^5.15.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-redux": "^9.3.1",
     "reflect-metadata": "catalog:",
-    "socket.io-client": "catalog:",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
@@ -48,14 +47,11 @@
     "@venizia/dev-configs": "workspace:*",
     "@venizia/ignis-boot": "workspace:*",
     "@vitejs/plugin-react": "^6.3.1",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "tailwindcss": "^4.3.5",
     "typescript": "catalog:",
     "vite": "^8.4.2"
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

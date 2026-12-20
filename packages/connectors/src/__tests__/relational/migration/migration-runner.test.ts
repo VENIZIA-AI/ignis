@@ -1,8 +1,8 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import type { IRelationalDriver, TRelationalDialect } from '#src/relational/core/drivers/index';
+import { RelationalMigrationRunner } from '#src/relational/core/migrations/index';
+import type { IMigration } from '#src/relational/core/migrations/index';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
-import { RelationalMigrationRunner } from '@/relational/core/migrations';
-import type { IMigration } from '@/relational/core/migrations';
-import type { IRelationalDriver, TRelationalDialect } from '@/relational/core/drivers';
 
 /**
  * Records every statement in order, so the tests assert the SEQUENCE - which is the whole point of
@@ -23,42 +23,60 @@ const buildFakeDriver = (opts?: {
 
   const driver: IRelationalDriver<unknown> = {
     dialect: opts?.dialect,
-    createConnector: () => ({}),
-    getClient: () => ({}),
-    end: async () => undefined,
-    acquire: async () => ({
-      connector: {},
-      execute: async (executeOpts: { statement: string }) => {
-        statements.push(executeOpts.statement);
+    createConnector: () => {
+      return {};
+    },
+    getClient: () => {
+      return {};
+    },
+    end: async () => {
+      return undefined;
+    },
+    acquire: async () => {
+      return {
+        connector: {},
+        execute: async (executeOpts: { statement: string }) => {
+          statements.push(executeOpts.statement);
 
-        if (opts?.failOn?.test(executeOpts.statement)) {
-          throw new Error(`boom: ${executeOpts.statement}`);
-        }
+          if (opts?.failOn?.test(executeOpts.statement)) {
+            throw new Error(`boom: ${executeOpts.statement}`);
+          }
 
-        const command = executeOpts.statement === 'COMMIT' ? opts?.commitCommand : undefined;
+          const command = executeOpts.statement === 'COMMIT' ? opts?.commitCommand : undefined;
 
-        return { count: 0, command };
-      },
-      query: async <R>(queryOpts: { statement: string }) => {
-        statements.push(queryOpts.statement);
+          return { count: 0, command };
+        },
+        query: async <R>(queryOpts: { statement: string }) => {
+          statements.push(queryOpts.statement);
 
-        if (queryOpts.statement.includes('pg_namespace')) {
-          const found = (opts?.schemas ?? []).filter((schema) =>
-            queryOpts.statement.endsWith(`'${schema}'`),
-          );
+          if (queryOpts.statement.includes('pg_namespace')) {
+            const found = (opts?.schemas ?? []).filter((schema) => {
+              return queryOpts.statement.endsWith(`'${schema}'`);
+            });
 
-          return found.map((name) => ({ name })) as Array<R>;
-        }
+            return found.map((name) => {
+              return { name };
+            }) as Array<R>;
+          }
 
-        return [...ledger].map((name) => ({ name })) as Array<R>;
-      },
-      release: () => {
-        releaseCount += 1;
-      },
-    }),
+          return [...ledger].map((name) => {
+            return { name };
+          }) as Array<R>;
+        },
+        release: () => {
+          releaseCount += 1;
+        },
+      };
+    },
   };
 
-  return { driver, statements, releaseCount: () => releaseCount };
+  return {
+    driver,
+    statements,
+    releaseCount: () => {
+      return releaseCount;
+    },
+  };
 };
 
 const MIGRATIONS: ReadonlyArray<IMigration> = [
@@ -72,7 +90,7 @@ describe('RelationalMigrationRunner', () => {
 
     const runner = new RelationalMigrationRunner({ driver });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({ migrations: MIGRATIONS }),
       message: /rolled back and nothing was saved/,
     });
@@ -132,7 +150,11 @@ describe('RelationalMigrationRunner', () => {
     expect(String(failure)).toContain('boom');
     expect(statements).toContain('ROLLBACK');
     // The only COMMIT is the ledger table's own: the failed migration never committed.
-    expect(statements.filter((statement) => statement === 'COMMIT')).toHaveLength(1);
+    expect(
+      statements.filter((statement) => {
+        return statement === 'COMMIT';
+      }),
+    ).toHaveLength(1);
 
     // The second migration must NOT run after the first failed - and the connection is not leaked.
     expect(statements).not.toContain('CREATE INDEX notes_id ON notes (id)');
@@ -179,13 +201,20 @@ describe('RelationalMigrationRunner', () => {
     expect(statements).toContain('CREATE TABLE a (id integer);');
     expect(statements).toContain('CREATE TABLE b (id integer);');
     // One BEGIN for the ledger table, one for the migration: the migration's statements share theirs.
-    expect(statements.filter((statement) => statement === 'BEGIN')).toHaveLength(2);
+    expect(
+      statements.filter((statement) => {
+        return statement === 'BEGIN';
+      }),
+    ).toHaveLength(2);
   });
 });
 
 describe("RelationalMigrationRunner's ledger", () => {
-  const ledgerStatements = (statements: Array<string>) =>
-    statements.filter((statement) => /ledger_t|ignis_migrations|SCHEMA/.test(statement));
+  const ledgerStatements = (statements: Array<string>) => {
+    return statements.filter((statement) => {
+      return /ledger_t|ignis_migrations|SCHEMA/.test(statement);
+    });
+  };
 
   const placements: Array<[string, { schema?: string; table?: string } | undefined, string]> = [
     ['omitted', undefined, '"ignis_migrations"'],
@@ -201,13 +230,19 @@ describe("RelationalMigrationRunner's ledger", () => {
     const runner = new RelationalMigrationRunner({ driver, ledger });
     await runner.run({ migrations: [MIGRATIONS[0]!] });
 
-    expect(statements.filter((statement) => statement.includes(expected))).toHaveLength(3);
+    expect(
+      statements.filter((statement) => {
+        return statement.includes(expected);
+      }),
+    ).toHaveLength(3);
 
     // Only a schema named by the caller is qualified; the default stays the engine's own.
     if (ledger?.table === undefined && ledger?.schema === undefined) {
-      expect(statements.some((statement) => statement.includes('"ignis_migrations"."'))).toBe(
-        false,
-      );
+      expect(
+        statements.some((statement) => {
+          return statement.includes('"ignis_migrations"."');
+        }),
+      ).toBe(false);
     }
   });
 
@@ -232,8 +267,16 @@ describe("RelationalMigrationRunner's ledger", () => {
     const runner = new RelationalMigrationRunner({ driver, ledger: { schema: 'public' } });
     await runner.run({ migrations: [] });
 
-    expect(statements.some((statement) => statement.includes('pg_namespace'))).toBe(true);
-    expect(statements.some((statement) => statement.includes('CREATE SCHEMA'))).toBe(false);
+    expect(
+      statements.some((statement) => {
+        return statement.includes('pg_namespace');
+      }),
+    ).toBe(true);
+    expect(
+      statements.some((statement) => {
+        return statement.includes('CREATE SCHEMA');
+      }),
+    ).toBe(false);
   });
 
   test('no schema named: no CREATE SCHEMA is run', async () => {
@@ -242,7 +285,11 @@ describe("RelationalMigrationRunner's ledger", () => {
     const runner = new RelationalMigrationRunner({ driver, ledger: { table: 'my_ledger' } });
     await runner.run({ migrations: [] });
 
-    expect(statements.some((statement) => statement.includes('SCHEMA'))).toBe(false);
+    expect(
+      statements.some((statement) => {
+        return statement.includes('SCHEMA');
+      }),
+    ).toBe(false);
   });
 
   test('a failing ledger bootstrap rolls back and the first migration never runs', async () => {
@@ -253,7 +300,7 @@ describe("RelationalMigrationRunner's ledger", () => {
 
     const runner = new RelationalMigrationRunner({ driver, ledger: { schema: 'audit' } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({ migrations: MIGRATIONS }),
       message: /boom/,
     });
@@ -274,7 +321,11 @@ describe("RelationalMigrationRunner's ledger", () => {
     expect(statements[1]).toBe(
       'CREATE TABLE IF NOT EXISTS "main"."ignis_migrations" ("name" text PRIMARY KEY NOT NULL)',
     );
-    expect(statements.some((statement) => statement.includes('CREATE SCHEMA'))).toBe(false);
+    expect(
+      statements.some((statement) => {
+        return statement.includes('CREATE SCHEMA');
+      }),
+    ).toBe(false);
   });
 
   test.each(['public', 'audit', 'temp', 'Main'])(
@@ -282,19 +333,21 @@ describe("RelationalMigrationRunner's ledger", () => {
     (schema) => {
       const { driver } = buildFakeDriver({ dialect: 'sqlite' });
 
-      expect(() => new RelationalMigrationRunner({ driver, ledger: { schema } })).toThrow(
-        /SQLite has only the schema "main"/,
-      );
+      expect(() => {
+        return new RelationalMigrationRunner({ driver, ledger: { schema } });
+      }).toThrow(/SQLite has only the schema "main"/);
     },
   );
 
   test('a driver that declares no dialect accepts no schema, and still takes a table', () => {
     const { driver } = buildFakeDriver();
 
-    expect(() => new RelationalMigrationRunner({ driver, ledger: { schema: 'audit' } })).toThrow(
-      /declares no dialect/,
-    );
-    expect(() => new RelationalMigrationRunner({ driver, ledger: { table: 't' } })).not.toThrow();
+    expect(() => {
+      return new RelationalMigrationRunner({ driver, ledger: { schema: 'audit' } });
+    }).toThrow(/declares no dialect/);
+    expect(() => {
+      return new RelationalMigrationRunner({ driver, ledger: { table: 't' } });
+    }).not.toThrow();
   });
 
   test.each([
@@ -305,7 +358,9 @@ describe("RelationalMigrationRunner's ledger", () => {
   ])('an unsafe name is refused at construction: %s', (_name, ledger, message) => {
     const { driver } = buildFakeDriver({ dialect: 'postgres' });
 
-    expect(() => new RelationalMigrationRunner({ driver, ledger })).toThrow(message);
+    expect(() => {
+      return new RelationalMigrationRunner({ driver, ledger });
+    }).toThrow(message);
   });
 
   test.each([
@@ -315,9 +370,9 @@ describe("RelationalMigrationRunner's ledger", () => {
   ])('a ledger that is not an object is refused: %s', (_name, ledger) => {
     const { driver } = buildFakeDriver({ dialect: 'postgres' });
 
-    expect(() => new RelationalMigrationRunner({ driver, ledger: ledger as never })).toThrow(
-      /ledger must be an object/,
-    );
+    expect(() => {
+      return new RelationalMigrationRunner({ driver, ledger: ledger as never });
+    }).toThrow(/ledger must be an object/);
   });
 
   test.each([
@@ -326,9 +381,9 @@ describe("RelationalMigrationRunner's ledger", () => {
   ])('the removed ledgerTable is refused with a pointer to ledger: %s', (_name, ledgerTable) => {
     const { driver } = buildFakeDriver({ dialect: 'postgres' });
 
-    expect(() => new RelationalMigrationRunner({ driver, ledgerTable } as never)).toThrow(
-      /`ledgerTable` is removed \| use `ledger: \{ table \}`/,
-    );
+    expect(() => {
+      return new RelationalMigrationRunner({ driver, ledgerTable } as never);
+    }).toThrow(/`ledgerTable` is removed \| use `ledger: \{ table \}`/);
   });
 
   test('only the ledger statements carry the ledger name', async () => {
@@ -340,9 +395,11 @@ describe("RelationalMigrationRunner's ledger", () => {
     });
     await runner.run({ migrations: [MIGRATIONS[0]!] });
 
-    expect(ledgerStatements(statements).every((statement) => statement.includes('"audit"'))).toBe(
-      true,
-    );
+    expect(
+      ledgerStatements(statements).every((statement) => {
+        return statement.includes('"audit"');
+      }),
+    ).toBe(true);
     expect(statements).toContain('CREATE TABLE notes (id integer)');
   });
 });

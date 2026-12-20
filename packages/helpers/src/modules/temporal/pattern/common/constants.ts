@@ -1,4 +1,4 @@
-import type { TConstValue } from '@/common/types';
+import type { TConstValue } from '#src/common/types/index';
 
 /**
  * The pattern dialect: `YYYY YY MM M DD D HH H mm m ss s SSS Z ZZ` both ways, plus

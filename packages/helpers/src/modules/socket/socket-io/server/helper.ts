@@ -1,29 +1,31 @@
-import { ObjectUtility } from '@venizia/ignis-inversion';
-import { HTTP } from '@/common';
-import { RuntimeModules, type TRuntimeModule } from '@/common/constants';
-import { type TValueOrPromise } from '@/common/types';
-import { BaseHelper } from '@/modules/base';
-import { getError } from '@/modules/error';
-import { RedisUtility, type TRedisClient } from '@/modules/redis';
-import { Execution, ExecutionFrames } from '@/modules/execution';
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
+import { RuntimeModules, type TRuntimeModule } from '#src/common/constants/index';
+import { HTTP } from '#src/common/index';
+import { type TValueOrPromise } from '#src/common/types/index';
+import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Emitter } from '@socket.io/redis-emitter';
-import { Server as IOServer, type Socket as IOSocket, type ServerOptions } from 'socket.io';
+import { Value } from '@venizia/ignis-inversion';
+import { Server as IOServer, type ServerOptions, type Socket as IOSocket } from 'socket.io';
+import { SocketRoomPayload } from '../../room-payload.ts';
 import {
   type IHandshake,
   type ISocketIOClient,
   SocketIOClientStates,
   SocketIOConstants,
   type TSocketIOAuthenticateFn,
-  type TSocketIOClientConnectedFn,
   type TSocketIOBunEngine,
+  type TSocketIOClientConnectedFn,
   type TSocketIOServerOptions,
   type TSocketIOValidateRoomFn,
-} from '../common';
-import { SocketRoomPayload } from '../../room-payload';
+} from '../common/index.ts';
 
-const CLIENT_AUTHENTICATE_TIMEOUT = 10_000;
-const CLIENT_PING_INTERVAL = 30_000;
+const CLIENT_AUTHENTICATE_TIMEOUT: IDuration = { value: 10, unit: DurationUnits.SECOND };
+
+const CLIENT_PING_INTERVAL: IDuration = { value: 30, unit: DurationUnits.SECOND };
 
 /** Socket.IO server over a Redis adapter. Clients must authenticate through `authenticateFn` within `authenticateTimeout` and are pinged every `pingInterval`. */
 export class SocketIOServerHelper extends BaseHelper {
@@ -49,7 +51,9 @@ export class SocketIOServerHelper extends BaseHelper {
   private validateRoomFn?: TSocketIOValidateRoomFn;
   private onClientConnected?: TSocketIOClientConnectedFn;
 
+  /** Milliseconds. */
   private authenticateTimeout: number;
+  /** Milliseconds. */
   private pingInterval: number;
   private defaultRooms: string[];
 
@@ -64,8 +68,14 @@ export class SocketIOServerHelper extends BaseHelper {
     this.validateRoomFn = opts.validateRoomFn;
     this.onClientConnected = opts.clientConnectedFn;
 
-    this.authenticateTimeout = opts.authenticateTimeout ?? CLIENT_AUTHENTICATE_TIMEOUT;
-    this.pingInterval = opts.pingInterval ?? CLIENT_PING_INTERVAL;
+    this.authenticateTimeout = DurationMultipliers.requireMilliseconds({
+      duration: opts.authenticateTimeout ?? CLIENT_AUTHENTICATE_TIMEOUT,
+      name: 'authenticateTimeout',
+    });
+    this.pingInterval = DurationMultipliers.requireMilliseconds({
+      duration: opts.pingInterval ?? CLIENT_PING_INTERVAL,
+      name: 'pingInterval',
+    });
     this.defaultRooms = opts.defaultRooms ?? [
       SocketIOConstants.ROOM_DEFAULT,
       SocketIOConstants.ROOM_NOTIFICATION,
@@ -168,7 +178,9 @@ export class SocketIOServerHelper extends BaseHelper {
   off<Args extends unknown[]>(opts: { topic: string; handler: (...args: Args) => unknown }) {
     const { topic, handler } = opts;
     const bound = this.boundListeners.get(handler) ?? [];
-    const index = bound.findLastIndex((entry) => entry.topic === topic);
+    const index = bound.findLastIndex((entry) => {
+      return entry.topic === topic;
+    });
 
     if (index < 0) {
       return;
@@ -194,16 +206,16 @@ export class SocketIOServerHelper extends BaseHelper {
       logger.error('Redis emitter error | error: %s', error);
     });
 
-    RedisUtility.ensureConnecting({
+    RedisConnection.ensureConnecting({
       clients: [this.redisPub, this.redisSub, this.redisEmitter],
       logger: this.logger,
       scope: this.configure.name,
     });
 
     await Promise.all([
-      RedisUtility.waitForReady({ client: this.redisPub }),
-      RedisUtility.waitForReady({ client: this.redisSub }),
-      RedisUtility.waitForReady({ client: this.redisEmitter }),
+      RedisConnection.waitForReady({ client: this.redisPub }),
+      RedisConnection.waitForReady({ client: this.redisSub }),
+      RedisConnection.waitForReady({ client: this.redisEmitter }),
     ]);
     logger.info('All Redis connections ready');
 
@@ -218,7 +230,9 @@ export class SocketIOServerHelper extends BaseHelper {
     this.io.on(
       SocketIOConstants.EVENT_CONNECT,
       ExecutionFrames.listener({
-        handler: (socket: IOSocket) => this.onClientConnect({ socket }),
+        handler: (socket: IOSocket) => {
+          return this.onClientConnect({ socket });
+        },
       }),
     );
 
@@ -295,7 +309,11 @@ export class SocketIOServerHelper extends BaseHelper {
 
     socket.on(
       SocketIOConstants.EVENT_DISCONNECT,
-      ExecutionFrames.listener({ handler: () => this.disconnect({ socket }) }),
+      ExecutionFrames.listener({
+        handler: () => {
+          return this.disconnect({ socket });
+        },
+      }),
     );
 
     this.registerAuthHandler({ socket, handshake, clientId: id });
@@ -327,7 +345,9 @@ export class SocketIOServerHelper extends BaseHelper {
       currentClient.state = SocketIOClientStates.AUTHENTICATING;
 
       Promise.resolve()
-        .then(() => this.authenticateFn(handshake))
+        .then(() => {
+          return this.authenticateFn(handshake);
+        })
         .then((rs: boolean) => {
           if (!this.clients.has(id)) {
             authLogger.info('Client disconnected during authentication | id: %s', id);
@@ -428,7 +448,11 @@ export class SocketIOServerHelper extends BaseHelper {
     // authenticated socket even when the application replaced the defaults.
     const rooms = [...new Set([SocketIOConstants.ROOM_AUTHENTICATED, ...this.defaultRooms])];
 
-    Promise.all(rooms.map((room: string) => Promise.resolve(socket.join(room))))
+    Promise.all(
+      rooms.map((room: string) => {
+        return Promise.resolve(socket.join(room));
+      }),
+    )
       .then(() => {
         logger.info('Joined default rooms | id: %s | rooms: %s', id, rooms);
       })
@@ -444,7 +468,11 @@ export class SocketIOServerHelper extends BaseHelper {
     this.registerRoomHandlers({ socket, clientId: id });
 
     client.interval = setInterval(
-      ExecutionFrames.listener({ handler: () => this.ping({ socket, doIgnoreAuth: true }) }),
+      ExecutionFrames.listener({
+        handler: () => {
+          return this.ping({ socket, doIgnoreAuth: true });
+        },
+      }),
       this.pingInterval,
     );
 
@@ -461,7 +489,9 @@ export class SocketIOServerHelper extends BaseHelper {
 
     this.invokeHook({
       scope: 'clientConnectedFn',
-      execution: () => this.onClientConnected?.({ socket }),
+      execution: () => {
+        return this.onClientConnected?.({ socket });
+      },
     });
   }
 
@@ -490,7 +520,9 @@ export class SocketIOServerHelper extends BaseHelper {
       }
 
       Promise.resolve()
-        .then(() => validateRoomFn({ socket, rooms }))
+        .then(() => {
+          return validateRoomFn({ socket, rooms });
+        })
         .then((allowedRooms: string[]) => {
           if (!allowedRooms?.length) {
             joinLogger.warn(
@@ -540,7 +572,11 @@ export class SocketIOServerHelper extends BaseHelper {
       // `Promise.resolve` per room: socket.io declares `leave(room): Promise<void> | void` - the
       // default adapter is synchronous, a clustered one is not - and `Promise.all` over a mixed
       // iterable is what the previous `any`-typed payload was hiding.
-      Promise.all(rooms.map((room) => Promise.resolve(socket.leave(room))))
+      Promise.all(
+        rooms.map((room) => {
+          return Promise.resolve(socket.leave(room));
+        }),
+      )
         .then(() => {
           leaveLogger.info('Left rooms | id: %s | rooms: %s', id, rooms);
         })
@@ -643,7 +679,7 @@ export class SocketIOServerHelper extends BaseHelper {
 
     const sender = this.emitter.compress(true);
 
-    if (destination && !ObjectUtility.isEmpty({ value: destination })) {
+    if (destination && !Value.isEmpty({ value: destination })) {
       sender.to(destination).emit(topic, data);
     } else {
       // Not `sender.emit`: that reaches every connected socket, the ones that have not authenticated included.

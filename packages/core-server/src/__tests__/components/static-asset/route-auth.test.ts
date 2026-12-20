@@ -1,30 +1,36 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
+import { BaseApplication } from '#src/applications/index';
 import {
   StaticAssetValidation,
   type TMetaLinkConfig,
   type TStaticAssetAuth,
   type TStaticAssetEntry,
   type TStaticAssetRoutes,
-} from '@/components/static-asset/common';
-import type { IAuthorizationSpec, IAuthorizeOptions } from '@venizia/ignis-kernel';
+} from '#src/components/static-asset/common/index';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import { z } from '@hono/zod-openapi';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type {
+  IApplicationConfigs,
+  IApplicationInfo,
+  IAuthorizationSpec,
+  IAuthorizeOptions,
+} from '@venizia/ignis-kernel';
 import {
   Authentication,
   AuthorizationEnforcerTypes,
   AuthorizeBindingKeys,
   Container,
+  ControllerTransports,
+  MetadataRegistry,
 } from '@venizia/ignis-kernel';
-import type { OpenAPIHono } from '@hono/zod-openapi';
-import { z } from '@hono/zod-openapi';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { buildDirectUploadServices } from './direct-upload-services';
-import { createFreshRegistry, TestAuthorizationEnforcer } from '../../authorize/helpers';
-import { FakeStorageHelper } from './fake-storage.helper';
+import { createFreshRegistry, TestAuthorizationEnforcer } from '../../authorize/helpers.ts';
+import { buildDirectUploadServices } from './direct-upload-services.ts';
+import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',
@@ -58,7 +64,9 @@ const securityOfRoutes = (router: OpenAPIHono): Record<string, TOperationSecurit
   });
   const result: Record<string, TOperationSecurity> = {};
 
-  for (const [path, item] of Object.entries(document.paths ?? {})) {
+  const pathEntries = Object.entries(document.paths ?? {});
+
+  for (const [path, item] of pathEntries) {
     for (const method of ['get', 'post', 'put', 'delete'] as const) {
       const operation = item[method];
 
@@ -91,7 +99,9 @@ const mount = async (opts: {
   const helper = new FakeStorageHelper();
   const validation = StaticAssetValidation.define({
     issueSchema: z.object({ message: z.string() }),
-    handler: () => ({ isValid: true, issues: [] }),
+    handler: () => {
+      return { isValid: true, issues: [] };
+    },
   });
   const base = {
     basePath: '/assets',
@@ -110,8 +120,12 @@ const mount = async (opts: {
         directUpload: {
           use: true,
           secretKey: 'a-secret-nobody-else-has',
-          resolvers: { owner: () => 'user-a' },
-          maxBytes: 1024,
+          resolvers: {
+            owner: () => {
+              return 'user-a';
+            },
+          },
+          maxSize: { value: 1024, unit: SizeUnits.BYTE },
           validation,
         },
       }
@@ -167,7 +181,9 @@ describe('an entry-level auth reaches every built-in route', () => {
 
     expect(Object.keys(security)).toHaveLength(6);
 
-    for (const [route, declared] of Object.entries(security)) {
+    const securityEntries = Object.entries(security);
+
+    for (const [route, declared] of securityEntries) {
       expect({ route, declared }).toEqual({ route, declared: JWT });
     }
   });
@@ -185,7 +201,9 @@ describe('an entry-level auth reaches every built-in route', () => {
       ]),
     );
 
-    for (const [route, declared] of Object.entries(security)) {
+    const securityEntries = Object.entries(security);
+
+    for (const [route, declared] of securityEntries) {
       expect({ route, declared }).toEqual({ route, declared: JWT });
     }
   });
@@ -193,7 +211,9 @@ describe('an entry-level auth reaches every built-in route', () => {
   test('without auth the routes stay as open as before', async () => {
     const router = await mount({});
 
-    for (const declared of Object.values(securityOfRoutes(router))) {
+    const declaredSecurities = Object.values(securityOfRoutes(router));
+
+    for (const declared of declaredSecurities) {
       expect(declared).toEqual([]);
     }
   });

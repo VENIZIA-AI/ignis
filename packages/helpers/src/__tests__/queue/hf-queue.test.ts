@@ -1,5 +1,5 @@
+import { HfQueueHelper } from '#src/modules/queue/internal/hf/index';
 import { describe, expect, test } from 'bun:test';
-import { HfQueueHelper } from '@/modules/queue/internal/hf';
 
 describe('HfQueueHelper — generic FIFO queue (O(1) enqueue/dequeue/cancel)', () => {
   test('enqueue/dequeue preserve FIFO order; size tracks live entries; empty → null', () => {
@@ -67,7 +67,11 @@ describe('HfQueueHelper — generic FIFO queue (O(1) enqueue/dequeue/cancel)', (
       out.push(q.dequeue() as number);
     }
 
-    expect(out).toEqual(Array.from({ length: count }, (_, i) => i));
+    expect(out).toEqual(
+      Array.from({ length: count }, (_, i) => {
+        return i;
+      }),
+    );
     expect(q.size).toBe(0);
     expect(q.dequeue()).toBeNull();
   });

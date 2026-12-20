@@ -1,16 +1,11 @@
-import { type BaseApplication } from '@/base/applications';
-import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/base/metadata';
-import { CoreBindings } from '@venizia/ignis-kernel';
-import { Binding } from '@venizia/ignis-kernel';
+import { type BaseApplication } from '#src/applications/index';
+import { inject } from '#src/metadata/index';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { StaticAssetBindingKeys, type TStaticAssetComponentOptions } from '../common';
-import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
-import { StaticAssetControllerFactory } from '../controller';
-import {
-  StaticAssetEntryUtility,
-  type IStaticAssetResolvedEntry,
-} from '../utilities/entry.utility';
+import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
+import { StaticAssetBindingKeys, type TStaticAssetComponentOptions } from '../common/index.ts';
+import { StaticAssetControllerFactory } from '../controller/index.ts';
+import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models/index.ts';
+import { type IStaticAssetResolvedEntry, StaticAssetEntry } from './entry.ts';
 
 /** `Schema` is the MetaLink table the application binds. It has to live on the CLASS, not only on the options: `component(Ctor, { options })` infers the options from the class, so a class pinned to the shipped table can only carry options for that table. */
 export class StaticAssetComponent<
@@ -40,8 +35,10 @@ export class StaticAssetComponent<
         key: StaticAssetBindingKeys.STATIC_ASSET_OPTIONS,
       });
 
-    for (const [key, entry] of Object.entries(componentOptions)) {
-      const resolved = StaticAssetEntryUtility.resolve({ key, entry });
+    const componentEntries = Object.entries(componentOptions);
+
+    for (const [key, entry] of componentEntries) {
+      const resolved = StaticAssetEntry.resolve({ key, entry });
       const services = this.bindDirectUploadServices({ key, resolved });
 
       this.application.controller(
@@ -65,7 +62,7 @@ export class StaticAssetComponent<
     resolved: IStaticAssetResolvedEntry<Schema>;
   }) {
     const { key, resolved } = opts;
-    const services = StaticAssetEntryUtility.buildDirectUploadServices({ resolved });
+    const services = StaticAssetEntry.buildDirectUploadServices({ resolved });
 
     if (!services) {
       return undefined;

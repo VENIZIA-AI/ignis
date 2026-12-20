@@ -1,6 +1,6 @@
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
 import { describe, expect, test } from 'bun:test';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import { FakeSearchDataSource, ProductDocumentNoDefaultFilter } from './fake-search-connector';
+import { FakeSearchDataSource, ProductDocumentNoDefaultFilter } from './fake-search-connector.ts';
 
 /**
  * An ABSORBING where - `or: []`, `inq: []`, a bare `[]` - selects no document. It is the exact
@@ -28,7 +28,11 @@ const buildRepository = () => {
 const emptyPermissionScope = () => {
   const permittedIds: string[] = [];
 
-  return { or: permittedIds.map((id) => ({ id })) };
+  return {
+    or: permittedIds.map((id) => {
+      return { id };
+    }),
+  };
 };
 
 describe('absorbing filter - read path', () => {

@@ -13,38 +13,52 @@ import {
 } from '@connectrpc/connect-node';
 
 const isNative = ClientSettings.hasFlag({ name: 'native' });
-const isGrpcWeb = ClientSettings.hasFlag({ name: 'grpc-web' });
-const isTls = ClientSettings.hasFlag({ name: 'tls' });
+
+const isGRPCWeb = ClientSettings.hasFlag({ name: 'grpc-web' });
+
+const isTLS = ClientSettings.hasFlag({ name: 'tls' });
 
 const apiPort = ClientSettings.readPort({ key: 'APP_ENV_SERVER_PORT', fallback: '3000' });
+
 const grpcPort = ClientSettings.readPort({ key: 'APP_ENV_GRPC_PORT', fallback: '50051' });
+
 // The application port keeps the base path and the controller path.
-const apiUrl = `http://127.0.0.1:${apiPort}/api/grpc`;
+const apiURL = `http://127.0.0.1:${apiPort}/api/grpc`;
+
 // The native port has neither: a gRPC client calls `/package.Service/Method`.
-const nativeUrl = `${isTls ? 'https' : 'http'}://127.0.0.1:${grpcPort}`;
+const nativeURL = `${isTLS ? 'https' : 'http'}://127.0.0.1:${grpcPort}`;
 
 const transport = (opts: { token?: string }): Transport => {
-  const interceptors = [BearerToken.interceptor({ read: () => opts.token })];
+  const interceptors = [
+    BearerToken.interceptor({
+      read: () => {
+        return opts.token;
+      },
+    }),
+  ];
 
   if (isNative) {
     return createGrpcTransport({
-      baseUrl: nativeUrl,
+      baseUrl: nativeURL,
       interceptors,
-      nodeOptions: isTls ? { ca: ClientSettings.readCertificate() } : {},
+      nodeOptions: isTLS ? { ca: ClientSettings.readCertificate() } : {},
     });
   }
 
-  if (isGrpcWeb) {
-    return createGrpcWebTransport({ baseUrl: apiUrl, httpVersion: '1.1', interceptors });
+  if (isGRPCWeb) {
+    return createGrpcWebTransport({ baseUrl: apiURL, httpVersion: '1.1', interceptors });
   }
 
-  return createConnectTransport({ baseUrl: apiUrl, httpVersion: '1.1', interceptors });
+  return createConnectTransport({ baseUrl: apiURL, httpVersion: '1.1', interceptors });
 };
 
 await NotesTour.run({
   transport,
   password: ClientSettings.readPassword(),
   isBidi: isNative,
-  log: (line) => process.stdout.write(`${line}\n`),
+  log: (line) => {
+    return process.stdout.write(`${line}\n`);
+  },
 });
+
 process.exit(0);

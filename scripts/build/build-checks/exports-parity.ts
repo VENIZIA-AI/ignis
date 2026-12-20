@@ -1,5 +1,5 @@
-import ts from 'typescript';
 import { dirname, join } from 'node:path';
+import ts from 'typescript';
 
 /**
  * The value names a declaration file exports, and the keys its built module has at runtime. They must be

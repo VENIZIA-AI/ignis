@@ -1,13 +1,13 @@
-import { AuditUserResolver } from '@/relational/core/models/enrichers';
+import { AuditUserResolver } from '#src/relational/core/models/enrichers/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { SQLiteIntegerBuilderInitial } from 'drizzle-orm/sqlite-core';
-import type { TSQLiteTextColumn } from '../columns';
 import { integer, text } from 'drizzle-orm/sqlite-core';
+import type { TSQLiteTextColumn } from '../columns.ts';
 import type {
   TColumnDefinitions,
   TUserAuditColumnOpts,
   TUserAuditEnricherOptions,
-} from '../common/types';
+} from '../common/types/index.ts';
 
 /** The column definitions with `createdBy` and `modifiedBy` user columns added. */
 export type TUserAuditEnricherResult<
@@ -26,11 +26,13 @@ const buildUserAuditColumn = (opts: {
   switch (columnOpts.dataType) {
     case 'number': {
       const col = integer(columnOpts.columnName).$type<number | null>();
-      const userIdGetter = () =>
-        AuditUserResolver.resolveAuditUserNumber({
+
+      const userIdGetter = () => {
+        return AuditUserResolver.resolveAuditUserNumber({
           columnField,
           allowAnonymous: columnOpts.allowAnonymous ?? true,
         });
+      };
 
       return columnField === 'createdBy'
         ? col.$default(userIdGetter)
@@ -40,11 +42,12 @@ const buildUserAuditColumn = (opts: {
     case 'string': {
       const col = text(columnOpts.columnName).$type<string | null>();
 
-      const userIdGetter = () =>
-        AuditUserResolver.resolveAuditUserText({
+      const userIdGetter = () => {
+        return AuditUserResolver.resolveAuditUserText({
           columnField,
           allowAnonymous: columnOpts.allowAnonymous ?? true,
         });
+      };
 
       return columnField === 'createdBy'
         ? col.$default(userIdGetter)

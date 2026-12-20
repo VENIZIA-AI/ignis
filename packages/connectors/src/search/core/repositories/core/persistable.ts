@@ -1,14 +1,13 @@
-import { SearchErrors } from '@/search/core/common';
-import type { IdType } from '@venizia/ignis-kernel';
-import type { IExtraOptions, TCount, TWhere } from '@venizia/ignis-kernel';
-import { RepositoryOperationScopes } from '@venizia/ignis-kernel/repository';
-import type { AbstractSearchDataSource } from '@/search/core/datasources';
-import type { BaseSearchEntity } from '@/search/core/models';
+import { SearchErrors } from '#src/search/core/common/index';
+import type { AbstractSearchDataSource } from '#src/search/core/datasources/index';
+import type { IImportResult } from '#src/search/core/index';
+import type { BaseSearchEntity } from '#src/search/core/models/index';
+import { SearchFilterOutcomes } from '#src/search/core/repositories/common/index';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { IImportResult } from '@/search/core';
-import { SearchFilterOutcomes } from '@/search/core/repositories/common';
-import { ReadableSearchRepository } from './readable';
+import type { IdType, IExtraOptions, TCount, TWhere } from '@venizia/ignis-kernel';
+import { RepositoryOperationScopes } from '@venizia/ignis-kernel/repository';
+import { ReadableSearchRepository } from './readable.ts';
 
 /** Write-tier search-repository - creates/updates through the connector, dialect-translating `where` clauses. */
 export class PersistableSearchRepository<

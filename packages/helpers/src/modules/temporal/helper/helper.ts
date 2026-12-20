@@ -1,27 +1,27 @@
-import { HTTP } from '@/common/constants/http';
-import { getError } from '@/modules/error';
-import { AbstractTemporalHelper } from '../abstract';
-import { TemporalCalendar } from '../calendar';
+import { HTTP } from '#src/common/constants/http';
+import type { TNullable } from '#src/common/types/index';
+import { getError } from '#src/modules/error/index';
+import { AbstractTemporalHelper } from '../abstract/index.ts';
+import { TemporalCalendar } from '../calendar/index.ts';
 import {
   DEFAULT_TEMPORAL_PATTERN,
   TemporalInclusivities,
   TemporalUnits,
-} from '../common/constants';
+} from '../common/constants.ts';
 import type {
   TTemporalDurationStyle,
   TTemporalInclusivity,
   TTemporalUnit,
-} from '../common/constants';
+} from '../common/constants.ts';
 import type {
   ITemporalDurationParts,
   ITemporalParts,
   TRelativeUnit,
   TTemporalFields,
   TTemporalInput,
-} from '../common/types';
-import { TemporalDuration } from '../duration';
-import { TemporalPattern } from '../pattern';
-import type { TNullable } from '@/common/types';
+} from '../common/types.ts';
+import { TemporalDuration } from '../duration/index.ts';
+import { TemporalPattern } from '../pattern/index.ts';
 
 /** `2026-09-19`, `2026-09-19T12:00`, `2026-09-19 12:00:00.021+07:00`, `...Z` - an offset only after a time. */
 const ISO_8601 =
@@ -34,6 +34,7 @@ const DAY_MILLISECONDS = 86_400_000;
 
 /** 0001-01-01T00:00:00.000Z and 9999-12-31T23:59:59.999Z. */
 const MIN_INSTANT = -62_135_596_800_000;
+
 const MAX_INSTANT = 253_402_300_799_999;
 
 /** Months in each calendar unit `diff` counts by months. */
@@ -414,7 +415,9 @@ export class TemporalHelper extends AbstractTemporalHelper {
 
     const next: ITemporalParts = { ...wall };
 
-    for (const [field, [min, max]] of Object.entries(FIELD_RANGES)) {
+    const fieldEntries = Object.entries(FIELD_RANGES);
+
+    for (const [field, [min, max]] of fieldEntries) {
       const given: unknown = Reflect.get(opts, field);
 
       if (given === undefined) {

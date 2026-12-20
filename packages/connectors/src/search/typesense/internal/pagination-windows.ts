@@ -1,4 +1,5 @@
-import type { ISearchResult } from '@/search/core';
+import type { ISearchResult } from '#src/search/core/index';
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 
 /** `--max-per-page`: Typesense refuses a page larger than this, so a bigger caller limit is served as consecutive windows of one multi_search call rather than as several calls. */
 export const MAX_HITS_PER_PAGE = 250;
@@ -12,7 +13,7 @@ export interface ISearchWindow {
   limit: number;
 }
 
-export class TypesenseSearchWindows {
+export class TypesenseSearchWindow {
   /**
    * Splits a requested page into windows the engine will accept.
    *
@@ -22,7 +23,7 @@ export class TypesenseSearchWindows {
    * and `page`/`per_page` as alternatives and does not state which wins if both appear, so the
    * question is designed out rather than answered.
    */
-  static toSearchWindows(opts: { offset: number; limit: number }): ISearchWindow[] {
+  static toWindows(opts: { offset: number; limit: number }): ISearchWindow[] {
     const { offset, limit } = opts;
 
     if (limit <= MAX_HITS_PER_PAGE) {
@@ -59,7 +60,9 @@ export class TypesenseSearchWindows {
       found: first.found,
       // AND-folded: the total is only exact if EVERY window ran to completion. One cut-off window
       // makes the merged count an estimate, and saying otherwise would relaunch the bug above.
-      isFoundExact: results.every((result) => result.isFoundExact),
+      isFoundExact: results.every((result) => {
+        return result.isFoundExact;
+      }),
     };
 
     if (first.outOf !== undefined) {
@@ -68,19 +71,33 @@ export class TypesenseSearchWindows {
 
     // MAX, not sum: this field is read as latency, and the windows travel in ONE round trip. Summing
     // would make a windowed query graph at several times its actual wall-clock.
-    const timings = results
-      .map((result) => result.searchTimeMs)
-      .filter((value): value is number => typeof value === 'number');
+    const timings = results.flatMap((result) => {
+      return result.searchTime ? [result.searchTime] : [];
+    });
 
     if (timings.length > 0) {
-      merged.searchTimeMs = Math.max(...timings);
+      const measured = timings.map((timing) => {
+        return {
+          timing,
+          milliseconds: DurationMultipliers.requireMilliseconds({
+            duration: timing,
+            name: 'searchTime',
+          }),
+        };
+      });
+
+      merged.searchTime = measured.reduce((slowest, current) => {
+        return current.milliseconds > slowest.milliseconds ? current : slowest;
+      }).timing;
     }
 
     if (first.facetCounts) {
       merged.facetCounts = first.facetCounts;
     }
 
-    const hits = results.flatMap((result) => result.hits ?? []);
+    const hits = results.flatMap((result) => {
+      return result.hits ?? [];
+    });
 
     if (hits.length > 0) {
       merged.hits = hits;

@@ -1,20 +1,18 @@
-// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
+// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-
-import { repository, ScopeFilters, controller as controllerDecorator } from '@venizia/ignis-kernel';
+import { type ISearchRoutes, SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { SearchControllerFactory, type ISearchRoutes } from '@/search/core/controllers/factory';
-import { SearchModes } from '@/search/core/repositories/common';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-
+import { controller as controllerDecorator, repository, ScopeFilters } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,
   type TProductDocument,
-} from '../repositories/fake-search-connector';
+} from '../repositories/fake-search-connector.ts';
 
 class SearchScopeDataSource extends FakeSearchDataSource {}
 
@@ -27,8 +25,17 @@ const fakeContext = <TInput>(input: TInput) => {
   let jsonStatus: number | undefined;
 
   const context = {
-    req: { valid: () => input, header: () => undefined },
-    header: () => undefined,
+    req: {
+      valid: () => {
+        return input;
+      },
+      header: () => {
+        return undefined;
+      },
+    },
+    header: () => {
+      return undefined;
+    },
     json: (body: unknown, status?: number) => {
       jsonStatus = status;
 
@@ -36,7 +43,12 @@ const fakeContext = <TInput>(input: TInput) => {
     },
   };
 
-  return { context: context as any, getJsonStatus: () => jsonStatus };
+  return {
+    context: context as any,
+    getJSONStatus: () => {
+      return jsonStatus;
+    },
+  };
 };
 
 let sequence = 0;
@@ -87,7 +99,11 @@ const lastFilterBy = (dataSource: SearchScopeDataSource) => {
 
 describe('SearchControllerFactory - scope', () => {
   test('the scope is ANDed into the filter the engine receives', async () => {
-    const { controller, dataSource } = build({ scope: () => ({ status: 'm-a' }) });
+    const { controller, dataSource } = build({
+      scope: () => {
+        return { status: 'm-a' };
+      },
+    });
 
     await controller['search']({
       context: fakeContext({ mode: SearchModes.KEYWORD, query: 'foo', queryBy: ['title'] }).context,
@@ -97,7 +113,11 @@ describe('SearchControllerFactory - scope', () => {
   });
 
   test('the client filter can narrow the scope, and sits inside the AND', async () => {
-    const { controller, dataSource } = build({ scope: () => ({ status: 'm-a' }) });
+    const { controller, dataSource } = build({
+      scope: () => {
+        return { status: 'm-a' };
+      },
+    });
 
     await controller['search']({
       context: fakeContext({
@@ -115,7 +135,11 @@ describe('SearchControllerFactory - scope', () => {
   });
 
   test('a client where that tries to widen the scope with an or cannot escape it', async () => {
-    const { controller, dataSource } = build({ scope: () => ({ status: 'm-a' }) });
+    const { controller, dataSource } = build({
+      scope: () => {
+        return { status: 'm-a' };
+      },
+    });
 
     await controller['search']({
       context: fakeContext({
@@ -132,7 +156,11 @@ describe('SearchControllerFactory - scope', () => {
   });
 
   test('the scope is applied to semantic and hybrid modes too', async () => {
-    const { controller, dataSource } = build({ scope: () => ({ status: 'm-a' }) });
+    const { controller, dataSource } = build({
+      scope: () => {
+        return { status: 'm-a' };
+      },
+    });
 
     await controller['search']({
       context: fakeContext({
@@ -182,7 +210,11 @@ describe('SearchControllerFactory - scope', () => {
   ])(
     'a scope that resolves to %s refuses the request with 403 and searches nothing',
     async (_name, value) => {
-      const { controller, dataSource } = build({ scope: () => value });
+      const { controller, dataSource } = build({
+        scope: () => {
+          return value;
+        },
+      });
 
       const error = await refusal(
         controller['search']({
@@ -216,7 +248,11 @@ describe('SearchControllerFactory - scope', () => {
   });
 
   test('UNRESTRICTED applies no scope for the call', async () => {
-    const { controller, dataSource } = build({ scope: () => ScopeFilters.UNRESTRICTED });
+    const { controller, dataSource } = build({
+      scope: () => {
+        return ScopeFilters.UNRESTRICTED;
+      },
+    });
 
     await controller['search']({
       context: fakeContext({ mode: SearchModes.KEYWORD, query: 'foo', queryBy: ['title'] }).context,
@@ -226,7 +262,11 @@ describe('SearchControllerFactory - scope', () => {
   });
 
   test('raw mode is refused with 400: its params cannot take a scope', async () => {
-    const { controller, dataSource } = build({ scope: () => ({ status: 'm-a' }) });
+    const { controller, dataSource } = build({
+      scope: () => {
+        return { status: 'm-a' };
+      },
+    });
 
     const error = await refusal(
       controller['search']({
@@ -240,7 +280,11 @@ describe('SearchControllerFactory - scope', () => {
   });
 
   test('engineParams is refused with 400: it could overwrite filter_by', async () => {
-    const { controller, dataSource } = build({ scope: () => ({ status: 'm-a' }) });
+    const { controller, dataSource } = build({
+      scope: () => {
+        return { status: 'm-a' };
+      },
+    });
 
     const error = await refusal(
       controller['search']({
@@ -258,18 +302,24 @@ describe('SearchControllerFactory - scope', () => {
   });
 
   test('defining a scoped controller that lists multi-search throws', () => {
-    expect(() =>
-      SearchControllerFactory.build({
+    expect(() => {
+      return SearchControllerFactory.build({
         repository: SearchScopeProductRepository,
         routes: { search: { use: true }, multiSearch: { use: true } },
         authenticate: { skip: true },
-        scope: () => ({ status: 'm-a' }),
-      }),
-    ).toThrow(/routes\.multiSearch/);
+        scope: () => {
+          return { status: 'm-a' };
+        },
+      });
+    }).toThrow(/routes\.multiSearch/);
   });
 
   test('the multi-search handler refuses a scoped controller even if called directly', async () => {
-    const { controller } = build({ scope: () => ({ status: 'm-a' }) });
+    const { controller } = build({
+      scope: () => {
+        return { status: 'm-a' };
+      },
+    });
 
     const error = await refusal(
       controller['multiSearch']({
@@ -290,10 +340,10 @@ describe('SearchControllerFactory - scope', () => {
       context: fakeContext({ mode: SearchModes.KEYWORD, query: 'foo', queryBy: ['title'] }).context,
     });
 
-    const { context, getJsonStatus } = fakeContext({ mode: SearchModes.RAW, params: { q: '*' } });
+    const { context, getJSONStatus } = fakeContext({ mode: SearchModes.RAW, params: { q: '*' } });
     await controller['search']({ context });
 
     expect(lastFilterBy(dataSource)).toBeUndefined();
-    expect(getJsonStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
+    expect(getJSONStatus()).toBe(HTTP.ResultCodes.RS_2.Ok);
   });
 });

@@ -1,4 +1,4 @@
-import { PostgresIdEnricher } from '@/relational/postgres/models/enrichers/id.enricher';
+import { PostgresIdEnricher } from '#src/relational/postgres/models/enrichers/id.enricher';
 import { describe, expect, test } from 'bun:test';
 import { getTableColumns } from 'drizzle-orm';
 import { pgTable } from 'drizzle-orm/pg-core';
@@ -23,7 +23,12 @@ describe('PostgresIdEnricher.generateColumnDefs - string ids', () => {
     const table = pgTable(
       'id_enricher_custom',
       PostgresIdEnricher.generateColumnDefs({
-        id: { dataType: 'string', generator: () => 'custom-id' },
+        id: {
+          dataType: 'string',
+          generator: () => {
+            return 'custom-id';
+          },
+        },
       }),
     );
 
@@ -73,7 +78,9 @@ describe('PostgresIdEnricher.generateColumnDefs - the id column name', () => {
       ],
     ];
 
-    for (const [index, pair] of pairs.entries()) {
+    const indexedPairs = pairs.entries();
+
+    for (const [index, pair] of indexedPairs) {
       const [kept, plain] = pair.map((columns, side) => {
         const { id } = getTableColumns(
           pgTable(`id_enricher_kept_${index}_${side}`, { ...columns }),

@@ -1,4 +1,4 @@
-import type { TOxlintRuleEntry, TRuleSeverity } from './common';
+import type { TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /** One forbidden property access, with the message the author sees. */
 export interface IRestrictedProperty {
@@ -20,13 +20,13 @@ export class NoRestrictedPropertiesRule {
     {
       property: 'randomUUID',
       message:
-        "crypto.randomUUID exists only in a secure context (https, localhost) - on a plain-http origin it is undefined. Use `UuidV4Generator.generate()`: `import { UuidV4Generator } from '@venizia/ignis-helpers/uuid';`",
+        "crypto.randomUUID exists only in a secure context (https, localhost) - on a plain-http origin it is undefined. Use `UUIDV4Generator.generate()`: `import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';`",
     },
   ];
 
   static build(
-    opts: { severity?: TRuleSeverity; extraProperties?: IRestrictedProperty[] } = {},
-  ): TOxlintRuleEntry<'no-restricted-properties'> {
+    opts: { severity?: TLintSeverity; extraProperties?: IRestrictedProperty[] } = {},
+  ): TLintRuleEntry {
     const { severity = 'error', extraProperties = [] } = opts;
 
     return [severity, ...NoRestrictedPropertiesRule.SECURE_CONTEXT, ...extraProperties];

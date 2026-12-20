@@ -1,6 +1,6 @@
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
 import { describe, expect, test } from 'bun:test';
-import { DefaultSearchRepository } from '@/search/core/repositories';
-import { FakeSearchDataSource, ProductDocumentNoDefaultFilter } from './fake-search-connector';
+import { FakeSearchDataSource, ProductDocumentNoDefaultFilter } from './fake-search-connector.ts';
 
 /** An unfiltered bulk write is a data-destruction primitive: `deleteBy({ where: {} })` compiles to an empty filter and truncate reports no count, so nothing surfaces the damage - the search tier demands `force`, exactly as postgres always has. */
 const buildRepository = () => {

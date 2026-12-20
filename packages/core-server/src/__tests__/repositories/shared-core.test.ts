@@ -1,13 +1,10 @@
-import { describe, expect, test } from 'bun:test';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-
-import { AbstractRepository } from '@venizia/ignis-kernel';
-import type { TCount, TFilter } from '@venizia/ignis-kernel';
-import { DataRangeUtility, RepositoryErrorCodes } from '@venizia/ignis-kernel';
 import { ReadableRelationalRepository } from '@venizia/ignis-connectors/relational';
 import { ReadableSearchRepository } from '@venizia/ignis-connectors/search';
-
-import { FakeSearchDataSource, ProductDocument } from './fake-search-connector';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { AbstractRepository, DataRange, RepositoryErrorCodes } from '@venizia/ignis-kernel';
+import type { TCount, TFilter } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { FakeSearchDataSource, ProductDocument } from './fake-search-connector.ts';
 
 /**
  * Every engine-touching seam of `find()` is stubbed out, so the real range-building tail runs
@@ -61,8 +58,12 @@ describe('shared AbstractRepository core helpers', () => {
 
       const expectedMessage = '[create] Repository operation is NOT ALLOWED | scope: READ_ONLY';
 
-      expect(() => relationalRepository.create({ data: {} })).toThrow(expectedMessage);
-      expect(() => searchRepository.create({ data: {} })).toThrow(expectedMessage);
+      expect(() => {
+        return relationalRepository.create({ data: {} });
+      }).toThrow(expectedMessage);
+      expect(() => {
+        return searchRepository.create({ data: {} });
+      }).toThrow(expectedMessage);
     });
 
     test('the denial carries a machine-readable messageCode, identical for both families', () => {
@@ -84,9 +85,9 @@ describe('shared AbstractRepository core helpers', () => {
         }
       };
 
-      const denialCodes = [relationalRepository, searchRepository].map((repository) =>
-        denialCodeOf(repository),
-      );
+      const denialCodes = [relationalRepository, searchRepository].map((repository) => {
+        return denialCodeOf(repository);
+      });
 
       // The literal is the contract - clients branch on the code, never on the message text.
       // Changing this string breaks every caller that maps it.
@@ -100,19 +101,19 @@ describe('shared AbstractRepository core helpers', () => {
     });
   });
 
-  describe('DataRangeUtility.buildDataRange', () => {
+  describe('DataRange.build', () => {
     test('follows the HTTP Content-Range convention (inclusive end index)', () => {
-      expect(DataRangeUtility.buildDataRange({ skip: 20, dataLength: 2, total: 100 })).toEqual({
+      expect(DataRange.build({ skip: 20, dataLength: 2, total: 100 })).toEqual({
         start: 20,
         end: 21,
         total: 100,
       });
-      expect(DataRangeUtility.buildDataRange({ offset: 5, dataLength: 3, total: 9 })).toEqual({
+      expect(DataRange.build({ offset: 5, dataLength: 3, total: 9 })).toEqual({
         start: 5,
         end: 7,
         total: 9,
       });
-      expect(DataRangeUtility.buildDataRange({ dataLength: 0, total: 0 })).toEqual({
+      expect(DataRange.build({ dataLength: 0, total: 0 })).toEqual({
         start: 0,
         end: 0,
         total: 0,
@@ -120,9 +121,7 @@ describe('shared AbstractRepository core helpers', () => {
     });
 
     test('skip wins over offset', () => {
-      expect(
-        DataRangeUtility.buildDataRange({ skip: 10, offset: 3, dataLength: 1, total: 50 }),
-      ).toEqual({
+      expect(DataRange.build({ skip: 10, offset: 3, dataLength: 1, total: 50 })).toEqual({
         start: 10,
         end: 10,
         total: 50,
@@ -139,9 +138,7 @@ describe('shared AbstractRepository core helpers', () => {
         options: { shouldQueryRange: true },
       });
 
-      expect(result.range).toEqual(
-        DataRangeUtility.buildDataRange({ skip: 20, dataLength: 2, total: 100 }),
-      );
+      expect(result.range).toEqual(DataRange.build({ skip: 20, dataLength: 2, total: 100 }));
     });
 
     test('the search readable builds its range through the shared helper', async () => {
@@ -159,9 +156,7 @@ describe('shared AbstractRepository core helpers', () => {
         options: { shouldQueryRange: true },
       });
 
-      expect(result.range).toEqual(
-        DataRangeUtility.buildDataRange({ skip: 20, dataLength: 2, total: 100 }),
-      );
+      expect(result.range).toEqual(DataRange.build({ skip: 20, dataLength: 2, total: 100 }));
     });
   });
 });

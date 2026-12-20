@@ -1,2 +1,2 @@
-export * from './controller';
-export * from './definitions';
+export * from './controller.ts';
+export * from './definitions.ts';

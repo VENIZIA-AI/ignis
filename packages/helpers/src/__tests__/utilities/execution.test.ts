@@ -1,8 +1,12 @@
+import { getError } from '#src/modules/error/index';
+import { Execution } from '#src/modules/execution/index';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import { getError } from '@/modules/error';
-import { Execution } from '@/modules/execution';
 
-const defer = () => new Promise((resolve) => setTimeout(resolve, 0));
+const defer = () => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, 0);
+  });
+};
 
 const captureRejection = async (execution: Promise<unknown>): Promise<Error> => {
   try {
@@ -22,7 +26,9 @@ const buildInstrumentedTasks = (opts: { count: number; delayMs?: number }) => {
     return async () => {
       state.inFlight += 1;
       state.peak = Math.max(state.peak, state.inFlight);
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      await new Promise((resolve) => {
+        return setTimeout(resolve, delayMs);
+      });
       state.inFlight -= 1;
 
       return index;
@@ -54,17 +60,23 @@ describe('Execution.withLimit', () => {
   test('returns results in task order, never completion order', async () => {
     const tasks = [
       async () => {
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 30);
+        });
 
         return 'slow-first';
       },
       async () => {
-        await new Promise((resolve) => setTimeout(resolve, 1));
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 1);
+        });
 
         return 'fast-second';
       },
       async () => {
-        await new Promise((resolve) => setTimeout(resolve, 15));
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 15);
+        });
 
         return 'medium-third';
       },
@@ -79,7 +91,11 @@ describe('Execution.withLimit', () => {
 
     const results = await Execution.withLimit({ tasks, limit: 4 });
 
-    expect(results).toEqual(Array.from({ length: 20 }, (_unused, index) => index));
+    expect(results).toEqual(
+      Array.from({ length: 20 }, (_unused, index) => {
+        return index;
+      }),
+    );
     expect(state.peak).toBeLessThanOrEqual(4);
     expect(state.peak).toBe(4);
     expect(state.inFlight).toBe(0);
@@ -126,11 +142,15 @@ describe('Execution.withLimit', () => {
 
   test('a rejecting task rejects the whole call (fail-fast, results are not collected)', async () => {
     const tasks = [
-      async () => 'ok',
+      async () => {
+        return 'ok';
+      },
       async () => {
         throw getError({ message: 'task-2-blew-up' });
       },
-      async () => 'ok-3',
+      async () => {
+        return 'ok-3';
+      },
     ];
 
     const rejection = await captureRejection(Execution.withLimit({ tasks, limit: 2 }));
@@ -140,11 +160,15 @@ describe('Execution.withLimit', () => {
   test('a second, later rejection does not escape as an unhandled rejection', async () => {
     const tasks = [
       async () => {
-        await new Promise((resolve) => setTimeout(resolve, 5));
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 5);
+        });
         throw getError({ message: 'first-failure' });
       },
       async () => {
-        await new Promise((resolve) => setTimeout(resolve, 40));
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 40);
+        });
         throw getError({ message: 'later-failure' });
       },
     ];
@@ -159,7 +183,9 @@ describe('Execution.withLimit', () => {
 
     expect((caught as Error).message).toBe('first-failure');
 
-    await new Promise((resolve) => setTimeout(resolve, 80));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 80);
+    });
     await defer();
 
     expect(unhandled).toEqual([]);
@@ -169,9 +195,24 @@ describe('Execution.withLimit', () => {
 describe('Execution.isPromiseLike', () => {
   test('detects native promises and thenables, rejects everything else', () => {
     expect(Execution.isPromiseLike(Promise.resolve(1))).toBe(true);
-    expect(Execution.isPromiseLike({ then: () => undefined })).toBe(true);
+    expect(
+      Execution.isPromiseLike({
+        then: () => {
+          return undefined;
+        },
+      }),
+    ).toBe(true);
 
-    const thenableFunction = Object.assign(() => undefined, { then: () => undefined });
+    const thenableFunction = Object.assign(
+      () => {
+        return undefined;
+      },
+      {
+        then: () => {
+          return undefined;
+        },
+      },
+    );
     expect(Execution.isPromiseLike(thenableFunction)).toBe(true);
 
     expect(Execution.isPromiseLike(null)).toBe(false);
@@ -185,15 +226,17 @@ describe('Execution.isPromiseLike', () => {
 
 describe('Execution.fireAndForget logging a rejection', () => {
   /** A driver error carries the query it failed on: a log must not print the error's own fields. */
-  const script = (opts: { logger: string }) => `import { Execution } from '@/modules/execution';
-    import { LogFormatUtility } from '@/modules/logger/formatting';
+  const script = (opts: { logger: string }) => {
+    return `import { Execution } from '#src/modules/execution/index';
+    import { LogFormat } from '#src/modules/logger/formatting/index';
     const deepSplat = {
       for: () => ({
-        error: (message, ...args) => console.error(LogFormatUtility.formatMessage({ message, args })),
+        error: (message, ...args) => console.error(LogFormat.message({ message, args })),
       }),
     };
     const failure = Object.assign(new TypeError('boom'), { query: 'SELECT secret-token' });
     Execution.fireAndForget({ scope: 'Fire', logger: ${opts.logger}, execution: Promise.reject(failure) });`;
+  };
 
   test.each([
     ['without a logger', 'undefined'],

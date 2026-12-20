@@ -1,18 +1,18 @@
-import { HTTP } from '@venizia/ignis-helpers/common';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError, Parser } from '@venizia/ignis-helpers/core';
-import { Sorts } from '@venizia/ignis-filter';
-import { RequestFilterGuard } from '@venizia/ignis-kernel';
-import type { TInjected, TInjectMap, TRouteContext } from '@venizia/ignis-kernel';
-import type { Env } from 'hono';
-import { SearchFieldTypes } from '@/search/core/models';
-import { SearchEngineParams } from './engine-params';
+import { SearchFieldTypes } from '#src/search/core/models/index';
 import type {
   ISearchQueryDialect,
   TSearchInput,
   TTranslatableSearchInput,
-} from '@/search/core/repositories/common';
-import { SearchInputSchema, SearchModes } from '@/search/core/repositories/common';
+} from '#src/search/core/repositories/common/index';
+import { SearchInputSchema, SearchModes } from '#src/search/core/repositories/common/index';
+import { Sorts } from '@venizia/ignis-filter';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
+import { RequestFilterGuard } from '@venizia/ignis-kernel';
+import type { TInjected, TInjectMap, TRouteContext } from '@venizia/ignis-kernel';
+import type { Env } from 'hono';
+import { SearchEngineParams } from './engine-params.ts';
 
 /** `ISearchQuerySettings` with its names as plain strings: what the build-time and per-request checks read, whatever the document. */
 export interface ISearchLooseSettings {
@@ -82,7 +82,7 @@ export interface ISearchResolvedQuery<
 const SETTING_KEYS = new Set(['queryBy', 'queryByWeights', 'order', 'tuning']);
 
 /** Reads, checks and merges the `query` settings of a search controller. */
-export class SearchSettingsUtility {
+export class SearchConfig {
   /**
    * The trust boundary of a function option (`query.fixed`, `query.default`, `query.normalize`): the typed options erase the
    * document and the engine here, and what the function returns is checked on every request.
@@ -132,9 +132,7 @@ export class SearchSettingsUtility {
   private static toKnob(opts: { value: unknown; names?: readonly string[] }): unknown {
     const { value, names } = opts;
 
-    return Parser.isPlainRecord(value)
-      ? SearchSettingsUtility.toList({ record: value, names })
-      : value;
+    return Parser.isPlainRecord(value) ? SearchConfig.toList({ record: value, names }) : value;
   }
 
   /**
@@ -151,13 +149,18 @@ export class SearchSettingsUtility {
     statusCode?: number;
   }): ISearchLooseSettings {
     const { settings, scope, catalog, allowedTuning, isFixed, statusCode } = opts;
-    const fail = (message: string) => SearchSettingsUtility.fail({ scope, message, statusCode });
+
+    const fail = (message: string) => {
+      return SearchConfig.fail({ scope, message, statusCode });
+    };
 
     if (!Parser.isPlainRecord(settings)) {
       throw fail(`the settings must be an object | got: ${typeof settings}`);
     }
 
-    for (const key of Object.keys(settings)) {
+    const givenKeys = Object.keys(settings);
+
+    for (const key of givenKeys) {
       if (!SETTING_KEYS.has(key)) {
         throw fail(`unknown setting '${key}' | settings: ${[...SETTING_KEYS].join(', ')}`);
       }
@@ -184,7 +187,12 @@ export class SearchSettingsUtility {
     const { queryBy, queryByWeights, order, tuning } = settings;
 
     if (queryBy !== undefined) {
-      if (!Array.isArray(queryBy) || queryBy.some((name) => typeof name !== 'string')) {
+      if (
+        !Array.isArray(queryBy) ||
+        queryBy.some((name) => {
+          return typeof name !== 'string';
+        })
+      ) {
         throw fail('queryBy must be a list of field names');
       }
 
@@ -201,7 +209,9 @@ export class SearchSettingsUtility {
         throw fail(`${where} must be an object keyed by field name`);
       }
 
-      for (const name of Object.keys(record)) {
+      const fieldNames = Object.keys(record);
+
+      for (const name of fieldNames) {
         if (queryBy === undefined) {
           checkField({ name, where, isText: true });
         } else if (!queryBy.includes(name)) {
@@ -210,7 +220,9 @@ export class SearchSettingsUtility {
       }
 
       if (queryBy !== undefined) {
-        const missing = queryBy.filter((name: string) => record[name] === undefined);
+        const missing = queryBy.filter((name: string) => {
+          return record[name] === undefined;
+        });
 
         if (missing.length > 0) {
           throw fail(`${where} must name every queryBy field | missing: ${missing.join(', ')}`);
@@ -232,14 +244,18 @@ export class SearchSettingsUtility {
         throw fail('tuning.sortBy is blank | give a sort, or leave it out');
       }
 
-      for (const token of SearchSettingsUtility.sortTokens({ value })) {
+      const tokens = SearchConfig.sortTokens({ value });
+
+      for (const token of tokens) {
         if (RequestFilterGuard.isHiddenByName({ key: token, hidden: catalog.hidden })) {
           throw fail(`tuning.sortBy names a hidden field | field: ${token}`);
         }
       }
 
-      for (const entry of SearchSettingsUtility.splitSortBy({ value })) {
-        const name = SearchSettingsUtility.sortEntryName({ entry });
+      const sortEntries = SearchConfig.splitSortBy({ value });
+
+      for (const entry of sortEntries) {
+        const name = SearchConfig.sortEntryName({ entry });
 
         if (name === '') {
           throw fail(
@@ -247,7 +263,7 @@ export class SearchSettingsUtility {
           );
         }
 
-        if (!SearchSettingsUtility.ENGINE_SORT_NAMES.has(name)) {
+        if (!SearchConfig.ENGINE_SORT_NAMES.has(name)) {
           checkField({ name, where: 'tuning.sortBy' });
         }
       }
@@ -256,9 +272,9 @@ export class SearchSettingsUtility {
     if (queryByWeights !== undefined) {
       checkKeyed({ record: queryByWeights, where: 'queryByWeights' });
 
-      for (const [name, weight] of Parser.isPlainRecord(queryByWeights)
-        ? Object.entries(queryByWeights)
-        : []) {
+      const weights = Parser.isPlainRecord(queryByWeights) ? Object.entries(queryByWeights) : [];
+
+      for (const [name, weight] of weights) {
         if (typeof weight !== 'number' || !Number.isFinite(weight) || weight < 0) {
           throw fail(`queryByWeights needs a finite weight of 0 or more | field: ${name}`);
         }
@@ -266,7 +282,12 @@ export class SearchSettingsUtility {
     }
 
     if (order !== undefined) {
-      if (!Array.isArray(order) || order.some((entry) => typeof entry !== 'string')) {
+      if (
+        !Array.isArray(order) ||
+        order.some((entry) => {
+          return typeof entry !== 'string';
+        })
+      ) {
         throw fail("order must be a list of entries such as 'price' or 'price DESC'");
       }
 
@@ -276,7 +297,7 @@ export class SearchSettingsUtility {
         try {
           orderField = Sorts.parseEntry({ entry }).field;
         } catch (error) {
-          throw SearchSettingsUtility.fail({
+          throw SearchConfig.fail({
             scope,
             message: `order holds an entry that is not a field with an optional direction | entry: ${JSON.stringify(entry)}`,
             statusCode,
@@ -299,7 +320,9 @@ export class SearchSettingsUtility {
         );
       }
 
-      for (const [name, value] of Object.entries(tuning)) {
+      const tuningEntries = Object.entries(tuning);
+
+      for (const [name, value] of tuningEntries) {
         // An undefined value is not given: nothing to check, and nothing it can clash with.
         if (value === undefined) {
           continue;
@@ -314,9 +337,9 @@ export class SearchSettingsUtility {
 
         if (
           isFixed &&
-          [...allowedTuning].some((allowed) =>
-            SearchEngineParams.isSameName({ left: allowed, right: name }),
-          )
+          [...allowedTuning].some((allowed) => {
+            return SearchEngineParams.isSameName({ left: allowed, right: name });
+          })
         ) {
           throw fail(
             `tuning '${name}' is fixed and also in allow.tuning | a name is fixed or open to the client, never both`,
@@ -352,7 +375,9 @@ export class SearchSettingsUtility {
     return opts.value
       .replaceAll(/[`"]/g, '')
       .split(/[\s()[\],:=!<>&|*$']+/)
-      .filter((token) => token.length > 0);
+      .filter((token) => {
+        return token.length > 0;
+      });
   }
 
   /** The top-level entries of an engine sort string: a comma inside brackets or a quoted string does not split. */
@@ -381,7 +406,13 @@ export class SearchSettingsUtility {
 
     entries.push(opts.value.slice(start));
 
-    return entries.map((entry) => entry.trim()).filter((entry) => entry.length > 0);
+    return entries
+      .map((entry) => {
+        return entry.trim();
+      })
+      .filter((entry) => {
+        return entry.length > 0;
+      });
   }
 
   /** The name an entry starts with: the run before the first `(`, `:` or whitespace, without quotes. */
@@ -420,7 +451,7 @@ export class SearchSettingsUtility {
       const result = await source({ context, input, injected });
       settings = result;
     } catch (error) {
-      throw SearchSettingsUtility.fail({
+      throw SearchConfig.fail({
         scope,
         message: 'the settings function threw',
         statusCode,
@@ -428,7 +459,7 @@ export class SearchSettingsUtility {
       });
     }
 
-    return SearchSettingsUtility.assert({
+    return SearchConfig.assert({
       settings,
       scope,
       catalog: query.catalog,
@@ -457,23 +488,29 @@ export class SearchSettingsUtility {
     const { input, fixed, defaults, catalog } = opts;
     const next: Record<string, unknown> = { ...input };
     const serverTuning: Record<string, unknown> = {};
-    const refuse = (what: string) =>
-      SearchSettingsUtility.fail({
+
+    const refuse = (what: string) => {
+      return SearchConfig.fail({
         scope: 'search',
         message: `${what} is fixed by this search controller and cannot be sent`,
         statusCode: HTTP.ResultCodes.RS_4.BadRequest,
       });
+    };
+
     // The fields a keyed setting aligns to: the client's own `queryBy` makes a gap its mistake (400); the server's list or the model's makes it the server's (500).
     const isNamesFromClient =
       fixed.queryBy === undefined && 'queryBy' in input && input.queryBy !== undefined;
-    const notNamed = (what: string) =>
-      SearchSettingsUtility.fail({
+
+    const notNamed = (what: string) => {
+      return SearchConfig.fail({
         scope: 'search',
         message: `the fixed ${what} does not name every queryBy field of this request`,
         statusCode: isNamesFromClient
           ? HTTP.ResultCodes.RS_4.BadRequest
           : HTTP.ResultCodes.RS_5.InternalServerError,
       });
+    };
+
     let names: readonly string[] | undefined;
 
     if (input.mode !== SearchModes.SEMANTIC) {
@@ -489,7 +526,7 @@ export class SearchSettingsUtility {
       } else if (input.mode === SearchModes.HYBRID) {
         // The schema asks a hybrid body for `queryBy`; with none from anywhere, the model's own list or a 400.
         if (names.length === 0) {
-          throw SearchSettingsUtility.fail({
+          throw SearchConfig.fail({
             scope: 'search',
             message:
               'hybrid search needs queryBy: send it, or set it in query.fixed or query.default',
@@ -505,7 +542,7 @@ export class SearchSettingsUtility {
           throw refuse('queryByWeights');
         }
 
-        const list = SearchSettingsUtility.toList({ record: fixed.queryByWeights, names });
+        const list = SearchConfig.toList({ record: fixed.queryByWeights, names });
 
         if (!list) {
           throw notNamed('queryByWeights');
@@ -513,7 +550,7 @@ export class SearchSettingsUtility {
 
         next['queryByWeights'] = list;
       } else if (!input.queryByWeights && defaults.queryByWeights) {
-        const list = SearchSettingsUtility.toList({ record: defaults.queryByWeights, names });
+        const list = SearchConfig.toList({ record: defaults.queryByWeights, names });
 
         if (list) {
           next['queryByWeights'] = list;
@@ -522,8 +559,12 @@ export class SearchSettingsUtility {
     }
 
     // One sort: `order` and `tuning.sortBy` are the same setting, whichever layer gives it.
-    const sortOf = (layer: ISearchLooseSettings) =>
-      layer.order ?? (layer.tuning?.['sortBy'] !== undefined ? layer.tuning['sortBy'] : undefined);
+    const sortOf = (layer: ISearchLooseSettings) => {
+      return (
+        layer.order ?? (layer.tuning?.['sortBy'] !== undefined ? layer.tuning['sortBy'] : undefined)
+      );
+    };
+
     const clientOrder = input.filter?.order;
     const hasClientOrder = clientOrder !== undefined && clientOrder.length > 0;
 
@@ -560,10 +601,11 @@ export class SearchSettingsUtility {
 
       if (fixed.tuning?.[name] !== undefined) {
         if (
-          Object.entries(clientTuning).some(
-            ([sent, value]) =>
-              value !== undefined && SearchEngineParams.isSameName({ left: sent, right: name }),
-          )
+          Object.entries(clientTuning).some(([sent, value]) => {
+            return (
+              value !== undefined && SearchEngineParams.isSameName({ left: sent, right: name })
+            );
+          })
         ) {
           throw refuse(`tuning '${name}'`);
         }
@@ -573,7 +615,7 @@ export class SearchSettingsUtility {
           continue;
         }
 
-        const value = SearchSettingsUtility.toKnob({ value: fixed.tuning[name], names });
+        const value = SearchConfig.toKnob({ value: fixed.tuning[name], names });
 
         if (value === undefined) {
           throw notNamed(`tuning '${name}'`);
@@ -588,7 +630,7 @@ export class SearchSettingsUtility {
           continue;
         }
 
-        const value = SearchSettingsUtility.toKnob({ value: defaults.tuning?.[name], names });
+        const value = SearchConfig.toKnob({ value: defaults.tuning?.[name], names });
 
         if (value !== undefined) {
           tuning[name] = value;
@@ -632,7 +674,7 @@ export class SearchSettingsUtility {
       const result = await query.normalize({ text, context, input, injected });
       normalized = result;
     } catch (error) {
-      throw SearchSettingsUtility.fail({
+      throw SearchConfig.fail({
         scope: 'search | query.normalize',
         message: 'the normalize function threw',
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -641,7 +683,7 @@ export class SearchSettingsUtility {
     }
 
     if (typeof normalized !== 'string') {
-      throw SearchSettingsUtility.fail({
+      throw SearchConfig.fail({
         scope: 'search | query.normalize',
         message: `the normalize function must return a string | got: ${typeof normalized}`,
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -676,7 +718,7 @@ export class SearchSettingsUtility {
     }
 
     // First: every function source below reads the text `normalize` returns.
-    const input = await SearchSettingsUtility.normalize({
+    const input = await SearchConfig.normalize({
       query,
       context,
       input: received,
@@ -684,7 +726,7 @@ export class SearchSettingsUtility {
     });
 
     const [fixed, defaults] = await Promise.all([
-      SearchSettingsUtility.resolveSource({
+      SearchConfig.resolveSource({
         source: query.fixed,
         context,
         input,
@@ -692,7 +734,7 @@ export class SearchSettingsUtility {
         query,
         isFixed: true,
       }),
-      SearchSettingsUtility.resolveSource({
+      SearchConfig.resolveSource({
         source: query.default,
         context,
         input,
@@ -701,7 +743,7 @@ export class SearchSettingsUtility {
         isFixed: false,
       }),
     ]);
-    const merged = SearchSettingsUtility.merge({
+    const merged = SearchConfig.merge({
       input,
       fixed,
       defaults,
@@ -716,7 +758,7 @@ export class SearchSettingsUtility {
           dialect.build({ filter: { order: merged.serverOrder } });
         }
       } catch (error) {
-        throw SearchSettingsUtility.fail({
+        throw SearchConfig.fail({
           scope: 'search | query',
           message: 'the engine refuses the sort or tuning the server chose',
           statusCode: HTTP.ResultCodes.RS_5.InternalServerError,

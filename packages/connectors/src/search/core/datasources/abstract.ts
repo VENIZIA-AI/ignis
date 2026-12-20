@@ -1,7 +1,10 @@
+import type { ISearchConnector } from '#src/search/core/connector/index';
+import type { ISearchCollectionDefinition, TSearchSchema } from '#src/search/core/models/index';
+import type {
+  ISearchQueryDialect,
+  TMultiSearchEntry,
+} from '#src/search/core/repositories/common/index';
 import { AbstractDataSource } from '@venizia/ignis-kernel/repository';
-import type { ISearchConnector } from '@/search/core/connector';
-import type { ISearchCollectionDefinition, TSearchSchema } from '@/search/core/models';
-import type { ISearchQueryDialect, TMultiSearchEntry } from '@/search/core/repositories/common';
 
 /** Engine contract only (connector, dialect, collection compile/ensure) - mirrors AbstractPostgresDataSource. Discovery/provisioning lives on BaseSearchDataSource. */
 export abstract class AbstractSearchDataSource<

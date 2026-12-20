@@ -1,16 +1,35 @@
+// Deep imports, not the `@/relational/core/datasources` barrel: the barrel pulls the datasource classes, which import the engine branch's dialect and executor - an init cycle back into this tier.
+import { AbstractRelationalDataSource } from '#src/relational/core/datasources/abstract';
+import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
+import { TransactionLifecycle } from '#src/relational/core/datasources/transaction-lifecycle';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import type {
+  BaseRelationalEntity,
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import type {
+  IRelationalQueryDialect,
+  IRelationalQueryExecutor,
+} from '#src/relational/core/query/common/index';
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
+import { ScopeFilterDenial, ScopeResolution } from '#src/relational/core/scope/resolution';
+import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
+import { FilterKey } from '@venizia/ignis-filter';
+import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import type {
   IdType,
   IExtraOptions,
+  IModelAccessThroughSettings,
   IModelRegistryEntry,
   IPersistableRepository,
   IRequestFilterJudge,
-  IModelAccessThroughSettings,
-  IVirtualColumn,
-  TRequestFilterPart,
-  TModelAccessSettings,
   ITransaction,
-  TCount,
+  IVirtualColumn,
   TByIdFilter,
+  TCount,
   TDataRange,
   TDrizzleQueryOptions,
   TFields,
@@ -19,7 +38,9 @@ import type {
   TFindOptions,
   TFindRangeOptions,
   TLockOptions,
+  TModelAccessSettings,
   TRepositoryOperationScope,
+  TRequestFilterPart,
   TRow,
   TScopeOperation,
   TWhere,
@@ -33,34 +54,13 @@ import {
   ScopeFilters,
   ScopeOperations,
 } from '@venizia/ignis-kernel';
-// Deep imports, not the `@/relational/core/datasources` barrel: the barrel pulls the datasource classes, which import the engine branch's dialect and executor - an init cycle back into this tier.
-import { AbstractRelationalDataSource } from '@/relational/core/datasources/abstract';
-import type { IRelationalDataSource } from '@/relational/core/datasources/common';
-import { TransactionLifecycle } from '@/relational/core/datasources/transaction-lifecycle';
-import type {
-  BaseRelationalEntity,
-  TTableInsert,
-  TTableObject,
-  TTableSchemaWithId,
-} from '@/relational/core/models';
-import { FilterKeys } from '@venizia/ignis-filter';
-import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
-import { and, getTableColumns, inArray, type AnyColumn } from 'drizzle-orm';
+import { and, type AnyColumn, getTableColumns, inArray } from 'drizzle-orm';
 import type {
   IRelationalExtraOptions,
   TRelationalConnectorOf,
   TRelationalTransactionOf,
   TRelationalTransactionOptionsOf,
-} from './common';
-import type {
-  IRelationalQueryDialect,
-  IRelationalQueryExecutor,
-} from '@/relational/core/query/common';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { VirtualColumns } from '@/relational/core/query/virtual-columns';
-import { ScopeFilterDenial, ScopeResolution } from '@/relational/core/scope/resolution';
-import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
+} from './common/index.ts';
 
 /** The order `build` reads a filter in, and so every include scope: order, where, include. */
 const BUILD_READ_ORDER: ReadonlyArray<TRequestFilterPart> = [
@@ -180,11 +180,17 @@ export abstract class RelationalBaseRepository<
     const dialect = this.queryDialect;
 
     return {
-      isHidden: ({ key }) => hidden.has(FilterKeys.columnOf({ key })),
-      refuse: (refusal) => dialect.columnNotFoundError(refusal),
-      readOrder: () => BUILD_READ_ORDER,
-      queryRefusal: ({ part, value, tableName }) =>
-        RelationalBaseRepository.refusalOf({
+      isHidden: ({ key }) => {
+        return hidden.has(FilterKey.columnOf({ key }));
+      },
+      refuse: (refusal) => {
+        return dialect.columnNotFoundError(refusal);
+      },
+      readOrder: () => {
+        return BUILD_READ_ORDER;
+      },
+      queryRefusal: ({ part, value, tableName }) => {
+        return RelationalBaseRepository.refusalOf({
           task: () => {
             switch (part) {
               case RequestFilterParts.WHERE: {
@@ -208,7 +214,8 @@ export abstract class RelationalBaseRepository<
               }
             }
           },
-        }),
+        });
+      },
       relation: ({ relation }) => {
         const relations = dialect.resolveRelations({ schema, modelEntry });
         const config: TRelationConfig | undefined = Object.hasOwn(relations, relation)
@@ -366,7 +373,11 @@ export abstract class RelationalBaseRepository<
 
     const property = link.childProperty;
     const named =
-      operation === ScopeOperations.CREATE ? opts.rows : opts.rows.filter((row) => property in row);
+      operation === ScopeOperations.CREATE
+        ? opts.rows
+        : opts.rows.filter((row) => {
+            return property in row;
+          });
 
     if (named.length === 0) {
       return;
@@ -377,10 +388,20 @@ export abstract class RelationalBaseRepository<
       operation,
       column: property,
     });
-    const keys = [...new Set(named.map((row) => row[property]))];
+    const keys = [
+      ...new Set(
+        named.map((row) => {
+          return row[property];
+        }),
+      ),
+    ];
     const isUnresolved = scope === null || scope === undefined;
 
-    if (keys.some((key) => key === null || key === undefined)) {
+    if (
+      keys.some((key) => {
+        return key === null || key === undefined;
+      })
+    ) {
       throw denied;
     }
 
@@ -405,9 +426,17 @@ export abstract class RelationalBaseRepository<
 
     // Every key sent must be among the keys found, compared as text: a count would let two rows for one key stand in for a
     // missing one, and a key the database coerced (`'1'` for `1`) must still match.
-    const foundKeys = new Set(found.map((row) => String(row.key)));
+    const foundKeys = new Set(
+      found.map((row) => {
+        return String(row.key);
+      }),
+    );
 
-    if (!keys.every((key) => foundKeys.has(String(key)))) {
+    if (
+      !keys.every((key) => {
+        return foundKeys.has(String(key));
+      })
+    ) {
       throw denied;
     }
   }

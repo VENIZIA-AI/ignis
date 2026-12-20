@@ -1,7 +1,7 @@
 /** `listObjects` used one `list` call, so any bucket past 1000 keys was silently truncated. */
 
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
 import { describe, expect, test } from 'bun:test';
-import { BunS3Helper } from '@/modules/storage/bun-s3';
 import { Readable } from 'node:stream';
 
 interface IListCall {
@@ -30,7 +30,9 @@ const buildHelper = (opts: {
     pageIndex += 1;
 
     return {
-      contents: page.keys.map((key) => ({ key, size: 1, eTag: 'tag' })),
+      contents: page.keys.map((key) => {
+        return { key, size: 1, eTag: 'tag' };
+      }),
       isTruncated: page.isTruncated ?? false,
       nextContinuationToken: page.isTruncated ? `token-${pageIndex}` : undefined,
     };
@@ -51,7 +53,11 @@ describe('BunS3Helper.listObjects - pagination', () => {
 
     const objects = await helper.listObjects({ bucket: { name: 'assets' } });
 
-    expect(objects.map((object) => object.name)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(
+      objects.map((object) => {
+        return object.name;
+      }),
+    ).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(calls).toHaveLength(3);
     expect(calls[0].continuationToken).toBeUndefined();
     expect(calls[1].continuationToken).toBe('token-1');

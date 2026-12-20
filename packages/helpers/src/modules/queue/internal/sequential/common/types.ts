@@ -1,4 +1,4 @@
-import { type TConstValue, type TValueOrPromise } from '@/common/types';
+import { type TConstValue, type TValueOrPromise } from '#src/common/types/index';
 
 /** Lifecycle states of a sequential queue; the numeric prefix orders them. */
 export class QueueStatuses {
@@ -10,6 +10,7 @@ export class QueueStatuses {
 
 /** A {@link QueueStatuses} value. */
 export type TQueueStatus = TConstValue<typeof QueueStatuses>;
+
 /** One queued item: `payload`, plus `isLocked` while a handler holds it. */
 export type TQueueElement<T> = { isLocked: boolean; payload: T };
 

@@ -1,6 +1,6 @@
+import { ConstClass } from '#src/common/const-class';
+import type { TConstValue } from '#src/common/types/index';
 import { describe, expect, test } from 'bun:test';
-import { ConstClass } from '@/common/const-class';
-import type { TConstValue } from '@/common/types';
 
 class Colors extends ConstClass {
   static readonly RED = 'red';
@@ -48,7 +48,9 @@ describe('ConstClass', () => {
   });
 
   test('values throws when the class holds no string', () => {
-    expect(() => Empty.values()).toThrow('Empty has no values');
+    expect(() => {
+      return Empty.values();
+    }).toThrow('Empty has no values');
   });
 
   test('isValid accepts a member value and rejects everything else', () => {

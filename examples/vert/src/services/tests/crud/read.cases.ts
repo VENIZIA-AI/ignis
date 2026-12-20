@@ -1,4 +1,4 @@
-import { DataTypes, UuidHelper } from '@venizia/ignis-helpers';
+import { DataTypes, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case3FindOne] FindOne');
 
-    const code = `REPO_FINDONE_${UuidHelper.getInstance().v4()}`;
+    const code = `REPO_FINDONE_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -52,7 +52,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case4FindWithFilter] Find with filter (where, order, limit, offset)');
 
-    const group = `REPO_FILTER_${UuidHelper.getInstance().v4()}`;
+    const group = `REPO_FILTER_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.createAll({
@@ -88,7 +88,9 @@ export class ReadCases extends BaseTestCases {
       } else {
         this.context.logger.error(
           '[case4FindWithFilter] FAILED | Order ASC incorrect: %j',
-          orderedAsc.map((r) => r.nValue),
+          orderedAsc.map((r) => {
+            return r.nValue;
+          }),
         );
       }
 
@@ -101,7 +103,9 @@ export class ReadCases extends BaseTestCases {
       } else {
         this.context.logger.error(
           '[case4FindWithFilter] FAILED | Order DESC incorrect: %j',
-          orderedDesc.map((r) => r.nValue),
+          orderedDesc.map((r) => {
+            return r.nValue;
+          }),
         );
       }
 
@@ -130,7 +134,9 @@ export class ReadCases extends BaseTestCases {
       } else {
         this.context.logger.error(
           '[case4FindWithFilter] FAILED | Skip incorrect: %j',
-          skipped.map((r) => r.nValue),
+          skipped.map((r) => {
+            return r.nValue;
+          }),
         );
       }
 
@@ -147,7 +153,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case5FindById] FindById');
 
-    const code = `REPO_FINDBYID_${UuidHelper.getInstance().v4()}`;
+    const code = `REPO_FINDBYID_${UUIDHelper.getInstance().v4()}`;
 
     try {
       const created = await repo.create({
@@ -184,7 +190,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case14CountOperation] Count operation with various filters');
 
-    const group = `REPO_COUNT_${UuidHelper.getInstance().v4()}`;
+    const group = `REPO_COUNT_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.createAll({
@@ -253,7 +259,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case15ExistsWithOperation] ExistsWith operation');
 
-    const code = `REPO_EXISTS_${UuidHelper.getInstance().v4()}`;
+    const code = `REPO_EXISTS_${UUIDHelper.getInstance().v4()}`;
 
     try {
       // Check before creating (should not exist)
@@ -309,7 +315,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case18FindWithEmptyResult] Find with filter that matches nothing');
 
-    const nonExistentGroup = `NON_EXISTENT_${UuidHelper.getInstance().v4()}`;
+    const nonExistentGroup = `NON_EXISTENT_${UUIDHelper.getInstance().v4()}`;
 
     try {
       const results = await repo.find({

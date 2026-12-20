@@ -1,20 +1,20 @@
 import { connect, type ConnectionOptions, type TLSSocket } from 'node:tls';
-import { BaseNetworkTcpClient, type INetworkTcpClientProps } from './base-tcp-client';
+import { BaseNetworkTCPClient, type INetworkTCPClientProps } from './base-tcp-client.ts';
 
 /** TLS TCP client (`node:tls` `connect`) on top of the shared base client; `options` are `tls.ConnectionOptions`. */
-export class NetworkTlsTcpClient extends BaseNetworkTcpClient<ConnectionOptions, TLSSocket> {
-  constructor(opts: Omit<INetworkTcpClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>) {
+export class NetworkTLSTCPClient extends BaseNetworkTCPClient<ConnectionOptions, TLSSocket> {
+  constructor(opts: Omit<INetworkTCPClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>) {
     super({
       ...opts,
-      scope: NetworkTlsTcpClient.name,
+      scope: NetworkTLSTCPClient.name,
       createClientFn: connect,
     });
     this.options = opts.options;
   }
 
   static newInstance(
-    opts: Omit<INetworkTcpClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>,
+    opts: Omit<INetworkTCPClientProps<ConnectionOptions, TLSSocket>, 'createClientFn'>,
   ) {
-    return new NetworkTlsTcpClient(opts);
+    return new NetworkTLSTCPClient(opts);
   }
 }

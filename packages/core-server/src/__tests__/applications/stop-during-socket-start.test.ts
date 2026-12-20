@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import { SocketIOBindingKeys, SocketIOComponent } from '@/components/socket-io';
-import { SocketIOBunHandler } from '@/components/socket-io/handlers';
-import { WebSocketBindingKeys, WebSocketComponent } from '@/components/websocket';
+import { BaseApplication } from '#src/applications/index';
+import { SocketIOBunHandler } from '#src/components/socket-io/handlers/index';
+import { SocketIOBindingKeys, SocketIOComponent } from '#src/components/socket-io/index';
+import { WebSocketBindingKeys, WebSocketComponent } from '#src/components/websocket/index';
 import {
   AbstractRedisHelper,
   type TRedisClient,
@@ -49,7 +49,9 @@ class SocketApplication extends BaseApplication {
   staticConfigure(): void {}
 
   preConfigure(): void {
-    const authenticate = () => ({ userId: 'u' });
+    const authenticate = () => {
+      return { userId: 'u' };
+    };
 
     if (this.transport === 'websocket') {
       this.bind({ key: WebSocketBindingKeys.REDIS_CONNECTION }).toValue(new FakeRedisHelper());
@@ -60,7 +62,9 @@ class SocketApplication extends BaseApplication {
     }
 
     this.bind({ key: SocketIOBindingKeys.REDIS_CONNECTION }).toValue(new FakeRedisHelper());
-    this.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(() => true);
+    this.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(() => {
+      return true;
+    });
     this.component(SocketIOComponent);
   }
 
@@ -79,7 +83,9 @@ const create = (transport: 'websocket' | 'socket-io') => {
 const restores: Array<() => void> = [];
 
 afterEach(() => {
-  for (const restore of restores.splice(0)) {
+  const pendingRestores = restores.splice(0);
+
+  for (const restore of pendingRestores) {
     restore();
   }
 });
@@ -97,13 +103,17 @@ const interrupted = async (application: SocketApplication) => {
 describe('stop() while a socket component opens its server', () => {
   test('websocket: what opened is shut down, and nothing is bound', async () => {
     const application = create('websocket');
-    const configure = spyOn(WebSocketServerHelper.prototype, 'configure').mockImplementation(() =>
-      application.stop(),
-    );
+    const configure = spyOn(WebSocketServerHelper.prototype, 'configure').mockImplementation(() => {
+      return application.stop();
+    });
     const shutdown = spyOn(WebSocketServerHelper.prototype, 'shutdown').mockResolvedValue();
     restores.push(
-      () => configure.mockRestore(),
-      () => shutdown.mockRestore(),
+      () => {
+        return configure.mockRestore();
+      },
+      () => {
+        return shutdown.mockRestore();
+      },
     );
 
     const error = await interrupted(application);
@@ -115,13 +125,17 @@ describe('stop() while a socket component opens its server', () => {
 
   test('socket.io: what opened is shut down, and nothing is bound', async () => {
     const application = create('socket-io');
-    const configure = spyOn(SocketIOServerHelper.prototype, 'configure').mockImplementation(() =>
-      application.stop(),
-    );
+    const configure = spyOn(SocketIOServerHelper.prototype, 'configure').mockImplementation(() => {
+      return application.stop();
+    });
     const shutdown = spyOn(SocketIOServerHelper.prototype, 'shutdown').mockResolvedValue();
     restores.push(
-      () => configure.mockRestore(),
-      () => shutdown.mockRestore(),
+      () => {
+        return configure.mockRestore();
+      },
+      () => {
+        return shutdown.mockRestore();
+      },
     );
 
     const error = await interrupted(application);
@@ -141,8 +155,12 @@ describe('stop() while a socket component opens its server', () => {
     });
     const configure = spyOn(SocketIOServerHelper.prototype, 'configure').mockResolvedValue();
     restores.push(
-      () => engine.mockRestore(),
-      () => configure.mockRestore(),
+      () => {
+        return engine.mockRestore();
+      },
+      () => {
+        return configure.mockRestore();
+      },
     );
 
     const error = await interrupted(application);

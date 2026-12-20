@@ -4,13 +4,14 @@
  * to the bare endpoint. These tests read the requests off the wire, against a local server (`*.localhost` is loopback).
  */
 
+import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { BunS3Helper } from '@/modules/storage/bun-s3';
 
 const LIST_XML =
   '<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Name>assets</Name><Prefix></Prefix><KeyCount>1</KeyCount><MaxKeys>1000</MaxKeys><IsTruncated>false</IsTruncated><Contents><Key>k.png</Key><LastModified>2026-01-01T00:00:00.000Z</LastModified><ETag>"e"</ETag><Size>1</Size></Contents></ListBucketResult>';
 
 let server: ReturnType<typeof Bun.serve>;
+
 const seen: string[] = [];
 
 beforeAll(() => {
@@ -53,10 +54,17 @@ const run = async (opts: { virtualHostedStyle: boolean; bucket: string }) => {
     calls[name] = [...seen];
   };
 
-  await record('writeStream', () =>
-    helper.writeStream({ bucket, object, source: new Blob(['x']), contentType: 'text/plain' }),
-  );
-  await record('getStat', () => helper.getStat({ bucket, object }));
+  await record('writeStream', () => {
+    return helper.writeStream({
+      bucket,
+      object,
+      source: new Blob(['x']),
+      contentType: 'text/plain',
+    });
+  });
+  await record('getStat', () => {
+    return helper.getStat({ bucket, object });
+  });
   await record('getObject', async () => {
     const source = await helper.getObject({ bucket, object });
     const chunks: unknown[] = [];
@@ -70,9 +78,15 @@ const run = async (opts: { virtualHostedStyle: boolean; bucket: string }) => {
 
     await stream.getReader().read();
   });
-  await record('removeObject', () => helper.removeObject({ bucket, object }));
-  await record('listObjects', () => helper.listObjects({ bucket }));
-  await record('hasBucket', () => helper.hasBucket({ bucket }));
+  await record('removeObject', () => {
+    return helper.removeObject({ bucket, object });
+  });
+  await record('listObjects', () => {
+    return helper.listObjects({ bucket });
+  });
+  await record('hasBucket', () => {
+    return helper.hasBucket({ bucket });
+  });
 
   return calls;
 };

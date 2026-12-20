@@ -2,6 +2,6 @@
 // `./models/index.ts`). Re-exported here so `@/components/auth` keeps resolving.
 export * from '@venizia/ignis-kernel';
 
-export * from './authenticate';
-export * from './authorize';
-export * from './models';
+export * from './authenticate/index.ts';
+export * from './authorize/index.ts';
+export * from './models/index.ts';

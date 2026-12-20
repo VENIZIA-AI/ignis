@@ -1,17 +1,19 @@
-import { describe, expect, test } from 'bun:test';
 import {
   MailTemplateFormats,
   type TMailTemplateFormat,
   type TMailTemplateMissing,
-} from '@/components/mail/common';
-import { TemplateEngineService } from '@/components/mail/services';
+} from '#src/components/mail/common/index';
+import { TemplateEngineService } from '#src/components/mail/services/index';
+import { describe, expect, test } from 'bun:test';
 
 const render = (opts: {
   template: string;
   data: Record<string, unknown>;
   format?: TMailTemplateFormat;
   missing?: TMailTemplateMissing;
-}) => new TemplateEngineService().renderSimpleTemplate(opts.template, opts.data, opts);
+}) => {
+  return new TemplateEngineService().renderSimpleTemplate(opts.template, opts.data, opts);
+};
 
 describe('TemplateEngineService - escaping', () => {
   test('{{key}} is HTML-escaped by default', () => {
@@ -68,8 +70,8 @@ describe('TemplateEngineService - validation reads the same placeholders', () =>
   test('requireValidate refuses a missing key in the triple form too', () => {
     const engine = new TemplateEngineService();
 
-    expect(() => engine.renderSimpleTemplate('{{{b}}}', {}, { requireValidate: true })).toThrow(
-      /Missing template data for keys: b/,
-    );
+    expect(() => {
+      return engine.renderSimpleTemplate('{{{b}}}', {}, { requireValidate: true });
+    }).toThrow(/Missing template data for keys: b/);
   });
 });

@@ -5,15 +5,19 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { CodemodCommand } from '../cli/codemod';
 import { EnvGet } from '../cli/codemod/env-get';
-import { NamespaceFunctions } from '../cli/codemod/namespace-functions/rewriter';
 import { GUARD_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/guards';
-import { PublicNames, PublicNamesTable } from '../cli/codemod/public-names';
-import { CliOutput } from '../common/cli-output';
+import { NamespaceFunction } from '../cli/codemod/namespace-functions/rewriter';
+import { PublicName, PublicNamesTable } from '../cli/codemod/public-names';
+import { CLIOutput } from '../common/cli-output';
+import { GitFixture } from './git-fixture';
 
-const rewrite = (...lines: string[]) =>
-  PublicNames.rewrite({ typescript: ts, fileName: 'file.ts', source: lines.join('\n') });
+const rewrite = (...lines: string[]) => {
+  return PublicName.rewrite({ typescript: ts, fileName: 'file.ts', source: lines.join('\n') });
+};
 
-const lines = (...text: string[]) => text.join('\n');
+const lines = (...text: string[]) => {
+  return text.join('\n');
+};
 
 /** Every specifier a type name is importable from. */
 const TYPE_SPECIFIERS = [
@@ -37,7 +41,7 @@ const SERVER_TYPE_RENAMES = [['IScopedCasbinPolicyFilter', 'ICasbinPolicyFilter'
 const GUARDS: Array<[string, string, string[]]> = [
   [
     'isClass',
-    'ResolverUtility',
+    'Resolver',
     [
       '@venizia/ignis-inversion',
       '@venizia/ignis-kernel',
@@ -73,10 +77,11 @@ const GUARDS: Array<[string, string, string[]]> = [
 
 describe('devz codemod public-names: types', () => {
   test('the table holds exactly the renamed types', () => {
-    expect(PublicNamesTable.TYPE_ROWS.map((row) => [row.oldName, row.newName])).toEqual([
-      ...TYPE_RENAMES,
-      ...SERVER_TYPE_RENAMES,
-    ]);
+    expect(
+      PublicNamesTable.TYPE_ROWS.map((row) => {
+        return [row.oldName, row.newName];
+      }),
+    ).toEqual([...TYPE_RENAMES, ...SERVER_TYPE_RENAMES]);
   });
 
   test.each(SERVER_TYPE_RENAMES)('%s becomes %s from @venizia/ignis', (oldName, newName) => {
@@ -214,17 +219,25 @@ describe('devz codemod public-names: types', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([3]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([3]);
   });
 });
 
 describe('devz codemod public-names: type guards', () => {
   test('the mapping table holds exactly these guards at these specifiers', () => {
     expect(
-      GUARD_MAPPINGS.map((entry) => [entry.oldName, entry.className, [...entry.modules].sort()]),
+      GUARD_MAPPINGS.map((entry) => {
+        return [entry.oldName, entry.className, [...entry.modules].sort()];
+      }),
     ).toEqual(
       expect.arrayContaining(
-        GUARDS.map(([oldName, className, modules]) => [oldName, className, [...modules].sort()]),
+        GUARDS.map(([oldName, className, modules]) => {
+          return [oldName, className, [...modules].sort()];
+        }),
       ),
     );
     expect(GUARD_MAPPINGS).toHaveLength(GUARDS.length);
@@ -255,8 +268,8 @@ describe('devz codemod public-names: type guards', () => {
 
     expect(result.output).toBe(
       lines(
-        `import { ResolverUtility } from '@venizia/ignis-inversion';`,
-        `export const is = (value: unknown) => ResolverUtility.isClass<Foo>(value);`,
+        `import { Resolver } from '@venizia/ignis-inversion';`,
+        `export const is = (value: unknown) => Resolver.isClass<Foo>(value);`,
       ),
     );
   });
@@ -280,17 +293,17 @@ describe('devz codemod public-names: type guards', () => {
 
   test('an `import type` of the class moves to the value import', () => {
     const result = rewrite(
-      `import { isApplicationError, UrlBuilder } from '@venizia/ignis-helpers/core';`,
+      `import { isApplicationError, URLBuilder } from '@venizia/ignis-helpers/core';`,
       `import type { ApplicationError } from '@venizia/ignis-helpers/core';`,
       `export const read = (error: unknown): ApplicationError | undefined =>`,
-      `  isApplicationError(error) ? error : UrlBuilder.fail();`,
+      `  isApplicationError(error) ? error : URLBuilder.fail();`,
     );
 
     expect(result.output).toBe(
       lines(
-        `import { ApplicationError, UrlBuilder } from '@venizia/ignis-helpers/core';`,
+        `import { ApplicationError, URLBuilder } from '@venizia/ignis-helpers/core';`,
         `export const read = (error: unknown): ApplicationError | undefined =>`,
-        `  ApplicationError.isApplicationError(error) ? error : UrlBuilder.fail();`,
+        `  ApplicationError.isApplicationError(error) ? error : URLBuilder.fail();`,
       ),
     );
     expect(result.manual).toEqual([]);
@@ -319,7 +332,11 @@ describe('devz codemod public-names: type guards', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([2, 3]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([2, 3]);
   });
 
   test.each([
@@ -329,7 +346,7 @@ describe('devz codemod public-names: type guards', () => {
       '@venizia/ignis-helpers',
       '@venizia/ignis-helpers/core',
     ],
-    ['isClass', 'ResolverUtility', '@venizia/ignis-kernel', '@venizia/ignis-inversion'],
+    ['isClass', 'Resolver', '@venizia/ignis-kernel', '@venizia/ignis-inversion'],
   ])(
     '%s imported from two entry points: both imports go, one class stays',
     (name, owner, one, two) => {
@@ -376,10 +393,14 @@ describe('devz codemod public-names: type guards', () => {
         ? `export type TUse = ignis.${use};`
         : `export const use = (value: unknown) => ignis.${use};`,
     );
-    const result = PublicNames.rewrite({ typescript: ts, fileName: 'file.cts', source });
+    const result = PublicName.rewrite({ typescript: ts, fileName: 'file.cts', source });
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([1]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([1]);
   });
 
   test('an import = require that reaches no old name, or another package, is not listed', () => {
@@ -389,9 +410,7 @@ describe('devz codemod public-names: type guards', () => {
       `export type TUse = other.ValueOf<ignis.TNullable<string>>;`,
     );
 
-    expect(PublicNames.rewrite({ typescript: ts, fileName: 'file.cts', source }).manual).toEqual(
-      [],
-    );
+    expect(PublicName.rewrite({ typescript: ts, fileName: 'file.cts', source }).manual).toEqual([]);
   });
 
   test('types and guards of one file are rewritten in one run', () => {
@@ -418,14 +437,14 @@ describe('devz codemod public-names: type guards', () => {
   });
 
   test('the namespace-functions command carries the same guard rows', () => {
-    const result = NamespaceFunctions.rewrite({
+    const result = NamespaceFunction.rewrite({
       typescript: ts,
       fileName: 'file.ts',
       source: lines(`import { isClass } from '@venizia/ignis';`, `isClass(1);`),
       mappings: GUARD_MAPPINGS,
     });
 
-    expect(result.output).toContain('ResolverUtility.isClass(1);');
+    expect(result.output).toContain('Resolver.isClass(1);');
   });
 });
 
@@ -451,28 +470,34 @@ describe('devz codemod public-names: members that moved to Parser', () => {
   ];
 
   /** The text of each line the codemod leaves to a person: it stays the same when the lines move. */
-  const manualLines = (opts: { source: string; manual: Array<{ line: number }> }) =>
-    opts.manual.map((entry) => opts.source.split('\n')[entry.line - 1]);
+  const manualLines = (opts: { source: string; manual: Array<{ line: number }> }) => {
+    return opts.manual.map((entry) => {
+      return opts.source.split('\n')[entry.line - 1];
+    });
+  };
 
-  test.each(KEPT.flatMap(([owner, members]) => members.map((member) => [owner, member])))(
-    '%s.%s becomes the same member of Parser',
-    (owner, member) => {
-      for (const specifier of ['@venizia/ignis-helpers', '@venizia/ignis-helpers/core']) {
-        const result = rewrite(
-          `import { ${owner} } from '${specifier}';`,
-          `export const use = ${owner}.${member}(value);`,
-        );
+  test.each(
+    KEPT.flatMap(([owner, members]) => {
+      return members.map((member) => {
+        return [owner, member];
+      });
+    }),
+  )('%s.%s becomes the same member of Parser', (owner, member) => {
+    for (const specifier of ['@venizia/ignis-helpers', '@venizia/ignis-helpers/core']) {
+      const result = rewrite(
+        `import { ${owner} } from '${specifier}';`,
+        `export const use = ${owner}.${member}(value);`,
+      );
 
-        expect(result.output).toBe(
-          lines(
-            `import { Parser } from '${specifier}';`,
-            `export const use = Parser.${member}(value);`,
-          ),
-        );
-        expect(result.manual).toEqual([]);
-      }
-    },
-  );
+      expect(result.output).toBe(
+        lines(
+          `import { Parser } from '${specifier}';`,
+          `export const use = Parser.${member}(value);`,
+        ),
+      );
+      expect(result.manual).toEqual([]);
+    }
+  });
 
   test.each(LISTED)('ParseUtility.%s is listed and the file is not changed', (member) => {
     const source = lines(
@@ -517,15 +542,15 @@ describe('devz codemod public-names: members that moved to Parser', () => {
   test('classes imported from two entry points become one Parser import', () => {
     const result = rewrite(
       `import { ErrorUtility } from '@venizia/ignis-helpers';`,
-      `import { RecordUtility, UrlBuilder } from '@venizia/ignis-helpers/core';`,
-      `export const use = [ErrorUtility.toError({ error }), RecordUtility.isRecord(1), UrlBuilder];`,
+      `import { RecordUtility, URLBuilder } from '@venizia/ignis-helpers/core';`,
+      `export const use = [ErrorUtility.toError({ error }), RecordUtility.isRecord(1), URLBuilder];`,
     );
 
     expect(result.output).toBe(
       lines(
         `import { Parser } from '@venizia/ignis-helpers';`,
-        `import { UrlBuilder } from '@venizia/ignis-helpers/core';`,
-        `export const use = [Parser.toError({ error }), Parser.isRecord(1), UrlBuilder];`,
+        `import { URLBuilder } from '@venizia/ignis-helpers/core';`,
+        `export const use = [Parser.toError({ error }), Parser.isRecord(1), URLBuilder];`,
       ),
     );
   });
@@ -601,7 +626,11 @@ describe('devz codemod public-names: members that moved to Parser', () => {
         `export const d = helpers.getError({ message });`,
       ),
     );
-    expect(result.manual.map((entry) => entry.line)).toEqual([4, 5]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([4, 5]);
   });
 
   test('a file that keeps a listed member keeps the old import, and a second run lists the same lines', () => {
@@ -630,8 +659,14 @@ describe('devz codemod public-names: members that moved to Parser', () => {
     expect(first.manual).toHaveLength(1);
     expect(manualLines({ source, manual: first.manual })[0]).toContain('toInt');
     expect(second.changed).toBe(false);
-    expect(second.manual.map((entry) => entry.note)).toEqual(
-      first.manual.map((entry) => entry.note),
+    expect(
+      second.manual.map((entry) => {
+        return entry.note;
+      }),
+    ).toEqual(
+      first.manual.map((entry) => {
+        return entry.note;
+      }),
     );
     expect(manualLines({ source: first.output, manual: second.manual })).toEqual([
       `export const a = Parser.toNumber({ input: ParseUtility.toInt({ input }) });`,
@@ -662,7 +697,11 @@ describe('devz codemod public-names: members that moved to Parser', () => {
         `export const is = Parser.isRecord(1);`,
       ),
     );
-    expect(result.manual.map((entry) => entry.line)).toEqual([2]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([2]);
 
     const second = rewrite(result.output);
 
@@ -679,7 +718,13 @@ describe('devz codemod public-names: members that moved to Parser', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line).sort()).toEqual([1, 2, 2, 3]);
+    expect(
+      result.manual
+        .map((entry) => {
+          return entry.line;
+        })
+        .sort(),
+    ).toEqual([1, 2, 2, 3]);
   });
 
   test('a comment in the braces keeps the old name there, listed on every run', () => {
@@ -696,9 +741,17 @@ describe('devz codemod public-names: members that moved to Parser', () => {
         `export const a = Parser.toNumber({ input });`,
       ),
     );
-    expect(first.manual.map((entry) => entry.line)).toEqual([1]);
+    expect(
+      first.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([1]);
     expect(second.changed).toBe(false);
-    expect(second.manual.map((entry) => entry.line)).toEqual([1]);
+    expect(
+      second.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([1]);
   });
 
   test('a parameter or local of the old name is not the class', () => {
@@ -908,22 +961,77 @@ describe('devz codemod public-names: members that moved to Parser', () => {
     );
   });
 
-  test.each(['@venizia/ignis-kernel', '@venizia/ignis'])(
-    'only snakeToCamel of ModelUtility from %s is listed',
+  test('runWithTimeout is listed under every name of the class, so the order of the two codemods does not matter', () => {
+    const source = lines(
+      `import { Retry } from '@venizia/ignis-helpers';`,
+      `export const a = Retry.run({ operation, execution });`,
+      `export const b = Retry.runWithTimeout({ operation, timeoutMs, execution });`,
+    );
+    const result = rewrite(source);
+
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([3]);
+  });
+
+  test('only runWithTimeout of RetryUtility is listed, the other members are renamed by class-renames', () => {
+    const source = lines(
+      `import { RetryUtility } from '@venizia/ignis-helpers';`,
+      `export const a = RetryUtility.executeWithRetry({ operation, execution });`,
+      `export const b = RetryUtility.runWithTimeout({ operation, timeoutMs, execution });`,
+    );
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([3]);
+  });
+
+  test.each(['@venizia/ignis', '@venizia/ignis/mail'])(
+    'the members folded into MailMessage are listed for the three old mail classes from %s',
     (specifier) => {
       const source = lines(
-        `import { ModelUtility } from '${specifier}';`,
-        `import * as ignis from '${specifier}';`,
-        `export const a = ModelUtility.toEntityId({ id });`,
-        `export const b = ModelUtility.snakeToCamel({ shape });`,
-        `export const c = ignis.ModelUtility.snakeToCamel({ shape });`,
-        `export class Mine extends ModelUtility {}`,
-        `export { ModelUtility } from '${specifier}';`,
+        `import { MailAddressUtility, MailHeaderUtility, MailBodyUtility } from '${specifier}';`,
+        `export const a = MailAddressUtility.splitList({ value });`,
+        `export const b = MailHeaderUtility.assert({ message });`,
+        `export const c = MailBodyUtility.assertIsText({ message });`,
       );
       const result = rewrite(source);
 
       expect(result.output).toBe(source);
-      expect(result.manual.map((entry) => entry.line)).toEqual([4, 5]);
+      expect(
+        result.manual.map((entry) => {
+          return entry.line;
+        }),
+      ).toEqual([2, 3, 4]);
+    },
+  );
+
+  test.each(['@venizia/ignis-kernel', '@venizia/ignis'])(
+    'only snakeToCamel of EntityId from %s is listed',
+    (specifier) => {
+      const source = lines(
+        `import { EntityId } from '${specifier}';`,
+        `import * as ignis from '${specifier}';`,
+        `export const a = EntityId.from({ id });`,
+        `export const b = EntityId.snakeToCamel({ shape });`,
+        `export const c = ignis.EntityId.snakeToCamel({ shape });`,
+        `export class Mine extends EntityId {}`,
+        `export { EntityId } from '${specifier}';`,
+      );
+      const result = rewrite(source);
+
+      expect(result.output).toBe(source);
+      expect(
+        result.manual.map((entry) => {
+          return entry.line;
+        }),
+      ).toEqual([4, 5]);
     },
   );
 
@@ -932,14 +1040,18 @@ describe('devz codemod public-names: members that moved to Parser', () => {
       `import helpers = require('@venizia/ignis-helpers');`,
       `export const a = helpers.ParseUtility.toNumber({ input });`,
     );
-    const result = PublicNames.rewrite({ typescript: ts, fileName: 'file.cts', source });
+    const result = PublicName.rewrite({ typescript: ts, fileName: 'file.cts', source });
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([1]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([1]);
   });
 
   test('a .tsx file is read as one', () => {
-    const result = PublicNames.rewrite({
+    const result = PublicName.rewrite({
       typescript: ts,
       fileName: 'file.tsx',
       source: lines(
@@ -966,11 +1078,17 @@ describe('devz codemod public-names: members that moved to Parser', () => {
       `export const a = AppEnvs.get<number>(KEY);`,
       `export const b = ParseUtility.toBoolean({ input });`,
     );
-    const envGet = (text: string) =>
-      EnvGet.rewrite({ typescript: ts, fileName: 'file.ts', source: text, numbers: true }).output;
+
+    const envGet = (text: string) => {
+      return EnvGet.rewrite({ typescript: ts, fileName: 'file.ts', source: text, numbers: true })
+        .output;
+    };
+
     const local = specifier.split(' ').at(-1);
 
-    for (const output of [envGet(rewrite(source).output), rewrite(envGet(source)).output]) {
+    const outputs = [envGet(rewrite(source).output), rewrite(envGet(source)).output];
+
+    for (const output of outputs) {
       expect(output.match(/\bParser\b.* from /g)).toHaveLength(1);
       expect(output).toContain(specifier);
       expect(output).toContain(`=> ${local}.toNumber({ input: raw, orElse: ({ result }) =>`);
@@ -986,8 +1104,8 @@ describe('devz codemod public-names: the command', () => {
 
   beforeEach(() => {
     directory = mkdtempSync(join(process.env.TMPDIR ?? '.', 'public-names-'));
-    execFileSync('git', ['init', '-q'], { cwd: directory });
-    log = spyOn(CliOutput, 'log').mockImplementation(() => {});
+    GitFixture.init({ root: directory });
+    log = spyOn(CLIOutput, 'log').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -995,8 +1113,9 @@ describe('devz codemod public-names: the command', () => {
     rmSync(directory, { recursive: true, force: true, maxRetries: 5 });
   });
 
-  const run = (...args: string[]) =>
-    CodemodCommand.run({ root: directory, args: ['public-names', '.', ...args] });
+  const run = (...args: string[]) => {
+    return CodemodCommand.run({ root: directory, args: ['public-names', '.', ...args] });
+  };
 
   test.each(['RecordUtility.isRecord', 'ErrorUtility.toError', 'HrTimeUtility.getSeconds'])(
     'a file that only uses %s is read, written once, and then passes --check',
@@ -1021,7 +1140,7 @@ describe('devz codemod public-names: the command', () => {
 
   test.each([
     ['ParseUtility', '@venizia/ignis-helpers', 'toInt'],
-    ['ModelUtility', '@venizia/ignis-kernel', 'snakeToCamel'],
+    ['EntityId', '@venizia/ignis-kernel', 'snakeToCamel'],
   ])(
     'a listed %s from %s keeps --check at 1, and the same line is printed',
     async (owner, from, member) => {
@@ -1032,9 +1151,9 @@ describe('devz codemod public-names: the command', () => {
 
       const result4 = await run('--check');
       expect(result4).toBe(1);
-      const printed = log.mock.calls.filter((call: unknown[]) =>
-        String(call[0]).startsWith('manual  a.ts:2'),
-      );
+      const printed = log.mock.calls.filter((call: unknown[]) => {
+        return String(call[0]).startsWith('manual  a.ts:2');
+      });
       expect(printed).toHaveLength(1);
 
       const result5 = await run('--write');
@@ -1061,7 +1180,11 @@ describe('devz codemod public-names: members, further shapes', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([2]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([2]);
   });
 
   test.each([
@@ -1071,16 +1194,20 @@ describe('devz codemod public-names: members, further shapes', () => {
       `const { ParseUtility } = ignis;`,
     ],
     [
-      'snakeToCamel taken out of ModelUtility',
-      `import { ModelUtility } from '@venizia/ignis-kernel';`,
-      `const { snakeToCamel } = ModelUtility;`,
+      'snakeToCamel taken out of EntityId',
+      `import { EntityId } from '@venizia/ignis-kernel';`,
+      `const { snakeToCamel } = EntityId;`,
     ],
   ])('%s is listed', (_title, first, second) => {
     const source = lines(first, second);
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([2]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([2]);
   });
 
   test('export * as a name from a module that has the classes is left alone', () => {
@@ -1118,16 +1245,20 @@ describe('devz codemod public-names: members, further shapes', () => {
   test.each([
     ['a namespace import', `import * as ignis from '@venizia/ignis';`, 'file.ts'],
     ['an import = require', `import ignis = require('@venizia/ignis');`, 'file.cts'],
-  ])('ModelUtility.toEntityId through %s is not listed as removed', (_title, first, fileName) => {
-    const source = lines(first, `export const a = ignis.ModelUtility.toEntityId({ id });`);
-    const result = PublicNames.rewrite({ typescript: ts, fileName, source });
+  ])('EntityId.from through %s is not listed as removed', (_title, first, fileName) => {
+    const source = lines(first, `export const a = ignis.EntityId.from({ id });`);
+    const result = PublicName.rewrite({ typescript: ts, fileName, source });
 
     expect(result.output).toBe(source);
-    expect(result.manual.filter((entry) => entry.note.includes('removed'))).toEqual([]);
+    expect(
+      result.manual.filter((entry) => {
+        return entry.note.includes('removed');
+      }),
+    ).toEqual([]);
   });
 
-  test('a ModelUtility import that nothing uses is left alone', () => {
-    const source = `import { ModelUtility } from '@venizia/ignis-kernel';`;
+  test('a EntityId import that nothing uses is left alone', () => {
+    const source = `import { EntityId } from '@venizia/ignis-kernel';`;
     const result = rewrite(source);
 
     expect([result.output, result.manual]).toEqual([source, []]);

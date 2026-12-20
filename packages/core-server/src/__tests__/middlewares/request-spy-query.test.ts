@@ -1,8 +1,8 @@
+import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
+import { Redact } from '@venizia/ignis-helpers/common';
+import type { ILogger } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
-import { RedactUtility } from '@venizia/ignis-helpers/common';
-import type { ILogger } from '@venizia/ignis-helpers/core';
-import { RequestSpyMiddleware } from '@/base/middlewares/request-spy/request-spy.middleware';
 
 /** The query string is logged on every request in every environment: credential-looking parameters must not reach the line. */
 const logRequest = async (url: string): Promise<string> => {
@@ -18,19 +18,27 @@ const logRequest = async (url: string): Promise<string> => {
     debug: () => {},
     emerg: () => {},
     log: () => {},
-    for: () => logger,
+    for: () => {
+      return logger;
+    },
   };
   middleware.logger = logger;
 
   const application = new Hono();
   application.use(middleware.value());
-  application.get('/callback', (context) => context.json({ ok: true }));
+  application.get('/callback', (context) => {
+    return context.json({ ok: true });
+  });
 
   await application.request(url);
 
   // What the logger prints for a `%j` argument.
   return JSON.stringify(
-    captured.map((args) => args.map((arg) => RedactUtility.toJsonSafe({ value: arg }))),
+    captured.map((args) => {
+      return args.map((arg) => {
+        return Redact.toJSONSafe({ value: arg });
+      });
+    }),
   );
 };
 

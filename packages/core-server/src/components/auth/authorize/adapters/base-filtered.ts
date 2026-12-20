@@ -1,10 +1,14 @@
-import { DrizzleResultUtility } from '@/utilities';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import { type FilteredAdapter, type Model } from 'casbin';
 import type { SQL } from 'drizzle-orm';
-import { CasbinModule } from '../enforcers/casbin-module';
-import { PolicyConnectorResolver } from './connector';
-import type { ICasbinPolicyFilter, ICasbinPolicySource, TCasbinPolicyConnector } from './common';
+import { CasbinModule } from '../enforcers/casbin-module.ts';
+import type {
+  ICasbinPolicyFilter,
+  ICasbinPolicySource,
+  TCasbinPolicyConnector,
+} from './common/index.ts';
+import { PolicyConnectorResolver } from './connector.ts';
+import { DrizzleResult } from './drizzle-result.ts';
 
 /** Read-only base for casbin FilteredAdapters backed by a datasource - owns connector plumbing and no-op write methods; subclasses implement {@link loadFilteredPolicy} per principal. */
 export abstract class BaseFilteredAdapter<TFilter = ICasbinPolicyFilter>
@@ -30,7 +34,7 @@ export abstract class BaseFilteredAdapter<TFilter = ICasbinPolicyFilter>
     const connector = await this.resolveConnector();
     const result = await connector.execute(opts.statement);
 
-    return DrizzleResultUtility.readResultRows<TRow>({ result });
+    return DrizzleResult.rows<TRow>({ result });
   }
 
   /** Load ONLY the policies matching `filter` into `model` (the store is read for one principal). */

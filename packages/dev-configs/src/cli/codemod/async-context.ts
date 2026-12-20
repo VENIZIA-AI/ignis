@@ -40,9 +40,9 @@ export class AsyncContextRemoval {
     file: import('typescript').SourceFile;
   }) {
     const { typescript: ts, object, file } = opts;
-    const hasKey = object.properties.some((property) =>
-      CONFIG_KEYS.has(property.name?.getText(file) ?? ''),
-    );
+    const hasKey = object.properties.some((property) => {
+      return CONFIG_KEYS.has(property.name?.getText(file) ?? '');
+    });
     const parent = object.parent;
 
     if (
@@ -70,8 +70,10 @@ export class AsyncContextRemoval {
     const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, scriptKind);
     const removals: Array<{ start: number; end: number }> = [];
     const manual: ICodemodRewrite['manual'] = [];
-    const lineOf = (node: import('typescript').Node) =>
-      file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+
+    const lineOf = (node: import('typescript').Node) => {
+      return file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+    };
 
     /** Whether `node` is `asyncContext: { enable: ... }` and nothing more. */
     const isKey = (node: import('typescript').Node) => {
@@ -133,7 +135,11 @@ export class AsyncContextRemoval {
 
     let output = source;
 
-    for (const removal of removals.sort((a, b) => b.start - a.start)) {
+    const sortedRemovals = removals.sort((a, b) => {
+      return b.start - a.start;
+    });
+
+    for (const removal of sortedRemovals) {
       output = output.slice(0, removal.start) + output.slice(removal.end);
     }
 
@@ -189,10 +195,14 @@ export class AsyncContextCommand {
       codemod: {
         name: 'async-context',
         usage: USAGE,
-        marks: () => ['asyncContext', 'AsyncContext'],
+        marks: () => {
+          return ['asyncContext', 'AsyncContext'];
+        },
         isReversible: false,
         isRemoval: true,
-        rewrite: (input) => AsyncContextRemoval.rewrite(input),
+        rewrite: (input) => {
+          return AsyncContextRemoval.rewrite(input);
+        },
       },
     });
   }

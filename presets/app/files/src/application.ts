@@ -1,14 +1,14 @@
-import { ApiReferenceComponent, BaseApplication, type IApplicationInfo } from '@venizia/ignis';
+import { APIReferenceComponent, BaseApplication, type IApplicationInfo } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { LoggerFactory } from '@venizia/ignis-helpers';
 import { WinstonLogger } from '@venizia/ignis-helpers/winston';
-import packageJson from '../package.json';
+import packageJSON from '../package.json';
 
 export class Application extends BaseApplication {
   getAppInfo(): IApplicationInfo {
     return {
-      name: packageJson.name,
-      version: packageJson.version,
+      name: packageJSON.name,
+      version: packageJSON.version,
       description: 'The {{app}} backend of {{project}}',
     };
   }
@@ -16,7 +16,7 @@ export class Application extends BaseApplication {
   staticConfigure() {}
 
   preConfigure() {
-    this.component(ApiReferenceComponent);
+    this.component(APIReferenceComponent);
   }
 
   postConfigure() {}
@@ -33,6 +33,7 @@ LoggerFactory.use({ provider: WinstonLogger });
 // `AppEnvs` copied process.env when it was imported, so it does not see these
 // defaults.
 process.env.APP_ENV_SERVER_HOST ||= '0.0.0.0';
+
 process.env.APP_ENV_SERVER_PORT ||= '{{devPort}}';
 
 export const application = new Application({

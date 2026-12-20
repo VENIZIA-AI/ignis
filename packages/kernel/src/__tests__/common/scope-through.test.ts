@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
 import {
+  type IModelSettings,
   ScopeFilters,
   ScopeThrough,
-  type IModelSettings,
   type TModelAccessSettings,
-} from '@/index';
+} from '#src/index';
+import { describe, expect, test } from 'bun:test';
 
 /** What `ModelFactory.defineEntity` builds, reduced to the part `ScopeThrough.of` reads. */
 const VariantBase = {
@@ -41,12 +41,21 @@ describe('the access settings are one of two shapes', () => {
   const through = ScopeThrough.of({ entity: VariantBase, relation: 'product' });
 
   test('a resolver, or a through, and nothing else compiles', () => {
-    const resolver: TModelAccessSettings = { resolve: () => ScopeFilters.UNRESTRICTED };
+    const resolver: TModelAccessSettings = {
+      resolve: () => {
+        return ScopeFilters.UNRESTRICTED;
+      },
+    };
     const parent: TModelAccessSettings = { through };
     const settings: IModelSettings = { access: parent };
 
     // @ts-expect-error - a model declares a resolver or a through, not both
-    const both: TModelAccessSettings = { resolve: () => null, through };
+    const both: TModelAccessSettings = {
+      resolve: () => {
+        return null;
+      },
+      through,
+    };
     // @ts-expect-error - a model declares one of them
     const neither: TModelAccessSettings = {};
     // @ts-expect-error - the write guard options belong to a resolver

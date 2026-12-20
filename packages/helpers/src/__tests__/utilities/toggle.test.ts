@@ -1,6 +1,6 @@
+import { Toggle } from '#src/modules/parser/toggle';
 import { describe, expect, test } from 'bun:test';
-import type { TToggle } from '../../common';
-import { Toggle } from '../../utilities';
+import type { TToggle } from '../../common/index.ts';
 
 type TOptions = { limit: number; label: string };
 
@@ -39,15 +39,21 @@ describe('Toggle', () => {
     ];
 
     for (const written of invalid) {
-      expect(() => Toggle.isUsed(JSON.parse(written))).toThrow('A toggle must be');
-      expect(() => Toggle.pick(JSON.parse(written))).toThrow('A toggle must be');
+      expect(() => {
+        return Toggle.isUsed(JSON.parse(written));
+      }).toThrow('A toggle must be');
+      expect(() => {
+        return Toggle.pick(JSON.parse(written));
+      }).toThrow('A toggle must be');
     }
   });
 
   test('a refused toggle never puts its values in the message', () => {
     const written = '{"use":"SECRET-use","key":"SECRET-key"}';
 
-    expect(() => Toggle.isUsed(JSON.parse(written))).toThrow(/^(?!.*SECRET).*A toggle must be/s);
+    expect(() => {
+      return Toggle.isUsed(JSON.parse(written));
+    }).toThrow(/^(?!.*SECRET).*A toggle must be/s);
   });
 
   test('a refusal names the option it was given, and is a server error', () => {
@@ -55,8 +61,12 @@ describe('Toggle', () => {
     const invalid: TToggle = JSON.parse('{"use":"false"}');
 
     for (const read of [
-      () => Toggle.isUsed(invalid, { name }),
-      () => Toggle.pick(invalid, { name }),
+      () => {
+        return Toggle.isUsed(invalid, { name });
+      },
+      () => {
+        return Toggle.pick(invalid, { name });
+      },
     ]) {
       expect(read).toThrow(`option: ${name} |`);
       expect(read).toThrow(expect.objectContaining({ statusCode: 500 }));
@@ -75,7 +85,9 @@ describe('Toggle', () => {
     ];
 
     for (const toggle of invalid) {
-      expect(() => Toggle.isUsed(toggle)).toThrow('A toggle must be');
+      expect(() => {
+        return Toggle.isUsed(toggle);
+      }).toThrow('A toggle must be');
     }
 
     const bare: TToggle = Object.assign(Object.create(null), { use: true });

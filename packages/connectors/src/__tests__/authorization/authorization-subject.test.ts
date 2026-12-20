@@ -1,15 +1,21 @@
+import { ModelFactory } from '#src/relational/postgres/models/index';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
 import { model } from '@venizia/ignis-kernel';
-import { integer, pgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, test } from 'bun:test';
-import { ModelFactory } from '@/relational/postgres/models';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
+import { integer, pgTable } from 'drizzle-orm/pg-core';
 
 const invoices = pgTable('subject_invoice', { id: integer('id').primaryKey() });
+
 const receipts = pgTable('subject_receipt', { id: integer('id').primaryKey() });
+
 const notes = pgTable('subject_note', { id: integer('id').primaryKey() });
 
-const collection = (name: string) =>
-  SearchCollectionFactory.define({ name, fields: [field.string('title', { searchable: true })] });
+const collection = (name: string) => {
+  return SearchCollectionFactory.define({
+    name,
+    fields: [field.string('title', { searchable: true })],
+  });
+};
 
 describe('AUTHORIZATION_SUBJECT is always a string', () => {
   test('a decorated entity with a principal gets the principal', () => {

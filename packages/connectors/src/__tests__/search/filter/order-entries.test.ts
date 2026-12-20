@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
+import type { ISearchQueryDialect } from '#src/search/core/repositories/common/index';
+import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
+import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import type { ISearchQueryDialect } from '@/search/core/repositories/common';
-import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * Both search dialects read an order entry through the shared `Sorts.parseEntry`, so they accept
@@ -30,7 +30,9 @@ const captureError = (task: () => unknown): ApplicationError => {
 };
 
 describe.each(DIALECTS)('$name dialect - order entries', ({ dialect }) => {
-  const sortBy = (order: string[]) => dialect.build({ filter: { order } }).sortBy;
+  const sortBy = (order: string[]) => {
+    return dialect.build({ filter: { order } }).sortBy;
+  };
 
   test('valid entries translate to field:direction', () => {
     expect(sortBy(['price DESC', 'name asc', 'rank'])).toBe('price:desc,name:asc,rank:asc');
@@ -41,14 +43,18 @@ describe.each(DIALECTS)('$name dialect - order entries', ({ dialect }) => {
   });
 
   test('an invalid direction is a 400 naming the whole entry', () => {
-    const error = captureError(() => sortBy(['price sideways']));
+    const error = captureError(() => {
+      return sortBy(['price sideways']);
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain('price sideways');
   });
 
   test('more than two tokens is a 400, not a sort that drops the rest', () => {
-    const error = captureError(() => sortBy(['price desc NULLS LAST']));
+    const error = captureError(() => {
+      return sortBy(['price desc NULLS LAST']);
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain('price desc NULLS LAST');
@@ -56,7 +62,9 @@ describe.each(DIALECTS)('$name dialect - order entries', ({ dialect }) => {
 
   test('a line break in the entry reaches the message escaped, on one line', () => {
     const entry = 'price\nFAKE LOG LINE desc';
-    const error = captureError(() => sortBy([entry]));
+    const error = captureError(() => {
+      return sortBy([entry]);
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain(JSON.stringify(entry));
@@ -64,7 +72,9 @@ describe.each(DIALECTS)('$name dialect - order entries', ({ dialect }) => {
   });
 
   test('an entry with no field is a 400', () => {
-    const error = captureError(() => sortBy(['   ']));
+    const error = captureError(() => {
+      return sortBy(['   ']);
+    });
 
     expect(error.statusCode).toBe(400);
   });

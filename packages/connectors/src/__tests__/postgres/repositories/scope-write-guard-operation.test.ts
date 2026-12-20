@@ -1,6 +1,6 @@
+import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
+import { type IModelAccessSettings, ScopeOperations } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { ScopeOperations, type IModelAccessSettings } from '@venizia/ignis-kernel';
-import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 
 /**
  * The write guard runs for a write. A READ reaching it is a bug in the caller, not a request, so it
@@ -35,14 +35,14 @@ describe('ScopeWriteGuard.apply - the operation', () => {
   test('a READ is refused as a caller bug, before resolve runs', () => {
     const calls: Array<unknown> = [];
 
-    expect(() =>
-      ScopeWriteGuard.apply({
+    expect(() => {
+      return ScopeWriteGuard.apply({
         settings: settingsRecording({ calls }),
         model: 'Item',
         rows: [{ merchantId: 'm1' }],
         operation: ScopeOperations.READ,
-      }),
-    ).toThrow(/runs for a write operation only/);
+      });
+    }).toThrow(/runs for a write operation only/);
     expect(calls).toEqual([]);
   });
 });
@@ -60,32 +60,34 @@ describe('ScopeWriteGuard.apply - a delete payload', () => {
   });
 
   test('a soft-delete payload that names another scope is refused', () => {
-    expect(() =>
-      ScopeWriteGuard.apply({
+    expect(() => {
+      return ScopeWriteGuard.apply({
         settings: settingsRecording({ calls: [] }),
         model: 'Item',
         rows: [{ merchantId: 'other', deletedAt: new Date(0) }],
         operation: ScopeOperations.DELETE,
-      }),
-    ).toThrow(/write refused by the access scope/);
+      });
+    }).toThrow(/write refused by the access scope/);
   });
 });
 
 describe('ScopeWriteGuard.mutationWhere - the operation', () => {
   test('sharedRows refuses an or over two columns and keeps the null branch otherwise', () => {
     const settings: IModelAccessSettings = {
-      resolve: () => ({ merchantId: 'm1' }),
+      resolve: () => {
+        return { merchantId: 'm1' };
+      },
       write: { sharedRows: true },
     };
 
-    expect(() =>
-      ScopeWriteGuard.mutationWhere({
+    expect(() => {
+      return ScopeWriteGuard.mutationWhere({
         settings,
         model: 'Item',
         operation: ScopeOperations.DELETE,
         scopeWhere: { or: [{ merchantId: 'm1' }, { counterpartMerchantId: 'm1' }] },
-      }),
-    ).toThrow(/an 'or' over different columns/);
+      });
+    }).toThrow(/an 'or' over different columns/);
 
     const shared = { or: [{ merchantId: 'm1' }, { merchantId: null }] };
     expect(
@@ -112,13 +114,13 @@ describe('ScopeWriteGuard.mutationWhere - the operation', () => {
   });
 
   test('a READ is refused as a caller bug', () => {
-    expect(() =>
-      ScopeWriteGuard.mutationWhere({
+    expect(() => {
+      return ScopeWriteGuard.mutationWhere({
         settings: settingsRecording({ calls: [] }),
         model: 'Item',
         operation: ScopeOperations.READ,
         scopeWhere: { merchantId: 'm1' },
-      }),
-    ).toThrow(/runs for a write operation only/);
+      });
+    }).toThrow(/runs for a write operation only/);
   });
 });

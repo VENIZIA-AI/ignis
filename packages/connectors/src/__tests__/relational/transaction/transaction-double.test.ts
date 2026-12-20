@@ -1,31 +1,31 @@
-import type { ITransaction } from '@venizia/ignis-kernel';
-import type { IRelationalExtraOptions } from '@/relational/core/repositories';
-import { IsolationLevels } from '@/relational/postgres/datasources';
-import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { SqliteBeginModes } from '@/relational/sqlite/datasources';
-import type { ISqliteExtraOptions } from '@/relational/sqlite/repositories';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
+import type { IRelationalExtraOptions } from '#src/relational/core/repositories/index';
+import { IsolationLevels } from '#src/relational/postgres/datasources/index';
+import type { IDatabaseExtraOptions } from '#src/relational/postgres/repositories/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { SqliteBeginModes } from '#src/relational/sqlite/datasources/index';
+import type { ISqliteExtraOptions } from '#src/relational/sqlite/repositories/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import {
   PostgresTransactionDouble,
   SqliteTransactionDouble,
   TransactionDouble,
   TransactionStates,
-} from '@/testing';
+} from '#src/testing/index';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
+import type { ITransaction } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import {
+  type postgresItemTable,
   PostgresTransactionRepository,
   SQLITE_TABLE_DDL,
+  type sqliteItemTable,
   SqliteTransactionEntity,
   SqliteTransactionRepository,
   TransactionSqliteDataSource,
-  type postgresItemTable,
-  type sqliteItemTable,
-} from './engine-fixtures';
-import { captureRejection } from './parity-suite';
+} from './engine-fixtures.ts';
+import { captureRejection } from './parity-suite.ts';
 
 const CONNECTOR_UNAVAILABLE =
   '[TransactionDouble] connector is not available - stub the repository method that reached the database';
@@ -44,7 +44,9 @@ describe('TransactionStates', () => {
   });
 
   test('isValid() accepts every state and refuses anything else', () => {
-    for (const state of TransactionStates.values()) {
+    const states = TransactionStates.values();
+
+    for (const state of states) {
       expect(TransactionStates.isValid(state)).toBe(true);
     }
 
@@ -120,7 +122,10 @@ describe('TransactionDouble', () => {
 
   test('reading connector throws an application error that names the fix', () => {
     const double = new TransactionDouble();
-    const readConnector = (): unknown => double.connector;
+
+    const readConnector = (): unknown => {
+      return double.connector;
+    };
 
     let caught: unknown;
 

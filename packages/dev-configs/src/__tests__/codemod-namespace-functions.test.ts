@@ -7,9 +7,9 @@ import { CodemodCommand } from '../cli/codemod';
 import {
   ALL_MAPPINGS,
   type INamespaceMapping,
-  NamespaceFunctions,
+  NamespaceFunction,
   NamespaceFunctionsCommand,
-  NamespaceMappings,
+  NamespaceMapping,
 } from '../cli/codemod/namespace-functions';
 import { BOOT_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/boot';
 import { CONNECTORS_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/connectors';
@@ -20,9 +20,10 @@ import { FILTER_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/fil
 import { HELPERS_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/helpers';
 import { INVERSION_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/inversion';
 import { KERNEL_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/kernel';
+import { CLIOutput } from '../common/cli-output';
 import { REPO_TMP_DIRECTORY, RepoTmp } from '../testing/repo-tmp';
-import { SpawnUtility } from '../testing/spawn.utility';
-import { CliOutput } from '../common/cli-output';
+import { Spawn } from '../testing/spawn';
+import { GitFixture } from './git-fixture';
 
 /**
  * The example entry, a fixture: `float(input, digit = 2)` of `@venizia/ignis-helpers` as
@@ -59,12 +60,15 @@ const TO_INT: INamespaceMapping = {
 
 const MAPPINGS = [FLOAT, JOIN_SEGMENTS, TO_INT];
 
-const rewrite = (source: string, fileName = 'a.ts') =>
-  NamespaceFunctions.rewrite({ typescript: ts, fileName, source, mappings: MAPPINGS });
+const rewrite = (source: string, fileName = 'a.ts') => {
+  return NamespaceFunction.rewrite({ typescript: ts, fileName, source, mappings: MAPPINGS });
+};
 
-const lines = (...rows: string[]) => `${rows.join('\n')}\n`;
+const lines = (...rows: string[]) => {
+  return `${rows.join('\n')}\n`;
+};
 
-describe('NamespaceFunctions.rewrite - the calls', () => {
+describe('NamespaceFunction.rewrite - the calls', () => {
   test('a named import: the call takes one options object, the import takes the class', () => {
     const result = rewrite(
       lines(
@@ -230,7 +234,7 @@ describe('NamespaceFunctions.rewrite - the calls', () => {
   });
 });
 
-describe('NamespaceFunctions.rewrite - the imports', () => {
+describe('NamespaceFunction.rewrite - the imports', () => {
   test('a class already imported is reused, and the old name goes', () => {
     const result = rewrite(
       lines(
@@ -338,7 +342,7 @@ describe('NamespaceFunctions.rewrite - the imports', () => {
   });
 });
 
-describe('NamespaceFunctions.rewrite - what it reports and leaves', () => {
+describe('NamespaceFunction.rewrite - what it reports and leaves', () => {
   test('the old name used as a value is reported with its line, and keeps its import', () => {
     const result = rewrite(
       lines(
@@ -357,7 +361,11 @@ describe('NamespaceFunctions.rewrite - what it reports and leaves', () => {
         'export type TParse = typeof float;',
       ),
     );
-    expect(result.reports.map((report) => [report.line, report.column])).toEqual([
+    expect(
+      result.reports.map((report) => {
+        return [report.line, report.column];
+      }),
+    ).toEqual([
       [3, 31],
       [4, 29],
     ]);
@@ -452,7 +460,11 @@ describe('NamespaceFunctions.rewrite - what it reports and leaves', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.reports.map((report) => report.line)).toEqual([1, 2]);
+    expect(
+      result.reports.map((report) => {
+        return report.line;
+      }),
+    ).toEqual([1, 2]);
     expect(result.reports[0]?.reason).toContain('re-exports `float`');
     expect(result.reports[1]?.reason).toContain('imported as a type only');
   });
@@ -473,7 +485,7 @@ describe('NamespaceFunctions.rewrite - what it reports and leaves', () => {
   });
 });
 
-describe('NamespaceMappings - the table', () => {
+describe('NamespaceMapping - the table', () => {
   test('the shipped table is valid, and has one file per package', () => {
     const files = [
       DEV_CONFIGS_MAPPINGS,
@@ -487,27 +499,42 @@ describe('NamespaceMappings - the table', () => {
       CORE_SERVER_MAPPINGS,
     ];
 
-    expect(files.every((file) => Array.isArray(file))).toBe(true);
+    expect(
+      files.every((file) => {
+        return Array.isArray(file);
+      }),
+    ).toBe(true);
     expect(ALL_MAPPINGS).toEqual(files.flat());
-    expect(NamespaceMappings.validate({ mappings: ALL_MAPPINGS })).toEqual([]);
+    expect(NamespaceMapping.validate({ mappings: ALL_MAPPINGS })).toEqual([]);
   });
 
   test('no entry names a removed class or member', () => {
     const removed = ['ParseUtility', 'RecordUtility', 'ErrorUtility', 'HrTimeUtility'];
-    const moved = ALL_MAPPINGS.filter((mapping) => mapping.className === 'Parser');
+    const moved = ALL_MAPPINGS.filter((mapping) => {
+      return mapping.className === 'Parser';
+    });
 
-    expect(ALL_MAPPINGS.filter((mapping) => removed.includes(mapping.className))).toEqual([]);
-    expect(ALL_MAPPINGS.filter((mapping) => mapping.method === 'snakeToCamel')).toEqual([]);
-    expect(moved.map((mapping) => mapping.method).sort()).toEqual([
-      'blankToUndefined',
-      'toBoolean',
-      'toDelimitedArray',
-      'toError',
-    ]);
+    expect(
+      ALL_MAPPINGS.filter((mapping) => {
+        return removed.includes(mapping.className);
+      }),
+    ).toEqual([]);
+    expect(
+      ALL_MAPPINGS.filter((mapping) => {
+        return mapping.method === 'snakeToCamel';
+      }),
+    ).toEqual([]);
+    expect(
+      moved
+        .map((mapping) => {
+          return mapping.method;
+        })
+        .sort(),
+    ).toEqual(['blankToUndefined', 'toBoolean', 'toDelimitedArray', 'toError']);
   });
 
   test('a function of the parse utilities moves to Parser, and one that was removed is left', () => {
-    const result = NamespaceFunctions.rewrite({
+    const result = NamespaceFunction.rewrite({
       typescript: ts,
       fileName: 'a.ts',
       source: lines(
@@ -519,16 +546,16 @@ describe('NamespaceMappings - the table', () => {
 
     expect(result.output).toBe(
       lines(
-        "import { PerformanceUtility, Parser, int } from '@venizia/ignis-helpers';",
-        'export const all = [Parser.toBoolean({ input: a }), Parser.toError({ error: b }), PerformanceUtility.getSeconds(), int(c)];',
+        "import { Timing, Parser, int } from '@venizia/ignis-helpers';",
+        'export const all = [Parser.toBoolean({ input: a }), Parser.toError({ error: b }), Timing.seconds(), int(c)];',
       ),
     );
   });
 
   test('the fixtures are valid, and a broken entry is caught', () => {
-    expect(NamespaceMappings.validate({ mappings: MAPPINGS })).toEqual([]);
+    expect(NamespaceMapping.validate({ mappings: MAPPINGS })).toEqual([]);
 
-    const problems = NamespaceMappings.validate({
+    const problems = NamespaceMapping.validate({
       mappings: [
         FLOAT,
         FLOAT,
@@ -555,21 +582,21 @@ describe('NamespaceMappings - the table', () => {
     const KEEPS: INamespaceMapping = {
       modules: ['@venizia/ignis-inversion', '@venizia/ignis-helpers'],
       oldName: 'isEmpty',
-      className: 'ObjectUtility',
+      className: 'Value',
       method: 'isEmpty',
       params: [],
       keepsOptions: true,
     };
     const mappings = [KEEPS];
 
-    expect(NamespaceMappings.validate({ mappings })).toEqual([]);
+    expect(NamespaceMapping.validate({ mappings })).toEqual([]);
     expect(
-      NamespaceMappings.validate({ mappings: [{ ...KEEPS, params: [{ key: 'value' }] }] }).join(
+      NamespaceMapping.validate({ mappings: [{ ...KEEPS, params: [{ key: 'value' }] }] }).join(
         '\n',
       ),
     ).toContain('keepsOptions leaves params empty and restKey unset');
 
-    const result = NamespaceFunctions.rewrite({
+    const result = NamespaceFunction.rewrite({
       typescript: ts,
       fileName: 'a.ts',
       mappings,
@@ -582,9 +609,9 @@ describe('NamespaceMappings - the table', () => {
 
     expect(result.output).toBe(
       lines(
-        "import { ObjectUtility } from '@venizia/ignis-helpers';",
-        'export const a = ObjectUtility.isEmpty({ value: x });',
-        'export const b = ObjectUtility.isEmpty({ value: y }) || ObjectUtility.isEmpty(...args);',
+        "import { Value } from '@venizia/ignis-helpers';",
+        'export const a = Value.isEmpty({ value: x });',
+        'export const b = Value.isEmpty({ value: y }) || Value.isEmpty(...args);',
       ),
     );
     expect(result.reports).toEqual([]);
@@ -596,7 +623,7 @@ const makeScratch = (prefix: string) => {
   const scratch = join(RepoTmp.findRoot(), REPO_TMP_DIRECTORY);
   mkdirSync(scratch, { recursive: true });
   const root = mkdtempSync(join(scratch, prefix));
-  execFileSync('git', ['init', '-q'], { cwd: root });
+  GitFixture.init({ root });
   mkdirSync(join(root, 'src'), { recursive: true });
 
   return root;
@@ -622,13 +649,13 @@ describe('devz codemod namespace-functions - the command', () => {
     logs = [];
     warnings = [];
     errors = [];
-    spyOn(CliOutput, 'log').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(CliOutput, 'warn').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'warn').mockImplementation((...args) => {
       warnings.push(args.join(' '));
     });
-    spyOn(CliOutput, 'error').mockImplementation((...args) => {
+    spyOn(CLIOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });
@@ -638,10 +665,18 @@ describe('devz codemod namespace-functions - the command', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  const write = (path: string, content: string) => writeFileSync(join(root, path), content);
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const code = (args: string[], mappings: ReadonlyArray<INamespaceMapping> = MAPPINGS) =>
-    NamespaceFunctionsCommand.run({ root, args, mappings });
+  const write = (path: string, content: string) => {
+    return writeFileSync(join(root, path), content);
+  };
+
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
+  const code = (args: string[], mappings: ReadonlyArray<INamespaceMapping> = MAPPINGS) => {
+    return NamespaceFunctionsCommand.run({ root, args, mappings });
+  };
+
   const SOURCE = lines(
     "import { float } from '@venizia/ignis-helpers';",
     'export const a = float(x, 3);',
@@ -763,7 +798,7 @@ describe('devz codemod namespace-functions - the CLI end to end', () => {
   });
 
   const devz = (args: string[]) => {
-    const result = SpawnUtility.spawnSyncBounded({ cmd: ['bun', CLI, ...args], cwd: root });
+    const result = Spawn.syncBounded({ cmd: ['bun', CLI, ...args], cwd: root });
 
     return {
       exitCode: result.exitCode,
@@ -773,7 +808,7 @@ describe('devz codemod namespace-functions - the CLI end to end', () => {
   };
 
   test('devz lists the codemod, and its --help and a bad flag answer through the real binary', () => {
-    expect(devz(['--help']).stdout).toContain('codemod namespace-functions [paths...]');
+    expect(devz(['--help']).stdout).toContain('namespace-functions');
     expect(devz(['codemod', '--help']).stdout).toContain('Usage: devz codemod namespace-functions');
 
     const bad = devz(['codemod', 'namespace-functions', '--bogus']);

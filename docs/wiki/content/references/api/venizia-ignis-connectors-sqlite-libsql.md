@@ -9,7 +9,7 @@ description: "Every export of @venizia/ignis-connectors/sqlite/libsql, from the 
 
 2 exports, 2 with TSDoc.
 
-## `LibSqlDriver`
+## `LibSQLDriver`
 
 *class*
 
@@ -24,7 +24,7 @@ Consequence: a query on the `createConnector()` connector while a transaction is
 it. Route work that must stay outside one through `acquire()`.
 
 ```ts
-export declare class LibSqlDriver<Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema> implements TSqliteDriver<Schema, Client> {
+export declare class LibSQLDriver<Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema> implements TSqliteDriver<Schema, Client> {
     /** The engine this driver speaks; the migration ledger reads it (see {@link RelationalDialects}). */
     readonly dialect = "sqlite";
     private readonly client;
@@ -39,8 +39,8 @@ export declare class LibSqlDriver<Schema extends TAnyDataSourceSchema = TAnyData
      * in the process hangs forever and silently. 30s outlasts any honest SQLite write transaction -
      * one writer at a time is the engine's own limit - and turns a leak into a named error.
      */
-    static readonly DEFAULT_ACQUIRE_TIMEOUT_MS = 30000;
-    constructor(opts: TLibSqlDriverOptions);
+    static readonly DEFAULT_ACQUIRE_TIMEOUT: IDuration;
+    constructor(opts: TLibSQLDriverOptions);
     createConnector(opts: {
         schema: Schema;
     }): TSqliteConnector<Schema>;
@@ -60,7 +60,7 @@ export declare class LibSqlDriver<Schema extends TAnyDataSourceSchema = TAnyData
 
 Source: `packages/connectors/src/relational/sqlite/drivers/libsql.ts`
 
-## `TLibSqlDriverOptions`
+## `TLibSQLDriverOptions`
 
 *type*
 
@@ -68,7 +68,7 @@ Pool knobs the driver forwards, minus `size`: one slot
 IS the mutual exclusion a single connection lacks.
 
 ```ts
-export type TLibSqlDriverOptions = Omit<IPoolControlOptions, 'size'> & {
+export type TLibSQLDriverOptions = Omit<IPoolControlOptions, 'size'> & {
     client: Client;
 };
 ```

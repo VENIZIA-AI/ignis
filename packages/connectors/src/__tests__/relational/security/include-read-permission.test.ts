@@ -1,18 +1,18 @@
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
+import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
 import { createClient } from '@libsql/client';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { RelationTypes, ReadPermissionRegistry, datasource, model } from '@venizia/ignis-kernel';
+import { datasource, model, ReadPermissionRegistry, RelationTypes } from '@venizia/ignis-kernel';
 import type { IReadPermissionChecker } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { rm } from 'node:fs/promises';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
-import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { captureRejection } from '../../meilisearch/connector/test-helpers';
+import { rm } from 'node:fs/promises';
+import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
 
 /**
  * An include reads related models, so the caller needs the right to read them too. The data layer asks the installed
@@ -20,19 +20,26 @@ import { captureRejection } from '../../meilisearch/connector/test-helpers';
  * "sales may read orders but not invoices".
  */
 const ORDER_TABLE = 'rp_order';
+
 const INVOICE_TABLE = 'rp_invoice';
+
 const PAYMENT_TABLE = 'rp_payment';
+
 const NOTE_TABLE = 'rp_note';
+
 const order = sqliteTable(ORDER_TABLE, { id: integer('id').primaryKey(), name: text('name') });
+
 const invoice = sqliteTable('rp_invoice', {
   id: integer('id').primaryKey(),
   orderId: integer('order_id'),
   amount: integer('amount'),
 });
+
 const payment = sqliteTable('rp_payment', {
   id: integer('id').primaryKey(),
   invoiceId: integer('invoice_id'),
 });
+
 const note = sqliteTable('rp_note', {
   id: integer('id').primaryKey(),
   orderId: integer('order_id'),
@@ -42,6 +49,7 @@ const receipt = sqliteTable('rp_receipt', {
   id: integer('id').primaryKey(),
   orderId: integer('order_id'),
 });
+
 const category = sqliteTable('rp_category', {
   id: integer('id').primaryKey(),
   parentId: integer('parent_id'),
@@ -55,6 +63,7 @@ const receiptRelations: TRelationConfig[] = [
     metadata: { fields: [receipt.orderId], references: [order.id] },
   },
 ];
+
 const categoryRelations: TRelationConfig[] = [
   {
     name: 'parent',
@@ -63,6 +72,7 @@ const categoryRelations: TRelationConfig[] = [
     metadata: { fields: [category.parentId], references: [category.id] },
   },
 ];
+
 const orderRelations: TRelationConfig[] = [
   {
     name: 'invoices',
@@ -72,6 +82,7 @@ const orderRelations: TRelationConfig[] = [
   },
   { name: 'notes', type: RelationTypes.MANY, schema: note, metadata: { relationName: 'order' } },
 ];
+
 const invoiceRelations: TRelationConfig[] = [
   {
     name: 'order',
@@ -86,6 +97,7 @@ const invoiceRelations: TRelationConfig[] = [
     metadata: { relationName: 'invoice' },
   },
 ];
+
 const paymentRelations: TRelationConfig[] = [
   {
     name: 'invoice',
@@ -94,6 +106,7 @@ const paymentRelations: TRelationConfig[] = [
     metadata: { fields: [payment.invoiceId], references: [invoice.id] },
   },
 ];
+
 const noteRelations: TRelationConfig[] = [
   {
     name: 'order',
@@ -105,8 +118,11 @@ const noteRelations: TRelationConfig[] = [
 
 class Order extends BaseSqliteEntity<typeof order> {
   static override schema = order;
-  static override relations = () => orderRelations;
+  static override relations = () => {
+    return orderRelations;
+  };
 }
+
 model({
   name: 'rp_order',
   type: 'entity',
@@ -115,8 +131,11 @@ model({
 
 class Invoice extends BaseSqliteEntity<typeof invoice> {
   static override schema = invoice;
-  static override relations = () => invoiceRelations;
+  static override relations = () => {
+    return invoiceRelations;
+  };
 }
+
 model({
   name: 'rp_invoice',
   type: 'entity',
@@ -125,8 +144,11 @@ model({
 
 class Payment extends BaseSqliteEntity<typeof payment> {
   static override schema = payment;
-  static override relations = () => paymentRelations;
+  static override relations = () => {
+    return paymentRelations;
+  };
 }
+
 model({
   name: 'rp_payment',
   type: 'entity',
@@ -136,15 +158,21 @@ model({
 /** Declares no principal: nothing says who may read it, so it is not checked. */
 class Note extends BaseSqliteEntity<typeof note> {
   static override schema = note;
-  static override relations = () => noteRelations;
+  static override relations = () => {
+    return noteRelations;
+  };
 }
+
 model({ name: 'rp_note', type: 'entity' })(Note);
 
 /** Reads its order by default: the include comes from the model, not from the caller. */
 class Receipt extends BaseSqliteEntity<typeof receipt> {
   static override schema = receipt;
-  static override relations = () => receiptRelations;
+  static override relations = () => {
+    return receiptRelations;
+  };
 }
+
 model({
   name: 'rp_receipt',
   type: 'entity',
@@ -155,8 +183,11 @@ model({
 
 class Category extends BaseSqliteEntity<typeof category> {
   static override schema = category;
-  static override relations = () => categoryRelations;
+  static override relations = () => {
+    return categoryRelations;
+  };
 }
+
 model({ name: 'rp_category', type: 'entity', settings: { authorize: { principal: 'category' } } })(
   Category,
 );
@@ -196,20 +227,26 @@ const setup = [
 ];
 
 /** The rows an include adds are not part of the row type the repository declares. */
-const related = (row: object, name: string) => Reflect.get(row, name);
+const related = (row: object, name: string) => {
+  return Reflect.get(row, name);
+};
 
-const denyOf = (opts: { denied: ReadonlySet<string> }): IReadPermissionChecker => ({
-  assertRead: async ({ subjects }) => {
-    const refused = subjects.filter((subject) => opts.denied.has(subject));
-
-    if (refused.length > 0) {
-      throw getError({
-        statusCode: HTTP.ResultCodes.RS_4.Forbidden,
-        message: `Authorization denied | action: read | resource: ${refused.join(', ')}`,
+const denyOf = (opts: { denied: ReadonlySet<string> }): IReadPermissionChecker => {
+  return {
+    assertRead: async ({ subjects }) => {
+      const refused = subjects.filter((subject) => {
+        return opts.denied.has(subject);
       });
-    }
-  },
-});
+
+      if (refused.length > 0) {
+        throw getError({
+          statusCode: HTTP.ResultCodes.RS_4.Forbidden,
+          message: `Authorization denied | action: read | resource: ${refused.join(', ')}`,
+        });
+      }
+    },
+  };
+};
 
 describe('an include asks the read permission of every related model', () => {
   let client: ReturnType<typeof createClient>;
@@ -238,7 +275,7 @@ describe('an include asks the read permission of every related model', () => {
         return 'rp://memory';
       }
     }
-    datasource({ driver: LibSqlDriver })(Source);
+    datasource({ driver: LibSQLDriver })(Source);
     const source = new Source();
     orders = new DefaultSqliteRepository(source, { entityClass: Order });
     receipts = new DefaultSqliteRepository(source, { entityClass: Receipt });
@@ -249,7 +286,9 @@ describe('an include asks the read permission of every related model', () => {
     ReadPermissionRegistry.clear();
     client.close();
     await Promise.all(
-      ['', '-wal', '-shm', '-journal'].map((suffix) => rm(`${path}${suffix}`, { force: true })),
+      ['', '-wal', '-shm', '-journal'].map((suffix) => {
+        return rm(`${path}${suffix}`, { force: true });
+      }),
     );
   });
 
@@ -266,13 +305,17 @@ describe('an include asks the read permission of every related model', () => {
     });
   };
 
-  const include = (relation: string) => ({ filter: { where: { id: 1 }, include: [{ relation }] } });
+  const include = (relation: string) => {
+    return { filter: { where: { id: 1 }, include: [{ relation }] } };
+  };
 
   test('sales may read orders but not invoices: 403 naming the subject, and no statement runs', async () => {
     install(['invoice']);
     const execute = spyOn(client, 'execute');
 
-    const error = await captureRejection(() => orders.find(include('invoices')));
+    const error = await captureRejection(() => {
+      return orders.find(include('invoices'));
+    });
 
     expect(error).toMatchObject({ statusCode: 403 });
     expect(String(Reflect.get(Object(error), 'message'))).toContain('resource: invoice');
@@ -286,7 +329,11 @@ describe('an include asks the read permission of every related model', () => {
 
     const rows = await orders.find(include('invoices'));
 
-    expect(related(rows[0], 'invoices').map((row: { id: number }) => row.id)).toEqual([10]);
+    expect(
+      related(rows[0], 'invoices').map((row: { id: number }) => {
+        return row.id;
+      }),
+    ).toEqual([10]);
     expect(execute).toHaveBeenCalled();
     expect(asked).toEqual([['invoice']]);
   });
@@ -295,9 +342,9 @@ describe('an include asks the read permission of every related model', () => {
     install(['invoice']);
     const execute = spyOn(client, 'execute');
 
-    const error = await captureRejection(() =>
-      orders.find({ ...include('invoices'), options: { shouldQueryRange: true } }),
-    );
+    const error = await captureRejection(() => {
+      return orders.find({ ...include('invoices'), options: { shouldQueryRange: true } });
+    });
 
     expect(error).toMatchObject({ statusCode: 403 });
     expect(execute).not.toHaveBeenCalled();
@@ -307,7 +354,9 @@ describe('an include asks the read permission of every related model', () => {
     install(['invoice']);
     const execute = spyOn(client, 'execute');
 
-    const error = await captureRejection(() => orders.findOne(include('invoices')));
+    const error = await captureRejection(() => {
+      return orders.findOne(include('invoices'));
+    });
 
     expect(error).toMatchObject({ statusCode: 403 });
     expect(execute).not.toHaveBeenCalled();
@@ -330,14 +379,14 @@ describe('an include asks the read permission of every related model', () => {
     install(['payment']);
     const execute = spyOn(client, 'execute');
 
-    const error = await captureRejection(() =>
-      orders.find({
+    const error = await captureRejection(() => {
+      return orders.find({
         filter: {
           where: { id: 1 },
           include: [{ relation: 'invoices', scope: { include: [{ relation: 'payments' }] } }],
         },
-      }),
-    );
+      });
+    });
 
     expect(error).toMatchObject({ statusCode: 403 });
     expect(String(Reflect.get(Object(error), 'message'))).toContain('resource: payment');
@@ -381,7 +430,9 @@ describe('an include asks the read permission of every related model', () => {
     install(['order']);
     const execute = spyOn(client, 'execute');
 
-    const error = await captureRejection(() => receipts.find({ filter: {} }));
+    const error = await captureRejection(() => {
+      return receipts.find({ filter: {} });
+    });
 
     expect(error).toMatchObject({ statusCode: 403 });
     expect(asked).toEqual([['order']]);
@@ -392,9 +443,9 @@ describe('an include asks the read permission of every related model', () => {
     install(['category']);
     const execute = spyOn(client, 'execute');
 
-    const error = await captureRejection(() =>
-      categories.find({ filter: { where: { id: 2 }, include: [{ relation: 'parent' }] } }),
-    );
+    const error = await captureRejection(() => {
+      return categories.find({ filter: { where: { id: 2 }, include: [{ relation: 'parent' }] } });
+    });
 
     expect(error).toMatchObject({ statusCode: 403 });
     expect(asked).toEqual([['category']]);
@@ -425,9 +476,9 @@ describe('an include asks the read permission of every related model', () => {
     const execute = spyOn(client, 'execute');
 
     try {
-      const error = await captureRejection(() =>
-        orders.find({ ...include('invoices'), options: { transaction } }),
-      );
+      const error = await captureRejection(() => {
+        return orders.find({ ...include('invoices'), options: { transaction } });
+      });
 
       expect(error).toMatchObject({ statusCode: 403 });
       expect(execute).not.toHaveBeenCalled();

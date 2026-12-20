@@ -8,8 +8,8 @@
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
-import CopyCommand from './CopyCommand.vue';
 import { formatDate } from './changelog-entries';
+import CopyCommand from './CopyCommand.vue';
 
 const props = withDefaults(
   defineProps<{

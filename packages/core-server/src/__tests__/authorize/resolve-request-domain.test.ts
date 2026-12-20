@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
 import type {
   IAuthorizationDomainSource,
-  TAuthorizationDomainResolver,
   IAuthorizationSpec,
+  TAuthorizationDomainResolver,
 } from '@venizia/ignis-kernel';
 import { Authorization } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 describe('domain config types', () => {
   test('Authorization.DOMAIN context key exists', () => {
@@ -17,7 +17,11 @@ describe('domain config types', () => {
       key: 'merchantId',
       type: 'Merchant',
     };
-    const method: TAuthorizationDomainResolver = () => ({ type: 'Merchant', id: '7' });
+
+    const method: TAuthorizationDomainResolver = () => {
+      return { type: 'Merchant', id: '7' };
+    };
+
     const a: IAuthorizationSpec = { action: 'read', resource: 'Order', domain: declarative };
     const b: IAuthorizationSpec = { action: 'read', resource: 'Order', domain: method };
     expect(a.domain).toBeDefined();

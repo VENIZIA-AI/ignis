@@ -1,16 +1,21 @@
-import { type BaseApplication } from '@/base/applications';
-import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/base/metadata';
-import { RequestSpyMiddleware } from '@/base/middlewares';
-import { BindingKeys, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
-import { Binding, BindingScopes } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
+import { type BaseApplication } from '#src/applications/index';
+import { inject } from '#src/metadata/index';
+import { RequestSpyMiddleware } from '#src/middlewares/index';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import {
+  BaseComponent,
+  Binding,
+  BindingKey,
+  BindingNamespaces,
+  BindingScopes,
+  CoreBindings,
+} from '@venizia/ignis-kernel';
 import { type MiddlewareHandler } from 'hono/types';
 
 /** Installs the request spy middleware on the application server, which tracks each request. */
 export class RequestTrackerComponent extends BaseComponent {
-  static readonly REQUEST_TRACKER_MW_BINDING_KEY = BindingKeys.build<MiddlewareHandler>({
+  static readonly REQUEST_TRACKER_MW_BINDING_KEY = BindingKey.build<MiddlewareHandler>({
     namespace: BindingNamespaces.MIDDLEWARE,
     key: RequestSpyMiddleware.name,
   });
@@ -31,7 +36,7 @@ export class RequestTrackerComponent extends BaseComponent {
     });
   }
 
-  /** No `requestId()` here: the id is installed by `RestApplication.registerDefaultMiddlewares()`, which runs first and uses `RequestIdGenerator`. Same UUID v4 shape hono's own default produces, but hono calls `crypto.randomUUID` unguarded, and a browser leaves that one `undefined` outside a secure context. */
+  /** No `requestId()` here: the id is installed by `RESTApplication.registerDefaultMiddlewares()`, which runs first and uses `RequestIdGenerator`. Same UUID v4 shape hono's own default produces, but hono calls `crypto.randomUUID` unguarded, and a browser leaves that one `undefined` outside a secure context. */
   override binding(): TValueOrPromise<void> {
     const server = this.application.getServer();
 

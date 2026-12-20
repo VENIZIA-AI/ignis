@@ -1,9 +1,9 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PACKAGE_ROOT } from '../package/package-root';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { PACKAGE_ROOT } from '../package/package-root.ts';
 
 /**
  * Two bundler behaviors this package must survive, both proved with the `bun build` CLI in a
@@ -27,8 +27,8 @@ const runBundled = async (opts: {
   const outfile = path.join(probeDirectory, `${opts.name}.bundle.js`);
   await writeFile(entryPath, opts.entrySource);
 
-  // cwd is the package: the barrel's `@/` imports resolve through this package's tsconfig.
-  const build = SpawnUtility.spawnSyncBounded({
+  // cwd is the package: the barrel's `#src/` imports resolve through this package's `package.json`.
+  const build = Spawn.syncBounded({
     cmd: ['bun', 'build', '--target=bun', entryPath, '--outfile', outfile],
     cwd: PACKAGE_ROOT,
     stdout: 'pipe',
@@ -40,9 +40,11 @@ const runBundled = async (opts: {
   }
 
   const inherited = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => key !== 'NODE_ENV'),
+    Object.entries(process.env).filter(([key]) => {
+      return key !== 'NODE_ENV';
+    }),
   );
-  const run = SpawnUtility.spawnSyncBounded({
+  const run = Spawn.syncBounded({
     cmd: ['bun', outfile],
     cwd: probeDirectory,
     env: { ...inherited, ...opts.env },
@@ -52,7 +54,9 @@ const runBundled = async (opts: {
   const line = run.stdout
     .toString()
     .split('\n')
-    .find((text) => text.startsWith('RESULT:'));
+    .find((text) => {
+      return text.startsWith('RESULT:');
+    });
 
   if (!line) {
     throw new Error(
@@ -114,10 +118,10 @@ describe('NODE_ENV stays a runtime read', () => {
       env: { NODE_ENV: 'staging' },
     });
 
-    // The literal is the BUILD machine's NODE_ENV (bun test sets `test`; a CI box usually has none,
-    // giving `development`) - never the value the process was started with.
+    // The literal never is the value the process was started with: bun build writes "production"
+    // whatever NODE_ENV the build ran with.
     const { bare } = JSON.parse(result) as { bare: string | null };
     expect(bare).not.toBe('staging');
-    expect(bare).toBe(process.env.NODE_ENV ?? 'development');
+    expect(bare).toBe('production');
   });
 });

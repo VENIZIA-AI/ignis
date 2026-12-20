@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
+import { BindingKey } from '#src/modules/binding/common/constants';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { Container } from '../modules/container/container';
-import { ApplicationError } from '../modules/error';
-import { inject } from '../modules/metadata/injectors';
-import { metadataRegistry } from '../modules/registry/registry';
-import { BindingVerifier } from '../modules/container/verifier';
-import { BindingKeys } from '@/modules/binding/common/constants';
+import { Container } from '../modules/container/container.ts';
+import { BindingVerifier } from '../modules/container/verifier.ts';
+import { ApplicationError } from '../modules/error/index.ts';
+import { inject } from '../modules/metadata/injectors.ts';
+import { metadataRegistry } from '../modules/registry/registry.ts';
 
 const calls = { alpha: 0, beta: 0, gamma: 0 };
 
@@ -41,7 +41,7 @@ class GammaRepository {
 /** Needs a key nobody bound. */
 class NeedsMissingKey {
   constructor(
-    @inject({ key: BindingKeys.build<unknown>({ key: 'services.NeverBound' }) })
+    @inject({ key: BindingKey.build<unknown>({ key: 'services.NeverBound' }) })
     readonly missing: unknown,
   ) {}
 }
@@ -49,7 +49,7 @@ class NeedsMissingKey {
 /** Needs `NeedsMissingKey`, so it fails through a dependency. */
 class NeedsTheNeedy {
   constructor(
-    @inject({ key: BindingKeys.build<unknown>({ key: 'services.NeedsMissingKey' }) })
+    @inject({ key: BindingKey.build<unknown>({ key: 'services.NeedsMissingKey' }) })
     readonly needy: NeedsMissingKey,
   ) {}
 }
@@ -75,16 +75,14 @@ beforeEach(() => {
   calls.gamma = 0;
   container = new Container({ scope: 'verify-bindings-test' });
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: 'services.Alpha' }) })
+    .bind({ key: BindingKey.build<unknown>({ key: 'services.Alpha' }) })
     .toClass(AlphaService);
+  container.bind({ key: BindingKey.build<unknown>({ key: 'services.Beta' }) }).toClass(BetaService);
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: 'services.Beta' }) })
-    .toClass(BetaService);
-  container
-    .bind({ key: BindingKeys.build<unknown>({ key: 'repositories.Gamma' }) })
+    .bind({ key: BindingKey.build<unknown>({ key: 'repositories.Gamma' }) })
     .toClass(GammaRepository);
   // A different namespace: never part of a run that does not name it.
-  container.bind({ key: BindingKeys.build<unknown>({ key: 'other.Thing' }) }).toValue('thing');
+  container.bind({ key: BindingKey.build<unknown>({ key: 'other.Thing' }) }).toValue('thing');
 });
 
 const NAMESPACES = ['services', 'repositories'];
@@ -92,7 +90,7 @@ const NAMESPACES = ['services', 'repositories'];
 describe('verifyBindings - what it finds', () => {
   test('K1 a service that needs an unregistered key is one failure naming the key', () => {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.NeedsMissingKey' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.NeedsMissingKey' }) })
       .toClass(NeedsMissingKey);
 
     const result = BindingVerifier.verify({ container, namespaces: NAMESPACES });
@@ -105,7 +103,7 @@ describe('verifyBindings - what it finds', () => {
 
   test('K2 the thrown error names both and extra.missing is a record of arrays', () => {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.NeedsMissingKey' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.NeedsMissingKey' }) })
       .toClass(NeedsMissingKey);
 
     let thrown: unknown;
@@ -126,7 +124,7 @@ describe('verifyBindings - what it finds', () => {
 
   test('K3 a class injected by class that nobody registered is reported as unregisteredClass', () => {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.NeedsUndecorated' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.NeedsUndecorated' }) })
       .toClass(NeedsUndecorated);
 
     const result = BindingVerifier.verify({ container, namespaces: NAMESPACES });
@@ -140,10 +138,10 @@ describe('verifyBindings - what it finds', () => {
 
   test('K4 a failure through a dependency lists both, and only the enumerated ones', () => {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.NeedsMissingKey' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.NeedsMissingKey' }) })
       .toClass(NeedsMissingKey);
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.NeedsTheNeedy' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.NeedsTheNeedy' }) })
       .toClass(NeedsTheNeedy);
 
     const both = BindingVerifier.verify({ container, namespaces: NAMESPACES });
@@ -153,11 +151,16 @@ describe('verifyBindings - what it finds', () => {
       skip: ['services.NeedsMissingKey'],
     });
 
-    expect(both.failures.map((failure) => failure.key)).toEqual([
-      'services.NeedsMissingKey',
-      'services.NeedsTheNeedy',
-    ]);
-    expect(onlyOuter.failures.map((failure) => failure.key)).toEqual(['services.NeedsTheNeedy']);
+    expect(
+      both.failures.map((failure) => {
+        return failure.key;
+      }),
+    ).toEqual(['services.NeedsMissingKey', 'services.NeedsTheNeedy']);
+    expect(
+      onlyOuter.failures.map((failure) => {
+        return failure.key;
+      }),
+    ).toEqual(['services.NeedsTheNeedy']);
 
     const error = (() => {
       try {
@@ -191,14 +194,14 @@ describe('verifyBindings - what it finds', () => {
     expect(result.failures).toEqual([]);
     expect(result.unmatchedSkips).toEqual([]);
     expect(result.verified).toEqual(['services.Alpha', 'services.Beta', 'repositories.Gamma']);
-    expect(() =>
-      BindingVerifier.assertResolve({ container, namespaces: NAMESPACES, scope: 'x' }),
-    ).not.toThrow();
+    expect(() => {
+      return BindingVerifier.assertResolve({ container, namespaces: NAMESPACES, scope: 'x' });
+    }).not.toThrow();
   });
 
   test('K7 a constructor that throws its own error carries neither missing field, and the object is kept', () => {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.Throwing' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.Throwing' }) })
       .toClass(Throwing);
 
     const result = BindingVerifier.verify({ container, namespaces: NAMESPACES });
@@ -238,7 +241,7 @@ describe('verifyBindings - skip', () => {
 
   test('K10 one class name that two bindings share skips both', () => {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.AlphaTwin' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.AlphaTwin' }) })
       .toClass(makeTwin());
 
     const result = BindingVerifier.verify({
@@ -260,18 +263,18 @@ describe('verifyBindings - skip', () => {
     });
 
     expect(result.unmatchedSkips).toEqual(['services.Typo', 'other.Thing']);
-    expect(() =>
-      BindingVerifier.assertResolve({
+    expect(() => {
+      return BindingVerifier.assertResolve({
         container,
         namespaces: NAMESPACES,
         skip: ['services.Typo'],
         scope: 'x',
-      }),
-    ).toThrow(/skip matched no binding: services\.Typo/);
+      });
+    }).toThrow(/skip matched no binding: services\.Typo/);
   });
 
   test('K12 a value binding is still resolved when a class skip is given, and a class skip never matches it', () => {
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'services.Constant' }) }).toValue(42);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'services.Constant' }) }).toValue(42);
 
     const result = BindingVerifier.verify({
       container,
@@ -287,7 +290,7 @@ describe('verifyBindings - skip', () => {
   test('K12 a subclass is not matched by its parent class', () => {
     class ChildService extends AlphaService {}
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.Child' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.Child' }) })
       .toClass(ChildService);
 
     const result = BindingVerifier.verify({
@@ -302,24 +305,30 @@ describe('verifyBindings - skip', () => {
 
 describe('verifyBindings - the edges', () => {
   test('K13 a binding bound with no resolver is a failure, not a crash of the verifier', () => {
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'services.Bare' }) });
+    container.bind({ key: BindingKey.build<unknown>({ key: 'services.Bare' }) });
 
     const result = BindingVerifier.verify({ container, namespaces: NAMESPACES });
 
-    expect(result.failures.map((failure) => failure.key)).toEqual(['services.Bare']);
+    expect(
+      result.failures.map((failure) => {
+        return failure.key;
+      }),
+    ).toEqual(['services.Bare']);
     expect(result.failures[0].message.length).toBeGreaterThan(0);
     expect(result.verified).toContain('services.Alpha');
   });
 
   test('K14 the container holds the same keys before and after', () => {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.NeedsMissingKey' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.NeedsMissingKey' }) })
       .toClass(NeedsMissingKey);
     const before = [
       ...container.findByTag({ tag: 'services' }),
       ...container.findByTag({ tag: 'repositories' }),
     ]
-      .map((binding) => binding.key)
+      .map((binding) => {
+        return binding.key;
+      })
       .sort();
 
     BindingVerifier.verify({ container, namespaces: NAMESPACES, skip: ['services.Typo'] });
@@ -328,11 +337,13 @@ describe('verifyBindings - the edges', () => {
       ...container.findByTag({ tag: 'services' }),
       ...container.findByTag({ tag: 'repositories' }),
     ]
-      .map((binding) => binding.key)
+      .map((binding) => {
+        return binding.key;
+      })
       .sort();
     expect(after).toEqual(before);
     expect(
-      container.isBound({ key: BindingKeys.build<unknown>({ key: 'services.NeverBound' }) }),
+      container.isBound({ key: BindingKey.build<unknown>({ key: 'services.NeverBound' }) }),
     ).toBe(false);
   });
 });
@@ -341,7 +352,7 @@ describe('Container errors carry what is missing', () => {
   test('K15 "not bounded" carries unboundKey for a string key and an object key, message unchanged', () => {
     const stringKey = (() => {
       try {
-        container.get({ key: BindingKeys.build<unknown>({ key: 'services.Nope' }) });
+        container.get({ key: BindingKey.build<unknown>({ key: 'services.Nope' }) });
       } catch (error) {
         return error as ApplicationError;
       }
@@ -350,7 +361,7 @@ describe('Container errors carry what is missing', () => {
     })();
     const objectKey = (() => {
       try {
-        container.get({ key: BindingKeys.build<unknown>({ namespace: 'services', key: 'Nope' }) });
+        container.get({ key: BindingKey.build<unknown>({ namespace: 'services', key: 'Nope' }) });
       } catch (error) {
         return error as ApplicationError;
       }
@@ -384,12 +395,14 @@ describe('Container errors carry what is missing', () => {
 describe('the core stays portable', () => {
   test('K17 it imports only from inversion modules and reads no platform global', () => {
     const source = readFileSync(join(import.meta.dir, '../modules/container/verifier.ts'), 'utf8');
-    const specifiers = [...source.matchAll(/from '([^']+)'/g)].map((match) => match[1]);
+    const specifiers = [...source.matchAll(/from '([^']+)'/g)].map((match) => {
+      return match[1];
+    });
 
     expect(specifiers.length).toBeGreaterThan(0);
 
     for (const specifier of specifiers) {
-      expect(specifier.startsWith('.') || specifier.startsWith('@/')).toBe(true);
+      expect(specifier.startsWith('.') || specifier.startsWith('#src/')).toBe(true);
     }
 
     expect(source).not.toMatch(/\b(process|Bun|console|window|document|globalThis)\b/);

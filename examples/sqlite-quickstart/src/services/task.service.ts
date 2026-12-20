@@ -1,7 +1,7 @@
-import { type TaskRepository } from '@/repositories/task.repository';
+import { type TaskRepository } from '#src/repositories/task.repository';
 import {
   BaseService,
-  BindingKeys,
+  BindingKey,
   Execution,
   ExecutionModes,
   inject,
@@ -12,7 +12,7 @@ import {
 @service()
 export class TaskService extends BaseService {
   constructor(
-    @inject({ key: BindingKeys.build<TaskRepository>({ key: 'repositories.TaskRepository' }) })
+    @inject({ key: BindingKey.build<TaskRepository>({ key: 'repositories.TaskRepository' }) })
     private taskRepository: TaskRepository,
   ) {
     super({ scope: TaskService.name });
@@ -23,7 +23,9 @@ export class TaskService extends BaseService {
     return Execution.run({
       mode: ExecutionModes.SCOPED,
       values: { tenantId: opts.tenantId },
-      task: () => this.taskRepository.updateBy({ where: { done: false }, data: { done: true } }),
+      task: () => {
+        return this.taskRepository.updateBy({ where: { done: false }, data: { done: true } });
+      },
     });
   }
 
@@ -32,7 +34,9 @@ export class TaskService extends BaseService {
     return Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'purge done tasks',
-      task: () => this.taskRepository.deleteBy({ where: { done: true } }),
+      task: () => {
+        return this.taskRepository.deleteBy({ where: { done: true } });
+      },
     });
   }
 }

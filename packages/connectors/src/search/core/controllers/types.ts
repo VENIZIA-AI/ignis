@@ -1,21 +1,21 @@
+import type { ISearchResult } from '#src/search/core/connector/index';
+import type { TTranslatableSearchInput } from '#src/search/core/repositories/common/index';
 import type { z } from '@hono/zod-openapi';
 import type { TOrderEntry } from '@venizia/ignis-filter';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type {
-  TCrudRepositoryClass,
+  TCRUDRepositoryClass,
   TInjected,
   TInjectMap,
   TRouteContext,
 } from '@venizia/ignis-kernel';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env } from 'hono';
-import type { ISearchResult } from '@/search/core/connector';
-import type { TTranslatableSearchInput } from '@/search/core/repositories/common';
 
 /** A field name of the search document. */
 export type TSearchField<Document> = keyof Document & string;
 
 /** The tuning knobs of the engine a repository's datasource binds with `$inferTuning`; `never` for a datasource that binds none, which closes `query.tuning`. */
-export type TRepositoryTuning<Repository extends TCrudRepositoryClass> =
+export type TRepositoryTuning<Repository extends TCRUDRepositoryClass> =
   InstanceType<Repository> extends { dataSource: { $inferTuning?: infer Tuning } }
     ? unknown extends Tuning
       ? never

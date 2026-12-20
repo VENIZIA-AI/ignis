@@ -9,9 +9,8 @@ export const NoteScreen = () => {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">IGNIS browser BFF</h1>
         <p className="text-muted-foreground text-sm">
-          react-admin talks to <code>DefaultRestDataProvider</code>, which calls <code>fetch</code>,
-          which is answered by an IGNIS application running in a dedicated Worker over PGlite in
-          OPFS. No server is running.
+          ra-core talks to a data provider, which calls <code>fetch</code>, which is answered by an
+          IGNIS application running in a dedicated Worker over PGlite in OPFS. No server is running.
         </p>
       </header>
 

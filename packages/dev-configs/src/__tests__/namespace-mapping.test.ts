@@ -9,10 +9,18 @@ import { DEV_CONFIGS_MAPPINGS } from '../cli/codemod/namespace-functions/mapping
 
 /** Each module specifier the table names, mapped to the source entry that `exports` points at. */
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
-  '@venizia/dev-configs': () => import('../index.js'),
-  '@venizia/dev-configs/checks': () => import('../checks/index.js'),
-  '@venizia/dev-configs/testing': () => import('../testing/index.js'),
-  '@venizia/dev-configs/linters': () => import('../linters/index.js'),
+  '@venizia/dev-configs': () => {
+    return import('../index.js');
+  },
+  '@venizia/dev-configs/checks': () => {
+    return import('../checks/index.js');
+  },
+  '@venizia/dev-configs/testing': () => {
+    return import('../testing/index.js');
+  },
+  '@venizia/dev-configs/linters': () => {
+    return import('../linters/index.js');
+  },
 };
 
 const loadModule = async (specifier: string): Promise<Record<string, unknown>> => {
@@ -24,6 +32,9 @@ const loadModule = async (specifier: string): Promise<Record<string, unknown>> =
 
   return load();
 };
+
+/** `AstNode` is rule-support code and no entry exports it any more; the table keeps its rows for apps upgrading from before 0.4.7. */
+const NOT_EXPORTED_CLASSES = new Set(['AstNode']);
 
 describe('the dev-configs entries of the namespace-functions table', () => {
   test('the table is not empty', () => {
@@ -59,13 +70,16 @@ describe('the dev-configs entries of the namespace-functions table', () => {
         });
       }
 
-      test('the class has the static method', async () => {
-        const classModule = await loadModule(entry.newModules?.[0] ?? entry.modules[0]);
-        const klass = classModule[entry.className] as Record<string, unknown> | undefined;
+      test.skipIf(NOT_EXPORTED_CLASSES.has(entry.className))(
+        'the class has the static method',
+        async () => {
+          const classModule = await loadModule(entry.newModules?.[0] ?? entry.modules[0]);
+          const klass = classModule[entry.className] as Record<string, unknown> | undefined;
 
-        expect(typeof klass).toBe('function');
-        expect(typeof klass?.[entry.method]).toBe('function');
-      });
+          expect(typeof klass).toBe('function');
+          expect(typeof klass?.[entry.method]).toBe('function');
+        },
+      );
     });
   }
 });

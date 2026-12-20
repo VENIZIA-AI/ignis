@@ -1,1 +1,1 @@
-export * from './resolution';
+export * from './resolution.ts';

@@ -3,16 +3,20 @@ import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 import {
+  buildRealHandleProbe,
   POSTGRES_TABLE_DDL,
   SQLITE_TABLE_DDL,
   TransactionPostgresDataSource,
   TransactionSqliteDataSource,
-  buildRealHandleProbe,
-} from './engine-fixtures';
-import { TransactionEndStatements, captureRejection, runTransactionParity } from './parity-suite';
-import { RecordingLogger } from './recording-logger';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+} from './engine-fixtures.ts';
+import {
+  captureRejection,
+  runTransactionParity,
+  TransactionEndStatements,
+} from './parity-suite.ts';
+import { RecordingLogger } from './recording-logger.ts';
 
 /**
  * The real handle's end-of-transaction rules, pinned on both in-process engines. Green before the
@@ -20,8 +24,11 @@ import { EmptyPGlite } from '../fixtures/empty-pglite';
  */
 
 let pgliteClient: PGlite;
+
 let libsqlClient: Client;
+
 let postgresDataSource: TransactionPostgresDataSource;
+
 let sqliteDataSource: TransactionSqliteDataSource;
 
 beforeAll(async () => {
@@ -46,12 +53,16 @@ afterAll(async () => {
 
 runTransactionParity({
   subject: 'real handle, postgres (PGlite)',
-  probe: () => buildRealHandleProbe({ dataSource: postgresDataSource }),
+  probe: () => {
+    return buildRealHandleProbe({ dataSource: postgresDataSource });
+  },
 });
 
 runTransactionParity({
   subject: 'real handle, sqlite (libsql :memory:)',
-  probe: () => buildRealHandleProbe({ dataSource: sqliteDataSource }),
+  probe: () => {
+    return buildRealHandleProbe({ dataSource: sqliteDataSource });
+  },
 });
 
 /** Connection-level rules only a real handle has: which statement ran, and how it was released. */
@@ -59,12 +70,16 @@ const ENGINES = [
   {
     engine: 'postgres (PGlite)',
     begin: 'BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED',
-    dataSource: () => postgresDataSource,
+    dataSource: () => {
+      return postgresDataSource;
+    },
   },
   {
     engine: 'sqlite (libsql :memory:)',
     begin: 'BEGIN IMMEDIATE',
-    dataSource: () => sqliteDataSource,
+    dataSource: () => {
+      return sqliteDataSource;
+    },
   },
 ];
 

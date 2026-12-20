@@ -1,8 +1,11 @@
-import { AuthorizationActions } from '@venizia/ignis-kernel';
-import { AuthorizationPolicyBuilder, GrantBuilder } from '@venizia/ignis-kernel';
-import { AuthModelColumns } from '@/components/auth/models/entities/columns';
-import { pgTable } from 'drizzle-orm/pg-core';
+import { AuthModelColumn } from '#src/components/auth/models/entities/columns';
+import {
+  AuthorizationActions,
+  AuthorizationPolicyBuilder,
+  GrantBuilder,
+} from '@venizia/ignis-kernel';
 import { describe, expect, it } from 'bun:test';
+import { pgTable } from 'drizzle-orm/pg-core';
 
 const grantBuilder = GrantBuilder.getInstance();
 
@@ -16,7 +19,9 @@ describe('AuthorizationActions.CUSTOM', () => {
   });
 
   it('is absent from the action lattice - it is a grant mode, not an action', () => {
-    const members = AuthorizationActions.LATTICE.flatMap((edge) => [edge.child, edge.parent]);
+    const members = AuthorizationActions.LATTICE.flatMap((edge) => {
+      return [edge.child, edge.parent];
+    });
     expect(members).not.toContain('custom');
   });
 });
@@ -132,14 +137,16 @@ describe('GrantBuilder.validateCustomGrantOps', () => {
 /** Backs both the runtime pgTable check below and the compile-time pin further down. */
 const defaultPolicyDefinitionTable = pgTable(
   'policy_definitions_default',
-  AuthModelColumns.buildPolicyDefinition(),
+  AuthModelColumn.buildPolicyDefinition(),
 );
+
 type TDefaultPolicyDefinitionInsert = typeof defaultPolicyDefinitionTable.$inferInsert;
 
 const extendedPolicyDefinitionTable = pgTable(
   'policy_definitions_extended',
-  AuthModelColumns.buildPolicyDefinition({ idType: 'string', extraVariants: ['merchant_role'] }),
+  AuthModelColumn.buildPolicyDefinition({ idType: 'string', extraVariants: ['merchant_role'] }),
 );
+
 type TExtendedPolicyDefinitionInsert = typeof extendedPolicyDefinitionTable.$inferInsert;
 
 /** An application storing its own metadata supplies the shape rather than losing the type for everyone. */
@@ -147,27 +154,28 @@ type TMerchantPolicyMetadata = { ops: string[]; issuedBy: string };
 
 const customMetadataPolicyDefinitionTable = pgTable(
   'policy_definitions_custom_metadata',
-  AuthModelColumns.buildPolicyDefinition<{ idType: 'string' }, TMerchantPolicyMetadata>({
+  AuthModelColumn.buildPolicyDefinition<{ idType: 'string' }, TMerchantPolicyMetadata>({
     idType: 'string',
   }),
 );
+
 type TCustomMetadataInsert = typeof customMetadataPolicyDefinitionTable.$inferInsert;
 
-describe('AuthModelColumns.buildPolicyDefinition', () => {
+describe('AuthModelColumn.buildPolicyDefinition', () => {
   it('declares a metadata column for number ids', () => {
-    const columns = AuthModelColumns.buildPolicyDefinition({ idType: 'number' });
+    const columns = AuthModelColumn.buildPolicyDefinition({ idType: 'number' });
 
     expect(columns.metadata).toBeDefined();
   });
 
   it('declares a metadata column for string ids', () => {
-    const columns = AuthModelColumns.buildPolicyDefinition({ idType: 'string' });
+    const columns = AuthModelColumn.buildPolicyDefinition({ idType: 'string' });
 
     expect(columns.metadata).toBeDefined();
   });
 
   it('declares every column, and no longer the concatenated domain token', () => {
-    const columns = AuthModelColumns.buildPolicyDefinition({ idType: 'string' });
+    const columns = AuthModelColumn.buildPolicyDefinition({ idType: 'string' });
 
     const names = [
       'variant',
@@ -189,7 +197,7 @@ describe('AuthModelColumns.buildPolicyDefinition', () => {
   });
 
   it('accepts a declared extra variant alongside the default seven, at runtime', () => {
-    const columns = AuthModelColumns.buildPolicyDefinition({
+    const columns = AuthModelColumn.buildPolicyDefinition({
       idType: 'string',
       extraVariants: ['merchant_role'],
     });
@@ -354,10 +362,13 @@ const CATALOG = [
 ];
 
 const READ_OPS = ['find', 'findById', 'findOne', 'count'];
+
 const WRITE_OPS = ['create', 'updateById', 'updateBy', 'deleteById', 'deleteBy'];
+
 const ALL_ORDER_OPS = [...READ_OPS, ...WRITE_OPS, 'export'];
 
 const SUBJECT = { type: 'Role', id: 'r1' };
+
 const RESOURCE = { type: 'Permission', id: 'p-order', subject: 'Order' };
 
 describe('GrantBuilder.planGrant - tier intent', () => {
@@ -385,25 +396,25 @@ describe('GrantBuilder.planGrant - tier intent', () => {
   });
 
   it('rejects a tier that is not read, write, execute or manage', () => {
-    expect(() =>
-      grantBuilder.planGrant({
+    expect(() => {
+      return grantBuilder.planGrant({
         subject: SUBJECT,
         resource: RESOURCE,
         intent: { tier: 'create' },
         catalog: CATALOG,
-      }),
-    ).toThrow();
+      });
+    }).toThrow();
   });
 
   it('rejects the custom sentinel as a tier - it is an encoding marker, not an intent', () => {
-    expect(() =>
-      grantBuilder.planGrant({
+    expect(() => {
+      return grantBuilder.planGrant({
         subject: SUBJECT,
         resource: RESOURCE,
         intent: { tier: AuthorizationActions.CUSTOM },
         catalog: CATALOG,
-      }),
-    ).toThrow();
+      });
+    }).toThrow();
   });
 });
 
@@ -504,8 +515,18 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
       catalog: CATALOG,
     });
 
-    expect(rows.map((row) => row.action).sort()).toEqual(['read', 'write']);
-    expect(rows.some((row) => row.action === 'custom')).toBe(false);
+    expect(
+      rows
+        .map((row) => {
+          return row.action;
+        })
+        .sort(),
+    ).toEqual(['read', 'write']);
+    expect(
+      rows.some((row) => {
+        return row.action === 'custom';
+      }),
+    ).toBe(false);
   });
 
   it('emits a tier row plus a custom row for the uncovered remainder', () => {
@@ -531,7 +552,13 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
       catalog: CATALOG,
     });
 
-    expect(rows.map((row) => row.action).sort()).toEqual(['execute', 'read']);
+    expect(
+      rows
+        .map((row) => {
+          return row.action;
+        })
+        .sort(),
+    ).toEqual(['execute', 'read']);
   });
 
   it('does NOT collapse a partially covered tier - three of four read ops stays custom', () => {
@@ -581,15 +608,29 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
       catalog: memoCatalog,
     });
 
-    expect(rows.map((row) => row.action).sort()).toEqual(['read', 'write']);
-    expect(rows.some((row) => row.action === 'manage')).toBe(false);
+    expect(
+      rows
+        .map((row) => {
+          return row.action;
+        })
+        .sort(),
+    ).toEqual(['read', 'write']);
+    expect(
+      rows.some((row) => {
+        return row.action === 'manage';
+      }),
+    ).toBe(false);
   });
 
   it('collapses the 9 default CRUD ops into read+write, not manage, when there is no custom op', () => {
-    const widgetCatalog = CATALOG.filter(
-      (entry) => entry.subject === 'Order' && entry.method !== 'export',
-    ).map((entry) => ({ ...entry, subject: 'Widget' }));
-    const widgetOps = widgetCatalog.map((entry) => entry.method);
+    const widgetCatalog = CATALOG.filter((entry) => {
+      return entry.subject === 'Order' && entry.method !== 'export';
+    }).map((entry) => {
+      return { ...entry, subject: 'Widget' };
+    });
+    const widgetOps = widgetCatalog.map((entry) => {
+      return entry.method;
+    });
 
     const rows = grantBuilder.planGrant({
       subject: SUBJECT,
@@ -598,8 +639,18 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
       catalog: widgetCatalog,
     });
 
-    expect(rows.map((row) => row.action).sort()).toEqual(['read', 'write']);
-    expect(rows.some((row) => row.action === 'manage')).toBe(false);
+    expect(
+      rows
+        .map((row) => {
+          return row.action;
+        })
+        .sort(),
+    ).toEqual(['read', 'write']);
+    expect(
+      rows.some((row) => {
+        return row.action === 'manage';
+      }),
+    ).toBe(false);
   });
 
   it('still collapses into one manage row when the subject spans all three narrow tiers', () => {
@@ -628,10 +679,20 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
       catalog: oddCatalog,
     });
 
-    expect(rows.some((row) => row.action === 'manage')).toBe(false);
-    expect(rows.some((row) => row.action === 'read')).toBe(true);
     expect(
-      rows.some((row) => row.action === 'archive-only' && row.targetId === 'Gadget.archive'),
+      rows.some((row) => {
+        return row.action === 'manage';
+      }),
+    ).toBe(false);
+    expect(
+      rows.some((row) => {
+        return row.action === 'read';
+      }),
+    ).toBe(true);
+    expect(
+      rows.some((row) => {
+        return row.action === 'archive-only' && row.targetId === 'Gadget.archive';
+      }),
     ).toBe(true);
   });
 
@@ -672,42 +733,52 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
     });
 
     expect(rows.length).toBe(2);
-    expect(rows.map((row) => row.targetId)).toEqual(['Order.find', 'Order.create']);
-    expect(rows.map((row) => row.action)).toEqual(['read', 'create']);
+    expect(
+      rows.map((row) => {
+        return row.targetId;
+      }),
+    ).toEqual(['Order.find', 'Order.create']);
+    expect(
+      rows.map((row) => {
+        return row.action;
+      }),
+    ).toEqual(['read', 'create']);
   });
 
   it('throws on an op absent from the catalog for this resource subject', () => {
-    expect(() =>
-      grantBuilder.planGrant({
+    expect(() => {
+      return grantBuilder.planGrant({
         subject: SUBJECT,
         resource: RESOURCE,
         intent: { ops: ['find', 'explode'] },
         catalog: CATALOG,
-      }),
-    ).toThrow();
+      });
+    }).toThrow();
   });
 
   it('throws on an op belonging to a different subject', () => {
     // `find` is genuinely in the catalog, just not under RESOURCE's subject ('Order'), so this proves the cross-subject filter rejects it rather than an empty-catalog fallback.
-    expect(() =>
-      grantBuilder.planGrant({
+    expect(() => {
+      return grantBuilder.planGrant({
         subject: SUBJECT,
         resource: RESOURCE,
         intent: { ops: ['find'] },
-        catalog: CATALOG.filter((entry) => entry.subject === 'Invoice'),
-      }),
-    ).toThrow();
+        catalog: CATALOG.filter((entry) => {
+          return entry.subject === 'Invoice';
+        }),
+      });
+    }).toThrow();
   });
 
   it('throws on an empty ops list', () => {
-    expect(() =>
-      grantBuilder.planGrant({
+    expect(() => {
+      return grantBuilder.planGrant({
         subject: SUBJECT,
         resource: RESOURCE,
         intent: { ops: [] },
         catalog: CATALOG,
-      }),
-    ).toThrow();
+      });
+    }).toThrow();
   });
 });
 

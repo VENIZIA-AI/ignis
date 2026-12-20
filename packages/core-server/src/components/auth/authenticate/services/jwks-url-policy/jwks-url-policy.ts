@@ -1,5 +1,5 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, UrlPolicy } from '@venizia/ignis-helpers/core';
+import { getError, URLPolicy } from '@venizia/ignis-helpers/core';
 
 /**
  * Where a JWKS may be fetched from. A key set read over plain `http:` can be replaced on the way, and
@@ -9,24 +9,24 @@ import { getError, UrlPolicy } from '@venizia/ignis-helpers/core';
  *
  * The opt-in is an EXACT origin, never a pattern or a range, in the form the URL parser writes it
  * (`http://identity-service`, `http://10.0.0.5:8080`, `http://[fd00::1]:8443`). The shape check is the url guard's own
- * (`UrlPolicy.resolveTrustedOrigins`), so a JWKS entry and a `policy.hosts.trusted` entry follow one rule.
+ * (`URLPolicy.resolveTrustedOrigins`), so a JWKS entry and a `policy.hosts.trusted` entry follow one rule.
  */
-export class JWKSUrlPolicy {
+export class JWKSURLPolicy {
   /** Refuses a `jwks.trusted` list that is not exactly a list of origins, and answers the origins as a set. */
   static resolveTrustedOrigins(opts: { scope: string; trusted?: unknown }): ReadonlySet<string> {
-    return UrlPolicy.resolveTrustedOrigins({ ...opts, label: 'jwks.trusted' });
+    return URLPolicy.resolveTrustedOrigins({ ...opts, label: 'jwks.trusted' });
   }
 
   /** Whether the URL parser's hostname is a loopback one: `localhost`, `127.0.0.0/8` or `::1`. */
   static isLoopback(hostname: string): boolean {
-    return UrlPolicy.isLoopbackHost({ hostname });
+    return URLPolicy.isLoopbackHost({ hostname });
   }
 
   /**
    * Parses a JWKS URL and refuses it unless it is `https:`, or `http:` to a loopback host or an origin listed in
    * `jwks.trusted`. Only the host name goes into the message: a URL may carry credentials.
    */
-  static assertUrl(opts: { scope: string; label: string; url: string; trusted?: unknown }): URL {
+  static assertURL(opts: { scope: string; label: string; url: string; trusted?: unknown }): URL {
     const { scope, label, url } = opts;
 
     let parsed: URL;
@@ -42,7 +42,7 @@ export class JWKSUrlPolicy {
     }
 
     // Before the https early return: a bad `jwks.trusted` refuses the boot whatever the URL is.
-    const trusted = JWKSUrlPolicy.resolveTrustedOrigins({ scope, trusted: opts.trusted });
+    const trusted = JWKSURLPolicy.resolveTrustedOrigins({ scope, trusted: opts.trusted });
 
     if (parsed.protocol === 'https:') {
       return parsed;
@@ -63,7 +63,7 @@ export class JWKSUrlPolicy {
       });
     }
 
-    if (JWKSUrlPolicy.isLoopback(parsed.hostname) || trusted.has(parsed.origin)) {
+    if (JWKSURLPolicy.isLoopback(parsed.hostname) || trusted.has(parsed.origin)) {
       return parsed;
     }
 

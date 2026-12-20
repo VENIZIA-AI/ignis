@@ -1,6 +1,7 @@
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
-import { FakeMeilisearchClient } from './fake-client';
+import { FakeMeilisearchClient } from './fake-client.ts';
 
 describe('MeilisearchConnector.importDocuments - a batch size that is not positive', () => {
   for (const batchSize of [0, -1, Number.NaN, 0.1]) {
@@ -9,7 +10,7 @@ describe('MeilisearchConnector.importDocuments - a batch size that is not positi
       const connector = new MeilisearchConnector({
         name: 'batch-size',
         host: 'http://localhost:7700',
-        taskIntervalMs: 1,
+        taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
         client,
       });
       await connector.collection.ensure({
@@ -39,7 +40,9 @@ describe('MeilisearchConnector.importDocuments - a batch size that is not positi
 
       await connector.document.import({
         collection: 'docs',
-        documents: Array.from({ length: 1001 }, (_, position) => ({ id: String(position) })),
+        documents: Array.from({ length: 1001 }, (_, position) => {
+          return { id: String(position) };
+        }),
         batchSize,
       });
 

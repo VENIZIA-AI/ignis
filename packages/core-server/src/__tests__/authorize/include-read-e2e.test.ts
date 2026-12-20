@@ -1,13 +1,16 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '#src/applications/index';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs } from '@/base/applications';
-import { controller, model, repository } from '@/base/metadata';
-import { AppErrorMiddleware } from '@/base/middlewares';
-import { AuthorizeComponent } from '@/components/auth/authorize/component';
-import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
+import { BaseApplication } from '#src/applications/index';
+import type { IApplicationConfigs } from '#src/applications/index';
+import { AuthorizeComponent } from '#src/components/auth/authorize/component/index';
+import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import { controller, model, repository } from '#src/metadata/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { PGlite } from '@electric-sql/pglite';
+import type { TRelationConfig } from '@venizia/ignis-connectors';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,
@@ -16,36 +19,33 @@ import {
   one,
 } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
-import type { TRelationConfig } from '@venizia/ignis-connectors';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { GRPC } from '@venizia/ignis-helpers/common';
 import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
 import {
   Authentication,
-  BindingKeys,
-  BindingNamespaces,
   AuthorizationEnforcerRegistry,
   AuthorizationEnforcerTypes,
   AuthorizeBindingKeys,
+  BindingKey,
+  BindingNamespaces,
   CasbinEnforcerModelDrivers,
   ControllerTransports,
-  CrudControllerFactory,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   datasource,
+  type IApplicationInfo,
+  type IAuthorizeOptions,
   MetadataRegistry,
   ReadPermissionRegistry,
   RelationTypes,
   ScopeThrough,
-  type IApplicationInfo,
-  type IAuthorizeOptions,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC } from '@venizia/ignis-helpers/common';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { FilteredAdapter, Model } from 'casbin';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 
 /**
  * The example of the issue end to end: GET /orders?filter={"include":[{"relation":"invoices"}]} through a CRUD controller, with the real
@@ -73,6 +73,7 @@ const ordersTable = pgTable('IncludeReadOrder', {
   id: integer('id').primaryKey(),
   title: text('title').notNull(),
 });
+
 const invoicesTable = pgTable('IncludeReadInvoice', {
   id: integer('id').primaryKey(),
   orderId: integer('order_id').notNull(),
@@ -87,6 +88,7 @@ const orderRelations: TRelationConfig[] = [
     metadata: { relationName: 'order' },
   },
 ];
+
 const invoiceRelations: TRelationConfig[] = [
   {
     name: 'order',
@@ -99,13 +101,17 @@ const invoiceRelations: TRelationConfig[] = [
 @model({ type: 'entity', settings: { authorize: { principal: 'order' } } })
 class IncludeReadOrder extends BasePostgresEntity<typeof ordersTable> {
   static override schema = ordersTable;
-  static override relations = () => orderRelations;
+  static override relations = () => {
+    return orderRelations;
+  };
 }
 
 @model({ type: 'entity', settings: { authorize: { principal: 'invoice' } } })
 class IncludeReadInvoice extends BasePostgresEntity<typeof invoicesTable> {
   static override schema = invoicesTable;
-  static override relations = () => invoiceRelations;
+  static override relations = () => {
+    return invoiceRelations;
+  };
 }
 
 /** A shop is scoped to its owner; an item has no owner of its own and is scoped through its shop. */
@@ -113,18 +119,25 @@ const shopsTable = pgTable('IncludeReadShop', {
   id: integer('id').primaryKey(),
   ownerId: integer('owner_id').notNull(),
 });
+
 const shopItemsTable = pgTable('IncludeReadShopItem', {
   id: integer('id').primaryKey(),
   shopId: integer('shop_id')
     .notNull()
-    .references((): AnyPgColumn => shopsTable.id),
+    .references((): AnyPgColumn => {
+      return shopsTable.id;
+    }),
 });
 
 @model({
   type: 'entity',
   settings: {
     authorize: { principal: 'shop' },
-    access: { resolve: () => ({ ownerId: 1 }) },
+    access: {
+      resolve: () => {
+        return { ownerId: 1 };
+      },
+    },
   },
 })
 class IncludeReadShop extends BasePostgresEntity<typeof shopsTable> {
@@ -133,7 +146,9 @@ class IncludeReadShop extends BasePostgresEntity<typeof shopsTable> {
 
 const ShopItemBase = ModelFactory.defineEntity({
   table: shopItemsTable,
-  relations: () => ({ shop: one(shopsTable) }),
+  relations: () => {
+    return { shop: one(shopsTable) };
+  },
 });
 
 @model({
@@ -188,33 +203,33 @@ class IncludeReadShopItemRepository extends DefaultCRUDRepository<typeof shopIte
 
 /** Items are read with the right to read items; the shop's own `read` is never asked. */
 @controller({ path: '/shop-items' })
-class IncludeReadShopItemController extends CrudControllerFactory.build({
+class IncludeReadShopItemController extends CRUDControllerFactory.build({
   repository: IncludeReadShopItemRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
   authorize: { action: 'read', resource: 'shop-item' },
 }) {}
 
-const OrderCrudController = CrudControllerFactory.build({
+const OrderCRUDController = CRUDControllerFactory.build({
   repository: IncludeReadOrderRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
   authorize: { action: 'read', resource: 'order' },
 });
 
 @controller({ path: '/orders' })
-class IncludeReadOrderController extends OrderCrudController {}
+class IncludeReadOrderController extends OrderCRUDController {}
 
 /** No authorize at all: a public catalog. */
 @controller({ path: '/public-orders' })
-class IncludeReadPublicOrderController extends CrudControllerFactory.build({
+class IncludeReadPublicOrderController extends CRUDControllerFactory.build({
   repository: IncludeReadOrderRepository,
-  routes: CrudRoutes.READ,
+  routes: CRUDRoutes.READ,
 }) {}
 
 /** The controller authorizes reads, but `find` opts out with `{ skip: true }`. */
 @controller({ path: '/skip-orders' })
-class IncludeReadSkipOrderController extends CrudControllerFactory.build({
+class IncludeReadSkipOrderController extends CRUDControllerFactory.build({
   repository: IncludeReadOrderRepository,
-  routes: { ...CrudRoutes.READ, find: { authorize: { skip: true } } },
+  routes: { ...CRUDRoutes.READ, find: { authorize: { skip: true } } },
   authorize: { action: 'read', resource: 'order' },
 }) {}
 
@@ -246,15 +261,17 @@ class PolicyAdapter implements FilteredAdapter {
 }
 
 let application: IncludeReadApplication;
+
 let authorizeOptions: IAuthorizeOptions = { defaultDecision: 'deny' };
 
-const orders = () =>
-  application.get<IncludeReadOrderRepository>({
-    key: BindingKeys.build({
+const orders = () => {
+  return application.get<IncludeReadOrderRepository>({
+    key: BindingKey.build({
       namespace: BindingNamespaces.REPOSITORY,
       key: IncludeReadOrderRepository.name,
     }),
   });
+};
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -272,9 +289,9 @@ const readOrdersWithInvoices = async () => {
 };
 
 @controller({ path: '/rpc-guarded', transport: ControllerTransports.GRPC, service: GreeterService })
-class IncludeReadGuardedRpcController extends BaseGrpcController {
+class IncludeReadGuardedRPCController extends BaseGRPCController {
   constructor() {
-    super({ scope: 'IncludeReadGuardedRpcController' });
+    super({ scope: 'IncludeReadGuardedRPCController' });
   }
 
   override binding() {
@@ -284,21 +301,25 @@ class IncludeReadGuardedRpcController extends BaseGrpcController {
         method: GRPC.Methods.UNARY,
         authorize: { action: 'read', resource: 'order' },
       },
-      handler: () => readOrdersWithInvoices(),
+      handler: () => {
+        return readOrdersWithInvoices();
+      },
     });
   }
 }
 
 @controller({ path: '/rpc-public', transport: ControllerTransports.GRPC, service: GreeterService })
-class IncludeReadPublicRpcController extends BaseGrpcController {
+class IncludeReadPublicRPCController extends BaseGRPCController {
   constructor() {
-    super({ scope: 'IncludeReadPublicRpcController' });
+    super({ scope: 'IncludeReadPublicRPCController' });
   }
 
   override binding() {
     this.defineRoute({
       configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
-      handler: () => readOrdersWithInvoices(),
+      handler: () => {
+        return readOrdersWithInvoices();
+      },
     });
   }
 }
@@ -335,8 +356,8 @@ class IncludeReadApplication extends BaseApplication {
     this.controller(IncludeReadPublicOrderController);
     this.controller(IncludeReadSkipOrderController);
     this.controller(IncludeReadShopItemController);
-    this.controller(IncludeReadGuardedRpcController);
-    this.controller(IncludeReadPublicRpcController);
+    this.controller(IncludeReadGuardedRPCController);
+    this.controller(IncludeReadPublicRPCController);
     this.component(AuthorizeComponent);
   }
 
@@ -539,13 +560,15 @@ describe('an include through a CRUD controller asks the read permission of the r
     const rows = await Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'include read e2e: a job that reads every model',
-      task: () => orders().find({ filter: { include: [{ relation: 'invoices' }] } }),
+      task: () => {
+        return orders().find({ filter: { include: [{ relation: 'invoices' }] } });
+      },
     });
 
     expect(JSON.stringify(rows)).toContain('500');
   });
 
-  const callRpc = async (opts: { path: string; isAnonymous?: boolean }) => {
+  const callRPC = async (opts: { path: string; isAnonymous?: boolean }) => {
     const headers: Record<string, string> = { 'content-type': 'application/json' };
 
     if (opts.isAnonymous) {
@@ -565,7 +588,7 @@ describe('an include through a CRUD controller asks the read permission of the r
   test('a guarded ConnectRPC method that reads an include without the grant is refused, and no statement runs', async () => {
     policy = ['p, User_1, order, read, allow'];
 
-    const result = await callRpc({ path: '/rpc-guarded' });
+    const result = await callRPC({ path: '/rpc-guarded' });
 
     expect(result.status).toBe(403);
     expect(result.body).toContain('permission_denied');
@@ -576,23 +599,38 @@ describe('an include through a CRUD controller asks the read permission of the r
   test('a public ConnectRPC method reads the include unchecked, with no user', async () => {
     policy = [];
 
-    const result = await callRpc({ path: '/rpc-public', isAnonymous: true });
+    const result = await callRPC({ path: '/rpc-public', isAnonymous: true });
 
     expect(result.status).toBe(200);
     expect(result.body).toContain('500');
   });
 
-  const filterOf = (filter: object) => `filter=${encodeURIComponent(JSON.stringify(filter))}`;
+  const filterOf = (filter: object) => {
+    return `filter=${encodeURIComponent(JSON.stringify(filter))}`;
+  };
+
   const relationWheres = [
     { name: 'a relation name', where: { invoices: { amount: 500 } } },
     { name: 'a dotted path into a relation', where: { 'invoices.amount': 500 } },
   ];
   const routes = [
-    { name: 'find', url: (where: object) => `/orders?${filterOf({ where })}` },
-    { name: 'findOne', url: (where: object) => `/orders/find-one?${filterOf({ where })}` },
+    {
+      name: 'find',
+      url: (where: object) => {
+        return `/orders?${filterOf({ where })}`;
+      },
+    },
+    {
+      name: 'findOne',
+      url: (where: object) => {
+        return `/orders/find-one?${filterOf({ where })}`;
+      },
+    },
     {
       name: 'count',
-      url: (where: object) => `/orders/count?where=${encodeURIComponent(JSON.stringify(where))}`,
+      url: (where: object) => {
+        return `/orders/count?where=${encodeURIComponent(JSON.stringify(where))}`;
+      },
     },
   ];
 

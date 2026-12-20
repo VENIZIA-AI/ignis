@@ -1,9 +1,10 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '#src/http/datasource';
+import { HTTPRepository } from '#src/http/repository';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
+
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });
@@ -26,12 +27,13 @@ const stubFetch = (spec: { body?: unknown; status?: number }) => {
 
 type TRow = { id: string; name: string };
 
-const build = (opts?: { paths?: { search?: string } }) =>
-  new HttpRepository<TRow>({
-    dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+const build = (opts?: { paths?: { search?: string } }) => {
+  return new HTTPRepository<TRow>({
+    dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
     resource: 'tickets',
     ...opts,
   });
+};
 
 const ANSWER = {
   found: 7,
@@ -97,7 +99,7 @@ describe('search maps onto the IGNIS search route', () => {
   });
 
   test('a subclass moves the route in getSearchPaths', async () => {
-    class ScopedRepository extends HttpRepository<TRow> {
+    class ScopedRepository extends HTTPRepository<TRow> {
       protected override getSearchPaths(): Array<string> {
         return ['search', this.resource];
       }
@@ -105,7 +107,7 @@ describe('search maps onto the IGNIS search route', () => {
 
     const calls = stubFetch({ body: ANSWER });
     const repository = new ScopedRepository({
-      dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+      dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
       resource: 'tickets',
     });
     await repository.search({ input: { mode: 'keyword', query: 'a' } });
@@ -116,7 +118,7 @@ describe('search maps onto the IGNIS search route', () => {
   test('a body that is not the search envelope throws, never an empty page', async () => {
     stubFetch({ body: [] });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: build().search({ input: { mode: 'keyword', query: 'a' } }),
       message: /no \{ found, hits \} envelope/,
     });
@@ -125,7 +127,7 @@ describe('search maps onto the IGNIS search route', () => {
   test('a server error is the error it threw', async () => {
     stubFetch({ status: 422, body: { message: 'bad input' } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: build().search({ input: { mode: 'keyword', query: 'a' } }),
       message: /bad input/,
     });

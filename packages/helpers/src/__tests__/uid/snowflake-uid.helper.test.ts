@@ -1,6 +1,6 @@
+import { ApplicationError } from '#src/modules/error/index';
+import { SnowflakeConfig, SnowflakeUIDHelper } from '#src/modules/uid/index';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { ApplicationError } from '@/modules/error';
-import { SnowflakeConfig, SnowflakeUidHelper } from '@/modules/uid';
 
 const realDateNow = Date.now;
 
@@ -31,32 +31,32 @@ class VirtualClock {
   }
 }
 
-describe('SnowflakeUidHelper', () => {
+describe('SnowflakeUIDHelper', () => {
   afterEach(() => {
     Date.now = realDateNow;
   });
 
   describe('construction', () => {
     test('defaults to workerId 199 and the 2025-01-01 epoch', () => {
-      const helper = new SnowflakeUidHelper();
+      const helper = new SnowflakeUIDHelper();
       expect(helper.getWorkerId()).toBe(199);
     });
 
     test('accepts the boundary workerIds 0 and 1023', () => {
-      expect(new SnowflakeUidHelper({ workerId: 0 }).getWorkerId()).toBe(0);
-      expect(new SnowflakeUidHelper({ workerId: 1023 }).getWorkerId()).toBe(1023);
+      expect(new SnowflakeUIDHelper({ workerId: 0 }).getWorkerId()).toBe(0);
+      expect(new SnowflakeUIDHelper({ workerId: 1023 }).getWorkerId()).toBe(1023);
     });
 
     test('rejects an out-of-range workerId instead of truncating it into another worker id space', () => {
-      expect(() => new SnowflakeUidHelper({ workerId: 1024 })).toThrow(
-        /Worker ID must be an integer between/,
-      );
-      expect(() => new SnowflakeUidHelper({ workerId: -1 })).toThrow(
-        /Worker ID must be an integer between/,
-      );
+      expect(() => {
+        return new SnowflakeUIDHelper({ workerId: 1024 });
+      }).toThrow(/Worker ID must be an integer between/);
+      expect(() => {
+        return new SnowflakeUIDHelper({ workerId: -1 });
+      }).toThrow(/Worker ID must be an integer between/);
 
       try {
-        new SnowflakeUidHelper({ workerId: 5000 });
+        new SnowflakeUIDHelper({ workerId: 5000 });
         expect.unreachable();
       } catch (error) {
         expect(ApplicationError.isApplicationError(error)).toBe(true);
@@ -66,7 +66,7 @@ describe('SnowflakeUidHelper', () => {
 
     test('rejects a non-integer workerId with an ApplicationError, not a raw RangeError', () => {
       try {
-        new SnowflakeUidHelper({ workerId: 1.5 });
+        new SnowflakeUIDHelper({ workerId: 1.5 });
         expect.unreachable();
       } catch (error) {
         expect(ApplicationError.isApplicationError(error)).toBe(true);
@@ -74,7 +74,7 @@ describe('SnowflakeUidHelper', () => {
       }
 
       try {
-        new SnowflakeUidHelper({ workerId: Number.NaN });
+        new SnowflakeUIDHelper({ workerId: Number.NaN });
         expect.unreachable();
       } catch (error) {
         expect(ApplicationError.isApplicationError(error)).toBe(true);
@@ -83,17 +83,21 @@ describe('SnowflakeUidHelper', () => {
     });
 
     test('rejects a non-positive or future epoch', () => {
-      expect(() => new SnowflakeUidHelper({ epoch: BigInt(0) })).toThrow(/positive number/);
-      expect(() => new SnowflakeUidHelper({ epoch: BigInt(-1) })).toThrow(/positive number/);
-      expect(() => new SnowflakeUidHelper({ epoch: BigInt(Date.now() + 60_000) })).toThrow(
-        /cannot be in the future/,
-      );
+      expect(() => {
+        return new SnowflakeUIDHelper({ epoch: BigInt(0) });
+      }).toThrow(/positive number/);
+      expect(() => {
+        return new SnowflakeUIDHelper({ epoch: BigInt(-1) });
+      }).toThrow(/positive number/);
+      expect(() => {
+        return new SnowflakeUIDHelper({ epoch: BigInt(Date.now() + 60_000) });
+      }).toThrow(/cannot be in the future/);
     });
   });
 
   describe('nextSnowflake - uniqueness and monotonicity', () => {
     test('100k ids on the real clock are strictly increasing and never duplicate', () => {
-      const helper = new SnowflakeUidHelper({ workerId: 7 });
+      const helper = new SnowflakeUIDHelper({ workerId: 7 });
 
       const total = 100_000;
       const seen = new Set<bigint>();
@@ -110,7 +114,7 @@ describe('SnowflakeUidHelper', () => {
     });
 
     test('every generated id carries the configured workerId', () => {
-      const helper = new SnowflakeUidHelper({ workerId: 512 });
+      const helper = new SnowflakeUIDHelper({ workerId: 512 });
 
       for (let index = 0; index < 1000; index += 1) {
         expect(helper.extractWorkerId(helper.nextSnowflake())).toBe(512);
@@ -123,7 +127,7 @@ describe('SnowflakeUidHelper', () => {
       const clock = new VirtualClock({ now: realDateNow() });
       clock.install();
 
-      const helper = new SnowflakeUidHelper({ workerId: 3 });
+      const helper = new SnowflakeUIDHelper({ workerId: 3 });
 
       const total = 10_000;
       const ids: bigint[] = [];
@@ -139,10 +143,16 @@ describe('SnowflakeUidHelper', () => {
 
       expect(new Set(ids).size).toBe(total);
 
-      const sequences = ids.map((id) => helper.extractSequence(id));
+      const sequences = ids.map((id) => {
+        return helper.extractSequence(id);
+      });
       expect(Math.max(...sequences)).toBe(Number(SnowflakeConfig.MAX_SEQUENCE));
 
-      const timestamps = new Set(ids.map((id) => helper.extractTimestamp(id).getTime()));
+      const timestamps = new Set(
+        ids.map((id) => {
+          return helper.extractTimestamp(id).getTime();
+        }),
+      );
       expect(timestamps.size).toBeGreaterThanOrEqual(3);
 
       const perTimestamp = new Map<number, number>();
@@ -165,7 +175,7 @@ describe('SnowflakeUidHelper', () => {
       const clock = new VirtualClock({ now: realDateNow() });
       clock.install();
 
-      const helper = new SnowflakeUidHelper({ workerId: 11 });
+      const helper = new SnowflakeUIDHelper({ workerId: 11 });
 
       const before: bigint[] = [];
 
@@ -194,7 +204,7 @@ describe('SnowflakeUidHelper', () => {
       const clock = new VirtualClock({ now: realDateNow() });
       clock.install();
 
-      const helper = new SnowflakeUidHelper({ workerId: 12 });
+      const helper = new SnowflakeUIDHelper({ workerId: 12 });
       clock.beginGeneration();
       helper.nextSnowflake();
 
@@ -214,7 +224,7 @@ describe('SnowflakeUidHelper', () => {
 
   describe('base62', () => {
     test('encode/decode round-trips edge values', () => {
-      const helper = new SnowflakeUidHelper();
+      const helper = new SnowflakeUIDHelper();
 
       expect(helper.encodeBase62(BigInt(0))).toBe('0');
       expect(helper.encodeBase62(BigInt(1))).toBe('1');
@@ -237,7 +247,7 @@ describe('SnowflakeUidHelper', () => {
     });
 
     test('decode rejects a character outside the alphabet', () => {
-      const helper = new SnowflakeUidHelper();
+      const helper = new SnowflakeUIDHelper();
 
       try {
         helper.decodeBase62('abc-def');
@@ -249,7 +259,7 @@ describe('SnowflakeUidHelper', () => {
     });
 
     test('decode rejects an empty string instead of silently returning 0', () => {
-      const helper = new SnowflakeUidHelper();
+      const helper = new SnowflakeUIDHelper();
 
       try {
         helper.decodeBase62('');
@@ -266,7 +276,7 @@ describe('SnowflakeUidHelper', () => {
       const clock = new VirtualClock({ now: realDateNow() });
       clock.install();
 
-      const helper = new SnowflakeUidHelper({ workerId: 42 });
+      const helper = new SnowflakeUIDHelper({ workerId: 42 });
 
       clock.beginGeneration();
       const first = helper.nextId();
@@ -286,7 +296,7 @@ describe('SnowflakeUidHelper', () => {
     });
 
     test('nextId is the base62 encoding of nextSnowflake', () => {
-      const helper = new SnowflakeUidHelper({ workerId: 8 });
+      const helper = new SnowflakeUIDHelper({ workerId: 8 });
       const id = helper.nextId();
 
       expect(helper.encodeBase62(helper.decodeBase62(id))).toBe(id);
@@ -295,7 +305,7 @@ describe('SnowflakeUidHelper', () => {
 
     test('a custom epoch is honoured on both encode and decode', () => {
       const epoch = BigInt(Date.parse('2020-01-01T00:00:00.000Z'));
-      const helper = new SnowflakeUidHelper({ workerId: 1, epoch });
+      const helper = new SnowflakeUIDHelper({ workerId: 1, epoch });
 
       const before = Date.now();
       const parsed = helper.parseId(helper.nextId());
@@ -311,8 +321,8 @@ describe('SnowflakeUidHelper', () => {
       const clock = new VirtualClock({ now: realDateNow() });
       clock.install();
 
-      const first = new SnowflakeUidHelper({ workerId: 77 });
-      const second = new SnowflakeUidHelper({ workerId: 77 });
+      const first = new SnowflakeUIDHelper({ workerId: 77 });
+      const second = new SnowflakeUIDHelper({ workerId: 77 });
 
       clock.beginGeneration();
       const fromFirst = first.nextSnowflake();
@@ -326,8 +336,8 @@ describe('SnowflakeUidHelper', () => {
       const clock = new VirtualClock({ now: realDateNow() });
       clock.install();
 
-      const first = new SnowflakeUidHelper({ workerId: 1 });
-      const second = new SnowflakeUidHelper({ workerId: 2 });
+      const first = new SnowflakeUIDHelper({ workerId: 1 });
+      const second = new SnowflakeUIDHelper({ workerId: 2 });
 
       clock.beginGeneration();
       const fromFirst = first.nextSnowflake();

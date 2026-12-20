@@ -1,25 +1,29 @@
 import type { Rule, SourceCode } from 'eslint';
-import type { TRuleSeverity } from '../rules/common';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 import { AwaitSupport } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { PromiseChainSupport } from './promise-chain-support';
 
 /** Whether a parameter of `owner` (a function or a catch clause) is read or written anywhere. */
-const isParameterUsed = (opts: { owner: Rule.Node; sourceCode: SourceCode }): boolean =>
-  opts.sourceCode
-    .getDeclaredVariables(opts.owner)
-    .some(
-      (variable) =>
-        variable.defs.some((definition) =>
-          ['Parameter', AstNodeTypes.CATCH_CLAUSE].includes(definition.type),
-        ) && variable.references.length > 0,
+const isParameterUsed = (opts: { owner: Rule.Node; sourceCode: SourceCode }): boolean => {
+  return opts.sourceCode.getDeclaredVariables(opts.owner).some((variable) => {
+    return (
+      variable.defs.some((definition) => {
+        return ['Parameter', AstNodeTypes.CATCH_CLAUSE].includes(definition.type);
+      }) && variable.references.length > 0
     );
+  });
+};
 
 /** A parameter that is not a plain name (`({ message }) =>`, `catch ({ message })`) reads the error by itself. */
-const isPlainParameter = (opts: { parameter: unknown }): boolean =>
-  opts.parameter === null ||
-  opts.parameter === undefined ||
-  AstNode.getType({ node: opts.parameter }) === AstNodeTypes.IDENTIFIER;
+const isPlainParameter = (opts: { parameter: unknown }): boolean => {
+  return (
+    opts.parameter === null ||
+    opts.parameter === undefined ||
+    AstNode.getType({ node: opts.parameter }) === AstNodeTypes.IDENTIFIER
+  );
+};
 
 /**
  * `@venizia/no-silent-catch`. A handled error leaves a trace (V-C-06). Reported: a `.catch(h)` (also `?.catch`,
@@ -36,7 +40,7 @@ const isPlainParameter = (opts: { parameter: unknown }): boolean =>
 export class NoSilentCatchRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-silent-catch`;
 
-  static readonly RULE: Rule.RuleModule = {
+  static readonly RULE: ILintRule = LintRule.define({
     meta: {
       type: 'suggestion',
       schema: [],
@@ -72,7 +76,9 @@ export class NoSilentCatchRule {
 
           if (
             !Array.isArray(params) ||
-            !params.every((parameter) => isPlainParameter({ parameter })) ||
+            !params.every((parameter) => {
+              return isPlainParameter({ parameter });
+            }) ||
             isParameterUsed({ owner: handler, sourceCode })
           ) {
             return;
@@ -110,9 +116,9 @@ export class NoSilentCatchRule {
         },
       };
     },
-  };
+  });
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
+  static build(opts: { severity?: TLintSeverity } = {}): TLintSeverity {
     return opts.severity ?? 'error';
   }
 }

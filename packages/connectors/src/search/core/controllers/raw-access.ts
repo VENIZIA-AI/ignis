@@ -1,15 +1,15 @@
+import type { TSearchInput } from '#src/search/core/repositories/common/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { SearchToggles } from './toggles';
-import type { TSearchInput } from '@/search/core/repositories/common';
-import { SearchModes } from '@/search/core/repositories/common';
+import { SearchToggle } from './toggles.ts';
 
 /** `mode: 'raw'` and multi-search bypass the model's filter and hidden fields, so a search controller refuses both (400) unless `modes.raw` is `{ use: true }`. */
 export class SearchRawAccess {
   /** Reads `modes.raw`: only `{ use: true }` opens it. A scoped controller cannot open it, and the definition throws. */
   static resolve(opts: { scope: string; raw?: unknown; isScoped: boolean }): boolean {
     const { scope, raw, isScoped } = opts;
-    const isAllowed = SearchToggles.read({ scope, name: 'modes.raw', toggle: raw });
+    const isAllowed = SearchToggle.read({ scope, name: 'modes.raw', toggle: raw });
 
     if (isAllowed && isScoped) {
       throw getError({

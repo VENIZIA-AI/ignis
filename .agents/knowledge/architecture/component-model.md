@@ -2,7 +2,7 @@
 type: Architecture
 title: Component model
 description: What an IGNIS component is, how it declares its bindings, and where it runs in the application lifecycle.
-resource: packages/kernel/src/base/components
+resource: packages/kernel/src/components
 tags: [architecture, components, lifecycle, di]
 ---
 
@@ -20,10 +20,10 @@ one `binding()` method that wires itself into the application. Health checks, th
 authentication, mail, static assets and Socket.IO are all components.
 
 The base class and most components live in different packages. `BaseComponent` is browser-pure and
-ships from `@venizia/ignis-kernel` (`packages/kernel/src/base/components/base.ts`), and so does
-`RestComponent` (`packages/kernel/src/base/components/controller/rest/rest.component.ts`) - REST
-controller registration belongs to `RestApplication` by inheritance now, and core re-exports the
-kernel barrel, so `RestComponent` is still reachable from `@venizia/ignis`. Every other concrete
+ships from `@venizia/ignis-kernel` (`packages/kernel/src/components/base.ts`), also through the browser-safe subpath `@venizia/ignis-kernel/component` (no `hono`, `@hono` or `drizzle-orm` in bundle or types). `ArtifactApplication` registers a component as SINGLETON by default (`getDefaultScope`). So does
+`RESTComponent` (`packages/kernel/src/controllers/rest/component.ts`) - REST
+controller registration belongs to `RESTApplication` by inheritance now, and core re-exports the
+kernel barrel, so `RESTComponent` is still reachable from `@venizia/ignis`. Every other concrete
 component - health check, api-reference, request-tracker, auth, mail, socket-io, static-asset,
 websocket, and the gRPC controller component under `controller/grpc/` - stays in
 `packages/core-server/src/components/`. So a component class is usually written in core and imports
@@ -124,7 +124,7 @@ tag, resolves each binding, and awaits `configure()`.
 
 That scan re-runs excluding what it already configured, so **a component may register more
 components**, at any nesting depth. A component may also **add a datasource of its own** - kernel's
-`RestApplication` catches that with `registerContributedDataSources()`, a second, flat
+`RESTApplication` catches that with `registerContributedDataSources()`, a second, flat
 `registerDataSources()` sweep run as its own step right after `registerComponents()` in
 `getBootSequence()`, rather than re-scanning after every single component.
 
@@ -141,7 +141,7 @@ Core's `src/components/index.ts` exports `auth`, `controller`, `health-check`, `
 `api-reference`. The rest - `mail`, `socket-io`, `static-asset`, `websocket` - are commented out of
 the barrel on purpose and must be imported from their sub-path: they pull in optional peer
 dependencies, and barrelling them would drag those peers into every consumer whether used or not.
-The `controller` barrel itself is now empty: `RestComponent` comes from the kernel, and gRPC is
+The `controller` barrel itself is now empty: `RESTComponent` comes from the kernel, and gRPC is
 sub-path only.
 
 ## Related

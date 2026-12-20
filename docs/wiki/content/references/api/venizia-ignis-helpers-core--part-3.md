@@ -9,11 +9,11 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 3 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
-## `OpaqueUidHelper`
+## `OpaqueUIDHelper`
 
 *class*
 
-Fixed-length opaque ids, optionally prefixed - the counterpart to `SnowflakeUidHelper`.
+Fixed-length opaque ids, optionally prefixed - the counterpart to `SnowflakeUIDHelper`.
 
 OPAQUE is the difference that matters, not the randomness. A Snowflake id is TRANSPARENT: its own
 `parseId()` reads back the exact millisecond it was minted and the worker that minted it. That is
@@ -27,12 +27,12 @@ Read {@link DEFAULT_UID_LENGTH} before accepting the default: six characters is 
 locator, and it needs the same scoping and retry that airlines give one.
 
 ```ts
-export declare class OpaqueUidHelper extends BaseHelper {
+export declare class OpaqueUIDHelper extends BaseHelper {
     private readonly alphabet;
     private readonly length;
     private readonly prefix;
     private readonly delimiter;
-    constructor(opts?: IOpaqueUidOptions);
+    constructor(opts?: IOpaqueUIDOptions);
     /**
      * `prefix` replaces the configured value for this call and turns the prefix on for it; the
      * delimiter follows its own switch.
@@ -42,9 +42,9 @@ export declare class OpaqueUidHelper extends BaseHelper {
      * another request can take the id in between. The column still needs a unique index, and the
      * insert still needs to regenerate on violation.
      */
-    nextId(opts?: INextOpaqueUidOptions<boolean>): string;
-    nextId(opts: INextOpaqueUidOptions<Promise<boolean>>): Promise<string>;
-    nextId(opts: INextOpaqueUidOptions): TValueOrPromise<string>;
+    nextId(opts?: INextOpaqueUIDOptions<boolean>): string;
+    nextId(opts: INextOpaqueUIDOptions<Promise<boolean>>): Promise<string>;
+    nextId(opts: INextOpaqueUIDOptions): TValueOrPromise<string>;
     /** Entered only once a verdict came back pending; every later draw is awaited from here. */
     private continueAsync;
     private resolveHead;
@@ -110,6 +110,8 @@ export declare namespace Parser {
     const blankToUndefined: (opts: {
         input: string | undefined;
     }) => string | undefined;
+    /** A non-null object with `Symbol.asyncIterator`: a stream or an async generator. */
+    const isAsyncIterable: (value: unknown) => value is AsyncIterable<unknown>;
     /** A non-null object or a function: a value that can carry a member. */
     const isObjectLike: (value: unknown) => value is object;
     /**
@@ -302,41 +304,13 @@ export declare namespace Parser {
 
 Source: `packages/helpers/src/modules/parser/members.ts`
 
-## `PerformanceUtility`
-
-*class*
-
-Timing helpers on `performance.now()`: checkpoints, elapsed milliseconds and a measured task runner.
-
-```ts
-export declare class PerformanceUtility {
-    static getCheckpoint(): number;
-    static getExecuted(opts: {
-        from: number;
-        digit?: number;
-    }): number;
-    /** Seconds on the clock of `performance.now()`, to nine decimals: for measuring, not for dates. A worker thread has its own. */
-    static getSeconds(): number;
-    static executeWithMeasure<R>(opts: {
-        logger?: ILogger;
-        level?: string;
-        description?: string;
-        args?: unknown;
-        scope: string;
-        task: () => R | Promise<R>;
-    }): Promise<R>;
-}
-```
-
-Source: `packages/helpers/src/utilities/performance.utility.ts`
-
 ## `ProjectRootRegistry`
 
 *class*
 
 The `globalThis` slot an application's project root lives in, shared across every copy of this
 package - a process (or a compiled bundle) can carry two, and a root set through one copy must be
-found by the other. No Node import here on purpose: `ModuleUtility` delegates to this file, and so
+found by the other. No Node import here on purpose: `Modular` delegates to this file, and so
 does a browser Worker host through the `/core` sub-path - either would bundle a module-level Node
 specifier straight into a host that cannot resolve it.
 
@@ -354,63 +328,14 @@ export declare class ProjectRootRegistry {
 
 Source: `packages/helpers/src/registries/project-root.registry.ts`
 
-## `QueryStringNestedModes`
-
-*class*
-
-What `IQueryStringOptions.nested` does with an object or an array value.
-
-```ts
-export declare class QueryStringNestedModes {
-    static readonly DROP = "drop";
-    static readonly JSON = "json";
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
-
-## `QueryStringNullishModes`
-
-*class*
-
-What `IQueryStringOptions.nullish` does with a nullish value.
-
-```ts
-export declare class QueryStringNullishModes {
-    static readonly EMPTY = "empty";
-    static readonly SKIP = "skip";
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
-
-## `QueryStringSeparators`
-
-*class*
-
-The punctuation of a query string, named so a reader sees the role rather than the character.
-
-```ts
-export declare class QueryStringSeparators {
-    /** Between the path and the first pair. */
-    static readonly START = "?";
-    /** Between two pairs. */
-    static readonly PAIR = "&";
-    /** Between a name and its value. */
-    static readonly ASSIGN = "=";
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/query-string.ts`
-
-## `QueryStringUtility`
+## `QueryString`
 
 *class*
 
 Builds a query string without a node builtin, so the network layer stays browser-safe.
 
 ```ts
-export declare class QueryStringUtility {
+export declare class QueryString {
     /**
      * `node:querystring`'s `stringify`, written out so nothing on the HTTP path carries a node builtin -
      * that one import is what kept the whole network layer out of a browser bundle.
@@ -432,7 +357,56 @@ export declare class QueryStringUtility {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/query-string.ts`
+Source: `packages/helpers/src/modules/network/url/query-string.ts`
+
+## `QueryStringNestedModes`
+
+*class*
+
+What `IQueryStringOptions.nested` does with an object or an array value.
+
+```ts
+export declare class QueryStringNestedModes {
+    static readonly DROP = "drop";
+    static readonly JSON = "json";
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
+
+## `QueryStringNullishModes`
+
+*class*
+
+What `IQueryStringOptions.nullish` does with a nullish value.
+
+```ts
+export declare class QueryStringNullishModes {
+    static readonly EMPTY = "empty";
+    static readonly SKIP = "skip";
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
+
+## `QueryStringSeparators`
+
+*class*
+
+The punctuation of a query string, named so a reader sees the role rather than the character.
+
+```ts
+export declare class QueryStringSeparators {
+    /** Between the path and the first pair. */
+    static readonly START = "?";
+    /** Between two pairs. */
+    static readonly PAIR = "&";
+    /** Between a name and its value. */
+    static readonly ASSIGN = "=";
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/query-string.ts`
 
 ## `RequestBodyErrors`
 
@@ -461,7 +435,7 @@ export declare const RequestBodyErrors: {
 };
 ```
 
-Source: `packages/helpers/src/utilities/form-body.utility.ts`
+Source: `packages/helpers/src/modules/request/request-reader.ts`
 
 ## `RequestIdGenerator`
 
@@ -469,14 +443,14 @@ Source: `packages/helpers/src/utilities/form-body.utility.ts`
 
 The correlation id every IGNIS host stamps on a request, so a server, a browser Worker and the
 page calling it cannot drift into different formats. A UUID version 4 - random, no clock to
-correlate a caller by - drawn through {@link UuidHelper}.
+correlate a caller by - drawn through {@link UUIDHelper}.
 
 Never `crypto.randomUUID()` on its own, which is `hono/request-id`'s default: browsers gate that
 one API on a SECURE CONTEXT. Measured in Chrome - on `http://<lan-ip>` both the page and a Worker
 report `crypto` present and `getRandomValues` working, while `randomUUID` and `subtle` are
 `undefined` and the call throws `TypeError`. On `http://localhost` (a secure origin) all four are
 there. So the gate follows the ORIGIN, not the worker: testing from a phone over the LAN is
-enough to lose it. `UuidHelper.v4()` rebuilds the identical shape from `getRandomValues`, which
+enough to lose it. `UUIDHelper.v4()` rebuilds the identical shape from `getRandomValues`, which
 carries no such gate - a log pipeline cannot tell the two paths apart.
 
 ```ts
@@ -491,6 +465,100 @@ export declare class RequestIdGenerator extends BaseHelper {
 
 Source: `packages/helpers/src/modules/uid/request-id.ts`
 
+## `RequestReader`
+
+*class*
+
+Reads request form bodies so that a malformed body is a 400.
+
+```ts
+export declare class RequestReader {
+    /**
+     * Reads a form body through the request's own cache, so every later reader gets the same
+     * `FormData`. A body the runtime cannot parse is the caller's fault: it becomes a 400 here, where
+     * the runtime's own error would be a 500 - Bun's carries only a code, Node's carries nothing.
+     */
+    static readForm(opts: {
+        req: {
+            formData: () => Promise<FormData>;
+        };
+    }): Promise<FormData>;
+}
+```
+
+Source: `packages/helpers/src/modules/request/request-reader.ts`
+
+## `Retry`
+
+*class*
+
+Retries a call with backoff (`run`), or until a result satisfies a condition (`until`). The helpers the two share are
+module-private: nothing else reads them.
+
+```ts
+export declare class Retry {
+    /** The pre-jitter delay for `attempt` (1-based, i.e. the delay AFTER attempt N failed), then jittered; it is never `NaN`. */
+    static delayOf(opts: {
+        attempt: number;
+        backoff?: IRetryBackoffOptions;
+    }): number;
+    /** True when `error` is a per-attempt timeout raised by `run`. */
+    static isTimeout(error: unknown): boolean;
+    /** Retries `execution` with backoff, bounded by `maxAttempts`/`maxTotal`. JS cannot cancel a running promise - `signal` only stops between attempts/sleeps, so a timed-out execution keeps running unless it honors the signal itself. */
+    static run<T>(opts: {
+        signal?: AbortSignal;
+        logger?: ILogger;
+        operation: string;
+        /** @default 3 */
+        maxAttempts?: number;
+        /** Total budget across attempts AND sleeps. Unlimited when omitted. */
+        maxTotal?: IDuration;
+        /** Renamed `maxTotal`: the old key is refused at compile time only. */
+        maxTotalMs?: never;
+        /** Per-attempt race. No per-attempt timeout when omitted. */
+        perAttemptTimeout?: IDuration;
+        /** Renamed `perAttemptTimeout`: the old key is refused at compile time only. */
+        perAttemptTimeoutMs?: never;
+        backoff?: IRetryBackoffOptions;
+        execution: (context: {
+            attempt: number;
+            signal?: AbortSignal;
+        }) => TValueOrPromise<T>;
+        /** Return `false` to stop retrying and rethrow `context.error` immediately. */
+        shouldRetry?: (context: IRetryContext) => TValueOrPromise<boolean>;
+        /** The least wait before the next attempt (a server's `Retry-After`); the backoff delay applies when it is longer. `undefined` leaves the backoff alone. */
+        getDelay?: (context: IRetryContext) => IDuration | undefined;
+        /** Renamed `getDelay`: the old key is refused at compile time only. */
+        getDelayMs?: never;
+        /** Observability hook, awaited before the backoff sleep. */
+        onRetry?: (context: IRetryContext & {
+            nextDelay: IDuration;
+        }) => TValueOrPromise<void>;
+    }): Promise<T>;
+    /** Retries `execution` while `until(result)` returns false - for read-after-write staleness behind a replicated pool. Never worse than a single un-retried call: on exhaustion the LAST result is returned rather than an error, and a thrown error propagates immediately instead of being retried. Only wrap idempotent operations. */
+    static until<T>(opts: {
+        signal?: AbortSignal;
+        logger?: ILogger;
+        operation: string;
+        /** @default 3 */
+        maxAttempts?: number;
+        /** Bounds when a NEW attempt may start; it never interrupts an attempt already in flight, so the first execution always runs to completion - a budget of 0 just means "no retries". */
+        maxTotal?: IDuration;
+        /** Renamed `maxTotal`: the old key is refused at compile time only. */
+        maxTotalMs?: never;
+        backoff?: IRetryBackoffOptions;
+        execution: (context: {
+            attempt: number;
+            signal?: AbortSignal;
+        }) => TValueOrPromise<T>;
+        /** Retry while this returns false. */
+        until: (result: T) => boolean;
+    }): Promise<T>;
+}
+```
+
+Source: `packages/helpers/src/modules/retry/retry.ts`
+
 ## `RetryBackoffStrategies`
 
 *class*
@@ -502,7 +570,7 @@ export declare class RetryBackoffStrategies extends ConstClass {
     static readonly FIXED = "fixed";
     static readonly LINEAR = "linear";
     static readonly EXPONENTIAL = "exponential";
-    /** An explicit per-attempt cap schedule, e.g. [250, 1000, 4000]; the last entry repeats. */
+    /** An explicit per-attempt cap schedule, e.g. [{ value: 250, unit: 'millisecond' }, { value: 1, unit: 'second' }]; the last entry repeats. */
     static readonly SCHEDULE = "schedule";
 }
 ```
@@ -527,82 +595,6 @@ export declare class RetryJitterModes extends ConstClass {
 ```
 
 Source: `packages/helpers/src/modules/retry/common/constants.ts`
-
-## `RetryUtility`
-
-*class*
-
-Static members call each other through the class name (`RetryUtility.xxx`), never `this` - a
-detached static method loses its `this` binding.
-
-```ts
-export declare class RetryUtility {
-    private static readonly RETRY_TIMEOUT_MARKER;
-    /** True when `error` is a per-attempt timeout raised by `runWithTimeout`/`executeWithRetry`. */
-    static isRetryTimeoutError(error: unknown): boolean;
-    private static buildTimeoutError;
-    private static throwIfAborted;
-    /** `sleep` that wakes up early (and rejects) when `signal` aborts mid-wait. */
-    private static sleepWithSignal;
-    /** Races `execution` against `timeoutMs` (`<= 0`/omitted = no timeout). The losing execution keeps running - JS promises cannot be cancelled - so pass `signal` through for cooperative cancellation. */
-    static runWithTimeout<T>(opts: {
-        operation: string;
-        timeoutMs?: number;
-        execution: () => TValueOrPromise<T>;
-    }): Promise<T>;
-    /** The pre-jitter delay for `attempt` (1-based, i.e. the delay AFTER attempt N failed). */
-    static computeBackoffDelayMs(opts: {
-        attempt: number;
-        backoff?: IRetryBackoffOptions;
-    }): number;
-    /** One `executeWithRetry` attempt and everything that follows a failure: `shouldRetry` refusing rethrows, otherwise the bounds are checked and - when another attempt is allowed - the retry is logged, `onRetry` awaited and the backoff slept, all before returning. */
-    private static runRetryAttempt;
-    /** Retries `execution` with backoff, bounded by `maxAttempts`/`maxTotalMs`. JS cannot cancel a running promise - `signal` only stops between attempts/sleeps, so a timed-out execution keeps running unless it honors the signal itself. */
-    static executeWithRetry<T>(opts: {
-        signal?: AbortSignal;
-        logger?: ILogger;
-        operation: string;
-        /** @default 3 */
-        maxAttempts?: number;
-        /** Total budget across attempts AND sleeps. Unlimited when omitted. */
-        maxTotalMs?: number;
-        /** Per-attempt race. No per-attempt timeout when omitted. */
-        perAttemptTimeoutMs?: number;
-        backoff?: IRetryBackoffOptions;
-        execution: (context: {
-            attempt: number;
-            signal?: AbortSignal;
-        }) => TValueOrPromise<T>;
-        /** Return `false` to stop retrying and rethrow `context.error` immediately. */
-        shouldRetry?: (context: IRetryContext) => TValueOrPromise<boolean>;
-        /** The least wait before the next attempt, in milliseconds (a server's `Retry-After`); the backoff delay applies when it is longer. `undefined` leaves the backoff alone. */
-        getDelayMs?: (context: IRetryContext) => number | undefined;
-        /** Observability hook, awaited before the backoff sleep. */
-        onRetry?: (context: IRetryContext & {
-            nextDelayMs: number;
-        }) => TValueOrPromise<void>;
-    }): Promise<T>;
-    /** Retries `execution` while `until(result)` returns false - for read-after-write staleness behind a replicated pool. Never worse than a single un-retried call: on exhaustion the LAST result is returned rather than an error, and a thrown error propagates immediately instead of being retried. Only wrap idempotent operations. */
-    static executeWithRetryUntil<T>(opts: {
-        signal?: AbortSignal;
-        logger?: ILogger;
-        operation: string;
-        /** @default 3 */
-        maxAttempts?: number;
-        /** Bounds when a NEW attempt may start; it never interrupts an attempt already in flight, so the first execution always runs to completion - a budget of 0 just means "no retries". */
-        maxTotalMs?: number;
-        backoff?: IRetryBackoffOptions;
-        execution: (context: {
-            attempt: number;
-            signal?: AbortSignal;
-        }) => TValueOrPromise<T>;
-        /** Retry while this returns false. */
-        until: (result: T) => boolean;
-    }): Promise<T>;
-}
-```
-
-Source: `packages/helpers/src/utilities/retry.utility.ts`
 
 ## `SlugHelper`
 
@@ -644,14 +636,14 @@ export declare class SnowflakeConfig {
 
 Source: `packages/helpers/src/modules/uid/helper.ts`
 
-## `SnowflakeUidHelper`
+## `SnowflakeUIDHelper`
 
 *class*
 
 Snowflake ID generator with Base62 encoding for distributed, time-sortable unique IDs.
 
 ```ts
-export declare class SnowflakeUidHelper extends BaseHelper {
+export declare class SnowflakeUIDHelper extends BaseHelper {
     private readonly workerId;
     private readonly epoch;
     private sequence;
@@ -773,17 +765,40 @@ export type TFetcherWorker<T extends TFetcherVariant> = T extends 'axios' ? Axio
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/types.ts`
 
-## `THttpHeaders`
+## `THTTPHeaders`
 
 *type*
 
 A header map as a call or a default writes it: a `Headers`, `[name, value]` pairs or a record. In a record a `null` or `undefined` value removes that header (a default included); a number is sent as text.
 
 ```ts
-export type THttpHeaders = Headers | Array<[string, string]> | Record<string, TNullable<string | number>>;
+export type THTTPHeaders = Headers | Array<[string, string]> | Record<string, TNullable<string | number>>;
 ```
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/types.ts`
+
+## `Timing`
+
+*class*
+
+Timing on `performance.now()`: the clock in seconds and a measured task runner.
+
+```ts
+export declare class Timing {
+    /** Seconds on the clock of `performance.now()`, to nine decimals: for measuring, not for dates. A worker thread has its own. */
+    static seconds(): number;
+    static measure<R>(opts: {
+        logger?: ILogger;
+        level?: string;
+        description?: string;
+        args?: unknown;
+        scope: string;
+        task: () => TValueOrPromise<R>;
+    }): Promise<R>;
+}
+```
+
+Source: `packages/helpers/src/modules/timing/timing.ts`
 
 ## `TLogLevel`
 
@@ -865,9 +880,9 @@ export declare class Toggle {
 }
 ```
 
-Source: `packages/helpers/src/utilities/toggle.ts`
+Source: `packages/helpers/src/modules/parser/toggle.ts`
 
-## `TokenUidHelper`
+## `TokenUIDHelper`
 
 *class*
 
@@ -876,7 +891,7 @@ base64url, optionally prefixed. Use it for a secret - a verification link, an AP
 
 - STORE A HASH, not the token. A database leak then leaks nothing a caller can replay.
 - COMPARE IN CONSTANT TIME with `Hash.equals` (`crypto/algorithms/hash.algorithm.ts`), never `===`.
-- Use `OpaqueUidHelper` for a short id a human reads, and `NumericUidHelper` for a code a human types.
+- Use `OpaqueUIDHelper` for a short id a human reads, and `NumericUIDHelper` for a code a human types.
 
 `bytes` is the entropy, not the text length: the constructor refuses anything under
 {@link MIN_TOKEN_BYTES} (128 bits). The finished string is `prefix + delimiter + body`. A base62
@@ -886,20 +901,20 @@ base64url body `ceil(bytes * 4 / 3)`.
 `checksum: true` appends a CRC-32 of the body, so `isWellFormed` can reject a mistyped token before
 any lookup. Enable it for a long-lived key a person copies, not for a one-shot link.
 
-The prefix and delimiter follow `OpaqueUidHelper`'s rules, with no `caseForm`: a token's case is
+The prefix and delimiter follow `OpaqueUIDHelper`'s rules, with no `caseForm`: a token's case is
 its encoding's. A delimiter must sit outside the encoding's characters. `_` and `-` work with
 base62 and hex; base64url holds both, so it takes only a delimiter such as `.`.
 
 ```ts
-export declare class TokenUidHelper extends BaseHelper {
+export declare class TokenUIDHelper extends BaseHelper {
     private readonly bytes;
     private readonly encoding;
     private readonly prefix;
     private readonly delimiter;
     private readonly checksum;
-    constructor(opts?: ITokenUidOptions);
+    constructor(opts?: ITokenUIDOptions);
     /** `prefix` replaces the configured value for this call and turns the prefix on for it; the delimiter follows its own switch. */
-    nextId(opts?: INextTokenUidOptions): string;
+    nextId(opts?: INextTokenUIDOptions): string;
     /**
      * A FORMAT filter, nothing more: does `opts.key` have the configured prefix and delimiter, the body
      * length and alphabet of the configured `bytes` and `encoding`, and (when enabled) a matching
@@ -963,7 +978,7 @@ One of `QueryStringNestedModes`.
 export type TQueryStringNestedMode = TConstValue<typeof QueryStringNestedModes>;
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
 
 ## `TQueryStringNullishMode`
 
@@ -975,7 +990,7 @@ One of `QueryStringNullishModes`.
 export type TQueryStringNullishMode = TConstValue<typeof QueryStringNullishModes>;
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
 
 ## `TreeBuilder`
 
@@ -1075,36 +1090,36 @@ Source: `packages/helpers/src/modules/retry/common/constants.ts`
 An origin written the way `new URL(origin).origin` writes it: scheme, host and a non-default port, nothing else.
 
 ```ts
-export type TTrustedOrigin = `${TConstValue<typeof UrlSchemes>}//${string}`;
+export type TTrustedOrigin = `${TConstValue<typeof URLSchemes>}//${string}`;
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/types.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/types.ts`
 
-## `TUidCaseForm`
+## `TUIDCaseForm`
 
 *type*
 
-A value of {@link UidCaseForms}.
+A value of {@link UIDCaseForms}.
 
 ```ts
-export type TUidCaseForm = TConstValue<typeof UidCaseForms>;
+export type TUIDCaseForm = TConstValue<typeof UIDCaseForms>;
 ```
 
 Source: `packages/helpers/src/modules/uid/common/constants.ts`
 
-## `TUidTokenEncoding`
+## `TUIDTokenEncoding`
 
 *type*
 
-A value of {@link UidTokenEncodings}.
+A value of {@link UIDTokenEncodings}.
 
 ```ts
-export type TUidTokenEncoding = TConstValue<typeof UidTokenEncodings>;
+export type TUIDTokenEncoding = TConstValue<typeof UIDTokenEncodings>;
 ```
 
 Source: `packages/helpers/src/modules/uid/common/constants.ts`
 
-## `UidAlphabets`
+## `UIDAlphabets`
 
 *class*
 
@@ -1113,7 +1128,7 @@ fonts - zero against capital O, one against capital I and lowercase L - so a hum
 off a screen cannot produce a different one.
 
 ```ts
-export declare class UidAlphabets {
+export declare class UIDAlphabets {
     /** Digits and both cases, nothing removed. Densest, and the only set here a human should not be asked to read. */
     static readonly BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     /** BASE62 minus `0`, `O`, `I`, `l`. 58 characters - the Bitcoin/Stripe-shaped alphabet. */
@@ -1127,17 +1142,17 @@ export declare class UidAlphabets {
 
 Source: `packages/helpers/src/modules/uid/common/constants.ts`
 
-## `UidCaseForms`
+## `UIDCaseForms`
 
 *class*
 
 Whether an id mixes letter cases. Applied to the ALPHABET before sampling, never to the finished
 string: folding the output would silently halve the entropy the caller thinks they asked for, and
 would fold an excluded character back in - uppercasing a lowercase alphabet reintroduces `I` and
-`O` that {@link UidAlphabets} took out.
+`O` that {@link UIDAlphabets} took out.
 
 ```ts
-export declare class UidCaseForms extends ConstClass {
+export declare class UIDCaseForms extends ConstClass {
     static readonly UPPER = "upper";
     static readonly LOWER = "lower";
     static readonly MIXED = "mixed";
@@ -1146,16 +1161,16 @@ export declare class UidCaseForms extends ConstClass {
 
 Source: `packages/helpers/src/modules/uid/common/constants.ts`
 
-## `UidTokenEncodings`
+## `UIDTokenEncodings`
 
 *class*
 
 How a token is written as text.
 
 ```ts
-export declare class UidTokenEncodings extends ConstClass {
+export declare class UIDTokenEncodings extends ConstClass {
     /**
-     * `0-9 A-Z a-z`, each character equally likely ({@link UidAlphabets.BASE62}). 32 bytes of entropy is
+     * `0-9 A-Z a-z`, each character equally likely ({@link UIDAlphabets.BASE62}). 32 bytes of entropy is
      * 43 characters. The default: its alphabet holds no `_` or `-`, so a prefix delimiter and a URL both take it cleanly.
      */
     static readonly BASE62 = "base62";

@@ -1,3 +1,2 @@
-export * from './duck-typing';
-export * from './echo';
-export * from './resolved-scope';
+export * from './duck-typing.ts';
+export * from './resolved-scope.ts';

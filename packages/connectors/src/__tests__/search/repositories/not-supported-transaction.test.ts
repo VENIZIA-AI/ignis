@@ -1,9 +1,9 @@
-import { describe, test, expect, beforeEach } from 'bun:test';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import type { ITransaction } from '@venizia/ignis-kernel';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { FakeSearchDataSource, ProductDocument } from './fake-search-connector';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { FakeSearchDataSource, ProductDocument } from './fake-search-connector.ts';
 
 /** Typesense has no transaction primitive - every verb rejects `options.transaction` loudly via `ApplicationError.throwNotSupported`, instead of silently executing outside the transaction it claims to join. */
 const fakeTransaction: ITransaction = {

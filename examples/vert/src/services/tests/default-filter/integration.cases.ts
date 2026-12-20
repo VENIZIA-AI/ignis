@@ -1,4 +1,4 @@
-import { Parser, UuidHelper } from '@venizia/ignis-helpers';
+import { Parser, UUIDHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class IntegrationCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 19] Default filter should work in transaction context');
 
-    const testCode = `DF_TX_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_TX_${UUIDHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction();
 
     try {
@@ -58,7 +58,7 @@ export class IntegrationCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 20] Default filter should work with relation includes');
 
-    const testCode = `DF_REL_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_REL_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -97,7 +97,7 @@ export class IntegrationCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 25] Concurrent queries should all apply default filter');
 
-    const testCode = `DF_CONCURRENT_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_CONCURRENT_${UUIDHelper.getInstance().v4()}`;
 
     try {
       await repo.createAll({
@@ -110,21 +110,25 @@ export class IntegrationCases extends BaseTestCases {
       });
 
       // Run multiple concurrent queries
-      const queries = Array.from({ length: 10 }, () =>
-        repo.find({
+      const queries = Array.from({ length: 10 }, () => {
+        return repo.find({
           filter: { where: { code: { like: `${testCode}%` } } },
-        }),
-      );
+        });
+      });
 
       const allResults = await Promise.all(queries);
-      const allCorrect = allResults.every((r) => r.length === 2);
+      const allCorrect = allResults.every((r) => {
+        return r.length === 2;
+      });
 
       if (allCorrect) {
         this.context.logger.info(
           '[CASE 25] PASSED | All 10 concurrent queries applied default filter correctly',
         );
       } else {
-        const counts = allResults.map((r) => r.length);
+        const counts = allResults.map((r) => {
+          return r.length;
+        });
         this.context.logger.error('[CASE 25] FAILED | Inconsistent results | counts: %j', counts);
       }
     } catch (error) {
@@ -141,7 +145,7 @@ export class IntegrationCases extends BaseTestCases {
     const junctionRepo = this.context.saleChannelProductRepository;
     this.context.logCase('[CASE 26] Default filter should work with nested relations');
 
-    const testCode = `DF_NESTED_${UuidHelper.getInstance().v4()}`;
+    const testCode = `DF_NESTED_${UUIDHelper.getInstance().v4()}`;
 
     try {
       const product = await productRepo.create({

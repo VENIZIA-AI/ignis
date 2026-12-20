@@ -1,9 +1,8 @@
-import { EchoUtility } from '@/common/internal';
-import type { IUniqueKey, TTableSchemaWithId } from '@/relational/core/models/common';
-import { AuditFields } from '@venizia/ignis-kernel/repository';
-import { UniqueKeyReader } from '@/relational/core/models/unique-key-reader';
+import type { IUniqueKey, TTableSchemaWithId } from '#src/relational/core/models/common/index';
+import { UniqueKeyReader } from '#src/relational/core/models/unique-key-reader';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { Echo, getError } from '@venizia/ignis-helpers/core';
+import { AuditFields } from '@venizia/ignis-kernel/repository';
 import type { AnyColumn, SQL } from 'drizzle-orm';
 import { getTableName, sql } from 'drizzle-orm';
 
@@ -34,9 +33,14 @@ export class UpsertPlan {
   }): IUpsertPlan<Schema> {
     const { schema, data, on, update } = opts;
     const columns = UniqueKeyReader.columnsOf({ table: schema });
-    const refuse = (detail: string) =>
-      getError({ message: `[upsert] Table: ${getTableName(schema)} | ${detail}` });
-    const echo = (value: unknown) => `'${EchoUtility.toSafeEcho({ value: String(value) })}'`;
+
+    const refuse = (detail: string) => {
+      return getError({ message: `[upsert] Table: ${getTableName(schema)} | ${detail}` });
+    };
+
+    const echo = (value: unknown) => {
+      return `'${Echo.text({ value: String(value) })}'`;
+    };
 
     // A handle cast past the type check, or built for another table, would put another table's columns in the target.
     if (on !== undefined && on.table !== schema) {
@@ -56,20 +60,23 @@ export class UpsertPlan {
 
     const keyColumns = new Set<string>(key.columns);
     const primary: ReadonlyArray<string> = UniqueKeyReader.primaryOf({ table: schema }).columns;
-    const isSent = (property: string) =>
-      Object.hasOwn(columns, property) && data[property] !== undefined;
+
+    const isSent = (property: string) => {
+      return Object.hasOwn(columns, property) && data[property] !== undefined;
+    };
 
     let updateKeys: string[];
 
     if (update === undefined) {
       // A primary key is never rewritten unless the caller names it: a conflict on another key would otherwise move the row.
-      updateKeys = Object.keys(data).filter(
-        (property) =>
+      updateKeys = Object.keys(data).filter((property) => {
+        return (
           isSent(property) &&
           !keyColumns.has(property) &&
           !primary.includes(property) &&
-          !CREATION_AUDIT.has(property),
-      );
+          !CREATION_AUDIT.has(property)
+        );
+      });
     } else {
       if (!Array.isArray(update)) {
         throw refuse("'update' must be a list of columns");
@@ -115,7 +122,9 @@ export class UpsertPlan {
 
     return {
       key,
-      target: key.columns.map((property) => columns[property]),
+      target: key.columns.map((property) => {
+        return columns[property];
+      }),
       updateKeys,
       set,
     };

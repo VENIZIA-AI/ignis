@@ -25,7 +25,7 @@ export const INVERSION_GUARD_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
       '@venizia/ignis-helpers/common',
     ],
     oldName: 'isClass',
-    className: 'ResolverUtility',
+    className: 'Resolver',
     method: 'isClass',
     params: [],
     keepsOptions: true,
@@ -62,7 +62,7 @@ export const INVERSION_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: INVERSION_AND_HELPERS,
     oldName: 'isEmpty',
-    className: 'ObjectUtility',
+    className: 'Value',
     method: 'isEmpty',
     params: [],
     keepsOptions: true,
@@ -70,7 +70,7 @@ export const INVERSION_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: INVERSION_AND_HELPERS,
     oldName: 'omit',
-    className: 'ObjectUtility',
+    className: 'Value',
     method: 'omit',
     params: [],
     keepsOptions: true,
@@ -78,7 +78,7 @@ export const INVERSION_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: INVERSION_AND_HELPERS,
     oldName: 'resolveValue',
-    className: 'ResolverUtility',
+    className: 'Resolver',
     method: 'resolveValue',
     params: [],
     keepsOptions: true,
@@ -86,7 +86,7 @@ export const INVERSION_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: INVERSION_AND_HELPERS,
     oldName: 'resolveValueAsync',
-    className: 'ResolverUtility',
+    className: 'Resolver',
     method: 'resolveValueAsync',
     params: [],
     keepsOptions: true,
@@ -96,7 +96,7 @@ export const INVERSION_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     // `@venizia/ignis` re-exports the kernel.
     modules: ['@venizia/ignis-inversion', '@venizia/ignis-kernel', '@venizia/ignis'],
     oldName: 'resolveInjectTarget',
-    className: 'ResolverUtility',
+    className: 'Resolver',
     method: 'resolveInjectTarget',
     params: [],
     keepsOptions: true,

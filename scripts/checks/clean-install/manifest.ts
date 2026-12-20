@@ -19,6 +19,23 @@ export interface IInstallClaim {
   requires?: Record<string, string[]>;
   /** Published for config files a tool reads, never imported at runtime - so it gets no row. */
   configOnly?: boolean;
+  /** The declarations of these sub-paths must compile with the HTTP layer absent; see IInstallTypes. */
+  types?: IInstallTypes;
+}
+
+/**
+ * The type phase: each sub-path is imported by a one-line fixture and compiled with `bun check`
+ * (`skipLibCheck` false) in a sandbox that holds the required peers plus `peers` - and no hono, no
+ * @hono and no drizzle-orm, so a declaration that names one fails on the line that does. `peers` are
+ * what the declarations of the workspace dependencies legitimately name.
+ */
+export interface IInstallTypes {
+  /** Sub-paths, as spelled in `exports`, that must compile. */
+  subpaths: string[];
+  /** Optional peers of the workspace dependencies that the declarations import and that are not the HTTP layer. */
+  peers: string[];
+  /** A sub-path that is declared to leak: it must FAIL in the same sandbox, or the phase proves nothing. */
+  control: string;
 }
 
 const RELATIONAL = ['drizzle-orm', 'drizzle-zod', 'hono', '@hono/zod-openapi'];
@@ -45,6 +62,13 @@ export const INSTALL_CLAIMS: IInstallClaim[] = [
     // The root is the server kernel - controllers and routing. `./metadata` and `./repository` are
     // the entries a browser or a non-HTTP caller takes, and they need neither.
     requires: { '.': HTTP_LAYER },
+    // `./metadata` types name hono on purpose (its registries return route configs), so it is the control.
+    // axios and ioredis come in through the declarations of `ignis-helpers`.
+    types: {
+      subpaths: ['./statuses', './component', './provider', './service', './application'],
+      peers: ['axios', 'ioredis'],
+      control: './metadata',
+    },
   },
   {
     package: 'connectors',
@@ -178,6 +202,17 @@ export class InstallManifest {
         if (!(subpath in exportsMap)) {
           throw new Error(
             `[clean-install][manifest] '${claim.package}' names '${subpath}', which its exports map does not publish`,
+          );
+        }
+      }
+
+      for (const subpath of [
+        ...(claim.types?.subpaths ?? []),
+        ...(claim.types ? [claim.types.control] : []),
+      ]) {
+        if (!(subpath in exportsMap)) {
+          throw new Error(
+            `[clean-install][manifest] '${claim.package}' types names '${subpath}', which its exports map does not publish`,
           );
         }
       }

@@ -1,11 +1,10 @@
 {
   "name": "@venizia/ignis-boot",
-  "version": "0.5.0",
-  "description": "Build-time artifact index generator for IGNIS applications: scans decorated classes with the TypeScript AST and emits one static registration file per package, so bun build --compile sees plain imports.",
+  "version": "0.5.1-11",
+  "description": "Artifact scanner for IGNIS applications: AutoArtifacts and the Bun and Vite build plugins find decorated classes with oxc-parser, so bun build --compile sees plain imports. Also stamps a build.",
   "keywords": [
-    "artifact-index",
+    "artifact-scanner",
     "build-time",
-    "code-generation",
     "decorators",
     "dependency-injection",
     "di",
@@ -29,9 +28,6 @@
     "url": "git+https://github.com/VENIZIA-AI/ignis.git",
     "directory": "packages/boot"
   },
-  "bin": {
-    "ignis-artifacts": "./dist/esm/clis/artifacts.js"
-  },
   "files": [
     "README.md",
     "LICENSE.md",
@@ -45,6 +41,9 @@
   ],
   "main": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/esm/index.d.ts",
@@ -77,25 +76,20 @@
   },
   "scripts": {
     "force-update": "sh ../../scripts/build/force-update.sh",
-    "test": "bun test --max-concurrency=6 ./src"
+    "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload --max-concurrency=6 --path-ignore-patterns='**/dist/**'"
   },
   "dependencies": {
     "@venizia/ignis-helpers": "workspace:*",
-    "@venizia/ignis-inversion": "workspace:*"
+    "@venizia/ignis-inversion": "workspace:*",
+    "oxc-parser": "catalog:",
+    "oxc-resolver": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
     "@venizia/dev-configs": "workspace:*",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:"
   },
-  "peerDependencies": {
-    "typescript": "^5.0.0 || ^6.0.0"
-  },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

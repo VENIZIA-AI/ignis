@@ -1,5 +1,5 @@
-import { describe, test, expect } from 'bun:test';
-import { WebSocketBindingKeys } from '@/components/websocket/common/keys';
+import { WebSocketBindingKeys } from '#src/components/websocket/common/keys';
+import { describe, expect, test } from 'bun:test';
 
 describe('WebSocketBindingKeys', () => {
   test('should have correct binding key for WEBSOCKET_INSTANCE', () => {
@@ -76,9 +76,9 @@ describe('WebSocketBindingKeys', () => {
   });
 
   test('should have exactly 10 binding keys', () => {
-    const keys = Object.getOwnPropertyNames(WebSocketBindingKeys).filter(
-      (k) => !['length', 'prototype', 'name'].includes(k),
-    );
+    const keys = Object.getOwnPropertyNames(WebSocketBindingKeys).filter((k) => {
+      return !['length', 'prototype', 'name'].includes(k);
+    });
     expect(keys).toHaveLength(11);
   });
 });

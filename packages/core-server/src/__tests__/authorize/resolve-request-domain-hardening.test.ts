@@ -1,8 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import type { IAuthorizationSpec, TAuthorizationDomainResolver } from '@venizia/ignis-kernel';
-import { AuthorizationDomainScopes } from '@venizia/ignis-kernel';
-import { RequestDomainResolver } from '@venizia/ignis-kernel';
 import type { TNullable } from '@venizia/ignis-helpers/common';
+import type { IAuthorizationSpec, TAuthorizationDomainResolver } from '@venizia/ignis-kernel';
+import { AuthorizationDomainScopes, RequestDomainResolver } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** RequestDomainResolver.resolveRequestDomain precedence: spec.domain -> declarative -> options.domainResolver -> SYSTEM_WIDE. A falsy or missing resolver returns SYSTEM_WIDE, NOT the next source - fail-closed, since only super-admins hold SYSTEM_WIDE grants. */
 
@@ -15,11 +14,19 @@ function ctxStub(opts: {
 }) {
   return {
     req: {
-      param: (k: string) => opts.params?.[k],
-      header: (k: string) => opts.headers?.[k],
-      query: (k: string) => opts.query?.[k],
+      param: (k: string) => {
+        return opts.params?.[k];
+      },
+      header: (k: string) => {
+        return opts.headers?.[k];
+      },
+      query: (k: string) => {
+        return opts.query?.[k];
+      },
     },
-    get: (k: string) => opts.context?.[k],
+    get: (k: string) => {
+      return opts.context?.[k];
+    },
     // Cast is required: stub only implements the accessors RequestDomainResolver.resolveRequestDomain reads, not the full Hono Context shape.
   } as Parameters<typeof RequestDomainResolver.resolveRequestDomain>[0]['context'];
 }
@@ -202,7 +209,13 @@ describe('declarative — value formatting & edge values', () => {
 describe('method resolver (spec.domain as function)', () => {
   test('returns {type,id} → "Type_id"', async () => {
     const dom = await RequestDomainResolver.resolveRequestDomain({
-      spec: { action: 'read', resource: 'Order', domain: () => ({ type: 'Organizer', id: '3' }) },
+      spec: {
+        action: 'read',
+        resource: 'Order',
+        domain: () => {
+          return { type: 'Organizer', id: '3' };
+        },
+      },
       context: ctxStub({}),
       options: undefined,
     });
@@ -211,7 +224,13 @@ describe('method resolver (spec.domain as function)', () => {
 
   test('numeric id → "Type_7" (no quoting)', async () => {
     const dom = await RequestDomainResolver.resolveRequestDomain({
-      spec: { action: 'read', resource: 'Order', domain: () => ({ type: 'Merchant', id: 7 }) },
+      spec: {
+        action: 'read',
+        resource: 'Order',
+        domain: () => {
+          return { type: 'Merchant', id: 7 };
+        },
+      },
       context: ctxStub({}),
       options: undefined,
     });
@@ -223,7 +242,9 @@ describe('method resolver (spec.domain as function)', () => {
       spec: {
         action: 'read',
         resource: 'Order',
-        domain: async () => ({ type: 'Merchant', id: '9' }),
+        domain: async () => {
+          return { type: 'Merchant', id: '9' };
+        },
       },
       context: ctxStub({}),
       options: undefined,
@@ -233,7 +254,13 @@ describe('method resolver (spec.domain as function)', () => {
 
   test('returns null → SYSTEM_WIDE', async () => {
     const dom = await RequestDomainResolver.resolveRequestDomain({
-      spec: { action: 'read', resource: 'Order', domain: () => null },
+      spec: {
+        action: 'read',
+        resource: 'Order',
+        domain: () => {
+          return null;
+        },
+      },
       context: ctxStub({}),
       options: undefined,
     });
@@ -247,13 +274,13 @@ describe('method resolver (spec.domain as function)', () => {
     };
 
     const spec: IAuthorizationSpec = { action: 'read', resource: 'Order', domain: boom };
-    const error = await captureError(() =>
-      RequestDomainResolver.resolveRequestDomain({
+    const error = await captureError(() => {
+      return RequestDomainResolver.resolveRequestDomain({
         spec,
         context: ctxStub({}),
         options: undefined,
-      }),
-    );
+      });
+    });
     expect(error?.message).toBe('resolver exploded');
   });
 
@@ -263,13 +290,13 @@ describe('method resolver (spec.domain as function)', () => {
     };
 
     const spec: IAuthorizationSpec = { action: 'read', resource: 'Order', domain: boom };
-    const error = await captureError(() =>
-      RequestDomainResolver.resolveRequestDomain({
+    const error = await captureError(() => {
+      return RequestDomainResolver.resolveRequestDomain({
         spec,
         context: ctxStub({}),
         options: undefined,
-      }),
-    );
+      });
+    });
     expect(error?.message).toBe('sync explode');
   });
 });
@@ -277,9 +304,20 @@ describe('method resolver (spec.domain as function)', () => {
 describe('precedence', () => {
   test('method beats declarative-shaped intent and global resolver', async () => {
     const dom = await RequestDomainResolver.resolveRequestDomain({
-      spec: { action: 'read', resource: 'Order', domain: () => ({ type: 'Organizer', id: '3' }) },
+      spec: {
+        action: 'read',
+        resource: 'Order',
+        domain: () => {
+          return { type: 'Organizer', id: '3' };
+        },
+      },
       context: ctxStub({ params: { m: '7' } }),
-      options: { defaultDecision: 'deny', domainResolver: () => ({ type: 'Merchant', id: '1' }) },
+      options: {
+        defaultDecision: 'deny',
+        domainResolver: () => {
+          return { type: 'Merchant', id: '1' };
+        },
+      },
     });
     expect(dom).toBe('Organizer_3');
   });
@@ -292,7 +330,12 @@ describe('precedence', () => {
         domain: { from: 'param', key: 'm', type: 'Merchant' },
       },
       context: ctxStub({ params: { m: '7' } }),
-      options: { defaultDecision: 'deny', domainResolver: () => ({ type: 'Organizer', id: '1' }) },
+      options: {
+        defaultDecision: 'deny',
+        domainResolver: () => {
+          return { type: 'Organizer', id: '1' };
+        },
+      },
     });
     expect(dom).toBe('Merchant_7');
   });
@@ -306,16 +349,32 @@ describe('precedence', () => {
         domain: { from: 'param', key: 'm', type: 'Merchant' },
       },
       context: ctxStub({}),
-      options: { defaultDecision: 'deny', domainResolver: () => ({ type: 'Merchant', id: '1' }) },
+      options: {
+        defaultDecision: 'deny',
+        domainResolver: () => {
+          return { type: 'Merchant', id: '1' };
+        },
+      },
     });
     expect(dom).toBe(SW);
   });
 
   test('method MISS (returns null) does NOT fall through to global — returns SYSTEM_WIDE', async () => {
     const dom = await RequestDomainResolver.resolveRequestDomain({
-      spec: { action: 'read', resource: 'Order', domain: () => null },
+      spec: {
+        action: 'read',
+        resource: 'Order',
+        domain: () => {
+          return null;
+        },
+      },
       context: ctxStub({}),
-      options: { defaultDecision: 'deny', domainResolver: () => ({ type: 'Merchant', id: '1' }) },
+      options: {
+        defaultDecision: 'deny',
+        domainResolver: () => {
+          return { type: 'Merchant', id: '1' };
+        },
+      },
     });
     expect(dom).toBe(SW);
   });
@@ -324,7 +383,12 @@ describe('precedence', () => {
     const dom = await RequestDomainResolver.resolveRequestDomain({
       spec: { action: 'read', resource: 'Order' },
       context: ctxStub({}),
-      options: { defaultDecision: 'deny', domainResolver: () => ({ type: 'Merchant', id: '9' }) },
+      options: {
+        defaultDecision: 'deny',
+        domainResolver: () => {
+          return { type: 'Merchant', id: '9' };
+        },
+      },
     });
     expect(dom).toBe('Merchant_9');
   });
@@ -333,7 +397,12 @@ describe('precedence', () => {
     const dom = await RequestDomainResolver.resolveRequestDomain({
       spec: { action: 'read', resource: 'Order' },
       context: ctxStub({}),
-      options: { defaultDecision: 'deny', domainResolver: () => null },
+      options: {
+        defaultDecision: 'deny',
+        domainResolver: () => {
+          return null;
+        },
+      },
     });
     expect(dom).toBe(SW);
   });
@@ -344,15 +413,17 @@ describe('precedence', () => {
       context: ctxStub({}),
       options: {
         defaultDecision: 'deny',
-        domainResolver: async () => ({ type: 'Merchant', id: '5' }),
+        domainResolver: async () => {
+          return { type: 'Merchant', id: '5' };
+        },
       },
     });
     expect(dom).toBe('Merchant_5');
   });
 
   test('SECURITY: global resolver rejection propagates (fails closed)', async () => {
-    const error = await captureError(() =>
-      RequestDomainResolver.resolveRequestDomain({
+    const error = await captureError(() => {
+      return RequestDomainResolver.resolveRequestDomain({
         spec: { action: 'read', resource: 'Order' },
         context: ctxStub({}),
         options: {
@@ -361,8 +432,8 @@ describe('precedence', () => {
             throw new Error('global resolver boom');
           },
         },
-      }),
-    );
+      });
+    });
     expect(error?.message).toBe('global resolver boom');
   });
 
@@ -373,5 +444,26 @@ describe('precedence', () => {
       options: null,
     });
     expect(dom).toBe(SW);
+  });
+});
+
+describe('a domain method is called on its spec', () => {
+  test('a method that reads this sees the spec it belongs to', async () => {
+    const spec = {
+      action: 'read',
+      resource: 'Order',
+      tenant: 'Merchant',
+      domain(this: { tenant: string }) {
+        return { type: this.tenant, id: 7 };
+      },
+    };
+
+    const dom = await RequestDomainResolver.resolveRequestDomain({
+      spec,
+      context: ctxStub({}),
+      options: undefined,
+    });
+
+    expect(dom).toBe('Merchant_7');
   });
 });

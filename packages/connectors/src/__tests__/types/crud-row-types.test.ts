@@ -1,29 +1,30 @@
-// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
+// Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { DefaultCRUDRepository } from '#src/relational/postgres/repositories/index';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import {
   controller,
-  CrudControllerFactory,
-  CrudRoutes,
+  CRUDControllerFactory,
+  CRUDRoutes,
   model,
   repository,
 } from '@venizia/ignis-kernel';
 import type { TRepositoryDataObject, TRepositoryPersistObject } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
-import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { FakeSearchDataSource } from '../search/repositories/fake-search-connector';
+import { FakeSearchDataSource } from '../search/repositories/fake-search-connector.ts';
 
 type TEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 /** Fails to compile unless `Condition` is `true`. */
-const assertType = <Condition extends true>(): Condition | undefined => undefined;
+const assertType = <Condition extends true>(): Condition | undefined => {
+  return undefined;
+};
 
 class RowTypesDataSource extends FakeSearchDataSource {}
 
@@ -77,23 +78,26 @@ describe('a search-backed CRUD controller keeps the document type of its reposit
   });
 
   test('this.repository and its payloads are typed with the document', () => {
-    const CrudController = CrudControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: RowTypesArticleRepository,
-      routes: { ...CrudRoutes.READ, create: true },
+      routes: { ...CRUDRoutes.READ, create: true },
     });
 
     @controller({ path: '/articles' })
-    class ArticleController extends CrudController {
+    class ArticleController extends CRUDController {
       byHeadline(): Promise<unknown> {
         return this.repository.findOne({ filter: { where: { headline: 'a' } } });
       }
 
-      // @ts-expect-error `title` is not a key of the document
-      byTitle = () => this.repository.findOne({ filter: { where: { title: 'a' } } });
+      byTitle = () => {
+        // @ts-expect-error `title` is not a key of the document
+        return this.repository.findOne({ filter: { where: { title: 'a' } } });
+      };
 
-      wrongViews = () =>
+      wrongViews = () => {
         // @ts-expect-error `views` is a number
-        this.repository.create({ data: { id: '1', headline: 'a', views: 'many' } });
+        return this.repository.create({ data: { id: '1', headline: 'a', views: 'many' } });
+      };
     }
 
     expect(ArticleController).toBeDefined();
@@ -113,20 +117,26 @@ describe('a relational CRUD controller keeps the table row type of its repositor
   });
 
   test('this.repository and its payloads are typed with the table', () => {
-    const CrudController = CrudControllerFactory.build({
+    const CRUDController = CRUDControllerFactory.build({
       repository: RowTypesNoteRepository,
-      routes: { ...CrudRoutes.READ, create: true },
+      routes: { ...CRUDRoutes.READ, create: true },
     });
 
     @controller({ path: '/notes' })
-    class NoteController extends CrudController {
-      byBody = () => this.repository.findOne({ filter: { where: { body: 'a' } } });
+    class NoteController extends CRUDController {
+      byBody = () => {
+        return this.repository.findOne({ filter: { where: { body: 'a' } } });
+      };
 
-      // @ts-expect-error `title` is not a column of the table
-      byTitle = () => this.repository.findOne({ filter: { where: { title: 'a' } } });
+      byTitle = () => {
+        // @ts-expect-error `title` is not a column of the table
+        return this.repository.findOne({ filter: { where: { title: 'a' } } });
+      };
 
-      // @ts-expect-error `body` is a string
-      wrongBody = () => this.repository.create({ data: { id: 1, body: 2 } });
+      wrongBody = () => {
+        // @ts-expect-error `body` is a string
+        return this.repository.create({ data: { id: 1, body: 2 } });
+      };
     }
 
     expect(NoteController).toBeDefined();

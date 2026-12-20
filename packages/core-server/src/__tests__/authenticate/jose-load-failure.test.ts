@@ -1,16 +1,16 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import { AuthenticateComponent } from '@/components/auth/authenticate/component';
-import { JoseLoader } from '@/components/auth/authenticate/services/jose-loader';
+import { BaseApplication } from '#src/applications/index';
+import { AuthenticateComponent } from '#src/components/auth/authenticate/component/index';
+import { JoseLoader } from '#src/components/auth/authenticate/services/jose-loader/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   AuthenticateBindingKeys,
-  JOSEStandards,
   type IApplicationConfigs,
   type IApplicationInfo,
   type IServiceAuthOptions,
+  JOSEStandards,
   type TBasicTokenServiceOptions,
   type TJWTTokenServiceOptions,
 } from '@venizia/ignis-kernel';
@@ -26,18 +26,24 @@ const JWT_OPTIONS: TJWTTokenServiceOptions = {
   standard: JOSEStandards.JWS,
   options: {
     jwtSecret: 'probe-secret-that-is-long-enough-for-hs256',
-    getTokenExpiresFn: () => 60,
+    getTokenExpiresFn: () => {
+      return 60;
+    },
     claims: { issuer: 'test-issuer', audience: 'test-audience' },
   },
 };
 
 const SERVICE_OPTIONS: IServiceAuthOptions = {
   name: 'probe-service',
-  resolvePrincipal: () => ({ userId: 'probe-service' }),
+  resolvePrincipal: () => {
+    return { userId: 'probe-service' };
+  },
 };
 
 const BASIC_OPTIONS: TBasicTokenServiceOptions = {
-  verifyCredentials: async () => null,
+  verifyCredentials: async () => {
+    return null;
+  },
 };
 
 class AuthenticationApplication extends BaseApplication {
@@ -131,7 +137,11 @@ describe('a jose that cannot load', () => {
   ])(
     'fails the boot of an application with $configured authentication, naming jose',
     async ({ options }) => {
-      useImporter({ importer: () => Promise.reject(MISSING_JOSE) });
+      useImporter({
+        importer: () => {
+          return Promise.reject(MISSING_JOSE);
+        },
+      });
 
       let failure: unknown;
 

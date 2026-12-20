@@ -1,17 +1,21 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
-import { StaticAssetValidation, type TStaticAssetEntry } from '@/components/static-asset/common';
-import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
-import type { StaticAssetUploadCommitService } from '@/components/static-asset/services';
-import { StaticAssetEntryUtility } from '@/components/static-asset/utilities/entry.utility';
+import { BaseApplication } from '#src/applications/index';
+import {
+  StaticAssetValidation,
+  type TStaticAssetEntry,
+} from '#src/components/static-asset/common/index';
+import { StaticAssetEntry } from '#src/components/static-asset/component/entry';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
+import type { StaticAssetUploadCommitService } from '#src/components/static-asset/services/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { FakeStorageHelper } from './fake-storage.helper';
+import { FakeStorageHelper } from './fake-storage.helper.ts';
 
 const TEST_CONFIGS: IApplicationConfigs = {
   host: '0.0.0.0',
@@ -44,7 +48,9 @@ class RecordingRepository {
 
 const validation = StaticAssetValidation.define({
   issueSchema: z.object({ row: z.number().int(), message: z.string() }),
-  handler: () => ({ isValid: true, issues: [] }),
+  handler: () => {
+    return { isValid: true, issues: [] };
+  },
 });
 
 /** One entry per combination of the two switches; `commitRoute: false` leaves the commit to the application's own code. */
@@ -63,17 +69,23 @@ const mount = async (opts: { isValidated: boolean; hasCommitRoute: boolean }) =>
     directUpload: {
       use: true,
       secretKey: 'a-secret-nobody-else-has',
-      maxBytes: 1024 * 1024,
-      authorize: () => true,
-      resolvers: { owner: () => 'user-a' },
+      maxSize: { value: 1024 * 1024, unit: SizeUnits.BYTE },
+      authorize: () => {
+        return true;
+      },
+      resolvers: {
+        owner: () => {
+          return 'user-a';
+        },
+      },
       validation: opts.isValidated ? validation : { use: false },
     },
     metaLink: { use: true, repository: repository as never },
     routes: opts.hasCommitRoute ? undefined : { uploadCommit: { use: false } },
     helper: helper as never,
   };
-  const services = StaticAssetEntryUtility.buildDirectUploadServices({
-    resolved: StaticAssetEntryUtility.resolve({ key: 'cases', entry }),
+  const services = StaticAssetEntry.buildDirectUploadServices({
+    resolved: StaticAssetEntry.resolve({ key: 'cases', entry }),
   });
 
   if (!services) {
@@ -96,9 +108,9 @@ const post = async (opts: { router: OpenAPIHono; path: string; body: unknown }) 
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(opts.body),
   });
-  const isJson = response.headers.get('content-type')?.includes('application/json') ?? false;
+  const isJSON = response.headers.get('content-type')?.includes('application/json') ?? false;
 
-  if (isJson) {
+  if (isJSON) {
     const body: unknown = await response.json();
 
     return { status: response.status, body };
@@ -127,9 +139,13 @@ const issue = async (opts: { router: OpenAPIHono; helper: FakeStorageHelper }) =
 
 const CodeSchema = z.object({ normalized: z.object({ code: z.string() }).loose() }).loose();
 
-const readCode = (body: unknown) => CodeSchema.parse(body).normalized.code;
+const readCode = (body: unknown) => {
+  return CodeSchema.parse(body).normalized.code;
+};
 
-const finalKeyOf = (policy: { objectName: string }) => policy.objectName.slice('pending/'.length);
+const finalKeyOf = (policy: { objectName: string }) => {
+  return policy.objectName.slice('pending/'.length);
+};
 
 describe('case (a): validation off, commit route on', () => {
   test('policy, post, then upload-commit with the policy token', async () => {
@@ -157,7 +173,9 @@ describe('case (a): validation off, commit route on', () => {
       object: { key: finalKeyOf(policy) },
       metaLink: { data: { bucketName: 'uploads', objectName: finalKeyOf(policy) } },
     });
-    const copy = helper.calls.find((call) => call.method === 'copyObject');
+    const copy = helper.calls.find((call) => {
+      return call.method === 'copyObject';
+    });
     expect(copy?.args.ifMatch).toBeUndefined();
     expect(copy?.args.sourceVersionId).toBeUndefined();
     expect(repository.rows).toHaveLength(1);
@@ -187,7 +205,9 @@ describe('case (b): validation on, commit route on', () => {
     expect(validated.issues).toEqual([]);
     expect(validated.commitToken).not.toBe(policy.commitToken);
     expect(commit.status).toBe(200);
-    const copy = helper.calls.find((call) => call.method === 'copyObject');
+    const copy = helper.calls.find((call) => {
+      return call.method === 'copyObject';
+    });
     expect(copy?.args.ifMatch).toStartWith('"fake-etag-');
   });
 
@@ -203,7 +223,11 @@ describe('case (b): validation on, commit route on', () => {
 
     expect(commit.status).toBe(422);
     expect(readCode(commit.body)).toBe('core.static_asset.upload_not_validated');
-    expect(helper.calls.find((call) => call.method === 'copyObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      }),
+    ).toBeUndefined();
   });
 });
 
@@ -337,6 +361,10 @@ describe('nobody commits', () => {
       helper.hasObject({ bucket: { name: 'uploads' }, object: { key: finalKeyOf(policy) } }),
     ).toBe(false);
     expect(repository.rows).toEqual([]);
-    expect(helper.calls.find((call) => call.method === 'copyObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      }),
+    ).toBeUndefined();
   });
 });

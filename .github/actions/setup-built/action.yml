@@ -7,7 +7,7 @@ runs:
     - name: Setup Bun
       uses: oven-sh/setup-bun@v2
       with:
-        bun-version: '1.4.5'
+        bun-version: '1.5.0'
 
     - name: Install
       shell: bash
@@ -18,7 +18,7 @@ runs:
       with:
         name: dist
 
-    # Bun links a package bin only when its target exists, and the workspace bins (ignis-artifacts) point into dist.
+    # Bun links a package bin only when its target exists, and the workspace bins (devz) point into dist.
     - name: Unpack it and link the workspace bins
       shell: bash
       run: |

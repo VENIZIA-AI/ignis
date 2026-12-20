@@ -1,17 +1,17 @@
-import type { TRequestFilterClause } from '@venizia/ignis-kernel';
-import { SearchErrors } from '@/search/core/common';
+import { SearchErrors } from '#src/search/core/common/index';
+import { SearchDialect } from '#src/search/core/repositories/common/dialect';
 import type {
   ISearchCompileCapabilities,
   ISearchQuery,
   ISearchQueryDialect,
   TCompiledWhere,
   TTranslatableSearchInput,
-} from '@/search/core/repositories/common';
-import { SearchFilterOutcomes, SearchModes } from '@/search/core/repositories/common';
-import { SearchDialectUtility } from '@/search/core/repositories/common/dialect.utility';
-import { Sorts, QueryOperators, type TFilter, type TWhere } from '@venizia/ignis-filter';
+} from '#src/search/core/repositories/common/index';
+import { SearchFilterOutcomes, SearchModes } from '#src/search/core/repositories/common/index';
+import { QueryOperators, Sorts, type TFilter, type TWhere } from '@venizia/ignis-filter';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
-import type { IMeilisearchSearchQuery } from '../common';
+import type { TRequestFilterClause } from '@venizia/ignis-kernel';
+import type { IMeilisearchSearchQuery } from '../common/index.ts';
 
 /** Names the engine in every rejection, so a caller reading the error knows it is the ENGINE CHOICE that decided it, not the operator. */
 const ENGINE = 'Meilisearch';
@@ -86,6 +86,7 @@ const UNSUPPORTED_TUNING_KNOBS = [
   'numTypos',
   'infix',
   'useCache',
+  'cacheTTL',
   'cacheTtl',
   'exhaustiveSearch',
   'pinnedHits',
@@ -115,7 +116,11 @@ class SearchWireKeys {
 
   /** Resolves a camelCase field to its wire key; unmapped keys (`page`) pass through. */
   static wireKey(field: string): string {
-    return SearchWireKeys.ENTRIES.find((entry) => entry.from === field)?.to ?? field;
+    return (
+      SearchWireKeys.ENTRIES.find((entry) => {
+        return entry.from === field;
+      })?.to ?? field
+    );
   }
 }
 
@@ -188,11 +193,11 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
     const effectiveSkip = skip ?? offset;
 
     if (effectiveSkip !== undefined) {
-      query.page = SearchDialectUtility.toSearchPage({ skip: effectiveSkip, limit });
+      query.page = SearchDialect.toPage({ skip: effectiveSkip, limit });
     }
 
     // An empty selection (`[]`, or an object with no `true`) selects nothing in particular: the engine returns whole documents, so no include list is sent.
-    const requested = fields ? SearchDialectUtility.toFieldsCsv({ fields }) : '';
+    const requested = fields ? SearchDialect.toFieldsCSV({ fields }) : '';
     const hidden = new Set(hiddenFields ?? []);
     const included = this.toIncludedFields({ requested, hidden, declared: capabilities?.fields });
 
@@ -221,7 +226,11 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
     }
 
     const selected =
-      requested === '' ? [] : requested.split(',').filter((name) => !hidden.has(name));
+      requested === ''
+        ? []
+        : requested.split(',').filter((name) => {
+            return !hidden.has(name);
+          });
 
     if (selected.length > 0) {
       return selected.join(',');
@@ -231,9 +240,15 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       return '';
     }
 
-    const visible = [...declared].filter((name) => !hidden.has(name));
+    const visible = [...declared].filter((name) => {
+      return !hidden.has(name);
+    });
 
-    return [...new Set(['id', ...visible])].filter((name) => !hidden.has(name)).join(',');
+    return [...new Set(['id', ...visible])]
+      .filter((name) => {
+        return !hidden.has(name);
+      })
+      .join(',');
   }
 
   /** Maps the neutral query onto Meilisearch wire params. Pagination always uses the exhaustive `page`/`hitsPerPage` mode (exact `totalHits`), never `offset`/`limit`; `engineParams` merges last, verbatim. */
@@ -273,9 +288,9 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
     }
 
     // An entry with no value never replaces a parameter the dialect compiled.
-    const given = Object.entries(engineParams ?? {}).filter(
-      ([key, value]) => value !== undefined && (value !== null || !Object.hasOwn(wire, key)),
-    );
+    const given = Object.entries(engineParams ?? {}).filter(([key, value]) => {
+      return value !== undefined && (value !== null || !Object.hasOwn(wire, key));
+    });
 
     return { ...wire, ...Object.fromEntries(given) };
   }
@@ -417,7 +432,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       }
     }
 
-    return SearchDialectUtility.reduceCompiled({ clauses, isDisjunction: false, joiner: ' AND ' });
+    return SearchDialect.reduceCompiled({ clauses, isDisjunction: false, joiner: ' AND ' });
   }
 
   /** @see ISearchQueryDialect.canExpress */
@@ -428,7 +443,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
   /** @see ISearchQueryDialect.conjoin */
   conjoin(opts: { clauses: TCompiledWhere[] }): TCompiledWhere {
     const { clauses } = opts;
-    const combined = SearchDialectUtility.reduceCompiled({
+    const combined = SearchDialect.reduceCompiled({
       clauses,
       isDisjunction: false,
       joiner: ' AND ',
@@ -436,8 +451,10 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
 
     // Parenthesised once two clauses actually join, reproducing byte-for-byte what the previous
     // `{ and: [defaultWhere, where] }` merge emitted through the logical-group path.
-    return clauses.filter((clause) => clause.outcome === SearchFilterOutcomes.FILTER).length > 1
-      ? SearchDialectUtility.parenthesize({ compiled: combined })
+    return clauses.filter((clause) => {
+      return clause.outcome === SearchFilterOutcomes.FILTER;
+    }).length > 1
+      ? SearchDialect.parenthesize({ compiled: combined })
       : combined;
   }
 
@@ -474,7 +491,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       return this.jsonPathError({ field });
     }
 
-    return SearchDialectUtility.fieldNotFoundError({
+    return SearchDialect.fieldNotFoundError({
       field,
       engine: ENGINE,
       method: clause === 'order' ? 'toOrderBy' : 'compileWhere',
@@ -489,7 +506,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       .map((entry) => {
         const { field, direction } = Sorts.parseEntry({ entry });
 
-        SearchDialectUtility.assertKnownField({
+        SearchDialect.assertKnownField({
           field,
           engine: ENGINE,
           capabilities,
@@ -524,8 +541,8 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
     // An empty member (`{}`) compiles to matchAll and the algebra absorbs it correctly: identity
     // under `and`, absorbing under `or`. Dropping it by string-length, as this once did, is what
     // turned `or: []` into "no constraint".
-    return SearchDialectUtility.parenthesize({
-      compiled: SearchDialectUtility.reduceCompiled({
+    return SearchDialect.parenthesize({
+      compiled: SearchDialect.reduceCompiled({
         clauses,
         isDisjunction,
         joiner: isDisjunction ? ' OR ' : ' AND ',
@@ -544,29 +561,29 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       throw this.jsonPathError({ field });
     }
 
-    SearchDialectUtility.assertKnownField({ field, engine: ENGINE, capabilities });
+    SearchDialect.assertKnownField({ field, engine: ENGINE, capabilities });
 
     if (Array.isArray(value)) {
       // Mirrors relational `buildValueCondition`: an empty IN-list can match nothing, so it is
       // absorbing false - NOT the malformed `field IN []` this used to emit.
       return value.length === 0
         ? { outcome: SearchFilterOutcomes.MATCH_NONE }
-        : SearchDialectUtility.toFilterClause({
+        : SearchDialect.toFilterClause({
             filterBy: `${field} IN [${this.escapeArray({ field, value })}]`,
           });
     }
 
-    if (!SearchDialectUtility.isOperatorObject(value)) {
-      return SearchDialectUtility.toFilterClause({
+    if (!SearchDialect.isOperatorObject(value)) {
+      return SearchDialect.toFilterClause({
         filterBy: `${field} = ${this.escapeValue({ field, value })}`,
       });
     }
 
-    const clauses = Object.entries(value).map(([operator, operand]) =>
-      this.compileOperatorClause({ field, operator, value: operand }),
-    );
+    const clauses = Object.entries(value).map(([operator, operand]) => {
+      return this.compileOperatorClause({ field, operator, value: operand });
+    });
 
-    const combined = SearchDialectUtility.reduceCompiled({
+    const combined = SearchDialect.reduceCompiled({
       clauses,
       isDisjunction: false,
       joiner: ' AND ',
@@ -574,8 +591,10 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
 
     // Parenthesised only when more than one operator actually contributed a filter, preserving the
     // exact shape callers already assert on for the single-operator case.
-    return clauses.filter((clause) => clause.outcome === SearchFilterOutcomes.FILTER).length > 1
-      ? SearchDialectUtility.parenthesize({ compiled: combined })
+    return clauses.filter((clause) => {
+      return clause.outcome === SearchFilterOutcomes.FILTER;
+    }).length > 1
+      ? SearchDialect.parenthesize({ compiled: combined })
       : combined;
   }
 
@@ -589,7 +608,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
     switch (operator) {
       case QueryOperators.EQ:
       case QueryOperators.IS: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy:
             value === null
               ? `${field} IS NULL`
@@ -599,7 +618,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       case QueryOperators.NEQ:
       case QueryOperators.NE:
       case QueryOperators.IS_NOT: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy:
             value === null
               ? `${field} IS NOT NULL`
@@ -607,22 +626,22 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
         });
       }
       case QueryOperators.GT: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field} > ${this.escapeValue({ field, value })}`,
         });
       }
       case QueryOperators.GTE: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field} >= ${this.escapeValue({ field, value })}`,
         });
       }
       case QueryOperators.LT: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field} < ${this.escapeValue({ field, value })}`,
         });
       }
       case QueryOperators.LTE: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field} <= ${this.escapeValue({ field, value })}`,
         });
       }
@@ -633,7 +652,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
           return { outcome: SearchFilterOutcomes.MATCH_NONE };
         }
 
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field} IN [${this.escapeArray({ field, value })}]`,
         });
       }
@@ -643,12 +662,12 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
           return { outcome: SearchFilterOutcomes.MATCH_ALL };
         }
 
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field} NOT IN [${this.escapeArray({ field, value })}]`,
         });
       }
       case QueryOperators.BETWEEN: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `${field} ${this.escapeBetween({ field, value })}`,
         });
       }
@@ -657,17 +676,17 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
         // HAS a value; see the missing-value note on the Typesense side.
         const [min, max] = this.assertBetweenTuple({ field, value });
 
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: `(${field} < ${this.escapeValue({ field, value: min })} OR ${field} > ${this.escapeValue({ field, value: max })})`,
         });
       }
       case QueryOperators.EXISTS: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: value === false ? `${field} NOT EXISTS` : `${field} EXISTS`,
         });
       }
       case QueryOperators.NOT_EXISTS: {
-        return SearchDialectUtility.toFilterClause({
+        return SearchDialect.toFilterClause({
           filterBy: value === false ? `${field} EXISTS` : `${field} NOT EXISTS`,
         });
       }
@@ -681,7 +700,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
             ENGINE,
           );
 
-        return SearchDialectUtility.throwUnsupportedOperator({ operator, field, engine: ENGINE });
+        return SearchDialect.throwUnsupportedOperator({ operator, field, engine: ENGINE });
       }
     }
   }
@@ -722,7 +741,11 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       });
     }
 
-    return value.map((item) => this.escapeValue({ field, value: item })).join(', ');
+    return value
+      .map((item) => {
+        return this.escapeValue({ field, value: item });
+      })
+      .join(', ');
   }
 
   /** Shared by `between` and `notBetween` so the two cannot disagree on what a valid range is. */

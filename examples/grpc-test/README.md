@@ -86,7 +86,7 @@ curl -s -X POST http://127.0.0.1:3000/api/grpc/notes.v1.NotesService/SignIn \
 | Errors                   | `getError({ statusCode })`                                                             | a 4xx keeps its message and maps to a gRPC code; a 5xx is hidden             |
 | Cancel and deadline      | pass `rpc.signal` to anything that waits                                               | the framework does not stop your handler                                     |
 | Deadlines                | set one on every client call                                                           | a signed-in call has no idle limit on the server                             |
-| Limits                   | `limits.messageSize`, `native.limits.concurrentStreams`, and your own count per stream | a stream has no total size limit on the native port                          |
+| Limits                   | `limits.maxMessageSize`, `native.limits.concurrentStreams`, and your own count per stream | a stream has no total size limit on the native port                          |
 | Shutdown                 | pass `rpc.signal` to every stream that waits, and set `native.shutdownTimeout`         | `stop()` aborts it after that timeout, on both ports                         |
 
 Errors this service answers:

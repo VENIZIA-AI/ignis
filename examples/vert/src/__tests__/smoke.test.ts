@@ -6,11 +6,11 @@ import {
   AuthorizationActions,
   AuthorizationDecisions,
   AuthorizationPolicyVariants,
+  BindingKey,
   BindingNamespaces,
-  BindingKeys,
 } from '@venizia/ignis';
 import { AppEnvs, getError, LoggerFactory } from '@venizia/ignis-helpers';
-import { UuidV7Generator } from '@venizia/ignis-helpers/uuid';
+import { UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
@@ -29,11 +29,14 @@ import {
 } from '../repositories';
 
 const HOST = '127.0.0.1';
+
 const POSTGRES_PORT = 15434;
+
 const REDIS_PORT = 16382;
 
 // The docker-compose.yml services. The key pair exists only for this run.
 const keyPair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+
 const TEST_ENV = {
   APP_ENV_RUN_REPOSITORY_TESTS: 'false',
   APP_ENV_POSTGRES_HOST: HOST,
@@ -76,6 +79,7 @@ const isListening = async (opts: { port: number }) => {
 };
 
 const SignInResponse = z.object({ userId: z.string(), token: z.object({ value: z.string() }) });
+
 const ConfigurationResponse = z.object({ data: z.object({ id: z.string(), code: z.string() }) });
 
 // Bun awaits an async describe callback before it collects the tests, so the probe can gate skipIf.
@@ -91,29 +95,31 @@ describe('vert', async () => {
   const servicesUp = isPostgresUp && isRedisUp;
 
   describe.skipIf(!servicesUp)('against docker compose', () => {
-    const suffix = UuidV7Generator.generate().slice(-12);
+    const suffix = UUIDV7Generator.generate().slice(-12);
     const password = 'smoke-password';
     const reader = `reader_${suffix}`;
     const outsider = `outsider_${suffix}`;
     const configurationCode = `SMOKE_${suffix}`;
 
     let application: Application;
-    let baseUrl = '';
+    let baseURL = '';
 
-    const repository = <T>(opts: { name: string }) =>
-      application.get<T>({
-        key: BindingKeys.build<unknown>({
+    const repository = <T>(opts: { name: string }) => {
+      return application.get<T>({
+        key: BindingKey.build<unknown>({
           namespace: BindingNamespaces.REPOSITORY,
           key: opts.name,
         }),
       });
+    };
 
-    const post = (opts: { path: string; body: object; headers?: Record<string, string> }) =>
-      fetch(`${baseUrl}${opts.path}`, {
+    const post = (opts: { path: string; body: object; headers?: Record<string, string> }) => {
+      return fetch(`${baseURL}${opts.path}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...opts.headers },
         body: JSON.stringify(opts.body),
       });
+    };
 
     /** Each test signs in for itself, so `bun test -t` can run any single test on its own. */
     const signIn = async (opts: { username: string }) => {
@@ -217,7 +223,7 @@ describe('vert', async () => {
       });
       application.init();
       await application.start();
-      baseUrl = `http://${HOST}:${application.getServerPort()}${beConfigs.path.base}`;
+      baseURL = `http://${HOST}:${application.getServerPort()}${beConfigs.path.base}`;
 
       for (const username of [reader, outsider]) {
         const response = await post({
@@ -260,7 +266,7 @@ describe('vert', async () => {
     });
 
     test('GET /health-check answers', async () => {
-      const response = await fetch(`${baseUrl}/health-check`);
+      const response = await fetch(`${baseURL}/health-check`);
       expect(response.status).toBe(200);
     });
 
@@ -282,26 +288,26 @@ describe('vert', async () => {
       const { data } = ConfigurationResponse.parse(createdBody);
 
       const readerHeaders = await bearer({ username: reader });
-      const read = await fetch(`${baseUrl}/configurations/${data.id}`, {
+      const read = await fetch(`${baseURL}/configurations/${data.id}`, {
         headers: readerHeaders,
       });
       expect(read.status).toBe(200);
       const readBody = await read.json();
       expect(ConfigurationResponse.parse(readBody).data.code).toBe(configurationCode);
 
-      const anonymous = await fetch(`${baseUrl}/configurations/${data.id}`);
+      const anonymous = await fetch(`${baseURL}/configurations/${data.id}`);
       expect(anonymous.status).toBe(401);
     });
 
     test('Casbin allows the reader and forbids the outsider', async () => {
-      const routeUrl = `${baseUrl}/authz-example/configurations`;
+      const routeURL = `${baseURL}/authz-example/configurations`;
 
       const readerHeaders = await bearer({ username: reader });
-      const allowed = await fetch(routeUrl, { headers: readerHeaders });
+      const allowed = await fetch(routeURL, { headers: readerHeaders });
       expect(allowed.status).toBe(200);
 
       const outsiderHeaders = await bearer({ username: outsider });
-      const forbidden = await fetch(routeUrl, { headers: outsiderHeaders });
+      const forbidden = await fetch(routeURL, { headers: outsiderHeaders });
       expect(forbidden.status).toBe(403);
     });
 

@@ -1,9 +1,10 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { HttpDataSource } from '@/http/datasource';
-import { HttpRepository } from '@/http/repository';
+import { HTTPDataSource } from '#src/http/datasource';
+import { HTTPRepository } from '#src/http/repository';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
+
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });
@@ -23,12 +24,13 @@ const stubFetch = (spec: { body?: unknown; contentRange?: string; status?: numbe
   return urls;
 };
 
-const build = (paths?: { count?: string; findOne?: string }) =>
-  new HttpRepository<{ id: string }>({
-    dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
+const build = (paths?: { count?: string; findOne?: string }) => {
+  return new HTTPRepository<{ id: string }>({
+    dataSource: new HTTPDataSource({ baseURL: 'https://api.example.com' }),
     resource: 'tickets',
     paths,
   });
+};
 
 describe('the total comes from the header, not from the page', () => {
   test('count reads Content-Range while the payload holds one row', async () => {
@@ -72,7 +74,7 @@ describe('an unknown total is not a total, and the message says which', () => {
   test('count refuses, naming the header it got', async () => {
     stubFetch({ body: [{ id: 'a' }], contentRange: UNKNOWN });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: build().count({ where: {} }),
       message: /Content-Range "records 0-24\/\*" carries no readable total/,
     });
@@ -81,7 +83,7 @@ describe('an unknown total is not a total, and the message says which', () => {
   test('find with a range refuses the same way', async () => {
     stubFetch({ body: [{ id: 'a' }], contentRange: UNKNOWN });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: build().find({ filter: {}, options: { shouldQueryRange: true } }),
       message: /carries no readable total/,
     });
@@ -101,7 +103,7 @@ describe('no header means no total, and it says so', () => {
   test('count refuses rather than reporting the page size', async () => {
     stubFetch({ body: [{ id: 'a' }] });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: build().count({ where: {} }),
       message: /no Content-Range/,
     });
@@ -110,7 +112,7 @@ describe('no header means no total, and it says so', () => {
   test('a range that was asked for and not answered refuses too', async () => {
     stubFetch({ body: [{ id: 'a' }] });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: build().find({ filter: {}, options: { shouldQueryRange: true } }),
       message: /no Content-Range/,
     });
@@ -234,7 +236,7 @@ describe('a body that is not a list, and a count route that answers no count', (
   test('an envelope missing count is refused, not read as one row', async () => {
     stubFetch({ body: { data: [], page: 1 }, contentRange: 'records */0' });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: build().find({}),
       message: /neither an array nor a \{ count, data \} envelope/,
     });
@@ -243,7 +245,7 @@ describe('a body that is not a list, and a count route that answers no count', (
   test('existsWith does not answer true for that body', async () => {
     stubFetch({ body: { data: [], page: 1 } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: build().existsWith({ where: {} }),
       message: /neither an array/,
     });
@@ -252,7 +254,7 @@ describe('a body that is not a list, and a count route that answers no count', (
   test('a count route answering a different shape is refused, not read as 0', async () => {
     stubFetch({ body: { total: 42 } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: build({ count: 'count' }).count({ where: {} }),
       message: /no numeric count/,
     });

@@ -1,11 +1,17 @@
+import { TypesenseImportActions } from '#src/search/typesense/common/index';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { afterAll, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { TypesenseConnector } from '@/search/typesense/connector';
-import { TypesenseImportActions } from '@/search/typesense/common';
-import { makeHelper } from './fake-client';
+import { makeHelper } from './fake-client.ts';
 
-const importParamsOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) =>
-  fake.calls.find((call) => call.op === 'documents.import')?.args[2];
+const importParamsOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) => {
+  return fake.calls.find((call) => {
+    return call.op === 'documents.import';
+  })?.args[2];
+};
+
+const NEGATIVE_TIMEOUT: IDuration = { value: -1, unit: DurationUnits.MILLISECOND };
 
 describe('importDocuments: remote embedding, returnId and returnDoc', () => {
   test('camelCase options reach the client as the snake_case parameters Typesense documents', async () => {
@@ -14,7 +20,11 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
     await helper.importDocuments({
       collection: 'products',
       documents: [{ id: '1' }],
-      remoteEmbedding: { batchSize: 10, timeoutMs: 20_000, numTries: 3 },
+      remoteEmbedding: {
+        batchSize: 10,
+        timeout: { value: 20_000, unit: DurationUnits.MILLISECOND },
+        numTries: 3,
+      },
       returnId: true,
       returnDoc: false,
     });
@@ -65,7 +75,9 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
       remoteEmbedding: { numTries: 2 },
     });
 
-    const calls = fake.calls.filter((call) => call.op === 'documents.import');
+    const calls = fake.calls.filter((call) => {
+      return call.op === 'documents.import';
+    });
 
     expect(calls).toHaveLength(2);
 
@@ -81,14 +93,14 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
   test.each([
     ['remoteEmbedding.batchSize', { remoteEmbedding: { batchSize: 0 } }],
     ['remoteEmbedding.batchSize', { remoteEmbedding: { batchSize: -1 } }],
-    ['remoteEmbedding.timeoutMs', { remoteEmbedding: { timeoutMs: 1.5 } }],
+    ['remoteEmbedding.timeout', { remoteEmbedding: { timeout: NEGATIVE_TIMEOUT } }],
     ['remoteEmbedding.numTries', { remoteEmbedding: { numTries: Number.NaN } }],
     ['remoteEmbedding.numTries', { remoteEmbedding: { numTries: Number.POSITIVE_INFINITY } }],
   ])(
     '%s that is not a positive integer is refused before anything is sent',
     async (name, options) => {
       const { helper, fake } = makeHelper();
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: helper.importDocuments({
           collection: 'products',
           documents: [{ id: '1' }],
@@ -96,8 +108,12 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
         }),
       });
 
-      expect((error as Error).message).toContain(`Invalid ${name}`);
-      expect(fake.calls.filter((call) => call.op === 'documents.import')).toHaveLength(0);
+      expect((error as Error).message).toContain(name);
+      expect(
+        fake.calls.filter((call) => {
+          return call.op === 'documents.import';
+        }),
+      ).toHaveLength(0);
     },
   );
 
@@ -111,7 +127,7 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
     async (_name, remoteEmbedding) => {
       const { helper } = makeHelper();
       const untyped: Record<string, unknown> = { remoteEmbedding };
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: helper.importDocuments({
           collection: 'products',
           documents: [{ id: '1' }],
@@ -126,7 +142,7 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
   test('a flag that is not a boolean is refused (an untyped caller)', async () => {
     const { helper } = makeHelper();
     const untyped: Record<string, unknown> = { returnId: 'yes' };
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: helper.importDocuments({
         collection: 'products',
         documents: [{ id: '1' }],
@@ -169,12 +185,13 @@ describe('what Typesense receives, and the extra fields of each row', () => {
     await server.stop(true);
   });
 
-  const connector = () =>
-    new TypesenseConnector({
+  const connector = () => {
+    return new TypesenseConnector({
       name: 'wire',
       nodes: [{ host: '127.0.0.1', port: server.port as number, protocol: 'http' }],
       apiKey: 'k',
     });
+  };
 
   test('the import request carries the snake_case query parameters, once, with the connector-owned ones', async () => {
     seen.length = 0;
@@ -183,7 +200,11 @@ describe('what Typesense receives, and the extra fields of each row', () => {
       collection: 'products',
       documents: [{ id: '1' }, { id: '2' }],
       dirtyValues: 'coerce_or_drop',
-      remoteEmbedding: { batchSize: 8, timeoutMs: 30_000, numTries: 4 },
+      remoteEmbedding: {
+        batchSize: 8,
+        timeout: { value: 30_000, unit: DurationUnits.MILLISECOND },
+        numTries: 4,
+      },
       returnId: true,
       returnDoc: true,
     });

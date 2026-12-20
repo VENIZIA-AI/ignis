@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 // The auth seam moved to the kernel package (`base/auth`, was `components/auth`) - the leaf-import
 // discipline this guards still matters there, so the read crosses into the sibling package.
-const AUTH_ROOT = join(__dirname, '../../../../kernel/src/base/auth');
+const AUTH_ROOT = join(__dirname, '../../../../kernel/src/auth');
 
 const readSource = async (opts: { relative: string }): Promise<string> => {
   return Bun.file(join(AUTH_ROOT, opts.relative)).text();
@@ -13,7 +13,11 @@ const readSource = async (opts: { relative: string }): Promise<string> => {
 const listTypeScriptFiles = async (opts: { relative: string }): Promise<string[]> => {
   const entries = await readdir(join(AUTH_ROOT, opts.relative));
 
-  return entries.filter((entry) => entry.endsWith('.ts') && entry !== 'index.ts').sort();
+  return entries
+    .filter((entry) => {
+      return entry.endsWith('.ts') && entry !== 'index.ts';
+    })
+    .sort();
 };
 
 describe('auth providers import registry leaves, not barrels', () => {
@@ -22,8 +26,8 @@ describe('auth providers import registry leaves, not barrels', () => {
       relative: 'authenticate/providers/authentication.provider.ts',
     });
 
-    expect(source).not.toMatch(/from '\.\.\/strategies';/);
-    expect(source).toMatch(/from '\.\.\/strategies\/strategy-registry';/);
+    expect(source).not.toMatch(/from '\.\.\/strategies(?:\/index\.ts)?';/);
+    expect(source).toMatch(/from '\.\.\/strategies\/strategy-registry\.ts';/);
   });
 
   test('AuthorizationProvider does not import the enforcers barrel', async () => {
@@ -31,8 +35,8 @@ describe('auth providers import registry leaves, not barrels', () => {
       relative: 'authorize/providers/authorization.provider.ts',
     });
 
-    expect(source).not.toMatch(/from '\.\.\/enforcers';/);
-    expect(source).toMatch(/from '\.\.\/enforcers\/enforcer-registry';/);
+    expect(source).not.toMatch(/from '\.\.\/enforcers(?:\/index\.ts)?';/);
+    expect(source).toMatch(/from '\.\.\/enforcers\/enforcer-registry\.ts';/);
   });
 
   test('AuthorizationProvider does not import IAuthUser from the authenticate barrel', async () => {
@@ -40,8 +44,8 @@ describe('auth providers import registry leaves, not barrels', () => {
       relative: 'authorize/providers/authorization.provider.ts',
     });
 
-    expect(source).not.toMatch(/from '\.\.\/\.\.\/authenticate';/);
-    expect(source).toMatch(/from '\.\.\/\.\.\/authenticate\/common\/types';/);
+    expect(source).not.toMatch(/from '\.\.\/\.\.\/authenticate(?:\/index\.ts)?';/);
+    expect(source).toMatch(/from '\.\.\/\.\.\/authenticate\/common\/types\/index\.ts';/);
   });
 
   test('AuthorizationEnforcerRegistry does not import IAuthUser from the authenticate barrel', async () => {
@@ -49,8 +53,8 @@ describe('auth providers import registry leaves, not barrels', () => {
       relative: 'authorize/enforcers/enforcer-registry.ts',
     });
 
-    expect(source).not.toMatch(/from '\.\.\/\.\.\/authenticate';/);
-    expect(source).toMatch(/from '\.\.\/\.\.\/authenticate\/common\/types';/);
+    expect(source).not.toMatch(/from '\.\.\/\.\.\/authenticate(?:\/index\.ts)?';/);
+    expect(source).toMatch(/from '\.\.\/\.\.\/authenticate\/common\/types\/index\.ts';/);
   });
 
   // authorize/common/types/ is transitively reached by both providers via '../common' - not one of
@@ -59,17 +63,19 @@ describe('auth providers import registry leaves, not barrels', () => {
   test('authorize common types does not import IAuthUser from the authenticate barrel', async () => {
     const files = await listTypeScriptFiles({ relative: 'authorize/common/types' });
     const sources = await Promise.all(
-      files.map((file) => readSource({ relative: `authorize/common/types/${file}` })),
+      files.map((file) => {
+        return readSource({ relative: `authorize/common/types/${file}` });
+      }),
     );
 
     for (const source of sources) {
-      expect(source).not.toMatch(/from '\.\.\/\.\.\/\.\.\/authenticate';/);
+      expect(source).not.toMatch(/from '\.\.\/\.\.\/\.\.\/authenticate(?:\/index\.ts)?';/);
     }
 
     expect(
-      sources.some((source) =>
-        /from '\.\.\/\.\.\/\.\.\/authenticate\/common\/types';/.test(source),
-      ),
+      sources.some((source) => {
+        return /from '\.\.\/\.\.\/\.\.\/authenticate\/common\/types\/index\.ts';/.test(source);
+      }),
     ).toBe(true);
   });
 });

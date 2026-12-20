@@ -1,15 +1,17 @@
-import { getError } from '@/modules/error';
+import { getError } from '#src/modules/error/index';
 import {
-  AesCipherNames,
   AESAlgorithms,
-  AesKeyUsages,
   type AESAlgorithmType,
+  AesCipherNames,
+  AesKeyUsages,
   type TAesCipherName,
   type TAesKeyUsage,
-} from './aes.constant';
+} from './aes.constant.ts';
 
 const IV_BYTES = 16;
+
 const TAG_BYTES = 16;
+
 const TAG_BITS = TAG_BYTES * 8;
 
 /** What `crypto.subtle` takes. Every array here is backed by an `ArrayBuffer`; none is shared memory. */

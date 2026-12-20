@@ -11,20 +11,26 @@ export {
   component,
   configuration,
   injectable,
-  InjectableUtility,
+  InjectableConfig,
   provide,
   service,
-} from '@/base/metadata/injectable';
-export { datasource, model, repository } from '@/base/metadata/persistents';
-export { inject } from '@/base/metadata/injectors';
-export { ArtifactBindingKeys } from '@/base/metadata/artifact-keys';
+} from '#src/decorators/injectable';
+export { datasource, model, repository } from '#src/decorators/persistents/index';
+
+// The stereotype and the transport a browser app needs to declare an IPC controller: neither carries a router or a server.
+export { controller } from '#src/decorators/routes/controller';
+export { ControllerTransports } from '#src/controllers/common/constants';
+export type { TControllerTransport } from '#src/controllers/common/constants';
+export type { IIPCControllerMetadata, TControllerMetadata } from '#src/helpers/inversion/index';
+export { inject } from '#src/decorators/injectors';
+export { ArtifactBindingKey } from '#src/decorators/artifact-keys';
 
 // A group of a package's classes, borrowed by an application - a browser kit defines its groups from here, not from the root barrel.
-export { ArtifactGroup } from '@/base/applications/artifact-group';
-export type { IArtifactGroup, IArtifactIndex } from '@/base/applications/common';
+export { ArtifactGroup } from '#src/applications/artifact-group';
+export type { IArtifactGroup, IArtifactIndex } from '#src/applications/common/index';
 
-export { ArtifactNamespaces, BindingNamespaces } from '@/common/bindings';
-export type { TBindingNamespace } from '@/common/bindings';
+export { ArtifactNamespaces, BindingNamespaces } from '#src/common/bindings';
+export type { TBindingNamespace } from '#src/common/bindings';
 
 /**
  * `CoreBindings` is deliberately NOT here. The namespaces above are the GRAMMAR of a binding key;
@@ -34,16 +40,16 @@ export type { TBindingNamespace } from '@/common/bindings';
  * another, with nothing failing until run time. It stays on the root barrel.
  */
 
-export { ArtifactTypes, BindingKeys, MetadataRegistry } from '@/helpers/inversion';
+export { ArtifactTypes, BindingKey, MetadataRegistry } from '#src/helpers/inversion/index';
 export type {
   ArtifactRegistry,
   ControllerRegistry,
   DatasourceRegistry,
-  GrpcControllerRegistry,
+  GRPCControllerRegistry,
   IArtifactMetadata,
   IArtifactRegistrationOptions,
   ModelRegistry,
   RepositoryRegistry,
-  RestControllerRegistry,
+  RESTControllerRegistry,
   TBindingScope,
-} from '@/helpers/inversion';
+} from '#src/helpers/inversion/index';

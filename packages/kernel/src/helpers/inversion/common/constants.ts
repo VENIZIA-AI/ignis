@@ -1,11 +1,11 @@
-import { BindingNamespaces } from '@/common/bindings';
+import { BindingNamespaces } from '#src/common/bindings';
+import { injectable } from '#src/decorators/injectable';
+import { SingletonRealm } from '#src/helpers/singleton-realm';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { ConstClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { TBindingScope } from '@venizia/ignis-inversion';
-import type { IArtifactRegistrationOptions } from './types/artifact';
-import { injectable } from '@/base/metadata/injectable';
-import { SingletonRealm } from '@/helpers/singleton-realm';
+import type { IArtifactRegistrationOptions } from './types/artifact.ts';
 
 /** What an application declares about an artifact type of its own: the binding namespace its classes get and the scope they bind with unless a class says otherwise. */
 export interface IArtifactTypeDefinition {
@@ -32,7 +32,9 @@ export class ArtifactTypes extends ConstClass {
   static #definitions(): Map<string, IArtifactTypeDefinition> {
     return SingletonRealm.resolve({
       key: 'artifact-type-definitions',
-      create: () => new Map<string, IArtifactTypeDefinition>(),
+      create: () => {
+        return new Map<string, IArtifactTypeDefinition>();
+      },
     });
   }
 
@@ -76,9 +78,9 @@ export class ArtifactTypes extends ConstClass {
       });
     }
 
-    const sharing = [...ArtifactTypes.#definitions().values()].find(
-      (definition) => definition.namespace === namespace && definition.type !== type,
-    );
+    const sharing = [...ArtifactTypes.#definitions().values()].find((definition) => {
+      return definition.namespace === namespace && definition.type !== type;
+    });
 
     if (sharing) {
       throw getError({
@@ -100,7 +102,9 @@ export class ArtifactTypes extends ConstClass {
 
     return <ApplicationType = unknown>(
       registration?: IArtifactRegistrationOptions<ApplicationType>,
-    ): ClassDecorator => injectable<ApplicationType>({ type, ...registration });
+    ): ClassDecorator => {
+      return injectable<ApplicationType>({ type, ...registration });
+    };
   }
 
   /** The names of the types `define` recorded, in the order they were defined. */

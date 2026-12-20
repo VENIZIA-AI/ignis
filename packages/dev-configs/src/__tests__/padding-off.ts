@@ -1,13 +1,19 @@
 import type { Linter } from 'eslint';
-import { LinesBetweenClassMembersRule, PaddingLineBetweenStatementsRule } from '../linters/rules';
+import {
+  BlankLineBetweenDeclarationsRule,
+  LinesBetweenClassMembersRule,
+  PaddingLineBetweenStatementsRule,
+} from '../linters/house';
 
 /**
- * Switches the padding rules off. The house rule tests compare the exact text a fixer writes, so the blank lines
- * `houseConfigs` would add after the fix are not what they assert.
+ * Switches the padding rules and `arrow-body-style` off. The house rule tests compare the exact text a fixer writes, so the
+ * blank lines and the arrow blocks `houseConfigs` would add after the fix are not what they assert.
  */
 export const PADDING_OFF: Linter.Config = {
   rules: {
     [PaddingLineBetweenStatementsRule.NAME]: 'off',
     [LinesBetweenClassMembersRule.NAME]: 'off',
+    [BlankLineBetweenDeclarationsRule.NAME]: 'off',
+    'arrow-body-style': 'off',
   },
 };

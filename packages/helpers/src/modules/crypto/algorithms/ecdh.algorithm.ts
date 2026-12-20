@@ -1,13 +1,20 @@
-import { getError } from '@/modules/error';
-import { AbstractCryptoAlgorithm } from './abstract.algorithm';
+import { getError } from '#src/modules/error/index';
+import { AbstractCryptoAlgorithm } from './abstract.algorithm.ts';
 
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' } as const;
+
 const CIPHER = 'AES-GCM' as const;
+
 const KEY_BITS = 256;
+
 const IV_BYTES = 12;
+
 const DEFAULT_HKDF_INFO = 'ignis-ecdh-p256-aes-256-gcm-v1';
+
 const SALT_BYTES = 32;
+
 const TAG_BITS = 128;
+
 const BASE64_CHUNK = 0x8000;
 
 /** The algorithm name of `ECDH`. */

@@ -1,7 +1,8 @@
 /** Kafka Producer Integration Test */
 
+import { DurationUnits } from '#src/common/constants/duration';
 import { jsonSerializer, serializersFrom, stringSerializer } from '@platformatic/kafka';
-import { KafkaProducerHelper } from '../../modules/queue/kafka';
+import { KafkaProducerHelper } from '../../modules/queue/kafka/index.ts';
 
 // --- Configuration - fill in your broker addresses and credentials ---
 
@@ -14,7 +15,9 @@ const SASL = {
 };
 
 const TOPIC = 'kaf-t1';
+
 const CLIENT_ID = process.argv[2] ?? 'ignis-test-producer';
+
 const INTERVAL_MS = Number(process.argv[3]) || 5000;
 
 // --- Producer ---
@@ -25,8 +28,8 @@ async function main() {
     bootstrapBrokers: BROKERS,
     serializers: { ...serializersFrom(jsonSerializer), key: stringSerializer },
     sasl: SASL,
-    connectTimeout: 60_000,
-    requestTimeout: 60_000,
+    connectTimeout: { value: 60, unit: DurationUnits.SECOND },
+    requestTimeout: { value: 60, unit: DurationUnits.SECOND },
     onBrokerConnect: () => {
       console.log(`[${CLIENT_ID}] Connected to Kafka.`);
     },

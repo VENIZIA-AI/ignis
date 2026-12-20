@@ -100,20 +100,20 @@ export class ComprehensiveOperatorTestService extends BaseTestService {
     // ================================================================
     // SECTION 8: JSON ADVANCED EDGE CASES
     // ================================================================
-    await nullAndBooleanCases.testJsonNullValue();
-    await combinedCases.testJsonDeeplyNestedPath();
-    await arrayCases.testJsonArrayMultipleIndices();
-    await nullAndBooleanCases.testJsonBooleanValue();
-    await arrayCases.testJsonEmptyArray();
-    await combinedCases.testJsonEmptyObject();
-    await stringCases.testJsonSpecialCharactersInValue();
+    await nullAndBooleanCases.testJSONNullValue();
+    await combinedCases.testJSONDeeplyNestedPath();
+    await arrayCases.testJSONArrayMultipleIndices();
+    await nullAndBooleanCases.testJSONBooleanValue();
+    await arrayCases.testJSONEmptyArray();
+    await combinedCases.testJSONEmptyObject();
+    await stringCases.testJSONSpecialCharactersInValue();
 
     // ================================================================
     // SECTION 9: SECURITY TESTS
     // ================================================================
-    await combinedCases.testSqlInjectionInValue();
-    await combinedCases.testSqlInjectionInLikePattern();
-    await combinedCases.testSqlInjectionInArrayValues();
+    await combinedCases.testSQLInjectionInValue();
+    await combinedCases.testSQLInjectionInLikePattern();
+    await combinedCases.testSQLInjectionInArrayValues();
     await combinedCases.testXssInDataStorage();
 
     // ================================================================

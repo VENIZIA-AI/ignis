@@ -1,18 +1,18 @@
-import { RelationTypes } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import { RelationTypes } from '@venizia/ignis-kernel';
 import { getTableName, is } from 'drizzle-orm';
 import type { AnyColumn, Table } from 'drizzle-orm';
 import { getTableConfig as getPgTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { getTableConfig as getSqliteTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
-import type { TRelationConfig } from './common';
-import { OneRelationSides } from './common/relation-sides';
+import type { TRelationConfig } from './common/index.ts';
+import { OneRelationSides } from './common/relation-sides.ts';
 import type {
   IForeignKeyLink,
   TColumns,
   TOneMetadata,
   TOneResolution,
-} from './common/relation-types';
+} from './common/relation-types.ts';
 
 /**
  * The `one` relations of one entity. Written `fields` and `references` are used as written;
@@ -23,7 +23,7 @@ import type {
  * there too. A `one` to its own table reads the self key only when it is the entity's sole fieldless
  * `one` to itself.
  */
-export class OneRelations {
+export class OneRelation {
   private readonly source: Table;
 
   /** Every fieldless `one` this entity declares to its own table. */
@@ -50,7 +50,7 @@ export class OneRelations {
         this.writtenFields.push(def.metadata.fields);
       } else if (
         def.schema === opts.source &&
-        OneRelations.isFieldless({ metadata: def.metadata })
+        OneRelation.isFieldless({ metadata: def.metadata })
       ) {
         this.selfReferences.push(def.name);
       }
@@ -109,19 +109,21 @@ export class OneRelations {
       });
     }
 
-    const owned = OneRelations.foreignKeysBetween({ from: source, to: target });
+    const owned = OneRelation.foreignKeysBetween({ from: source, to: target });
     const candidates =
       owned.length > 1
-        ? owned.filter(
-            (link) => !writtenFields.some((columns) => OneRelations.startsAt({ link, columns })),
-          )
+        ? owned.filter((link) => {
+            return !writtenFields.some((columns) => {
+              return OneRelation.startsAt({ link, columns });
+            });
+          })
         : owned;
 
     // One self key can back one of them only; read by every one, it hands the wrong row to the rest.
     if (target === source && selfReferences.length > 1) {
       const example =
         candidates.length === 1
-          ? ` (the one that walks the key back: ${OneRelations.reversedConfig({ link: candidates[0], source, target })})`
+          ? ` (the one that walks the key back: ${OneRelation.reversedConfig({ link: candidates[0], source, target })})`
           : '';
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -136,7 +138,9 @@ export class OneRelations {
     if (owned.length > 1) {
       const listed = candidates.length > 0 ? candidates : owned;
       const columns = listed
-        .map((link) => OneRelations.columnNames({ columns: link.columns }))
+        .map((link) => {
+          return OneRelation.columnNames({ columns: link.columns });
+        })
         .join(', ');
       const reason =
         candidates.length > 0
@@ -148,12 +152,18 @@ export class OneRelations {
       });
     }
 
-    const inverse = OneRelations.foreignKeysBetween({ from: target, to: source });
+    const inverse = OneRelation.foreignKeysBetween({ from: target, to: source });
 
     if (inverse.length > 1) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[createRelations] relation '${name}': ${inverse.length} foreign keys on ${targetName} reference ${sourceName} (${inverse.map((link) => OneRelations.columnNames({ columns: link.columns })).join(', ')}), so drizzle cannot tell which one this side pairs with | Pick one: write fields and references on this side, reversed - e.g. ${OneRelations.reversedConfig({ link: inverse[0], source, target })}`,
+        message: `[createRelations] relation '${name}': ${inverse.length} foreign keys on ${targetName} reference ${sourceName} (${inverse
+          .map((link) => {
+            return OneRelation.columnNames({ columns: link.columns });
+          })
+          .join(
+            ', ',
+          )}), so drizzle cannot tell which one this side pairs with | Pick one: write fields and references on this side, reversed - e.g. ${OneRelation.reversedConfig({ link: inverse[0], source, target })}`,
       });
     }
 
@@ -161,7 +171,7 @@ export class OneRelations {
       if (metadata?.relationName) {
         throw getError({
           statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-          message: `[createRelations] relation '${name}' is the inverse side of a one-to-one - the foreign key (${OneRelations.columnNames({ columns: inverse[0].columns })}) is on ${targetName} | drizzle pairs an inverse one() by table, never by relationName. Remove relationName, or write fields and references on this side, reversed: ${OneRelations.reversedConfig({ link: inverse[0], source, target })}`,
+          message: `[createRelations] relation '${name}' is the inverse side of a one-to-one - the foreign key (${OneRelation.columnNames({ columns: inverse[0].columns })}) is on ${targetName} | drizzle pairs an inverse one() by table, never by relationName. Remove relationName, or write fields and references on this side, reversed: ${OneRelation.reversedConfig({ link: inverse[0], source, target })}`,
         });
       }
 
@@ -190,11 +200,13 @@ export class OneRelations {
     }> = [];
 
     if (is(from, PgTable)) {
-      references = getPgTableConfig(from).foreignKeys.map((foreignKey) => foreignKey.reference());
+      references = getPgTableConfig(from).foreignKeys.map((foreignKey) => {
+        return foreignKey.reference();
+      });
     } else if (is(from, SQLiteTable)) {
-      references = getSqliteTableConfig(from).foreignKeys.map((foreignKey) =>
-        foreignKey.reference(),
-      );
+      references = getSqliteTableConfig(from).foreignKeys.map((foreignKey) => {
+        return foreignKey.reference();
+      });
     }
 
     const links: Array<IForeignKeyLink> = [];
@@ -204,8 +216,8 @@ export class OneRelations {
 
       if (
         foreignTable === to &&
-        OneRelations.isNonEmpty(columns) &&
-        OneRelations.isNonEmpty(foreignColumns)
+        OneRelation.isNonEmpty(columns) &&
+        OneRelation.isNonEmpty(foreignColumns)
       ) {
         links.push({ columns, foreignColumns });
       }
@@ -215,11 +227,19 @@ export class OneRelations {
   }
 
   private static columnNames(opts: { columns: Array<AnyColumn> }): string {
-    return opts.columns.map((column) => column.name).join(', ');
+    return opts.columns
+      .map((column) => {
+        return column.name;
+      })
+      .join(', ');
   }
 
   private static qualifiedNames(opts: { table: Table; columns: Array<AnyColumn> }): string {
-    return opts.columns.map((column) => `${getTableName(opts.table)}.${column.name}`).join(', ');
+    return opts.columns
+      .map((column) => {
+        return `${getTableName(opts.table)}.${column.name}`;
+      })
+      .join(', ');
   }
 
   /** The written form that walks `link` back from the table it references: `fields [users.id] references [profiles.user_id]`. */
@@ -229,8 +249,8 @@ export class OneRelations {
     target: Table;
   }): string {
     const { link, source, target } = opts;
-    const fields = OneRelations.qualifiedNames({ table: source, columns: link.foreignColumns });
-    const references = OneRelations.qualifiedNames({ table: target, columns: link.columns });
+    const fields = OneRelation.qualifiedNames({ table: source, columns: link.foreignColumns });
+    const references = OneRelation.qualifiedNames({ table: target, columns: link.columns });
 
     return `fields [${fields}] references [${references}]`;
   }
@@ -241,7 +261,9 @@ export class OneRelations {
 
     return (
       link.columns.length === columns.length &&
-      link.columns.every((column, index) => column === columns[index])
+      link.columns.every((column, index) => {
+        return column === columns[index];
+      })
     );
   }
 

@@ -1,13 +1,14 @@
-import { describe, expect, test } from 'bun:test';
-import { model, type TFilter } from '@venizia/ignis-kernel';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import { ReadableSearchRepository } from '#src/search/core/repositories/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
-import { ReadableSearchRepository } from '@/search/core/repositories';
-import { SearchModes } from '@/search/core/repositories/common';
-import { MeilisearchDataSource } from '@/search/meilisearch';
-import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client';
-import { FakeSearchDataSource } from '../repositories/fake-search-connector';
+import { model, type TFilter } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 /**
  * A request filter that names a hidden field is refused exactly as the same filter with a missing name in its place: the
@@ -42,7 +43,9 @@ const typesense = (): { repository: TRepository; engineCalls: () => number } => 
     repository: new ReadableSearchRepository(dataSource, {
       entityClass: FirstRefusalDocument,
     }),
-    engineCalls: () => dataSource.fakeConnector.searchCalls.length,
+    engineCalls: () => {
+      return dataSource.fakeConnector.searchCalls.length;
+    },
   };
 };
 
@@ -52,7 +55,7 @@ const meilisearch = async (): Promise<{ repository: TRepository; engineCalls: ()
   const connector = new MeilisearchConnector({
     name: `first-refusal-meili-${sequence}`,
     host: 'http://localhost:7700',
-    taskIntervalMs: 1,
+    taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
     client,
   });
 
@@ -70,12 +73,19 @@ const meilisearch = async (): Promise<{ repository: TRepository; engineCalls: ()
 
   return {
     repository: new ReadableSearchRepository(dataSource, { entityClass: FirstRefusalDocument }),
-    engineCalls: () => client.searchCalls.length,
+    engineCalls: () => {
+      return client.searchCalls.length;
+    },
   };
 };
 
 const ENGINES = [
-  ['Typesense', async () => typesense()],
+  [
+    'Typesense',
+    async () => {
+      return typesense();
+    },
+  ],
   ['Meilisearch', meilisearch],
 ] as const;
 
@@ -112,8 +122,9 @@ const queryRefusal = async (repository: TRepository, filter: TFilter) => {
   throw new Error('expected the query to refuse the filter');
 };
 
-const renamed = (filter: object, from: string, to: string): TFilter =>
-  JSON.parse(JSON.stringify(filter).replaceAll(from, to));
+const renamed = (filter: object, from: string, to: string): TFilter => {
+  return JSON.parse(JSON.stringify(filter).replaceAll(from, to));
+};
 
 describe.each(ENGINES)('%s', (_engine, make) => {
   test('an order on a field the collection does not declare is refused before the engine, worded as a hidden one is', async () => {
@@ -173,16 +184,18 @@ describe.each(ENGINES)('%s', (_engine, make) => {
   test('a filter with a missing name and no hidden one is left to the query, which refuses it itself', async () => {
     const { repository } = await make();
 
-    expect(() =>
-      repository.assertRequestFilter({ filter: { where: { nope: 1 }, order: ['zzz ASC'] } }),
-    ).not.toThrow();
+    expect(() => {
+      return repository.assertRequestFilter({ filter: { where: { nope: 1 }, order: ['zzz ASC'] } });
+    }).not.toThrow();
   });
 
   test('a filter on visible fields passes and reaches the engine', async () => {
     const { repository, engineCalls } = await make();
     const filter = { where: { status: 'a', or: [{ title: 'b' }] }, order: ['title ASC'] };
 
-    expect(() => repository.assertRequestFilter({ filter })).not.toThrow();
+    expect(() => {
+      return repository.assertRequestFilter({ filter });
+    }).not.toThrow();
 
     await repository.search({
       mode: SearchModes.KEYWORD,

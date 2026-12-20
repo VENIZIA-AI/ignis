@@ -1,3 +1,11 @@
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   DEFAULT_LIMIT,
@@ -8,18 +16,10 @@ import {
   ScopeOperations,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import type { TRelationConfig } from '@/relational/core/models/common';
-import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '@/relational/postgres/models';
-import { PGliteDefaultRepository } from './pglite-repositories';
-import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import type { PGlite } from '@electric-sql/pglite';
-import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../fixtures/empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 /**
  * `@model` settings.access reaches every repository verb (see `pglite-scope-filter.test.ts`)
@@ -30,9 +30,13 @@ import { EmptyPGlite } from '../fixtures/empty-pglite';
  * resolving each relation's OWN `access` from its OWN `@model` settings.
  */
 const MERCHANT_TABLE = 'scope_include_merchant';
+
 const PRODUCT_TABLE = 'scope_include_product';
+
 const PRODUCT_OPEN_TABLE = 'scope_include_product_open';
+
 const PRODUCT_ALLOW_TABLE = 'scope_include_product_allow';
+
 const REVIEW_TABLE = 'scope_include_review';
 
 const merchantTable = pgTable(MERCHANT_TABLE, {
@@ -141,8 +145,11 @@ class ScopeResolutionError extends Error {}
 type TTenantState = TNullable<string> | '__throw__';
 
 let currentMerchantTenant: TTenantState = 'tenant-a';
+
 let currentProductTenant: TTenantState = 'tenant-a';
+
 let currentAllowProductTenant: TNullable<string> = null;
+
 let currentReviewTenant: TTenantState = 'tenant-a';
 
 /** What the product and review resolvers were called with: an included relation is a READ. */
@@ -167,7 +174,9 @@ let includeCalls: Array<unknown> = [];
 })
 class ScopeIncludeMerchantEntity extends BasePostgresEntity<typeof merchantTable> {
   static override schema = merchantTable;
-  static override relations = (): TRelationConfig[] => merchantRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return merchantRelationsConfig;
+  };
 }
 
 @model({
@@ -193,14 +202,18 @@ class ScopeIncludeMerchantEntity extends BasePostgresEntity<typeof merchantTable
 })
 class ScopeIncludeProductEntity extends BasePostgresEntity<typeof productTable> {
   static override schema = productTable;
-  static override relations = (): TRelationConfig[] => productRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return productRelationsConfig;
+  };
 }
 
 /** No `settings.access` at all - the control group for "a child with no access is unaffected". */
 @model({ name: PRODUCT_OPEN_TABLE, type: 'entity' })
 class ScopeIncludeProductOpenEntity extends BasePostgresEntity<typeof productOpenTable> {
   static override schema = productOpenTable;
-  static override relations = (): TRelationConfig[] => productOpenRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return productOpenRelationsConfig;
+  };
 }
 
 @model({
@@ -208,17 +221,20 @@ class ScopeIncludeProductOpenEntity extends BasePostgresEntity<typeof productOpe
   type: 'entity',
   settings: {
     access: {
-      resolve: () =>
-        currentAllowProductTenant == null
+      resolve: () => {
+        return currentAllowProductTenant == null
           ? currentAllowProductTenant
-          : { tenant: currentAllowProductTenant },
+          : { tenant: currentAllowProductTenant };
+      },
       onMissing: ScopeFilterMissingBehaviors.ALLOW,
     },
   },
 })
 class ScopeIncludeProductAllowEntity extends BasePostgresEntity<typeof productAllowTable> {
   static override schema = productAllowTable;
-  static override relations = (): TRelationConfig[] => productAllowRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return productAllowRelationsConfig;
+  };
 }
 
 @model({
@@ -238,25 +254,31 @@ class ScopeIncludeProductAllowEntity extends BasePostgresEntity<typeof productAl
 })
 class ScopeIncludeReviewEntity extends BasePostgresEntity<typeof reviewTable> {
   static override schema = reviewTable;
-  static override relations = (): TRelationConfig[] => [];
+  static override relations = (): TRelationConfig[] => {
+    return [];
+  };
 }
 
 const merchantRelationsBuilt = RelationsFactory.create({
   source: merchantTable,
   relations: merchantRelationsConfig,
 });
+
 const productRelationsBuilt = RelationsFactory.create({
   source: productTable,
   relations: productRelationsConfig,
 });
+
 const productOpenRelationsBuilt = RelationsFactory.create({
   source: productOpenTable,
   relations: productOpenRelationsConfig,
 });
+
 const productAllowRelationsBuilt = RelationsFactory.create({
   source: productAllowTable,
   relations: productAllowRelationsConfig,
 });
+
 const reviewRelationsBuilt = RelationsFactory.create({
   source: reviewTable,
   relations: reviewRelationsConfig,
@@ -314,7 +336,9 @@ interface IMerchantRow {
 }
 
 let client: PGlite;
+
 let dataSource: ScopeIncludeDataSource;
+
 let merchantRepository: PGliteDefaultRepository<typeof merchantTable>;
 
 beforeAll(async () => {
@@ -440,10 +464,13 @@ describe('toInclude - the leak, proven closed', () => {
 
     // Proves the seed data can leak at all - if this assertion ever stops holding, the "fixed"
     // assertion below would be meaningless (nothing to catch).
-    expect(merchant.openProducts?.map((row) => row.name).sort()).toEqual([
-      'open-a-product',
-      'open-leaked-b-product-under-a',
-    ]);
+    expect(
+      merchant.openProducts
+        ?.map((row) => {
+          return row.name;
+        })
+        .sort(),
+    ).toEqual(['open-a-product', 'open-leaked-b-product-under-a']);
   });
 
   test('the fix: a scoped relation excludes the other tenant despite sharing the parent FK', async () => {
@@ -451,7 +478,11 @@ describe('toInclude - the leak, proven closed', () => {
       filter: { where: { id: 1 }, include: [{ relation: 'products' }] },
     });
 
-    expect(merchant.products?.map((row) => row.name)).toEqual(['a-product']);
+    expect(
+      merchant.products?.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a-product']);
   });
 });
 
@@ -478,10 +509,13 @@ describe('toInclude - relation-level shouldSkipDefaultFilter removes defaultFilt
       },
     });
 
-    expect(merchant.products?.map((row) => row.name).sort()).toEqual([
-      'a-product',
-      'hidden-by-default',
-    ]);
+    expect(
+      merchant.products
+        ?.map((row) => {
+          return row.name;
+        })
+        .sort(),
+    ).toEqual(['a-product', 'hidden-by-default']);
   });
 });
 
@@ -503,10 +537,13 @@ describe("toInclude - onMissing: 'deny' (the default) vs 'allow'", () => {
       filter: { where: { id: 1 }, include: [{ relation: 'allowProducts' }] },
     });
 
-    expect(merchant.allowProducts?.map((row) => row.name).sort()).toEqual([
-      'allow-a-product',
-      'allow-b-product-under-a',
-    ]);
+    expect(
+      merchant.allowProducts
+        ?.map((row) => {
+          return row.name;
+        })
+        .sort(),
+    ).toEqual(['allow-a-product', 'allow-b-product-under-a']);
   });
 });
 
@@ -516,10 +553,13 @@ describe('toInclude - a child with no scopeFilter is unaffected', () => {
       filter: { where: { id: 1 }, include: [{ relation: 'openProducts' }] },
     });
 
-    expect(merchant.openProducts?.map((row) => row.name).sort()).toEqual([
-      'open-a-product',
-      'open-leaked-b-product-under-a',
-    ]);
+    expect(
+      merchant.openProducts
+        ?.map((row) => {
+          return row.name;
+        })
+        .sort(),
+    ).toEqual(['open-a-product', 'open-leaked-b-product-under-a']);
   });
 
   test('byte-identical: with no scopeFilter, the compiled query options carry no `where` at all', () => {
@@ -555,7 +595,11 @@ describe('toInclude - a relation of a relation is scoped at every level', () => 
 
     const [product] = merchant.products ?? [];
     expect(product?.name).toBe('a-product');
-    expect(product?.reviews?.map((review) => review.body)).toEqual(['good a review']);
+    expect(
+      product?.reviews?.map((review) => {
+        return review.body;
+      }),
+    ).toEqual(['good a review']);
   });
 
   test('nested include denies when the nested scope cannot be resolved', async () => {

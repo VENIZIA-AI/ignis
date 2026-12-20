@@ -1,26 +1,30 @@
-import { describe, expect, test } from 'bun:test';
+import { JWSTokenService } from '#src/components/auth/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
 import { SignJWT } from 'jose';
-import { JWSTokenService } from '@/components/auth';
 
 const JWT_SECRET = 'jwt-secret-that-is-long-enough-for-hs256';
+
 const APPLICATION_SECRET = '0123456789abcdef0123456789abcdef';
 
 const service = new JWSTokenService({
   jwtSecret: JWT_SECRET,
-  getTokenExpiresFn: () => 3600,
+  getTokenExpiresFn: () => {
+    return 3600;
+  },
   claims: { issuer: 'test-issuer', audience: 'test-audience' },
   applicationSecret: APPLICATION_SECRET,
 });
 
 /** A token signed with the service's own secret around the given claims, as an issuer other than `generate` would write it. */
-const sign = (claims: Record<string, unknown>) =>
-  new SignJWT(claims)
+const sign = (claims: Record<string, unknown>) => {
+  return new SignJWT(claims)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuer('test-issuer')
     .setAudience('test-audience')
     .setExpirationTime('1h')
     .sign(new TextEncoder().encode(JWT_SECRET));
+};
 
 const refusal = async (task: Promise<unknown>) => {
   try {

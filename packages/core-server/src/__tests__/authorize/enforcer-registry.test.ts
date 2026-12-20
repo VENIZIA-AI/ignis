@@ -1,13 +1,13 @@
-import { describe, test, expect } from 'bun:test';
 import {
+  AuthorizationEnforcerRegistry,
   AuthorizationEnforcerTypes,
   AuthorizeBindingKeys,
-  BindingKeys,
+  BindingKey,
+  Container,
 } from '@venizia/ignis-kernel';
-import { AuthorizationEnforcerRegistry } from '@venizia/ignis-kernel';
 import type { IAuthorizeOptions } from '@venizia/ignis-kernel';
-import { Container } from '@venizia/ignis-kernel';
-import { createFreshRegistry, TestAuthorizationEnforcer } from './helpers';
+import { describe, expect, test } from 'bun:test';
+import { createFreshRegistry, TestAuthorizationEnforcer } from './helpers.ts';
 
 describe('AuthorizationEnforcerRegistry', () => {
   test('should be a singleton', () => {
@@ -49,7 +49,7 @@ describe('AuthorizationEnforcerRegistry', () => {
       });
 
       const isBound = container.isBound({
-        key: BindingKeys.build<unknown>({ key: 'authorization.enforcer.test' }),
+        key: BindingKey.build<unknown>({ key: 'authorization.enforcer.test' }),
       });
       expect(isBound).toBe(true);
     });
@@ -107,10 +107,10 @@ describe('AuthorizationEnforcerRegistry', () => {
       });
 
       const isBoundTest = container.isBound({
-        key: BindingKeys.build<unknown>({ key: 'authorization.enforcer.test' }),
+        key: BindingKey.build<unknown>({ key: 'authorization.enforcer.test' }),
       });
       const isBoundCustom = container.isBound({
-        key: BindingKeys.build<unknown>({ key: 'authorization.enforcer.custom' }),
+        key: BindingKey.build<unknown>({ key: 'authorization.enforcer.custom' }),
       });
       expect(isBoundTest).toBe(true);
       expect(isBoundCustom).toBe(true);

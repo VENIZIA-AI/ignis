@@ -26,7 +26,7 @@ Supabase is unmodified PostgreSQL, so it is not a separate connector: it varies 
 | `@venizia/ignis-connectors/postgres/node-postgres` | `NodePostgresDriver` | `pg` |
 | `@venizia/ignis-connectors/postgres/postgres-js` | `PostgresJsDriver` | `postgres` |
 | `@venizia/ignis-connectors/postgres/pglite` | `PGliteDriver` | `@electric-sql/pglite` |
-| `@venizia/ignis-connectors/postgres/supabase` | `PoolerModes`, `SupabasePooler`, `SupabaseRls`, Supabase role re-exports | `drizzle-orm/supabase` |
+| `@venizia/ignis-connectors/postgres/supabase` | `PoolerModes`, `SupabasePooler`, `SupabaseRLS`, Supabase role re-exports | `drizzle-orm/supabase` |
 
 ## Naming the Driver Class
 
@@ -178,15 +178,15 @@ export class SupabaseDataSource extends BasePostgresDataSource<IDataSourceConfig
 
 ### Row Level Security
 
-`SupabaseRls.withAuthContext` sets the Supabase auth context for the remainder of **one transaction**, so `auth.uid()` resolves inside RLS policies:
+`SupabaseRLS.withAuthContext` sets the Supabase auth context for the remainder of **one transaction**, so `auth.uid()` resolves inside RLS policies:
 
 ```typescript
-import { SupabaseRls } from '@venizia/ignis-connectors/postgres/supabase';
+import { SupabaseRLS } from '@venizia/ignis-connectors/postgres/supabase';
 
 const transaction = await this.dataSource.beginTransaction();
 try {
   // role defaults to claims.role (PostgREST semantics); pass it explicitly to override
-  await SupabaseRls.withAuthContext({ transaction, claims: jwtPayload });
+  await SupabaseRLS.withAuthContext({ transaction, claims: jwtPayload });
 
   await this.orderRepository.create({ data, options: { transaction } });
   await transaction.commit();

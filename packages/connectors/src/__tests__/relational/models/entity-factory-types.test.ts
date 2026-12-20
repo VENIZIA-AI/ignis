@@ -1,7 +1,7 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 /**
  * What `defineEntity` promises is that a WRONG shape stops compiling, which a runtime test cannot
@@ -13,7 +13,9 @@ import { SpawnUtility } from '@venizia/dev-configs/testing';
  * fails. A refusal cannot pass for an unrelated reason, because nothing else in a probe errors.
  */
 const PACKAGE_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+
 const TSC = path.resolve(PACKAGE_ROOT, '..', '..', 'node_modules', 'typescript', 'bin', 'tsc');
+
 const POSTGRES = `${PACKAGE_ROOT}/src/relational/postgres`;
 
 const PRELUDE = `
@@ -210,11 +212,14 @@ export const wrongChild: TCycleFeature = { id: 'f', policyId: 'p', parentId: nul
 
 /** Must fail: if it compiles clean, the compiler never looked, and every clean probe proves nothing. */
 const CANARY = 'canary';
+
 const CANARY_BODY = "export const canary: number = 'not a number';\n";
 
 let probeDirectory: string;
+
 /** Probe name -> the compiler's complaints about that probe's file. */
 let errorsByProbe: Record<string, Array<string>>;
+
 let compilerOutput = '';
 
 describe('defineEntity keeps the compiler strict', () => {
@@ -226,9 +231,9 @@ describe('defineEntity keeps the compiler strict', () => {
 
     const probeEntries = [...Object.entries(PROBES), [CANARY, CANARY_BODY]];
     await Promise.all(
-      probeEntries.map(([name, body]) =>
-        writeFile(path.join(probeDirectory, `${name}.probe.ts`), body),
-      ),
+      probeEntries.map(([name, body]) => {
+        return writeFile(path.join(probeDirectory, `${name}.probe.ts`), body);
+      }),
     );
 
     // Declarations are emitted, as a consumer's build does: a factory-built class that cannot be
@@ -248,11 +253,13 @@ describe('defineEntity keeps the compiler strict', () => {
           incremental: false,
         },
         include: [],
-        files: probeEntries.map(([name]) => path.join(probeDirectory, `${name}.probe.ts`)),
+        files: probeEntries.map(([name]) => {
+          return path.join(probeDirectory, `${name}.probe.ts`);
+        }),
       }),
     );
 
-    const result = SpawnUtility.spawnSyncBounded({
+    const result = Spawn.syncBounded({
       cmd: [process.execPath, TSC, '-p', configPath],
       cwd: PACKAGE_ROOT,
       stdout: 'pipe',
@@ -260,14 +267,22 @@ describe('defineEntity keeps the compiler strict', () => {
     });
 
     compilerOutput = `${result.stdout.toString()}${result.stderr.toString()}`;
-    errorsByProbe = Object.fromEntries(probeEntries.map(([name]) => [name, []]));
+    errorsByProbe = Object.fromEntries(
+      probeEntries.map(([name]) => {
+        return [name, []];
+      }),
+    );
 
     const lines = compilerOutput.split('\n');
 
     for (const line of lines) {
       const owner = probeEntries
-        .map(([name]) => name)
-        .find((name) => line.includes(`/${name}.probe.ts`));
+        .map(([name]) => {
+          return name;
+        })
+        .find((name) => {
+          return line.includes(`/${name}.probe.ts`);
+        });
 
       if (owner && line.includes('error TS')) {
         errorsByProbe[owner].push(line);

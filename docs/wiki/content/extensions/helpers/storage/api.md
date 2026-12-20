@@ -12,16 +12,16 @@ Every public method takes one options object with nested refs: `{ bucket: { name
 
 **Files:**
 
-- [`packages/helpers/src/modules/storage/base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base/base.ts) - `BaseStorageHelper`
+- [`packages/helpers/src/modules/storage/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base.ts) - `BaseStorageHelper`
 - [`packages/helpers/src/modules/storage/bun-s3/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/helper.ts) - `BunS3Helper`
-- [`packages/helpers/src/modules/storage/bun-s3/utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/utility.ts) - `buildSignedRequest` (AWS SigV4 for bucket management)
+- [`packages/helpers/src/modules/storage/bun-s3/s3-signature.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/s3-signature.ts) - `buildSignedRequest` (AWS SigV4 for bucket management)
 - [`packages/helpers/src/modules/storage/disk/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/disk/helper.ts) - `DiskHelper`
 - [`packages/helpers/src/modules/storage/in-memory/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/in-memory/helper.ts) - `MemoryStorageHelper`
 - [`packages/helpers/src/modules/storage/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/common/types.ts) - `IStorageHelper` and every option/result type
 - [`packages/helpers/src/modules/storage/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/common/constants.ts) - `StoragePresignDefaults`, `StoragePresignLimits`, `StorageConcurrency`
 - [`packages/helpers/src/modules/storage/common/errors.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/common/errors.ts) - `StorageErrors`
-- [`packages/helpers/src/modules/storage/common/utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/common/utility.ts) - `StorageUtility` (`isNotFoundError`, `isPreconditionFailedError`, `realVersionId`, `toExpirySeconds`)
-- [`packages/helpers/src/common/constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts) - `ContentTypeTable`, `MimeTypes`
+- [`packages/helpers/src/modules/storage/common/storage-result.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/common/storage-result.ts) - `StorageResult` (`isNotFoundError`, `isPreconditionFailedError`, `realVersionId`, `toExpirySeconds`)
+- [`packages/helpers/src/common/constants/mime.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/mime.ts) - `ContentTypeTable`, `MIMETypes`
 
 ## Find what you need
 
@@ -91,7 +91,7 @@ import type { IBunS3HelperOptions } from '@venizia/ignis-helpers/bun-s3';
 
 ## BaseStorageHelper
 
-`Source ->` [`packages/helpers/src/modules/storage/base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base/base.ts)
+`Source ->` [`packages/helpers/src/modules/storage/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base.ts)
 
 Abstract class extending `BaseHelper`, implementing `IStorageHelper`. Provides name/path validation, MIME type detection, and the `upload()` template method.
 
@@ -119,7 +119,7 @@ class ContentTypeTable {
 }
 ```
 
-The extension-to-content-type table lives on `ContentTypeTable` in `@venizia/ignis-helpers/common`, not on `BaseStorageHelper`. `getMimeType()` is a one-line delegate to `ContentTypeTable.resolve`.
+The extension-to-content-type table lives on `ContentTypeTable` in `@venizia/ignis-helpers/common`, not on `BaseStorageHelper`. `getMIMEType()` is a one-line delegate to `ContentTypeTable.resolve`.
 
 | Extension | MIME Type | Extension | MIME Type |
 |-----------|-----------|-----------|-----------|
@@ -149,18 +149,18 @@ Default folder nesting allowed by `isValidObjectKey()` and `upload()` when the c
 
 ### Methods
 
-#### getMimeType
+#### getMIMEType
 
 ```typescript
-getMimeType(opts: { filename: string }): string
+getMIMEType(opts: { filename: string }): string
 ```
 
 Takes the tail after the last dot, lowercases it, and looks it up in `ContentTypeTable.BY_EXTENSION`. `node:path` is deliberately not used, so the table stays reachable from the browser-pure `./common` subpath.
 
 ```typescript
-storage.getMimeType({ filename: 'photo.jpg' });    // 'image/jpeg'
-storage.getMimeType({ filename: 'data.csv' });     // 'text/csv'
-storage.getMimeType({ filename: 'unknown.xyz' });  // 'application/octet-stream'
+storage.getMIMEType({ filename: 'photo.jpg' });    // 'image/jpeg'
+storage.getMIMEType({ filename: 'data.csv' });     // 'text/csv'
+storage.getMIMEType({ filename: 'unknown.xyz' });  // 'application/octet-stream'
 ```
 
 **Returns:** content type string, or `'application/octet-stream'` if unrecognized.
@@ -244,7 +244,7 @@ storage.isValidObjectKey({ object: { key: 'folder/file.pdf/' } });  // false -- 
 getMediaType(opts: { mimeType: string }): string
 ```
 
-Categorizes a MIME type using the `MimeTypes` const-class: `UNKNOWN`, `IMAGE`, `VIDEO`, `TEXT`. It lowercases `mimeType` first, then checks whether it starts with `image`, `video`, or `text`.
+Categorizes a MIME type using the `MIMETypes` const-class: `UNKNOWN`, `IMAGE`, `VIDEO`, `TEXT`. It lowercases `mimeType` first, then checks whether it starts with `image`, `video`, or `text`.
 
 ```typescript
 storage.getMediaType({ mimeType: 'image/png' });        // 'image'
@@ -321,7 +321,7 @@ writeStream(
 
 - **`getObjectStream` returns a web stream**, which is what a `Response` body wants. `range` includes `end`, exactly like the HTTP header. The base class does not implement it (a custom helper overrides it, or the call throws `is not supported by this helper`); `BunS3Helper` and `DiskHelper` each have a native ranged read.
 - **`getObjectStream` can require the content it reads.** `IStorageReadCondition` is `{ ifMatch?: string; versionId?: string }`: read only if the object still has this ETag, or read this exact version. Other content fails with `StorageErrors.PRECONDITION_FAILED` (`412`). `DiskHelper` has no ETag or versions, so it refuses a conditional read with an error.
-- **`writeStream` writes an object without its body landing in this process.** The base implementation buffers, which is the thing to avoid, so `BunS3Helper` overrides it and hands Bun the stream directly. `contentType` falls back to `getMimeType({ filename: object.key })`.
+- **`writeStream` writes an object without its body landing in this process.** The base implementation buffers, which is the thing to avoid, so `BunS3Helper` overrides it and hands Bun the stream directly. `contentType` falls back to `getMIMEType({ filename: object.key })`.
 
 ### Protected extension points (implemented per backend)
 
@@ -395,7 +395,7 @@ class StorageHelperClassName {
 
 The thrown message names the calling class and the method, so the error tells you which backend to swap rather than returning `undefined` or a broken link. `BunS3Helper` overrides all five (`presignPut`, `presignGet`, `presignPost` and the two tag methods). `DiskHelper` has no object storage to presign against, so it inherits the throw.
 
-`expiresIn` is an `IDuration` (`{ unit, value }`), not a number of seconds. The helper converts it with `StorageUtility.toExpirySeconds`, which rounds up to whole seconds.
+`expiresIn` is an `IDuration` (`{ unit, value }`), not a number of seconds. The helper converts it with `StorageResult.toExpirySeconds`, which rounds up to whole seconds.
 
 | Method | `expiresIn` default | Notes |
 |---|---|---|
@@ -404,7 +404,7 @@ The thrown message names the calling class and the method, so the error tells yo
 | `presignGet` | `StoragePresignDefaults.GET_EXPIRES_IN` (1 minute) | Can override the download's response headers |
 
 - `presignPut`: `tagging` and `contentLength` are SIGNED - see [below](#signing-a-tag-set-and-a-size). `contentType` pins the stored content type; unsigned, the uploader picks it. `presignPost` is the ceiling variant: see [below](#presignpost).
-- `presignPost`: `maxBytes` is a ceiling the storage enforces, `contentType` is optional. It answers `IPostPolicy` (`postURL`, `formData`, `expiresAt`).
+- `presignPost`: `maxSize` is a ceiling the storage enforces, `contentType` is optional. It answers `IPostPolicy` (`postURL`, `formData`, `expiresAt`).
 - `presignGet`: `responseContentType` and `responseContentDisposition` override the `Content-Type` and `Content-Disposition` the download responds with.
 
 #### presignPost
@@ -413,13 +413,13 @@ The thrown message names the calling class and the method, so the error tells yo
 const policy = await storage.presignPost({
   bucket: { name: 'imports' },
   object: { key: 'pending/q1-workbook.csv' },
-  maxBytes: 5 * 1024 * 1024,
+  maxSize: { value: 5, unit: SizeUnits.MEGABYTE },
   contentType: 'text/csv',
 });
 // policy: { postURL, formData, expiresAt }
 ```
 
-A browser posts a form to `postURL` with `formData` and the file. A file over `maxBytes` is refused by the storage; use it instead of `presignPut` when you need a ceiling rather than an exact size. `BunS3Helper` implements it; the base throws.
+A browser posts a form to `postURL` with `formData` and the file. A file over `maxSize` is refused by the storage; use it instead of `presignPut` when you need a ceiling rather than an exact size. `BunS3Helper` implements it; the base throws.
 
 #### Signing a tag set, a size and a type {#signing-a-tag-set-and-a-size}
 
@@ -486,7 +486,7 @@ S3-compatible object storage using Bun's native `S3Client`. Extends `BaseStorage
 > [!IMPORTANT]
 > Requires the **Bun runtime** - `bun:S3Client` exists only on Bun.
 
-- **Bucket management is hand-built.** `getBuckets`, `createBucket`, and `removeBucket` use AWS Signature V4 signed `fetch()` requests via `S3SignatureUtility.buildSignedRequest()`, because Bun's `S3Client` has no bucket-management API.
+- **Bucket management is hand-built.** `getBuckets`, `createBucket`, and `removeBucket` use AWS Signature V4 signed `fetch()` requests via `S3Signature.buildSignedRequest()`, because Bun's `S3Client` has no bucket-management API.
 - **Object operations use the native SDK.** `upload`'s `writeObject`, `getObject`, `getStat`, `removeObject`, `removeObjects`, and `listObjects` all call Bun's native `S3Client` methods.
 
 ### Constructor
@@ -501,7 +501,7 @@ interface IBunS3HelperOptions extends IStorageHelperOptions {
   sessionToken?: string;
   endpoint: { default: string; public?: string };
   virtualHostedStyle?: boolean;
-  partSize?: number;
+  partSize?: ISize;
   queueSize?: number;
   retry?: number;
 }
@@ -518,7 +518,7 @@ Creates a Bun `S3Client` for object operations and keeps the credentials separat
 | `options.sessionToken` | `string` | - | Optional session token for temporary credentials. |
 | `options.endpoint.public` | `string` | `endpoint.default` | The host a BROWSER is handed. Only presigned URLs and POST policies use it. |
 | `options.virtualHostedStyle` | `boolean` | `false` | Addresses objects as `https://{bucket}.{endpoint}/{key}`. |
-| `options.partSize` | `number` | Bun's own default | Multipart part size in bytes. |
+| `options.partSize` | `ISize` | Bun's own default | Multipart part size. |
 | `options.queueSize` | `number` | Bun's own default | Parts uploaded at once. Costs roughly `partSize * queueSize` of memory per transfer. |
 | `options.retry` | `number` | Bun's own default | Retries Bun performs on a failed part before the write fails. |
 | `options.scope` | `string` | `'BunS3Helper'` | Logger scope name. |
@@ -641,12 +641,12 @@ S3 caps one call at 1000 keys, so the helper loops on `nextContinuationToken` un
 | `useRecursive` | `boolean` | `false` | `false` sends `delimiter: '/'`, so only the top level comes back. `true` lists the whole tree under `prefix`. |
 | `maxKeys` | `number` | `undefined` | Total cap across pages. `0` means zero, not unlimited. |
 
-### AWS Signature V4 (S3SignatureUtility.buildSignedRequest)
+### AWS Signature V4 (S3Signature.buildSignedRequest)
 
-`Source ->` [`packages/helpers/src/modules/storage/bun-s3/utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/utility.ts)
+`Source ->` [`packages/helpers/src/modules/storage/bun-s3/s3-signature.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/s3-signature.ts)
 
 ```typescript
-class S3SignatureUtility {
+class S3Signature {
   static async buildSignedRequest(opts: {
     method: string;
     endpoint: string;
@@ -667,14 +667,14 @@ class S3SignatureUtility {
 - **`query` signs a canonical query string** - each key and value URI-encoded, sorted by key, joined with `&`, and appended to the returned `url`. Omitted or empty, the signature is byte-identical to before `query` existed.
 - **Used for bucket management and object tagging.** `getBuckets`, `createBucket`, `removeBucket`, `getObjectTags`, and `replaceObjectTags` on `BunS3Helper`. Tagging passes `query: { tagging: '' }` - the query string S3 expects on both a `GET`/`PUT` against an object's tag set.
 
-#### Tagging XML (S3SignatureUtility.buildTaggingXml / parseTaggingXml)
+#### Tagging XML (S3Signature.buildTaggingXML / parseTaggingXML)
 
-`Source ->` [`packages/helpers/src/modules/storage/bun-s3/utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/utility.ts)
+`Source ->` [`packages/helpers/src/modules/storage/bun-s3/s3-signature.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/s3-signature.ts)
 
 Bun's `S3Client` has no tagging method, so `BunS3Helper` reads and writes S3's tagging XML by hand rather than adding an XML dependency.
 
-- **`S3SignatureUtility.buildTaggingXml({ tags }): string`** - builds `<Tagging><TagSet><Tag><Key>..</Key><Value>..</Value></Tag>...</TagSet></Tagging>`, escaping `&`, `<`, `>`, `"`, and `'` in every key and value.
-- **`S3SignatureUtility.parseTaggingXml({ xml }): Record<string, string>`** - reads the same shape back, unescaping in the reverse order so a literal `&amp;` in the source never decodes twice. An empty `<TagSet/>` (or `<TagSet></TagSet>`) returns `{}`. A body missing a `<TagSet>`, or a `<Tag>` missing its `<Key>` or `<Value>`, throws via `getError` rather than returning a half-parsed object.
+- **`S3Signature.buildTaggingXML({ tags }): string`** - builds `<Tagging><TagSet><Tag><Key>..</Key><Value>..</Value></Tag>...</TagSet></Tagging>`, escaping `&`, `<`, `>`, `"`, and `'` in every key and value.
+- **`S3Signature.parseTaggingXML({ xml }): Record<string, string>`** - reads the same shape back, unescaping in the reverse order so a literal `&amp;` in the source never decodes twice. An empty `<TagSet/>` (or `<TagSet></TagSet>`) returns `{}`. A body missing a `<TagSet>`, or a `<Tag>` missing its `<Key>` or `<Value>`, throws via `getError` rather than returning a half-parsed object.
 - **Internal only.** Not exported from the package barrel.
 
 ## DiskHelper
@@ -797,7 +797,7 @@ async getStat(opts: IObjectLocation): Promise<IFileStat>
   size: number;          // fs stat size
   lastModified: Date;    // fs stat mtime
   metadata: {
-    mimetype: string;    // detected via getMimeType() from the key's extension
+    mimetype: string;    // detected via getMIMEType() from the key's extension
   };
 }
 ```
@@ -948,7 +948,7 @@ interface IStorageHelper {
   replaceObjectTags(opts: IObjectLocation & { tags: Record<string, string> }): Promise<void>;
 
   getMediaType(opts: { mimeType: string }): string;
-  getMimeType(opts: { filename: string }): string;
+  getMIMEType(opts: { filename: string }): string;
 }
 ```
 
@@ -1006,7 +1006,7 @@ class StoragePresignLimits {
 }
 ```
 
-SigV4 refuses a presigned URL valid for longer than 7 days. `StorageUtility.toExpirySeconds` throws past this bound, where the unit is still readable, rather than letting the provider reject the finished URL.
+SigV4 refuses a presigned URL valid for longer than 7 days. `StorageResult.toExpirySeconds` throws past this bound, where the unit is still readable, rather than letting the provider reject the finished URL.
 
 ### StorageConcurrency
 
@@ -1054,7 +1054,7 @@ const StorageErrors = {
 } as const satisfies Record<string, TErrorDefinition>;
 ```
 
-`PRECONDITION_FAILED` is what a conditional read or copy (`ifMatch`, `versionId`, `sourceVersionId`) throws when it finds other content. `StorageUtility.isPreconditionFailedError({ error })` is its predicate, and `StorageUtility.realVersionId({ value })` answers `undefined` for a missing, empty or literal `null` version id. `OBJECT_NOT_FOUND` has its own predicate, `StorageUtility.isNotFoundError({ error })`: it accepts a `404` status, or a `code`/`name` containing `nosuchkey`, `nosuchbucket` or `notfound`.
+`PRECONDITION_FAILED` is what a conditional read or copy (`ifMatch`, `versionId`, `sourceVersionId`) throws when it finds other content. `StorageResult.isPreconditionFailedError({ error })` is its predicate, and `StorageResult.realVersionId({ value })` answers `undefined` for a missing, empty or literal `null` version id. `OBJECT_NOT_FOUND` has its own predicate, `StorageResult.isNotFoundError({ error })`: it accepts a `404` status, or a `code`/`name` containing `nosuchkey`, `nosuchbucket` or `notfound`.
 
 ### IUploadFile
 
@@ -1152,7 +1152,7 @@ interface IBunS3HelperOptions extends IStorageHelperOptions {
   sessionToken?: string;
   endpoint: { default: string; public?: string };  // default = this process; public = a browser
   virtualHostedStyle?: boolean;  // Default: false
-  partSize?: number;             // Multipart part size in bytes; Bun's default when omitted
+  partSize?: ISize;              // Multipart part size; Bun's default when omitted
   queueSize?: number;            // Parts in flight; Bun's default when omitted
   retry?: number;                // Retries per failed part; Bun's default when omitted
 }
@@ -1318,15 +1318,15 @@ try {
 
 **Cause:** The same catalogued 404, raised while deleting.
 
-**Fix:** Handle the rejection, or use `StorageUtility.isNotFoundError({ error })` to treat a missing object as a successful delete.
+**Fix:** Handle the rejection, or use `StorageResult.isNotFoundError({ error })` to treat a missing object as a successful delete.
 
 ```typescript
-import { StorageUtility } from '@venizia/ignis-helpers';
+import { StorageResult } from '@venizia/ignis-helpers';
 
 try {
   await storage.removeObject({ bucket: { name: 'my-bucket' }, object: { key: 'file.pdf' } });
 } catch (error) {
-  if (!StorageUtility.isNotFoundError({ error })) {
+  if (!StorageResult.isNotFoundError({ error })) {
     throw error;
   }
 }
@@ -1354,4 +1354,4 @@ try {
 - [Storage overview](/extensions/helpers/storage/) - introduction, the smallest example, and the most common tasks
 - [Helpers Index](../index) - all available helpers
 - [Static Asset Component](/extensions/components/static-asset/) - serving stored files over HTTP
-- [Request Utilities](/references/utilities/request) - `parseMultipartBody` for file uploads
+- [Request](/references/utilities/request) - `Multipart.read` for file uploads
