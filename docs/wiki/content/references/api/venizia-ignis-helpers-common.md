@@ -328,37 +328,37 @@ gRPC constants: call kinds, protocol headers and header values, and the numeric 
 export declare class GRPC {
     /** Standard gRPC methods (lowercase). */
     static readonly Methods: {
-        readonly UNARY: "unary";
-        readonly SERVER_STREAMING: "server_streaming";
-        readonly CLIENT_STREAMING: "client_streaming";
-        readonly BIDI_STREAMING: "bidi_streaming";
+        readonly UNARY: 'unary';
+        readonly SERVER_STREAMING: 'server_streaming';
+        readonly CLIENT_STREAMING: 'client_streaming';
+        readonly BIDI_STREAMING: 'bidi_streaming';
     };
     /** Standard gRPC protocol headers (PROTOCOL-HTTP2.md). */
     static readonly Headers: {
-        readonly CONTENT_TYPE: "content-type";
-        readonly TE: "te";
-        readonly USER_AGENT: "user-agent";
-        readonly GRPC_TIMEOUT: "grpc-timeout";
-        readonly GRPC_ENCODING: "grpc-encoding";
-        readonly GRPC_ACCEPT_ENCODING: "grpc-accept-encoding";
-        readonly GRPC_MESSAGE_TYPE: "grpc-message-type";
-        readonly GRPC_STATUS: "grpc-status";
-        readonly GRPC_MESSAGE: "grpc-message";
-        readonly GRPC_STATUS_DETAILS_BIN: "grpc-status-details-bin";
-        readonly GRPC_PREVIOUS_RPC_ATTEMPTS: "grpc-previous-rpc-attempts";
-        readonly GRPC_RETRY_PUSHBACK_MS: "grpc-retry-pushback-ms";
-        readonly GRPC_TRACE_BIN: "grpc-trace-bin";
-        readonly GRPC_TAGS_BIN: "grpc-tags-bin";
+        readonly CONTENT_TYPE: 'content-type';
+        readonly TE: 'te';
+        readonly USER_AGENT: 'user-agent';
+        readonly GRPC_TIMEOUT: 'grpc-timeout';
+        readonly GRPC_ENCODING: 'grpc-encoding';
+        readonly GRPC_ACCEPT_ENCODING: 'grpc-accept-encoding';
+        readonly GRPC_MESSAGE_TYPE: 'grpc-message-type';
+        readonly GRPC_STATUS: 'grpc-status';
+        readonly GRPC_MESSAGE: 'grpc-message';
+        readonly GRPC_STATUS_DETAILS_BIN: 'grpc-status-details-bin';
+        readonly GRPC_PREVIOUS_RPC_ATTEMPTS: 'grpc-previous-rpc-attempts';
+        readonly GRPC_RETRY_PUSHBACK_MS: 'grpc-retry-pushback-ms';
+        readonly GRPC_TRACE_BIN: 'grpc-trace-bin';
+        readonly GRPC_TAGS_BIN: 'grpc-tags-bin';
     };
     /** gRPC MIME / Content-Type values. */
     static readonly HeaderValues: {
-        readonly GRPC: "application/grpc";
-        readonly GRPC_PROTO: "application/grpc+proto";
-        readonly GRPC_JSON: "application/grpc+json";
-        readonly GRPC_WEB: "application/grpc-web";
-        readonly GRPC_WEB_PROTO: "application/grpc-web+proto";
-        readonly GRPC_WEB_JSON: "application/grpc-web+json";
-        readonly GRPC_WEB_TEXT: "application/grpc-web-text";
+        readonly GRPC: 'application/grpc';
+        readonly GRPC_PROTO: 'application/grpc+proto';
+        readonly GRPC_JSON: 'application/grpc+json';
+        readonly GRPC_WEB: 'application/grpc-web';
+        readonly GRPC_WEB_PROTO: 'application/grpc-web+proto';
+        readonly GRPC_WEB_JSON: 'application/grpc-web+json';
+        readonly GRPC_WEB_TEXT: 'application/grpc-web-text';
     };
     /** Standard gRPC status codes (google.rpc.Code). */
     static readonly ResultCodes: {
@@ -400,120 +400,120 @@ export declare namespace HTTP {
      * a header IGNIS adds later needs no change there.
      */
     const CorsHeaders: {
-        readonly ALLOW: readonly ["x-request-id", "x-request-count", "x-request-extra", "x-request-channel", "x-device-info"];
-        readonly EXPOSE: readonly ["content-range", "x-request-id", "x-response-count", "x-response-format", "x-response-extra"];
+        readonly ALLOW: readonly ['x-request-id', 'x-request-count', 'x-request-extra', 'x-request-channel', 'x-device-info'];
+        readonly EXPOSE: readonly ['content-range', 'x-request-id', 'x-response-count', 'x-response-format', 'x-response-extra'];
     };
     /** Common MIME / Content-Type values. */
     const HeaderValues: {
-        readonly APPLICATION_FORM_URLENCODED: "application/x-www-form-urlencoded";
-        readonly APPLICATION_GRAPHQL_JSON: "application/graphql+json";
-        readonly APPLICATION_GZIP: "application/gzip";
-        readonly APPLICATION_JAVASCRIPT: "application/javascript";
-        readonly APPLICATION_JSON: "application/json";
+        readonly APPLICATION_FORM_URLENCODED: 'application/x-www-form-urlencoded';
+        readonly APPLICATION_GRAPHQL_JSON: 'application/graphql+json';
+        readonly APPLICATION_GZIP: 'application/gzip';
+        readonly APPLICATION_JAVASCRIPT: 'application/javascript';
+        readonly APPLICATION_JSON: 'application/json';
         /** A JSON body with its charset named, the value a client sends by default. */
-        readonly APPLICATION_JSON_UTF8: "application/json; charset=utf-8";
-        readonly APPLICATION_MSGPACK: "application/msgpack";
-        readonly APPLICATION_NDJSON: "application/x-ndjson";
-        readonly APPLICATION_OCTET_STREAM: "application/octet-stream";
-        readonly APPLICATION_PDF: "application/pdf";
-        readonly APPLICATION_PROTOBUF: "application/x-protobuf";
-        readonly APPLICATION_XML: "application/xml";
-        readonly APPLICATION_ZIP: "application/zip";
-        readonly MULTIPART_FORM_DATA: "multipart/form-data";
-        readonly TEXT_CSS: "text/css";
-        readonly TEXT_CSV: "text/csv";
-        readonly TEXT_EVENT_STREAM: "text/event-stream";
-        readonly TEXT_HTML: "text/html";
-        readonly TEXT_PLAIN: "text/plain";
-        readonly TEXT_XML: "text/xml";
-        readonly IMAGE_GIF: "image/gif";
-        readonly IMAGE_JPEG: "image/jpeg";
-        readonly IMAGE_PNG: "image/png";
-        readonly IMAGE_SVG: "image/svg+xml";
-        readonly IMAGE_WEBP: "image/webp";
-        readonly RANGE_UNIT_BYTES: "bytes";
+        readonly APPLICATION_JSON_UTF8: 'application/json; charset=utf-8';
+        readonly APPLICATION_MSGPACK: 'application/msgpack';
+        readonly APPLICATION_NDJSON: 'application/x-ndjson';
+        readonly APPLICATION_OCTET_STREAM: 'application/octet-stream';
+        readonly APPLICATION_PDF: 'application/pdf';
+        readonly APPLICATION_PROTOBUF: 'application/x-protobuf';
+        readonly APPLICATION_XML: 'application/xml';
+        readonly APPLICATION_ZIP: 'application/zip';
+        readonly MULTIPART_FORM_DATA: 'multipart/form-data';
+        readonly TEXT_CSS: 'text/css';
+        readonly TEXT_CSV: 'text/csv';
+        readonly TEXT_EVENT_STREAM: 'text/event-stream';
+        readonly TEXT_HTML: 'text/html';
+        readonly TEXT_PLAIN: 'text/plain';
+        readonly TEXT_XML: 'text/xml';
+        readonly IMAGE_GIF: 'image/gif';
+        readonly IMAGE_JPEG: 'image/jpeg';
+        readonly IMAGE_PNG: 'image/png';
+        readonly IMAGE_SVG: 'image/svg+xml';
+        readonly IMAGE_WEBP: 'image/webp';
+        readonly RANGE_UNIT_BYTES: 'bytes';
     };
     /** Standard and common HTTP headers (lowercase per HTTP/2 convention). */
     const Headers: {
-        readonly CONTENT_DISPOSITION: "content-disposition";
-        readonly CONTENT_ENCODING: "content-encoding";
-        readonly CONTENT_LENGTH: "content-length";
-        readonly CONTENT_TYPE: "content-type";
-        readonly CONTENT_RANGE: "content-range";
-        readonly CONTENT_SECURITY_POLICY: "content-security-policy";
-        readonly ACCEPT_RANGES: "accept-ranges";
-        readonly RANGE: "range";
-        readonly ACCEPT: "accept";
-        readonly ACCEPT_ENCODING: "accept-encoding";
-        readonly ACCEPT_LANGUAGE: "accept-language";
-        readonly AUTHORIZATION: "authorization";
-        readonly COOKIE: "cookie";
-        readonly HOST: "host";
-        readonly IF_MATCH: "if-match";
-        readonly IF_MODIFIED_SINCE: "if-modified-since";
-        readonly IF_NONE_MATCH: "if-none-match";
-        readonly ORIGIN: "origin";
-        readonly REFERER: "referer";
-        readonly USER_AGENT: "user-agent";
-        readonly ALLOW: "allow";
-        readonly CACHE_CONTROL: "cache-control";
-        readonly ETAG: "etag";
-        readonly LAST_MODIFIED: "last-modified";
-        readonly LOCATION: "location";
-        readonly RETRY_AFTER: "retry-after";
-        readonly SET_COOKIE: "set-cookie";
-        readonly VARY: "vary";
-        readonly WWW_AUTHENTICATE: "www-authenticate";
-        readonly ACCESS_CONTROL_ALLOW_CREDENTIALS: "access-control-allow-credentials";
-        readonly ACCESS_CONTROL_ALLOW_HEADERS: "access-control-allow-headers";
-        readonly ACCESS_CONTROL_ALLOW_METHODS: "access-control-allow-methods";
-        readonly ACCESS_CONTROL_ALLOW_ORIGIN: "access-control-allow-origin";
-        readonly ACCESS_CONTROL_EXPOSE_HEADERS: "access-control-expose-headers";
-        readonly ACCESS_CONTROL_MAX_AGE: "access-control-max-age";
-        readonly ACCESS_CONTROL_REQUEST_HEADERS: "access-control-request-headers";
-        readonly ACCESS_CONTROL_REQUEST_METHOD: "access-control-request-method";
-        readonly CONNECTION: "connection";
-        readonly TRANSFER_ENCODING: "transfer-encoding";
-        readonly UPGRADE: "upgrade";
-        readonly STRICT_TRANSPORT_SECURITY: "strict-transport-security";
-        readonly X_CONTENT_TYPE_OPTIONS: "x-content-type-options";
-        readonly X_FRAME_OPTIONS: "x-frame-options";
-        readonly FORWARDED: "forwarded";
-        readonly X_FORWARDED_FOR: "x-forwarded-for";
-        readonly X_FORWARDED_HOST: "x-forwarded-host";
-        readonly X_FORWARDED_PROTO: "x-forwarded-proto";
-        readonly X_REAL_IP: "x-real-ip";
-        readonly X_RATELIMIT_LIMIT: "x-ratelimit-limit";
-        readonly X_RATELIMIT_REMAINING: "x-ratelimit-remaining";
-        readonly X_RATELIMIT_RESET: "x-ratelimit-reset";
-        readonly REQUEST_TRACING_ID: "x-request-id";
-        readonly REQUEST_DEVICE_INFO: "x-device-info";
-        readonly REQUEST_CHANNEL: "x-request-channel";
-        readonly REQUEST_COUNT_DATA: "x-request-count";
-        readonly REQUEST_EXTRA: "x-request-extra";
-        readonly RESPONSE_COUNT_DATA: "x-response-count";
-        readonly RESPONSE_FORMAT: "x-response-format";
-        readonly RESPONSE_EXTRA: "x-response-extra";
-        readonly AUTH_PROVIDER: "x-auth-provider";
-        readonly LOCALE: "x-locale";
-        readonly TIMEZONE: "timezone";
-        readonly TIMEZONE_OFFSET: "timezone-offset";
+        readonly CONTENT_DISPOSITION: 'content-disposition';
+        readonly CONTENT_ENCODING: 'content-encoding';
+        readonly CONTENT_LENGTH: 'content-length';
+        readonly CONTENT_TYPE: 'content-type';
+        readonly CONTENT_RANGE: 'content-range';
+        readonly CONTENT_SECURITY_POLICY: 'content-security-policy';
+        readonly ACCEPT_RANGES: 'accept-ranges';
+        readonly RANGE: 'range';
+        readonly ACCEPT: 'accept';
+        readonly ACCEPT_ENCODING: 'accept-encoding';
+        readonly ACCEPT_LANGUAGE: 'accept-language';
+        readonly AUTHORIZATION: 'authorization';
+        readonly COOKIE: 'cookie';
+        readonly HOST: 'host';
+        readonly IF_MATCH: 'if-match';
+        readonly IF_MODIFIED_SINCE: 'if-modified-since';
+        readonly IF_NONE_MATCH: 'if-none-match';
+        readonly ORIGIN: 'origin';
+        readonly REFERER: 'referer';
+        readonly USER_AGENT: 'user-agent';
+        readonly ALLOW: 'allow';
+        readonly CACHE_CONTROL: 'cache-control';
+        readonly ETAG: 'etag';
+        readonly LAST_MODIFIED: 'last-modified';
+        readonly LOCATION: 'location';
+        readonly RETRY_AFTER: 'retry-after';
+        readonly SET_COOKIE: 'set-cookie';
+        readonly VARY: 'vary';
+        readonly WWW_AUTHENTICATE: 'www-authenticate';
+        readonly ACCESS_CONTROL_ALLOW_CREDENTIALS: 'access-control-allow-credentials';
+        readonly ACCESS_CONTROL_ALLOW_HEADERS: 'access-control-allow-headers';
+        readonly ACCESS_CONTROL_ALLOW_METHODS: 'access-control-allow-methods';
+        readonly ACCESS_CONTROL_ALLOW_ORIGIN: 'access-control-allow-origin';
+        readonly ACCESS_CONTROL_EXPOSE_HEADERS: 'access-control-expose-headers';
+        readonly ACCESS_CONTROL_MAX_AGE: 'access-control-max-age';
+        readonly ACCESS_CONTROL_REQUEST_HEADERS: 'access-control-request-headers';
+        readonly ACCESS_CONTROL_REQUEST_METHOD: 'access-control-request-method';
+        readonly CONNECTION: 'connection';
+        readonly TRANSFER_ENCODING: 'transfer-encoding';
+        readonly UPGRADE: 'upgrade';
+        readonly STRICT_TRANSPORT_SECURITY: 'strict-transport-security';
+        readonly X_CONTENT_TYPE_OPTIONS: 'x-content-type-options';
+        readonly X_FRAME_OPTIONS: 'x-frame-options';
+        readonly FORWARDED: 'forwarded';
+        readonly X_FORWARDED_FOR: 'x-forwarded-for';
+        readonly X_FORWARDED_HOST: 'x-forwarded-host';
+        readonly X_FORWARDED_PROTO: 'x-forwarded-proto';
+        readonly X_REAL_IP: 'x-real-ip';
+        readonly X_RATELIMIT_LIMIT: 'x-ratelimit-limit';
+        readonly X_RATELIMIT_REMAINING: 'x-ratelimit-remaining';
+        readonly X_RATELIMIT_RESET: 'x-ratelimit-reset';
+        readonly REQUEST_TRACING_ID: 'x-request-id';
+        readonly REQUEST_DEVICE_INFO: 'x-device-info';
+        readonly REQUEST_CHANNEL: 'x-request-channel';
+        readonly REQUEST_COUNT_DATA: 'x-request-count';
+        readonly REQUEST_EXTRA: 'x-request-extra';
+        readonly RESPONSE_COUNT_DATA: 'x-response-count';
+        readonly RESPONSE_FORMAT: 'x-response-format';
+        readonly RESPONSE_EXTRA: 'x-response-extra';
+        readonly AUTH_PROVIDER: 'x-auth-provider';
+        readonly LOCALE: 'x-locale';
+        readonly TIMEZONE: 'timezone';
+        readonly TIMEZONE_OFFSET: 'timezone-offset';
     };
     /** Standard HTTP methods (lowercase). */
     const Methods: {
-        readonly GET: "get";
-        readonly POST: "post";
-        readonly PUT: "put";
-        readonly PATCH: "patch";
-        readonly DELETE: "delete";
-        readonly HEAD: "head";
-        readonly OPTIONS: "options";
-        readonly QUERY: "query";
+        readonly GET: 'get';
+        readonly POST: 'post';
+        readonly PUT: 'put';
+        readonly PATCH: 'patch';
+        readonly DELETE: 'delete';
+        readonly HEAD: 'head';
+        readonly OPTIONS: 'options';
+        readonly QUERY: 'query';
     };
     /** Standard HTTP protocols (lowercase). */
     const Protocols: {
-        readonly HTTP: "http";
-        readonly HTTPS: "https";
+        readonly HTTP: 'http';
+        readonly HTTPS: 'https';
     };
     /** HTTP status codes grouped by class (1xx - 5xx). */
     const ResultCodes: {
@@ -911,37 +911,37 @@ export type TGRPCMethod = TValueOf<typeof GRPC.Methods>;
 export declare class GRPC {
     /** Standard gRPC methods (lowercase). */
     static readonly Methods: {
-        readonly UNARY: "unary";
-        readonly SERVER_STREAMING: "server_streaming";
-        readonly CLIENT_STREAMING: "client_streaming";
-        readonly BIDI_STREAMING: "bidi_streaming";
+        readonly UNARY: 'unary';
+        readonly SERVER_STREAMING: 'server_streaming';
+        readonly CLIENT_STREAMING: 'client_streaming';
+        readonly BIDI_STREAMING: 'bidi_streaming';
     };
     /** Standard gRPC protocol headers (PROTOCOL-HTTP2.md). */
     static readonly Headers: {
-        readonly CONTENT_TYPE: "content-type";
-        readonly TE: "te";
-        readonly USER_AGENT: "user-agent";
-        readonly GRPC_TIMEOUT: "grpc-timeout";
-        readonly GRPC_ENCODING: "grpc-encoding";
-        readonly GRPC_ACCEPT_ENCODING: "grpc-accept-encoding";
-        readonly GRPC_MESSAGE_TYPE: "grpc-message-type";
-        readonly GRPC_STATUS: "grpc-status";
-        readonly GRPC_MESSAGE: "grpc-message";
-        readonly GRPC_STATUS_DETAILS_BIN: "grpc-status-details-bin";
-        readonly GRPC_PREVIOUS_RPC_ATTEMPTS: "grpc-previous-rpc-attempts";
-        readonly GRPC_RETRY_PUSHBACK_MS: "grpc-retry-pushback-ms";
-        readonly GRPC_TRACE_BIN: "grpc-trace-bin";
-        readonly GRPC_TAGS_BIN: "grpc-tags-bin";
+        readonly CONTENT_TYPE: 'content-type';
+        readonly TE: 'te';
+        readonly USER_AGENT: 'user-agent';
+        readonly GRPC_TIMEOUT: 'grpc-timeout';
+        readonly GRPC_ENCODING: 'grpc-encoding';
+        readonly GRPC_ACCEPT_ENCODING: 'grpc-accept-encoding';
+        readonly GRPC_MESSAGE_TYPE: 'grpc-message-type';
+        readonly GRPC_STATUS: 'grpc-status';
+        readonly GRPC_MESSAGE: 'grpc-message';
+        readonly GRPC_STATUS_DETAILS_BIN: 'grpc-status-details-bin';
+        readonly GRPC_PREVIOUS_RPC_ATTEMPTS: 'grpc-previous-rpc-attempts';
+        readonly GRPC_RETRY_PUSHBACK_MS: 'grpc-retry-pushback-ms';
+        readonly GRPC_TRACE_BIN: 'grpc-trace-bin';
+        readonly GRPC_TAGS_BIN: 'grpc-tags-bin';
     };
     /** gRPC MIME / Content-Type values. */
     static readonly HeaderValues: {
-        readonly GRPC: "application/grpc";
-        readonly GRPC_PROTO: "application/grpc+proto";
-        readonly GRPC_JSON: "application/grpc+json";
-        readonly GRPC_WEB: "application/grpc-web";
-        readonly GRPC_WEB_PROTO: "application/grpc-web+proto";
-        readonly GRPC_WEB_JSON: "application/grpc-web+json";
-        readonly GRPC_WEB_TEXT: "application/grpc-web-text";
+        readonly GRPC: 'application/grpc';
+        readonly GRPC_PROTO: 'application/grpc+proto';
+        readonly GRPC_JSON: 'application/grpc+json';
+        readonly GRPC_WEB: 'application/grpc-web';
+        readonly GRPC_WEB_PROTO: 'application/grpc-web+proto';
+        readonly GRPC_WEB_JSON: 'application/grpc-web+json';
+        readonly GRPC_WEB_TEXT: 'application/grpc-web-text';
     };
     /** Standard gRPC status codes (google.rpc.Code). */
     static readonly ResultCodes: {
@@ -981,37 +981,37 @@ export type TGRPCResultCode = TValueOf<typeof GRPC.ResultCodes>;
 export declare class GRPC {
     /** Standard gRPC methods (lowercase). */
     static readonly Methods: {
-        readonly UNARY: "unary";
-        readonly SERVER_STREAMING: "server_streaming";
-        readonly CLIENT_STREAMING: "client_streaming";
-        readonly BIDI_STREAMING: "bidi_streaming";
+        readonly UNARY: 'unary';
+        readonly SERVER_STREAMING: 'server_streaming';
+        readonly CLIENT_STREAMING: 'client_streaming';
+        readonly BIDI_STREAMING: 'bidi_streaming';
     };
     /** Standard gRPC protocol headers (PROTOCOL-HTTP2.md). */
     static readonly Headers: {
-        readonly CONTENT_TYPE: "content-type";
-        readonly TE: "te";
-        readonly USER_AGENT: "user-agent";
-        readonly GRPC_TIMEOUT: "grpc-timeout";
-        readonly GRPC_ENCODING: "grpc-encoding";
-        readonly GRPC_ACCEPT_ENCODING: "grpc-accept-encoding";
-        readonly GRPC_MESSAGE_TYPE: "grpc-message-type";
-        readonly GRPC_STATUS: "grpc-status";
-        readonly GRPC_MESSAGE: "grpc-message";
-        readonly GRPC_STATUS_DETAILS_BIN: "grpc-status-details-bin";
-        readonly GRPC_PREVIOUS_RPC_ATTEMPTS: "grpc-previous-rpc-attempts";
-        readonly GRPC_RETRY_PUSHBACK_MS: "grpc-retry-pushback-ms";
-        readonly GRPC_TRACE_BIN: "grpc-trace-bin";
-        readonly GRPC_TAGS_BIN: "grpc-tags-bin";
+        readonly CONTENT_TYPE: 'content-type';
+        readonly TE: 'te';
+        readonly USER_AGENT: 'user-agent';
+        readonly GRPC_TIMEOUT: 'grpc-timeout';
+        readonly GRPC_ENCODING: 'grpc-encoding';
+        readonly GRPC_ACCEPT_ENCODING: 'grpc-accept-encoding';
+        readonly GRPC_MESSAGE_TYPE: 'grpc-message-type';
+        readonly GRPC_STATUS: 'grpc-status';
+        readonly GRPC_MESSAGE: 'grpc-message';
+        readonly GRPC_STATUS_DETAILS_BIN: 'grpc-status-details-bin';
+        readonly GRPC_PREVIOUS_RPC_ATTEMPTS: 'grpc-previous-rpc-attempts';
+        readonly GRPC_RETRY_PUSHBACK_MS: 'grpc-retry-pushback-ms';
+        readonly GRPC_TRACE_BIN: 'grpc-trace-bin';
+        readonly GRPC_TAGS_BIN: 'grpc-tags-bin';
     };
     /** gRPC MIME / Content-Type values. */
     static readonly HeaderValues: {
-        readonly GRPC: "application/grpc";
-        readonly GRPC_PROTO: "application/grpc+proto";
-        readonly GRPC_JSON: "application/grpc+json";
-        readonly GRPC_WEB: "application/grpc-web";
-        readonly GRPC_WEB_PROTO: "application/grpc-web+proto";
-        readonly GRPC_WEB_JSON: "application/grpc-web+json";
-        readonly GRPC_WEB_TEXT: "application/grpc-web-text";
+        readonly GRPC: 'application/grpc';
+        readonly GRPC_PROTO: 'application/grpc+proto';
+        readonly GRPC_JSON: 'application/grpc+json';
+        readonly GRPC_WEB: 'application/grpc-web';
+        readonly GRPC_WEB_PROTO: 'application/grpc-web+proto';
+        readonly GRPC_WEB_JSON: 'application/grpc-web+json';
+        readonly GRPC_WEB_TEXT: 'application/grpc-web-text';
     };
     /** Standard gRPC status codes (google.rpc.Code). */
     static readonly ResultCodes: {

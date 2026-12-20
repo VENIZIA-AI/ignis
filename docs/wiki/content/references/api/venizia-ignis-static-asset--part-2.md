@@ -93,15 +93,15 @@ export declare class StaticAssetControllerFactory {
             }): Promise<{
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
-            } | NonNullable<R> | {
+            } | {
                 count: number;
                 data: import("@venizia/ignis-inversion").TNullable<R>;
                 extra: Record<string, unknown>;
             } | {
+                count?: undefined;
                 data: import("@venizia/ignis-inversion").TNullable<R>;
                 extra: Record<string, unknown>;
-                count?: undefined;
-            } | null>;
+            } | NonNullable<R> | null>;
             setListHeaders(opts: {
                 context: import("@venizia/ignis-kernel").TRouteContext<import("hono").Env>;
                 count: number;
@@ -113,7 +113,7 @@ export declare class StaticAssetControllerFactory {
             })): void;
             toHonoHandler<RouteConfig extends import("@venizia/ignis-kernel").IAuthRouteConfig = import("@venizia/ignis-kernel").IAuthRouteConfig>(opts: {
                 handler: (context: import("@venizia/ignis-kernel").TContextOf<RouteConfig, import("hono").Env>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
-            }): import("hono").Handler<import("hono").Env, string, import("hono").Input, (Response | Promise<Response>) | (import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig> | Promise<import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>>)>;
+            }): import("hono").Handler<import("hono").Env, string, import("hono").Input, (Promise<Response> | Response) | (Promise<import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>> | import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>)>;
             bindRoute<RouteConfig extends import("@venizia/ignis-kernel").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
             }): import("@venizia/ignis-kernel").IBindRouteOptions<RouteConfig, import("hono").Env, {}, "/">;
@@ -198,8 +198,8 @@ Codes a client branches on for a rejected static-asset request. A throw site may
 export declare const StaticAssetErrors: {
     readonly UPLOAD_NOT_AUTHORIZED: {
         readonly message: {
-            readonly text: "Not allowed to upload";
-            readonly code: "core.static_asset.upload_not_authorized";
+            readonly text: 'Not allowed to upload';
+            readonly code: 'core.static_asset.upload_not_authorized';
         };
         readonly statusCode: 403;
         readonly category: "validation";
@@ -207,8 +207,8 @@ export declare const StaticAssetErrors: {
     /** Both upload paths - one condition, one code to branch on. */
     readonly UPLOAD_TOO_LARGE: {
         readonly message: {
-            readonly text: "File is larger than the maximum allowed";
-            readonly code: "core.static_asset.upload_too_large";
+            readonly text: 'File is larger than the maximum allowed';
+            readonly code: 'core.static_asset.upload_too_large';
         };
         readonly statusCode: 413;
         readonly category: "validation";
@@ -216,16 +216,16 @@ export declare const StaticAssetErrors: {
     /** Deliberately not 404 and deliberately not "expired": a caller learns only that the token is no good, never whether the key it names exists. */
     readonly INVALID_COMMIT_TOKEN: {
         readonly message: {
-            readonly text: "Invalid commit token";
-            readonly code: "core.static_asset.invalid_commit_token";
+            readonly text: 'Invalid commit token';
+            readonly code: 'core.static_asset.invalid_commit_token';
         };
         readonly statusCode: 400;
         readonly category: "validation";
     };
     readonly EXPIRED_COMMIT_TOKEN: {
         readonly message: {
-            readonly text: "Commit token has expired";
-            readonly code: "core.static_asset.expired_commit_token";
+            readonly text: 'Commit token has expired';
+            readonly code: 'core.static_asset.expired_commit_token';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -233,8 +233,8 @@ export declare const StaticAssetErrors: {
     /** The pending object is not the one that was read: it was overwritten or removed after the pin. Raised by a pinned read and by the commit copy. */
     readonly UPLOAD_CHANGED: {
         readonly message: {
-            readonly text: "The uploaded file changed after it was validated";
-            readonly code: "core.static_asset.upload_changed";
+            readonly text: 'The uploaded file changed after it was validated';
+            readonly code: 'core.static_asset.upload_changed';
         };
         readonly statusCode: 409;
         readonly category: "validation";
@@ -242,8 +242,8 @@ export declare const StaticAssetErrors: {
     /** The destination already holds an object: the token was committed once, and a second commit would overwrite it. */
     readonly UPLOAD_ALREADY_COMMITTED: {
         readonly message: {
-            readonly text: "The upload was already committed";
-            readonly code: "core.static_asset.upload_already_committed";
+            readonly text: 'The upload was already committed';
+            readonly code: 'core.static_asset.upload_already_committed';
         };
         readonly statusCode: 409;
         readonly category: "validation";
@@ -251,8 +251,8 @@ export declare const StaticAssetErrors: {
     /** The metadata a policy would sign is not allowed: oversized, or sent by a client with no `resolvers.metadata` to read it. */
     readonly UPLOAD_METADATA_INVALID: {
         readonly message: {
-            readonly text: "Invalid upload metadata";
-            readonly code: "core.static_asset.upload_metadata_invalid";
+            readonly text: 'Invalid upload metadata';
+            readonly code: 'core.static_asset.upload_metadata_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -260,8 +260,8 @@ export declare const StaticAssetErrors: {
     /** A policy request names more files than `directUpload.maxFiles` allows for this request. */
     readonly UPLOAD_TOO_MANY_FILES: {
         readonly message: {
-            readonly text: "Too many files in one request";
-            readonly code: "core.static_asset.upload_too_many_files";
+            readonly text: 'Too many files in one request';
+            readonly code: 'core.static_asset.upload_too_many_files';
         };
         readonly statusCode: 422;
         readonly category: "validation";
@@ -269,24 +269,24 @@ export declare const StaticAssetErrors: {
     /** With a `validation` on, `commit` takes the token `upload-validate` returned, not the one the policy issued. */
     readonly UPLOAD_NOT_VALIDATED: {
         readonly message: {
-            readonly text: "The upload has not been validated";
-            readonly code: "core.static_asset.upload_not_validated";
+            readonly text: 'The upload has not been validated';
+            readonly code: 'core.static_asset.upload_not_validated';
         };
         readonly statusCode: 422;
         readonly category: "validation";
     };
     readonly BUCKET_NAME_INVALID: {
         readonly message: {
-            readonly text: "Invalid bucket name";
-            readonly code: "core.static_asset.bucket_name_invalid";
+            readonly text: 'Invalid bucket name';
+            readonly code: 'core.static_asset.bucket_name_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
     };
     readonly OBJECT_NAME_INVALID: {
         readonly message: {
-            readonly text: "Invalid object name or path";
-            readonly code: "core.static_asset.object_name_invalid";
+            readonly text: 'Invalid object name or path';
+            readonly code: 'core.static_asset.object_name_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -294,16 +294,16 @@ export declare const StaticAssetErrors: {
     /** The application's naming hook produced a key outside the entry's `keyPrefix`; nothing is written. */
     readonly OBJECT_KEY_OUT_OF_SCOPE: {
         readonly message: {
-            readonly text: "Object key is outside the key prefix of this controller";
-            readonly code: "core.static_asset.object_key_out_of_scope";
+            readonly text: 'Object key is outside the key prefix of this controller';
+            readonly code: 'core.static_asset.object_key_out_of_scope';
         };
         readonly statusCode: 400;
         readonly category: "validation";
     };
     readonly FILE_EMPTY: {
         readonly message: {
-            readonly text: "Empty file content";
-            readonly code: "core.static_asset.file_empty";
+            readonly text: 'Empty file content';
+            readonly code: 'core.static_asset.file_empty';
         };
         readonly statusCode: 400;
         readonly category: "validation";

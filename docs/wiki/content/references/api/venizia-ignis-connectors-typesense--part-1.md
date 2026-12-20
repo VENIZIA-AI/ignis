@@ -221,8 +221,8 @@ Builders for `ISearchFieldDefinition` entries: `id()` is the reserved `id` strin
 ```ts
 export declare const field: {
     id: () => {
-        name: "id";
-        type: "string";
+        name: 'id';
+        type: 'string';
     };
     string: <const N extends string, const O extends TFieldFlags = {}>(name: N, opts?: O | undefined) => {
         name: N;
@@ -261,7 +261,7 @@ export declare const field: {
     }>(name: N, opts: O) => {
         name: N;
         type: typeof SearchFieldTypes.VECTOR;
-        vector: Omit<O, "optional">;
+        vector: Omit<O, 'optional'>;
     } & (O extends {
         optional: true;
     } ? {

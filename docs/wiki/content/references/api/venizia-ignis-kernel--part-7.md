@@ -40,7 +40,7 @@ export declare class RouteConfigResolver {
     }): {
         request: {
             query: TAnyObjectSchema | z.ZodObject<{
-                where: z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]> | z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>> | z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>;
             }, z.core.$strip>;
             headers: TAnyObjectSchema | z.ZodObject<{
                 "x-request-id": z.ZodOptional<z.ZodString>;
@@ -271,18 +271,124 @@ export declare class RouteConfigResolver {
         serverStampedKeys?: string[];
         routes?: TCRUDRoutes;
     }): {
-        readonly RESTORE_BY?: {
-            method: "post";
+        readonly COUNT?: {
+            method: "get";
             path: string;
             description: string;
             authenticate: {
                 strategies?: TAuthStrategy[];
                 mode?: TAuthMode;
             } | undefined;
-            authorize: IAuthorizationSpec<import("hono").Env, string, string> | IAuthorizationSpec<import("hono").Env, string, string>[] | undefined;
+            authorize: IAuthorizationSpec<import("hono").Env, string, string>[] | IAuthorizationSpec<import("hono").Env, string, string> | undefined;
             request: {
                 query: TAnyObjectSchema | z.ZodObject<{
-                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>> | z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>;
+                }, z.core.$strip>;
+                headers: TAnyObjectSchema | z.ZodObject<{
+                    "x-request-id": z.ZodOptional<z.ZodString>;
+                    "x-request-channel": z.ZodOptional<z.ZodString>;
+                    "x-device-info": z.ZodOptional<z.ZodString>;
+                }, z.core.$strip>;
+            };
+            responses: {
+                '4XX': {
+                    description: string;
+                    content: {
+                        "application/json": {
+                            schema: z.ZodObject<{
+                                statusCode: z.ZodOptional<z.ZodNumber>;
+                                message: z.ZodString;
+                                normalized: z.ZodOptional<z.ZodObject<{
+                                    text: z.ZodString;
+                                    code: z.ZodString;
+                                    args: z.ZodRecord<z.ZodString, z.ZodAny>;
+                                }, z.core.$strip>>;
+                                extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+                                requestId: z.ZodOptional<z.ZodString>;
+                                details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+                            }, z.core.$strip>;
+                        };
+                    };
+                    required: boolean | undefined;
+                };
+                '5XX': {
+                    description: string;
+                    content: {
+                        "application/json": {
+                            schema: z.ZodObject<{
+                                statusCode: z.ZodOptional<z.ZodNumber>;
+                                message: z.ZodString;
+                                normalized: z.ZodOptional<z.ZodObject<{
+                                    text: z.ZodString;
+                                    code: z.ZodString;
+                                    args: z.ZodRecord<z.ZodString, z.ZodAny>;
+                                }, z.core.$strip>>;
+                                extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+                                requestId: z.ZodOptional<z.ZodString>;
+                                details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+                            }, z.core.$strip>;
+                        };
+                    };
+                    required: boolean | undefined;
+                };
+                200: {
+                    description: string;
+                    content: {
+                        "application/json": {
+                            schema: z.ZodObject<{
+                                count: z.ZodDefault<z.ZodNumber>;
+                            }, z.core.$strip>;
+                        };
+                    };
+                    required: boolean | undefined;
+                } | {
+                    description: string;
+                    content: {
+                        "application/json": {
+                            schema: z.ZodObject<{
+                                count: z.ZodDefault<z.ZodNumber>;
+                            }, z.core.$strip>;
+                        };
+                    };
+                    required: boolean | undefined;
+                    headers: import("../index.ts").TResponseHeaders;
+                };
+            };
+        } | undefined;
+        readonly FIND?: {
+            method: "get";
+            path: string;
+            description: string;
+            authenticate: {
+                strategies?: TAuthStrategy[];
+                mode?: TAuthMode;
+            } | undefined;
+            authorize: IAuthorizationSpec<import("hono").Env, string, string>[] | IAuthorizationSpec<import("hono").Env, string, string> | undefined;
+            request: {
+                query: TAnyObjectSchema | z.ZodObject<{
+                    filter: z.ZodOptional<z.ZodUnion<readonly [z.ZodObject<{
+                        where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                        fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.core.$ZodBranded<z.ZodArray<z.ZodString>, "ParsedFieldNames", "out">]>>;
+                        include: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                            relation: z.ZodString;
+                            scope: z.ZodOptional<z.ZodLazy<z.ZodType<import("@venizia/ignis-filter").TFilter | undefined, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TFilter | undefined, unknown>>>>;
+                        }, z.core.$strict>>>;
+                        order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                        limit: z.ZodOptional<z.ZodNumber>;
+                        offset: z.ZodOptional<z.ZodNumber>;
+                        skip: z.ZodOptional<z.ZodNumber>;
+                    }, z.core.$strict>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodObject<{
+                        where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                        fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.core.$ZodBranded<z.ZodArray<z.ZodString>, "ParsedFieldNames", "out">]>>;
+                        include: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                            relation: z.ZodString;
+                            scope: z.ZodOptional<z.ZodLazy<z.ZodType<import("@venizia/ignis-filter").TFilter | undefined, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TFilter | undefined, unknown>>>>;
+                        }, z.core.$strict>>>;
+                        order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                        limit: z.ZodOptional<z.ZodNumber>;
+                        offset: z.ZodOptional<z.ZodNumber>;
+                        skip: z.ZodOptional<z.ZodNumber>;
+                    }, z.core.$strict>>]>>;
                 }, z.core.$strip>;
                 headers: TAnyObjectSchema | z.ZodObject<{
                     "x-request-id": z.ZodOptional<z.ZodString>;
@@ -344,7 +450,6 @@ export declare class RouteConfigResolver {
                     };
                     required: boolean | undefined;
                 } | {
-                    headers: import("../index.ts").TResponseHeaders;
                     description: string;
                     content: {
                         "application/json": {
@@ -355,208 +460,49 @@ export declare class RouteConfigResolver {
                         };
                     };
                     required: boolean | undefined;
+                    headers: import("../index.ts").TResponseHeaders;
                 };
             };
         } | undefined;
-        readonly RESTORE_BY_ID?: {
-            method: "post";
+        readonly FIND_BY_ID?: {
+            method: "get";
             path: string;
             description: string;
             authenticate: {
                 strategies?: TAuthStrategy[];
                 mode?: TAuthMode;
             } | undefined;
-            authorize: IAuthorizationSpec<import("hono").Env, string, string> | IAuthorizationSpec<import("hono").Env, string, string>[] | undefined;
+            authorize: IAuthorizationSpec<import("hono").Env, string, string>[] | IAuthorizationSpec<import("hono").Env, string, string> | undefined;
             request: {
                 params: TAnyObjectSchema | z.ZodObject<{
                     id: z.ZodString;
                 }, z.core.$strip> | z.ZodObject<{
                     id: z.ZodCoercedNumber<unknown>;
                 }, z.core.$strip>;
-                headers: TAnyObjectSchema | z.ZodObject<{
-                    "x-request-id": z.ZodOptional<z.ZodString>;
-                    "x-request-channel": z.ZodOptional<z.ZodString>;
-                    "x-device-info": z.ZodOptional<z.ZodString>;
-                    "x-request-count": z.ZodOptional<z.ZodString>;
-                }, z.core.$strip>;
-            };
-            responses: {
-                '4XX': {
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: z.ZodObject<{
-                                statusCode: z.ZodOptional<z.ZodNumber>;
-                                message: z.ZodString;
-                                normalized: z.ZodOptional<z.ZodObject<{
-                                    text: z.ZodString;
-                                    code: z.ZodString;
-                                    args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                                }, z.core.$strip>>;
-                                extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                                requestId: z.ZodOptional<z.ZodString>;
-                                details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                            }, z.core.$strip>;
-                        };
-                    };
-                    required: boolean | undefined;
-                };
-                '5XX': {
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: z.ZodObject<{
-                                statusCode: z.ZodOptional<z.ZodNumber>;
-                                message: z.ZodString;
-                                normalized: z.ZodOptional<z.ZodObject<{
-                                    text: z.ZodString;
-                                    code: z.ZodString;
-                                    args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                                }, z.core.$strip>>;
-                                extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                                requestId: z.ZodOptional<z.ZodString>;
-                                details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                            }, z.core.$strip>;
-                        };
-                    };
-                    required: boolean | undefined;
-                };
-                200: {
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: z.ZodUnion<readonly [z.ZodObject<{
-                                count: z.ZodDefault<z.ZodNumber>;
-                                data: SelectSchema;
-                            }, z.core.$strip>, SelectSchema]>;
-                        };
-                    };
-                    required: boolean | undefined;
-                } | {
-                    headers: import("../index.ts").TResponseHeaders;
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: z.ZodUnion<readonly [z.ZodObject<{
-                                count: z.ZodDefault<z.ZodNumber>;
-                                data: SelectSchema;
-                            }, z.core.$strip>, SelectSchema]>;
-                        };
-                    };
-                    required: boolean | undefined;
-                };
-            };
-        } | undefined;
-        readonly DELETE_BY?: {
-            method: "delete";
-            path: string;
-            description: string;
-            authenticate: {
-                strategies?: TAuthStrategy[];
-                mode?: TAuthMode;
-            } | undefined;
-            authorize: IAuthorizationSpec<import("hono").Env, string, string> | IAuthorizationSpec<import("hono").Env, string, string>[] | undefined;
-            request: {
-                headers: TAnyObjectSchema | z.ZodObject<{
-                    "x-request-id": z.ZodOptional<z.ZodString>;
-                    "x-request-channel": z.ZodOptional<z.ZodString>;
-                    "x-device-info": z.ZodOptional<z.ZodString>;
-                    "x-request-count": z.ZodOptional<z.ZodString>;
-                }, z.core.$strip>;
-                body?: {
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: TAnyObjectSchema;
-                        };
-                    };
-                    required: boolean | undefined;
-                } | undefined;
                 query: TAnyObjectSchema | z.ZodObject<{
-                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
-                }, z.core.$strip>;
-            };
-            responses: {
-                '4XX': {
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: z.ZodObject<{
-                                statusCode: z.ZodOptional<z.ZodNumber>;
-                                message: z.ZodString;
-                                normalized: z.ZodOptional<z.ZodObject<{
-                                    text: z.ZodString;
-                                    code: z.ZodString;
-                                    args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                                }, z.core.$strip>>;
-                                extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                                requestId: z.ZodOptional<z.ZodString>;
-                                details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                            }, z.core.$strip>;
-                        };
-                    };
-                    required: boolean | undefined;
-                };
-                '5XX': {
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: z.ZodObject<{
-                                statusCode: z.ZodOptional<z.ZodNumber>;
-                                message: z.ZodString;
-                                normalized: z.ZodOptional<z.ZodObject<{
-                                    text: z.ZodString;
-                                    code: z.ZodString;
-                                    args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                                }, z.core.$strip>>;
-                                extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                                requestId: z.ZodOptional<z.ZodString>;
-                                details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                            }, z.core.$strip>;
-                        };
-                    };
-                    required: boolean | undefined;
-                };
-                200: {
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: z.ZodUnion<readonly [z.ZodObject<{
-                                count: z.ZodDefault<z.ZodNumber>;
-                                data: z.ZodArray<SelectSchema>;
-                            }, z.core.$strip>, z.ZodArray<SelectSchema>]>;
-                        };
-                    };
-                    required: boolean | undefined;
-                } | {
-                    headers: import("../index.ts").TResponseHeaders;
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: z.ZodUnion<readonly [z.ZodObject<{
-                                count: z.ZodDefault<z.ZodNumber>;
-                                data: z.ZodArray<SelectSchema>;
-                            }, z.core.$strip>, z.ZodArray<SelectSchema>]>;
-                        };
-                    };
-                    required: boolean | undefined;
-                };
-            };
-        } | undefined;
-        readonly DELETE_BY_ID?: {
-            method: "delete";
-            path: string;
-            description: string;
-            authenticate: {
-                strategies?: TAuthStrategy[];
-                mode?: TAuthMode;
-            } | undefined;
-            authorize: IAuthorizationSpec<import("hono").Env, string, string> | IAuthorizationSpec<import("hono").Env, string, string>[] | undefined;
-            request: {
-                params: TAnyObjectSchema | z.ZodObject<{
-                    id: z.ZodString;
-                }, z.core.$strip> | z.ZodObject<{
-                    id: z.ZodCoercedNumber<unknown>;
+                    filter: z.ZodOptional<z.ZodUnion<readonly [z.ZodObject<{
+                        where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                        fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.core.$ZodBranded<z.ZodArray<z.ZodString>, "ParsedFieldNames", "out">]>>;
+                        include: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                            relation: z.ZodString;
+                            scope: z.ZodOptional<z.ZodLazy<z.ZodType<import("@venizia/ignis-filter").TFilter | undefined, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TFilter | undefined, unknown>>>>;
+                        }, z.core.$strict>>>;
+                        order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                        limit: z.ZodOptional<z.ZodNumber>;
+                        offset: z.ZodOptional<z.ZodNumber>;
+                        skip: z.ZodOptional<z.ZodNumber>;
+                    }, z.core.$strict>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodObject<{
+                        where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                        fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.core.$ZodBranded<z.ZodArray<z.ZodString>, "ParsedFieldNames", "out">]>>;
+                        include: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                            relation: z.ZodString;
+                            scope: z.ZodOptional<z.ZodLazy<z.ZodType<import("@venizia/ignis-filter").TFilter | undefined, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TFilter | undefined, unknown>>>>;
+                        }, z.core.$strict>>>;
+                        order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                        limit: z.ZodOptional<z.ZodNumber>;
+                        offset: z.ZodOptional<z.ZodNumber>;
+                        skip: z.ZodOptional<z.ZodNumber>;
+                    }, z.core.$strict>>]>>;
                 }, z.core.$strip>;
                 headers: TAnyObjectSchema | z.ZodObject<{
                     "x-request-id": z.ZodOptional<z.ZodString>;
@@ -618,7 +564,6 @@ export declare class RouteConfigResolver {
                     };
                     required: boolean | undefined;
                 } | {
-                    headers: import("../index.ts").TResponseHeaders;
                     description: string;
                     content: {
                         "application/json": {
@@ -629,74 +574,35 @@ export declare class RouteConfigResolver {
                         };
                     };
                     required: boolean | undefined;
+                    headers: import("../index.ts").TResponseHeaders;
                 };
             };
         } | undefined;
-        readonly UPDATE_BY?: {
-            method: "patch";
+        readonly FIND_ONE?: {
+            method: "get";
             path: string;
             description: string;
             authenticate: {
                 strategies?: TAuthStrategy[];
                 mode?: TAuthMode;
             } | undefined;
-            authorize: IAuthorizationSpec<import("hono").Env, string, string> | IAuthorizationSpec<import("hono").Env, string, string>[] | undefined;
+            authorize: IAuthorizationSpec<import("hono").Env, string, string>[] | IAuthorizationSpec<import("hono").Env, string, string> | undefined;
             request: {
                 query: TAnyObjectSchema | z.ZodObject<{
-                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
-                }, z.core.$strip>;
-                body: {
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: TAnyObjectSchema;
-                        };
-                    };
-                    required: boolean | undefined;
-                };
-                headers: TAnyObjectSchema | z.ZodObject<{
-                    "x-request-id": z.ZodOptional<z.ZodString>;
-                    "x-request-channel": z.ZodOptional<z.ZodString>;
-                    "x-device-info": z.ZodOptional<z.ZodString>;
-                    "x-request-count": z.ZodOptional<z.ZodString>;
-                }, z.core.$strip>;
-            };
-            responses: {
-                '4XX': {
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: z.ZodObject<{
-                                statusCode: z.ZodOptional<z.ZodNumber>;
-                                message: z.ZodString;
-                                normalized: z.ZodOptional<z.ZodObject<{
-                                    text: z.ZodString;
-                                    code: z.ZodString;
-                                    args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                                }, z.core.$strip>>;
-                                extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                                requestId: z.ZodOptional<z.ZodString>;
-                                details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                            }, z.core.$strip>;
-                        };
-                    };
-                    required: boolean | undefined;
-                };
-                '5XX': {
-                    description: string;
-                    content: {
-                        "application/json": {
-                            schema: z.ZodObject<{
-                                statusCode: z.ZodOptional<z.ZodNumber>;
-                                message: z.ZodString;
-                                normalized: z.ZodOptional<z.ZodObject<{
-                                    text: z.ZodString;
-                                    code: z.ZodString;
-                                    args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                                }, z.core.$strip>>;
-                                extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                                requestId: z.ZodOptional<z.ZodString>;
-                                details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+                    filter: z.ZodOptional<z.ZodUnion<readonly [z.ZodObject<{
+                        where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                        fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.core.$ZodBranded<z.ZodArray<z.ZodString>, "ParsedFieldNames", "out">]>>;
+                        include: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                            relation: z.ZodString;
+                            scope: z.ZodOptional<z.ZodLazy<z.ZodType<import("@venizia/ignis-filter").TFilter | undefined, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TFilter | undefined, unknown>>>>;
+                        }, z.core.$strict>>>;
+                        order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                        limit: z.ZodOptional<z.ZodNumber>;
+                        offset: z.ZodOptional<z.ZodNumber>;
+                        skip: z.ZodOptional<z.ZodNumber>;
+                    }, z.core.$strict>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodObject<{
+                        where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                        fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.core.$ZodBranded<z.ZodArray<z.ZodString>, "ParsedFieldNames", "out">]>>;
 // ... cut
 ```
 

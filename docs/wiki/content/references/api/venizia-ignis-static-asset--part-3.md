@@ -24,6 +24,61 @@ export declare class BaseMetaLinkModel extends BaseRelationalEntity<typeof BaseM
         name: "MetaLink";
         schema: undefined;
         columns: {
+            id: import("drizzle-orm/pg-core").PgColumn<{
+                name: "id";
+                tableName: "MetaLink";
+                dataType: "string";
+                columnType: "PgText";
+                data: string;
+                driverParam: string;
+                notNull: true;
+                hasDefault: true;
+                isPrimaryKey: true;
+                isAutoincrement: false;
+                hasRuntimeDefault: true;
+                enumValues: [string, ...string[]];
+                baseColumn: never;
+                identity: undefined;
+                generated: undefined;
+            }, {}, {}>;
+            createdAt: import("drizzle-orm/pg-core").PgColumn<{
+                name: string;
+                tableName: "MetaLink";
+                dataType: "custom";
+                columnType: "PgCustomColumn";
+                data: string | import("@venizia/ignis-filter").TIsoTimestamp;
+                driverParam: string;
+                notNull: true;
+                hasDefault: true;
+                isPrimaryKey: false;
+                isAutoincrement: false;
+                hasRuntimeDefault: false;
+                enumValues: undefined;
+                baseColumn: never;
+                identity: undefined;
+                generated: undefined;
+            }, {}, {
+                pgColumnBuilderBrand: 'PgCustomColumnBuilderBrand';
+            }>;
+            modifiedAt: import("drizzle-orm/pg-core").PgColumn<{
+                name: string;
+                tableName: "MetaLink";
+                dataType: "custom";
+                columnType: "PgCustomColumn";
+                data: string | import("@venizia/ignis-filter").TIsoTimestamp;
+                driverParam: string;
+                notNull: true;
+                hasDefault: true;
+                isPrimaryKey: false;
+                isAutoincrement: false;
+                hasRuntimeDefault: false;
+                enumValues: undefined;
+                baseColumn: never;
+                identity: undefined;
+                generated: undefined;
+            }, {}, {
+                pgColumnBuilderBrand: 'PgCustomColumnBuilderBrand';
+            }>;
             bucketName: import("drizzle-orm/pg-core").PgColumn<{
                 name: "bucket_name";
                 tableName: "MetaLink";
@@ -242,67 +297,67 @@ export declare class BaseMetaLinkModel extends BaseRelationalEntity<typeof BaseM
                 isPrimaryKey: false;
                 isAutoincrement: false;
                 hasRuntimeDefault: false;
-                enumValues: [string, ...string[]];
-                baseColumn: never;
-                identity: undefined;
-                generated: undefined;
-            }, {}, {}>;
-            createdAt: import("drizzle-orm/pg-core").PgColumn<{
-                name: string;
-                tableName: "MetaLink";
-                dataType: "custom";
-                columnType: "PgCustomColumn";
-                data: string | import("@venizia/ignis-filter").TIsoTimestamp;
-                driverParam: string;
-                notNull: true;
-                hasDefault: true;
-                isPrimaryKey: false;
-                isAutoincrement: false;
-                hasRuntimeDefault: false;
-                enumValues: undefined;
-                baseColumn: never;
-                identity: undefined;
-                generated: undefined;
-            }, {}, {
-                pgColumnBuilderBrand: "PgCustomColumnBuilderBrand";
-            }>;
-            modifiedAt: import("drizzle-orm/pg-core").PgColumn<{
-                name: string;
-                tableName: "MetaLink";
-                dataType: "custom";
-                columnType: "PgCustomColumn";
-                data: string | import("@venizia/ignis-filter").TIsoTimestamp;
-                driverParam: string;
-                notNull: true;
-                hasDefault: true;
-                isPrimaryKey: false;
-                isAutoincrement: false;
-                hasRuntimeDefault: false;
-                enumValues: undefined;
-                baseColumn: never;
-                identity: undefined;
-                generated: undefined;
-            }, {}, {
-                pgColumnBuilderBrand: "PgCustomColumnBuilderBrand";
-            }>;
-            id: import("drizzle-orm/pg-core").PgColumn<{
-                name: "id";
-                tableName: "MetaLink";
-                dataType: "string";
-                columnType: "PgText";
-                data: string;
-                driverParam: string;
-                notNull: true;
-                hasDefault: true;
-                isPrimaryKey: true;
-                isAutoincrement: false;
-                hasRuntimeDefault: true;
                 enumValues: [string, ...string[]];
                 baseColumn: never;
                 identity: undefined;
                 generated: undefined;
             }, {}, {}>;
         } | {
+            id: import("drizzle-orm/pg-core").PgColumn<{
+                name: "id";
+                tableName: "MetaLink";
+                dataType: "string";
+                columnType: "PgText";
+                data: string;
+                driverParam: string;
+                notNull: true;
+                hasDefault: true;
+                isPrimaryKey: true;
+                isAutoincrement: false;
+                hasRuntimeDefault: true;
+                enumValues: [string, ...string[]];
+                baseColumn: never;
+                identity: undefined;
+                generated: undefined;
+            }, {}, {}>;
+            createdAt: import("drizzle-orm/pg-core").PgColumn<{
+                name: string;
+                tableName: "MetaLink";
+                dataType: "custom";
+                columnType: "PgCustomColumn";
+                data: string | import("@venizia/ignis-filter").TIsoTimestamp;
+                driverParam: string;
+                notNull: true;
+                hasDefault: true;
+                isPrimaryKey: false;
+                isAutoincrement: false;
+                hasRuntimeDefault: false;
+                enumValues: undefined;
+                baseColumn: never;
+                identity: undefined;
+                generated: undefined;
+            }, {}, {
+                pgColumnBuilderBrand: 'PgCustomColumnBuilderBrand';
+            }>;
+            modifiedAt: import("drizzle-orm/pg-core").PgColumn<{
+                name: string;
+                tableName: "MetaLink";
+                dataType: "custom";
+                columnType: "PgCustomColumn";
+                data: string | import("@venizia/ignis-filter").TIsoTimestamp;
+                driverParam: string;
+                notNull: true;
+                hasDefault: true;
+                isPrimaryKey: false;
+                isAutoincrement: false;
+                hasRuntimeDefault: false;
+                enumValues: undefined;
+                baseColumn: never;
+                identity: undefined;
+                generated: undefined;
+            }, {}, {
+                pgColumnBuilderBrand: 'PgCustomColumnBuilderBrand';
+            }>;
             bucketName: import("drizzle-orm/pg-core").PgColumn<{
                 name: "bucket_name";
                 tableName: "MetaLink";
@@ -526,63 +581,8 @@ export declare class BaseMetaLinkModel extends BaseRelationalEntity<typeof BaseM
                 identity: undefined;
                 generated: undefined;
             }, {}, {}>;
-            createdAt: import("drizzle-orm/pg-core").PgColumn<{
-                name: string;
-                tableName: "MetaLink";
-                dataType: "custom";
-                columnType: "PgCustomColumn";
-                data: string | import("@venizia/ignis-filter").TIsoTimestamp;
-                driverParam: string;
-                notNull: true;
-                hasDefault: true;
-                isPrimaryKey: false;
-                isAutoincrement: false;
-                hasRuntimeDefault: false;
-                enumValues: undefined;
-                baseColumn: never;
-                identity: undefined;
-                generated: undefined;
-            }, {}, {
-                pgColumnBuilderBrand: "PgCustomColumnBuilderBrand";
-            }>;
-            modifiedAt: import("drizzle-orm/pg-core").PgColumn<{
-                name: string;
-                tableName: "MetaLink";
-                dataType: "custom";
-                columnType: "PgCustomColumn";
-                data: string | import("@venizia/ignis-filter").TIsoTimestamp;
-                driverParam: string;
-                notNull: true;
-                hasDefault: true;
-                isPrimaryKey: false;
-                isAutoincrement: false;
-                hasRuntimeDefault: false;
-                enumValues: undefined;
-                baseColumn: never;
-                identity: undefined;
-                generated: undefined;
-            }, {}, {
-                pgColumnBuilderBrand: "PgCustomColumnBuilderBrand";
-            }>;
-            id: import("drizzle-orm/pg-core").PgColumn<{
-                name: "id";
-                tableName: "MetaLink";
-                dataType: "string";
-                columnType: "PgText";
-                data: string;
-                driverParam: string;
-                notNull: true;
-                hasDefault: true;
-                isPrimaryKey: true;
-                isAutoincrement: false;
-                hasRuntimeDefault: true;
-                enumValues: [string, ...string[]];
-                baseColumn: never;
-                identity: undefined;
-                generated: undefined;
-            }, {}, {}>;
         };
-        dialect: "pg";
+        dialect: 'pg';
     }>;
     static relations: () => never[];
 }

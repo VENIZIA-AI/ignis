@@ -126,8 +126,8 @@ Codes a client branches on for a repository-level failure that is the caller's f
 export declare const RepositoryErrors: {
     readonly ENTITY_NOT_FOUND: {
         readonly message: {
-            readonly text: "Entity not found";
-            readonly code: "core.repository.entity_not_found";
+            readonly text: 'Entity not found';
+            readonly code: 'core.repository.entity_not_found';
         };
         readonly statusCode: 404;
         readonly category: "business";
@@ -215,16 +215,16 @@ export declare const RequestErrors: {
     };
     readonly BODY_TOO_LARGE: {
         readonly message: {
-            readonly text: "Request body is too large";
-            readonly code: "core.request.body_too_large";
+            readonly text: 'Request body is too large';
+            readonly code: 'core.request.body_too_large';
         };
         readonly statusCode: 413;
         readonly category: "validation";
     };
     readonly NOTHING_TO_UPDATE: {
         readonly message: {
-            readonly text: "Nothing to update";
-            readonly code: "core.request.nothing_to_update";
+            readonly text: 'Nothing to update';
+            readonly code: 'core.request.nothing_to_update';
         };
         readonly statusCode: 400;
         readonly category: "validation";

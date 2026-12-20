@@ -678,6 +678,8 @@ export declare class HealthCheckReporter {
         options: IHealthCheckOptions;
         appInfo?: IApplicationInfo;
     }): {
+        status: string;
+        timestamp: string;
         build: Required<import("@venizia/ignis-helpers").IBuildInfo>;
         process: {
             pid: number;
@@ -691,8 +693,6 @@ export declare class HealthCheckReporter {
             heapUsed: string;
             heapTotal: string;
         };
-        status: string;
-        timestamp: string;
     };
 }
 ```

@@ -1027,6 +1027,15 @@ export declare class OpenAPIResponse {
         description: string;
         required?: boolean;
     }): {
+        200: {
+            description: string;
+            content: {
+                'text/html': {
+                    schema: z.ZodString;
+                };
+            };
+            required: boolean;
+        };
         '4XX': {
             description: string;
             content: {
@@ -1066,15 +1075,6 @@ export declare class OpenAPIResponse {
                 };
             };
             required: boolean | undefined;
-        };
-        200: {
-            description: string;
-            content: {
-                'text/html': {
-                    schema: z.ZodString;
-                };
-            };
-            required: boolean;
         };
     };
     static jsonContent<T extends z.ZodType>(opts: {
@@ -1183,7 +1183,6 @@ export declare class OpenAPIResponse {
             };
             required: boolean | undefined;
         } | {
-            headers: NonNullable<HeaderSchema>;
             description: string;
             content: {
                 "application/json": {
@@ -1191,6 +1190,7 @@ export declare class OpenAPIResponse {
                 };
             };
             required: boolean | undefined;
+            headers: NonNullable<HeaderSchema>;
         };
     };
 }
@@ -1269,7 +1269,7 @@ Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 PATCH route decorator. Equivalent to @api but automatically sets method to 'patch'.
 
 ```ts
-export declare const patch: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+export declare const patch: <RESTRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
     configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
@@ -1332,7 +1332,7 @@ Source: `packages/kernel/src/controllers/factory/crud/persistable.ts`
 POST route decorator. Equivalent to @api but automatically sets method to 'post'.
 
 ```ts
-export declare const post: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+export declare const post: <RESTRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
     configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
@@ -1347,32 +1347,32 @@ PostgreSQL SQLSTATE codes representing a CLIENT error (HTTP 400) - caused by the
 
 ```ts
 export declare const PostgresErrorCodes: {
-    readonly DATA_EXCEPTION: "22000";
-    readonly STRING_DATA_TOO_LONG: "22001";
-    readonly NUMERIC_VALUE_OUT_OF_RANGE: "22003";
-    readonly NULL_VALUE_NOT_ALLOWED: "22004";
-    readonly INVALID_DATETIME_FORMAT: "22007";
-    readonly DATETIME_FIELD_OVERFLOW: "22008";
-    readonly INVALID_TIME_ZONE_DISPLACEMENT_VALUE: "22009";
-    readonly SUBSTRING_ERROR: "22011";
-    readonly DIVISION_BY_ZERO: "22012";
-    readonly INVALID_PARAMETER_VALUE: "22023";
-    readonly INVALID_ESCAPE_SEQUENCE: "22025";
-    readonly STRING_DATA_LENGTH_MISMATCH: "22026";
-    readonly DUPLICATE_JSON_OBJECT_KEY_VALUE: "22030";
-    readonly INVALID_JSON_TEXT: "22032";
-    readonly FLOATING_POINT_EXCEPTION: "22P01";
-    readonly INVALID_TEXT_REPRESENTATION: "22P02";
-    readonly INVALID_BINARY_REPRESENTATION: "22P03";
-    readonly UNTRANSLATABLE_CHARACTER: "22P05";
-    readonly INTEGRITY_CONSTRAINT_VIOLATION: "23000";
-    readonly RESTRICT_VIOLATION: "23001";
-    readonly NOT_NULL_VIOLATION: "23502";
-    readonly FOREIGN_KEY_VIOLATION: "23503";
-    readonly UNIQUE_VIOLATION: "23505";
-    readonly CHECK_VIOLATION: "23514";
-    readonly EXCLUSION_VIOLATION: "23P01";
-    readonly WITH_CHECK_OPTION_VIOLATION: "44000";
+    readonly DATA_EXCEPTION: '22000';
+    readonly STRING_DATA_TOO_LONG: '22001';
+    readonly NUMERIC_VALUE_OUT_OF_RANGE: '22003';
+    readonly NULL_VALUE_NOT_ALLOWED: '22004';
+    readonly INVALID_DATETIME_FORMAT: '22007';
+    readonly DATETIME_FIELD_OVERFLOW: '22008';
+    readonly INVALID_TIME_ZONE_DISPLACEMENT_VALUE: '22009';
+    readonly SUBSTRING_ERROR: '22011';
+    readonly DIVISION_BY_ZERO: '22012';
+    readonly INVALID_PARAMETER_VALUE: '22023';
+    readonly INVALID_ESCAPE_SEQUENCE: '22025';
+    readonly STRING_DATA_LENGTH_MISMATCH: '22026';
+    readonly DUPLICATE_JSON_OBJECT_KEY_VALUE: '22030';
+    readonly INVALID_JSON_TEXT: '22032';
+    readonly FLOATING_POINT_EXCEPTION: '22P01';
+    readonly INVALID_TEXT_REPRESENTATION: '22P02';
+    readonly INVALID_BINARY_REPRESENTATION: '22P03';
+    readonly UNTRANSLATABLE_CHARACTER: '22P05';
+    readonly INTEGRITY_CONSTRAINT_VIOLATION: '23000';
+    readonly RESTRICT_VIOLATION: '23001';
+    readonly NOT_NULL_VIOLATION: '23502';
+    readonly FOREIGN_KEY_VIOLATION: '23503';
+    readonly UNIQUE_VIOLATION: '23505';
+    readonly CHECK_VIOLATION: '23514';
+    readonly EXCLUSION_VIOLATION: '23P01';
+    readonly WITH_CHECK_OPTION_VIOLATION: '44000';
 };
 ```
 
@@ -1413,7 +1413,7 @@ Source: `packages/kernel/src/middlewares/app-error/postgres-errors.ts`
 PUT route decorator. Equivalent to @api but automatically sets method to 'put'.
 
 ```ts
-export declare const put: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+export declare const put: <RESTRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
     configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```

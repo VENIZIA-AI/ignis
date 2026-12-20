@@ -96,11 +96,11 @@ export declare class CRUDControllerFactory extends BaseHelper {
                     fromBody?: WhereType | undefined;
                 } | undefined;
             }): {
-                where?: undefined;
-                error: Response;
-            } | {
                 where: WhereType;
                 error?: undefined;
+            } | {
+                where?: undefined;
+                error: Response;
             };
             measure<R>(opts: {
                 scope: string;
@@ -174,15 +174,15 @@ export declare class CRUDControllerFactory extends BaseHelper {
             }): Promise<{
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
-            } | NonNullable<R> | {
+            } | {
                 count: number;
                 data: import("@venizia/ignis-inversion").TNullable<R>;
                 extra: Record<string, unknown>;
             } | {
+                count?: undefined;
                 data: import("@venizia/ignis-inversion").TNullable<R>;
                 extra: Record<string, unknown>;
-                count?: undefined;
-            } | null>;
+            } | NonNullable<R> | null>;
             setListHeaders(opts: {
                 context: import("../index.ts").TRouteContext<RouteEnv>;
                 count: number;
@@ -194,7 +194,7 @@ export declare class CRUDControllerFactory extends BaseHelper {
             })): void;
             toHonoHandler<RouteConfig extends import("../index.ts").IAuthRouteConfig = import("../index.ts").IAuthRouteConfig>(opts: {
                 handler: (context: import("../index.ts").TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
-            }): import("hono").Handler<RouteEnv, string, import("hono").Input, (Response | Promise<Response>) | (import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig> | Promise<import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>>)>;
+            }): import("hono").Handler<RouteEnv, string, import("hono").Input, (Promise<Response> | Response) | (Promise<import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>> | import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>)>;
             bindRoute<RouteConfig extends import("../index.ts").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
             }): import("../index.ts").IBindRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
@@ -418,7 +418,7 @@ Source: `packages/kernel/src/controllers/common/schemas.ts`
 DELETE route decorator. Equivalent to @api but automatically sets method to 'delete'.
 
 ```ts
-export declare const del: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+export declare const del: <RESTRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
     configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
@@ -742,7 +742,7 @@ Source: `packages/kernel/src/controllers/common/constants.ts`
 GET route decorator. Equivalent to @api but automatically sets method to 'get'.
 
 ```ts
-export declare const get: <RESTRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+export declare const get: <RESTRouteConfigType extends Omit<IAuthRouteConfig, 'method'>>(opts: {
     configs: RESTRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```

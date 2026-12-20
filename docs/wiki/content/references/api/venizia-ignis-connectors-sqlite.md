@@ -130,8 +130,8 @@ literal (insert or filter) still matches the bare `string` member.
 ```ts
 export declare const isoTimestamp: (name: string) => import("drizzle-orm/sqlite-core").SQLiteCustomColumnBuilder<{
     name: string;
-    dataType: "custom";
-    columnType: "SQLiteCustomColumn";
+    dataType: 'custom';
+    columnType: 'SQLiteCustomColumn';
     data: string | TIsoTimestamp;
     driverParam: string;
     enumValues: undefined;
@@ -429,7 +429,7 @@ export declare class SqlitePrincipalEnricher {
     static enrich<ColumnDefinitions extends TColumnDefinitions = TColumnDefinitions, Discriminator extends string = string, IdType extends TIdSchemaType = TIdSchemaType, Nullable extends boolean = false, NullableDiscriminator extends boolean = true>(opts: {
         baseSchema: ColumnDefinitions;
         opts: TPrincipalEnricherOptions<Discriminator, IdType, Nullable, NullableDiscriminator>;
-    }): ColumnDefinitions & (IdType extends "number" ? { [K in `${Discriminator}Id`]: [Nullable] extends [true] ? SQLiteIntegerBuilderInitial<string> : NotNull<SQLiteIntegerBuilderInitial<string>>; } : { [K_1 in `${Discriminator}Id`]: [Nullable] extends [true] ? TSQLiteTextColumn : NotNull<TSQLiteTextColumn>; }) & { [K_2 in `${Discriminator}Type`]: [NullableDiscriminator] extends [true] ? HasDefault<TSQLiteTextColumn> : NotNull<TSQLiteTextColumn>; };
+    }): ColumnDefinitions & (IdType extends "number" ? { [K in `${Discriminator}Id`]: [Nullable] extends [true] ? SQLiteIntegerBuilderInitial<string> : NotNull<SQLiteIntegerBuilderInitial<string>>; } : { [K in `${Discriminator}Id`]: [Nullable] extends [true] ? TSQLiteTextColumn : NotNull<TSQLiteTextColumn>; }) & { [K in `${Discriminator}Type`]: [NullableDiscriminator] extends [true] ? HasDefault<TSQLiteTextColumn> : NotNull<TSQLiteTextColumn>; };
 }
 
 type TPrincipalColumnDef<Discriminator extends string, IdType extends TIdSchemaType, Nullable extends boolean = false, NullableDiscriminator extends boolean = true> = (IdType extends 'number' ? {
@@ -544,13 +544,6 @@ export declare class SqliteQueryOperators extends SQLQueryOperator {
      */
     private static reject;
     static readonly FNS: {
-        contains: () => never;
-        containedBy: () => never;
-        overlaps: () => never;
-        ilike: (opts: IQueryHandlerOptions) => import("drizzle-orm").SQL<unknown>;
-        nilike: (opts: IQueryHandlerOptions) => import("drizzle-orm").SQL<unknown>;
-        regexp: () => never;
-        iregexp: () => never;
         eq: (opts: IQueryHandlerOptions) => import("drizzle-orm").SQL<unknown>;
         ne: (opts: IQueryHandlerOptions) => import("drizzle-orm").SQL<unknown>;
         neq: (opts: IQueryHandlerOptions) => import("drizzle-orm").SQL<unknown>;
@@ -571,6 +564,13 @@ export declare class SqliteQueryOperators extends SQLQueryOperator {
         notBetween: (opts: IQueryHandlerOptions) => import("drizzle-orm").SQL<unknown>;
         like: (opts: IQueryHandlerOptions) => import("drizzle-orm").SQL<unknown>;
         nlike: (opts: IQueryHandlerOptions) => import("drizzle-orm").SQL<unknown>;
+        contains: () => never;
+        containedBy: () => never;
+        overlaps: () => never;
+        ilike: (opts: IQueryHandlerOptions) => import("drizzle-orm").SQL<unknown>;
+        nilike: (opts: IQueryHandlerOptions) => import("drizzle-orm").SQL<unknown>;
+        regexp: () => never;
+        iregexp: () => never;
     };
 }
 ```
@@ -639,8 +639,8 @@ Adds `createdBy` and `modifiedBy` columns filled from the current audit user; `m
 ```ts
 export declare class SqliteUserAuditEnricher {
     static generateColumnDefs(opts?: TUserAuditEnricherOptions): {
-        createdBy: import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<SQLiteIntegerBuilderInitial<string>, number | null>>> | import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<import("drizzle-orm/sqlite-core").SQLiteTextBuilderInitial<string, [string, ...string[]], number | undefined>, string | null>>>;
-        modifiedBy: import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<SQLiteIntegerBuilderInitial<string>, number | null>>> | import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<import("drizzle-orm/sqlite-core").SQLiteTextBuilderInitial<string, [string, ...string[]], number | undefined>, string | null>>>;
+        createdBy: import("drizzle-orm").HasDefault<import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<SQLiteIntegerBuilderInitial<string>, number | null>>>> | import("drizzle-orm").HasDefault<import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<import("drizzle-orm/sqlite-core").SQLiteTextBuilderInitial<string, [string, ...string[]], number | undefined>, string | null>>>>;
+        modifiedBy: import("drizzle-orm").HasDefault<import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<SQLiteIntegerBuilderInitial<string>, number | null>>>> | import("drizzle-orm").HasDefault<import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<import("drizzle-orm/sqlite-core").SQLiteTextBuilderInitial<string, [string, ...string[]], number | undefined>, string | null>>>>;
     };
     static enrich<ColumnDefinitions extends TColumnDefinitions = TColumnDefinitions>(opts: {
         baseSchema: ColumnDefinitions;

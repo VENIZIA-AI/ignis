@@ -345,32 +345,32 @@ Codes a client branches on for a failed authentication. A throw site may overrid
 export declare const AuthenticationErrors: {
     readonly HEADER_MISSING: {
         readonly message: {
-            readonly text: "Missing authorization header";
-            readonly code: "core.authentication.header_missing";
+            readonly text: 'Missing authorization header';
+            readonly code: 'core.authentication.header_missing';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly SCHEME_INVALID: {
         readonly message: {
-            readonly text: "Unsupported authorization scheme";
-            readonly code: "core.authentication.scheme_invalid";
+            readonly text: 'Unsupported authorization scheme';
+            readonly code: 'core.authentication.scheme_invalid';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly HEADER_MALFORMED: {
         readonly message: {
-            readonly text: "Malformed authorization header";
-            readonly code: "core.authentication.header_malformed";
+            readonly text: 'Malformed authorization header';
+            readonly code: 'core.authentication.header_malformed';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly TOKEN_MISSING: {
         readonly message: {
-            readonly text: "Missing request token";
-            readonly code: "core.authentication.token_missing";
+            readonly text: 'Missing request token';
+            readonly code: 'core.authentication.token_missing';
         };
         readonly statusCode: 401;
         readonly category: "auth";
@@ -378,88 +378,88 @@ export declare const AuthenticationErrors: {
     /** Covers expiry, a bad signature and a malformed token alike - the reason rides in `cause`, never in the code a client sees. */
     readonly TOKEN_INVALID: {
         readonly message: {
-            readonly text: "Invalid or expired token";
-            readonly code: "core.authentication.token_invalid";
+            readonly text: 'Invalid or expired token';
+            readonly code: 'core.authentication.token_invalid';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly TOKEN_PAYLOAD_INVALID: {
         readonly message: {
-            readonly text: "Invalid token payload";
-            readonly code: "core.authentication.token_payload_invalid";
+            readonly text: 'Invalid token payload';
+            readonly code: 'core.authentication.token_payload_invalid';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly CREDENTIALS_MALFORMED: {
         readonly message: {
-            readonly text: "Malformed credentials";
-            readonly code: "core.authentication.credentials_malformed";
+            readonly text: 'Malformed credentials';
+            readonly code: 'core.authentication.credentials_malformed';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly CREDENTIALS_INVALID: {
         readonly message: {
-            readonly text: "Invalid username or password";
-            readonly code: "core.authentication.credentials_invalid";
+            readonly text: 'Invalid username or password';
+            readonly code: 'core.authentication.credentials_invalid';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly FAILED: {
         readonly message: {
-            readonly text: "Authentication failed";
-            readonly code: "core.authentication.failed";
+            readonly text: 'Authentication failed';
+            readonly code: 'core.authentication.failed';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly USER_UNRESOLVED: {
         readonly message: {
-            readonly text: "Failed to identify authenticated user";
-            readonly code: "core.authentication.user_unresolved";
+            readonly text: 'Failed to identify authenticated user';
+            readonly code: 'core.authentication.user_unresolved';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly ASSERTION_MISSING: {
         readonly message: {
-            readonly text: "Missing service assertion";
-            readonly code: "core.authentication.service.assertion_missing";
+            readonly text: 'Missing service assertion';
+            readonly code: 'core.authentication.service.assertion_missing';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly ASSERTION_INVALID: {
         readonly message: {
-            readonly text: "Invalid service assertion";
-            readonly code: "core.authentication.service.assertion_invalid";
+            readonly text: 'Invalid service assertion';
+            readonly code: 'core.authentication.service.assertion_invalid';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly CALLER_NOT_ALLOWED: {
         readonly message: {
-            readonly text: "Service caller is not allowed";
-            readonly code: "core.authentication.service.caller_not_allowed";
+            readonly text: 'Service caller is not allowed';
+            readonly code: 'core.authentication.service.caller_not_allowed';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly REQUEST_BINDING_MISMATCH: {
         readonly message: {
-            readonly text: "Service assertion does not match this request";
-            readonly code: "core.authentication.service.request_binding_mismatch";
+            readonly text: 'Service assertion does not match this request';
+            readonly code: 'core.authentication.service.request_binding_mismatch';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly PRINCIPAL_UNRESOLVED: {
         readonly message: {
-            readonly text: "Service caller resolved to no principal";
-            readonly code: "core.authentication.service.principal_unresolved";
+            readonly text: 'Service caller resolved to no principal';
+            readonly code: 'core.authentication.service.principal_unresolved';
         };
         readonly statusCode: 401;
         readonly category: "auth";
@@ -802,16 +802,16 @@ Codes a client branches on for a refused authorization. A throw site may overrid
 export declare const AuthorizationErrors: {
     readonly UNAUTHENTICATED: {
         readonly message: {
-            readonly text: "Authorization requires an authenticated user";
-            readonly code: "core.authorization.unauthenticated";
+            readonly text: 'Authorization requires an authenticated user';
+            readonly code: 'core.authorization.unauthenticated';
         };
         readonly statusCode: 401;
         readonly category: "auth";
     };
     readonly DENIED: {
         readonly message: {
-            readonly text: "Authorization denied";
-            readonly code: "core.authorization.denied";
+            readonly text: 'Authorization denied';
+            readonly code: 'core.authorization.denied';
         };
         readonly statusCode: 403;
         readonly category: "auth";
@@ -819,8 +819,8 @@ export declare const AuthorizationErrors: {
     /** Distinct from {@link DENIED}: a voter refused before the enforcer ever ran. */
     readonly DENIED_BY_VOTER: {
         readonly message: {
-            readonly text: "Authorization denied by voter";
-            readonly code: "core.authorization.denied_by_voter";
+            readonly text: 'Authorization denied by voter';
+            readonly code: 'core.authorization.denied_by_voter';
         };
         readonly statusCode: 403;
         readonly category: "auth";
@@ -828,24 +828,24 @@ export declare const AuthorizationErrors: {
     /** Distinct from {@link DENIED}: no enforcer ever ran - the route declared `authorize()` but the application registered none, and `defaultDecision` did not say ALLOW. */
     readonly ENFORCER_NOT_REGISTERED: {
         readonly message: {
-            readonly text: "Authorization requires an enforcer, but none is registered";
-            readonly code: "core.authorization.enforcer_not_registered";
+            readonly text: 'Authorization requires an enforcer, but none is registered';
+            readonly code: 'core.authorization.enforcer_not_registered';
         };
         readonly statusCode: 403;
         readonly category: "auth";
     };
     readonly PRINCIPAL_TYPE_MISSING: {
         readonly message: {
-            readonly text: "user.principalType is required for enforcer-based authorization";
-            readonly code: "core.authorization.principal_type_missing";
+            readonly text: 'user.principalType is required for enforcer-based authorization';
+            readonly code: 'core.authorization.principal_type_missing';
         };
         readonly statusCode: 400;
         readonly category: "validation";
     };
     readonly CACHE_KEY_INVALID: {
         readonly message: {
-            readonly text: "Authorization cache key resolver returned an empty key";
-            readonly code: "core.authorization.cache_key_invalid";
+            readonly text: 'Authorization cache key resolver returned an empty key';
+            readonly code: 'core.authorization.cache_key_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";

@@ -233,8 +233,8 @@ export declare const NumericErrors: {
     /** `digit` is not an integer from 0 to `Numeric.MAX_DIGIT`. */
     readonly DIGIT_INVALID: {
         readonly message: {
-            readonly text: "The digit is not valid";
-            readonly code: "numeric.digit_invalid";
+            readonly text: 'The digit is not valid';
+            readonly code: 'numeric.digit_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -242,8 +242,8 @@ export declare const NumericErrors: {
     /** `rounding` is not one of `NumericRounding`. */
     readonly ROUNDING_INVALID: {
         readonly message: {
-            readonly text: "The rounding is not valid";
-            readonly code: "numeric.rounding_invalid";
+            readonly text: 'The rounding is not valid';
+            readonly code: 'numeric.rounding_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -251,8 +251,8 @@ export declare const NumericErrors: {
     /** `parse` got something that is not a decimal written as text. */
     readonly INPUT_INVALID: {
         readonly message: {
-            readonly text: "The input is not a decimal written as text";
-            readonly code: "numeric.input_invalid";
+            readonly text: 'The input is not a decimal written as text';
+            readonly code: 'numeric.input_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -260,8 +260,8 @@ export declare const NumericErrors: {
     /** `parse` got more decimals than the digit holds, and no `rounding` to drop them. */
     readonly TOO_MANY_DECIMALS: {
         readonly message: {
-            readonly text: "The input has more decimals than the digit";
-            readonly code: "numeric.too_many_decimals";
+            readonly text: 'The input has more decimals than the digit';
+            readonly code: 'numeric.too_many_decimals';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -269,8 +269,8 @@ export declare const NumericErrors: {
     /** `fromUnits` got something that is not a bigint. */
     readonly UNITS_INVALID: {
         readonly message: {
-            readonly text: "The units are not a bigint";
-            readonly code: "numeric.units_invalid";
+            readonly text: 'The units are not a bigint';
+            readonly code: 'numeric.units_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -278,8 +278,8 @@ export declare const NumericErrors: {
     /** A division by zero: `ratio` with a zero `den`. */
     readonly DIVISION_BY_ZERO: {
         readonly message: {
-            readonly text: "Division by zero";
-            readonly code: "numeric.division_by_zero";
+            readonly text: 'Division by zero';
+            readonly code: 'numeric.division_by_zero';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -287,8 +287,8 @@ export declare const NumericErrors: {
     /** `fromNumber` got something that is not a finite number: `NaN`, `Infinity` or another type. */
     readonly NUMBER_INVALID: {
         readonly message: {
-            readonly text: "The input is not a finite number";
-            readonly code: "numeric.number_invalid";
+            readonly text: 'The input is not a finite number';
+            readonly code: 'numeric.number_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -296,8 +296,8 @@ export declare const NumericErrors: {
     /** A `step` is not above zero, or it has more decimals than the value it rounds. */
     readonly STEP_INVALID: {
         readonly message: {
-            readonly text: "The step is not valid";
-            readonly code: "numeric.step_invalid";
+            readonly text: 'The step is not valid';
+            readonly code: 'numeric.step_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -305,8 +305,8 @@ export declare const NumericErrors: {
     /** `allocate` got a `tie` that is not one of `NumericAllocationTie`. */
     readonly TIE_INVALID: {
         readonly message: {
-            readonly text: "The tie is not valid";
-            readonly code: "numeric.tie_invalid";
+            readonly text: 'The tie is not valid';
+            readonly code: 'numeric.tie_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -314,8 +314,8 @@ export declare const NumericErrors: {
     /** `allocate` got a negative weight. */
     readonly WEIGHT_INVALID: {
         readonly message: {
-            readonly text: "A weight is negative";
-            readonly code: "numeric.weight_invalid";
+            readonly text: 'A weight is negative';
+            readonly code: 'numeric.weight_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -323,8 +323,8 @@ export declare const NumericErrors: {
     /** `allocate` got a total that is not zero and no weight above zero to share it by. */
     readonly NO_WEIGHT: {
         readonly message: {
-            readonly text: "No weight is above zero";
-            readonly code: "numeric.no_weight";
+            readonly text: 'No weight is above zero';
+            readonly code: 'numeric.no_weight';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -332,8 +332,8 @@ export declare const NumericErrors: {
     /** `settle` got a negative part. */
     readonly AMOUNT_INVALID: {
         readonly message: {
-            readonly text: "A part is negative";
-            readonly code: "numeric.amount_invalid";
+            readonly text: 'A part is negative';
+            readonly code: 'numeric.amount_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -341,8 +341,8 @@ export declare const NumericErrors: {
     /** `settle` got a `start` that is not one value per part, each zero or above and a multiple of the step. */
     readonly START_INVALID: {
         readonly message: {
-            readonly text: "The start is not valid";
-            readonly code: "numeric.start_invalid";
+            readonly text: 'The start is not valid';
+            readonly code: 'numeric.start_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -350,8 +350,8 @@ export declare const NumericErrors: {
     /** `settle` got a target that is negative or not a multiple of the step, or one the parts cannot reach. */
     readonly TARGET_INVALID: {
         readonly message: {
-            readonly text: "The target is not valid";
-            readonly code: "numeric.target_invalid";
+            readonly text: 'The target is not valid';
+            readonly code: 'numeric.target_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";

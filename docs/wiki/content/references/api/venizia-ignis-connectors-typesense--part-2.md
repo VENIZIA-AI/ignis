@@ -493,16 +493,16 @@ Codes are LITERAL strings, deliberately not `SearchErrorCodes.*`: `MessageCode.b
 export declare const SearchErrors: {
     readonly NOT_FOUND: {
         readonly message: {
-            readonly text: "Document not found";
-            readonly code: "core.search_engine.not_found";
+            readonly text: 'Document not found';
+            readonly code: 'core.search_engine.not_found';
         };
         readonly statusCode: 404;
         readonly category: "business";
     };
     readonly ALREADY_EXISTS: {
         readonly message: {
-            readonly text: "Document already exists";
-            readonly code: "core.search_engine.already_exists";
+            readonly text: 'Document already exists';
+            readonly code: 'core.search_engine.already_exists';
         };
         readonly statusCode: 409;
         readonly category: "business";
@@ -510,8 +510,8 @@ export declare const SearchErrors: {
     /** A `where` key the collection definition does not declare - the search-tier answer to relational's `Column NOT FOUND`. */
     readonly UNKNOWN_FIELD: {
         readonly message: {
-            readonly text: "Unknown field in filter";
-            readonly code: "core.search_engine.unknown_field";
+            readonly text: 'Unknown field in filter';
+            readonly code: 'core.search_engine.unknown_field';
         };
         readonly statusCode: 400;
         readonly category: "business";
@@ -519,8 +519,8 @@ export declare const SearchErrors: {
     /** A page this engine cannot deliver in one call - more hits than the multi-search budget covers, or a GROUPED query, whose groups cannot be split across windows without inventing an ordering the engine never produced. */
     readonly PAGE_TOO_LARGE: {
         readonly message: {
-            readonly text: "Requested page is too large";
-            readonly code: "core.search_engine.page_too_large";
+            readonly text: 'Requested page is too large';
+            readonly code: 'core.search_engine.page_too_large';
         };
         readonly statusCode: 400;
         readonly category: "business";
@@ -528,8 +528,8 @@ export declare const SearchErrors: {
     /** An operator this engine cannot express. Catalogued because WHICH engine backs the collection is what decides it - the same `where` is valid against one and not the other, so a caller must be able to branch rather than parse prose. */
     readonly UNSUPPORTED_OPERATOR: {
         readonly message: {
-            readonly text: "Operator not supported by this search engine";
-            readonly code: "core.search_engine.unsupported_operator";
+            readonly text: 'Operator not supported by this search engine';
+            readonly code: 'core.search_engine.unsupported_operator';
         };
         readonly statusCode: 400;
         readonly category: "business";
@@ -619,8 +619,6 @@ export declare const SearchInputSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         skip: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>>;
 }, z.core.$strip>, z.ZodObject<{
-    distanceThreshold: z.ZodOptional<z.ZodNumber>;
-    ef: z.ZodOptional<z.ZodNumber>;
     facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
     facetQuery: z.ZodOptional<z.ZodString>;
     maxFacetValues: z.ZodOptional<z.ZodNumber>;
@@ -647,9 +645,9 @@ export declare const SearchInputSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         offset: z.ZodOptional<z.ZodNumber>;
         skip: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>>;
-}, z.core.$strip>, z.ZodObject<{
     distanceThreshold: z.ZodOptional<z.ZodNumber>;
     ef: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strip>, z.ZodObject<{
     facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
     facetQuery: z.ZodOptional<z.ZodString>;
     maxFacetValues: z.ZodOptional<z.ZodNumber>;
@@ -678,6 +676,8 @@ export declare const SearchInputSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         offset: z.ZodOptional<z.ZodNumber>;
         skip: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>>;
+    distanceThreshold: z.ZodOptional<z.ZodNumber>;
+    ef: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strip>, z.ZodObject<{
     mode: z.ZodLiteral<"raw">;
     params: z.ZodRecord<z.ZodString, z.ZodAny>;
