@@ -41,6 +41,8 @@ import type {
 } from '@venizia/ignis';
 import { AppEnvs, DiskHelper, Parser } from '@venizia/ignis-helpers';
 import { StaticAssetBindingKeys } from '@venizia/ignis/static-asset';
+// Type-only: a decorated method's return type lands in `design:returntype`, and bun keeps a value
+// import it cannot prove is a type - which then fails to link against the CJS dist.
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 
 /**
