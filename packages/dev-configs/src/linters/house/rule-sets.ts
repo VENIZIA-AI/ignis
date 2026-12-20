@@ -53,8 +53,8 @@ export class HouseRuleSet {
   /**
    * The naming convention, the house rules, the async style rules and the blank-line rules. Tests are exempt from
    * most of the house rules: a test throws a plain `Error` on purpose and stubs what it does not build, and awaits its
-   * setup steps one after the other. Two rules only warn, so a project adopts them without failing its lint:
-   * `const-class-values` (V-C-08) and the cast rule (V-C-10). `restrict-execution-call-sites` is not here: an
+   * setup steps one after the other. One rule only warns, so a project adopts it without failing its lint:
+   * `const-class-values` (V-C-08); the cast rule (V-C-10) is an error. `restrict-execution-call-sites` is not here: an
    * application turns it on with its own list of files.
    */
   static base(): ILintOverride[] {
