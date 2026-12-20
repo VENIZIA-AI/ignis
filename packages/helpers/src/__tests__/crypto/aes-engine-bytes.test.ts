@@ -1,5 +1,6 @@
 import { AesEngine } from '#src/modules/crypto/algorithms/aes.engine';
 import { describe, expect, test } from 'bun:test';
+import { types } from 'node:util';
 import vm from 'node:vm';
 import { Rejection } from './rejection.ts';
 
@@ -17,7 +18,7 @@ describe('AesEngine: bytes Web Crypto accepts', () => {
     expect(message).toContain('plain must not be backed by a SharedArrayBuffer');
   });
 
-  test('the key, the IV and the input are checked the same way', async () => {
+  test('the key and the IV are checked the same way', async () => {
     const shared = new Uint8Array(new SharedArrayBuffer(32));
     const keyMessage = await Rejection.messageOf({
       promise: AesEngine.seal({
@@ -40,23 +41,58 @@ describe('AesEngine: bytes Web Crypto accepts', () => {
     expect(ivMessage).toContain('iv must not be backed by a SharedArrayBuffer');
   });
 
-  test('bytes made in another realm are accepted: their buffer is no instance of this realm ArrayBuffer', async () => {
-    const foreign: unknown = vm.runInNewContext('new Uint8Array([1, 2, 3, 4])');
+  test('a buffer made in another realm is accepted: it is no instance of this realm ArrayBuffer', async () => {
+    const foreign: unknown = vm.runInNewContext('new ArrayBuffer(4)');
 
-    if (!(foreign instanceof Uint8Array) && !ArrayBuffer.isView(foreign)) {
-      throw new TypeError('the other realm did not answer bytes');
+    if (!types.isArrayBuffer(foreign)) {
+      throw new TypeError('the other realm did not answer an ArrayBuffer');
     }
 
-    expect(foreign instanceof Uint8Array).toBe(false);
+    expect(foreign instanceof ArrayBuffer).toBe(false);
 
     const sealed = await AesEngine.seal({
       algorithm: 'aes-256-gcm',
       key: KEY,
       iv: IV,
-      plain: new Uint8Array(foreign.buffer),
+      plain: new Uint8Array(foreign),
     });
 
     expect(sealed.cipherText.length).toBe(4);
+  });
+
+  test('a shared buffer made in another realm is refused too', async () => {
+    const foreign: unknown = vm.runInNewContext('new SharedArrayBuffer(4)');
+
+    if (!types.isSharedArrayBuffer(foreign)) {
+      throw new TypeError('the other realm did not answer a SharedArrayBuffer');
+    }
+
+    expect(foreign instanceof SharedArrayBuffer).toBe(false);
+
+    const message = await Rejection.messageOf({
+      promise: AesEngine.seal({
+        algorithm: 'aes-256-gcm',
+        key: KEY,
+        iv: IV,
+        plain: new Uint8Array(foreign),
+      }),
+    });
+
+    expect(message).toContain('plain must not be backed by a SharedArrayBuffer');
+  });
+
+  test('open names the cipher text it refuses', async () => {
+    const message = await Rejection.messageOf({
+      promise: AesEngine.open({
+        algorithm: 'aes-256-cbc',
+        key: KEY,
+        iv: IV,
+        cipherText: new Uint8Array(new SharedArrayBuffer(16)),
+        authTag: null,
+      }),
+    });
+
+    expect(message).toContain('cipherText must not be backed by a SharedArrayBuffer');
   });
 
   test('a Buffer and a plain Uint8Array round-trip', async () => {

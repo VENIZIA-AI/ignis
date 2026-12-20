@@ -81,7 +81,7 @@ export class AesEngine {
     const decrypted = await crypto.subtle.decrypt(
       AesEngine.getParams({ algorithm, iv }),
       cryptoKey,
-      AesEngine.toBytes({ bytes: input, name: 'input' }),
+      AesEngine.toBytes({ bytes: input, name: 'cipherText' }),
     );
 
     return new Uint8Array(decrypted);
@@ -124,9 +124,9 @@ export class AesEngine {
     return bytes;
   }
 
-  /** What Web Crypto refuses is a view on a `SharedArrayBuffer`; any `ArrayBuffer`, one made in another realm included, is accepted. `SharedArrayBuffer` is undefined in a page that is not cross-origin isolated. */
+  /** Read by tag, not by `instanceof`: a shared buffer of another realm is no instance of this one. */
   private static isArrayBacked(bytes: Uint8Array): bytes is TBytes {
-    return typeof SharedArrayBuffer === 'undefined' || !(bytes.buffer instanceof SharedArrayBuffer);
+    return Object.prototype.toString.call(bytes.buffer) !== '[object SharedArrayBuffer]';
   }
 
   private static getName(opts: { algorithm: AESAlgorithmType }): TAesCipherName {
