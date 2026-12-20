@@ -42,6 +42,15 @@ const isReactImport = (node: unknown): boolean => {
   });
 };
 
+/** An import from `'react'`, whatever it imports. */
+const isReactSource = (node: unknown): boolean => {
+  return (
+    AstNode.getType({ node }) === AstNodeTypes.IMPORT_DECLARATION &&
+    AstNode.readField({ node: AstNode.readField({ node, key: 'source' }), key: 'value' }) ===
+      'react'
+  );
+};
+
 const isSideEffectImport = (node: unknown): boolean => {
   const specifiers = AstNode.readField({ node, key: 'specifiers' });
 
@@ -55,8 +64,11 @@ const isSideEffectImport = (node: unknown): boolean => {
 /**
  * `@venizia/react-import-first`. In a file that imports React, `import React from 'react'` (or `import * as React`)
  * is the first statement after the directives, and one blank line follows it. In a test file, side-effect imports
- * (a DOM setup, `reflect-metadata`) may come before it. The fix moves the import to the top; it does nothing when a
- * side-effect import in a non-test file comes first, since moving React past it would change the load order.
+ * (a DOM setup, `reflect-metadata`) may come before it. Other imports from `react` may sit beside it, as the formatter
+ * keeps them together, and the blank line follows the last of them. The fix moves the import to the top; it does nothing
+ * when a side-effect import in a non-test file comes first (moving React past it would change the load order), when a
+ * comment stands above the first statement or the React import, or when the React line is shared with a comment or a
+ * statement.
  */
 export class ReactImportFirstRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/react-import-first`;
@@ -76,13 +88,51 @@ export class ReactImportFirstRule {
       const { sourceCode } = context;
       const isTest = TEST_PATH.test(context.filename);
 
+      /** The text after the node on its last line is empty: nothing shares the line. */
+      const isAloneAtEnd = (node: unknown) => {
+        const end = AstNode.readField({ node, key: 'loc' });
+        const line = AstNode.readField({
+          node: AstNode.readField({ node: end, key: 'end' }),
+          key: 'line',
+        });
+        const column = AstNode.readField({
+          node: AstNode.readField({ node: end, key: 'end' }),
+          key: 'column',
+        });
+
+        return (
+          typeof line === 'number' &&
+          typeof column === 'number' &&
+          (sourceCode.lines[line - 1]?.slice(column).trim() ?? '') === ''
+        );
+      };
+
+      const startLineOf = (node: unknown) => {
+        const loc = AstNode.readField({ node, key: 'loc' });
+        const line = AstNode.readField({
+          node: AstNode.readField({ node: loc, key: 'start' }),
+          key: 'line',
+        });
+
+        return typeof line === 'number' ? line : undefined;
+      };
+
+      const endLineOf = (node: unknown) => {
+        const loc = AstNode.readField({ node, key: 'loc' });
+        const line = AstNode.readField({
+          node: AstNode.readField({ node: loc, key: 'end' }),
+          key: 'line',
+        });
+
+        return typeof line === 'number' ? line : undefined;
+      };
+
       return {
         [AstNodeTypes.PROGRAM]: (
           program: Parameters<NonNullable<Rule.RuleListener['Program']>>[0],
         ) => {
           const body = program.body;
           const react = body.find(isReactImport);
-
           const reactRange = rangeOf(react);
 
           if (!react || !reactRange) {
@@ -96,12 +146,22 @@ export class ReactImportFirstRule {
             );
           });
           const first = head[0];
+          // The formatter keeps the imports from 'react' together, in the order written, so one of them above React is fine.
+          const firstOther = head.find((node) => {
+            return !isReactSource(node);
+          });
+          const isFirst =
+            firstOther === undefined || head.indexOf(react) < head.indexOf(firstOther);
 
-          if (react !== first) {
+          if (!isFirst) {
             const firstStart = rangeOf(first)?.[0];
-            const movable =
+            const previous = body[body.indexOf(react) - 1];
+            const isMovable =
               firstStart !== undefined &&
               sourceCode.getCommentsBefore(react).length === 0 &&
+              sourceCode.getCommentsBefore(first).length === 0 &&
+              isAloneAtEnd(react) &&
+              (previous === undefined || endLineOf(previous) !== startLineOf(react)) &&
               (isTest ||
                 !head.slice(0, head.indexOf(react)).some((node) => {
                   return isSideEffectImport(node);
@@ -110,7 +170,7 @@ export class ReactImportFirstRule {
             context.report({
               node: react,
               messageId: 'notFirst',
-              fix: movable
+              fix: isMovable
                 ? (fixer) => {
                     const text = sourceCode.text;
                     let end = reactRange[1];
@@ -135,7 +195,7 @@ export class ReactImportFirstRule {
                     return [
                       fixer.insertTextBeforeRange(
                         [firstStart, firstStart],
-                        `${text.slice(reactRange[0], reactRange[1])}\n\n`,
+                        `${text.slice(reactRange[0], reactRange[1])}${isReactSource(first) ? '\n' : '\n\n'}`,
                       ),
                       fixer.removeRange([reactRange[0], end]),
                     ];
@@ -146,21 +206,25 @@ export class ReactImportFirstRule {
             return;
           }
 
-          const next = sourceCode.lines[react.loc?.end.line ?? sourceCode.lines.length];
-          const rest = sourceCode.lines[(react.loc?.end.line ?? 1) - 1]?.slice(
-            react.loc?.end.column,
-          );
+          // The blank line follows the last of the imports from 'react' that sit together from React on.
+          let last = react;
 
-          if (next?.trim() !== '' && next !== undefined) {
+          for (let index = body.indexOf(react) + 1; isReactSource(body[index]); index += 1) {
+            last = body[index];
+          }
+
+          const lastEndLine = endLineOf(last);
+          const next = lastEndLine === undefined ? undefined : sourceCode.lines[lastEndLine];
+
+          if (next !== undefined && next.trim() !== '') {
             context.report({
               node: react,
               messageId: 'noBlankLine',
-              fix:
-                rest?.trim() === ''
-                  ? (fixer) => {
-                      return fixer.insertTextAfter(react, '\n');
-                    }
-                  : null,
+              fix: isAloneAtEnd(last)
+                ? (fixer) => {
+                    return fixer.insertTextAfter(last, '\n');
+                  }
+                : null,
             });
           }
         },

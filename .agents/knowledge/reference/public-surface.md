@@ -12,7 +12,7 @@ generated:
 
 ## dev-configs
 
-### `@venizia/dev-configs` (66)
+### `@venizia/dev-configs` (67)
 
 - `ArrowBodyStyleRule` class
 - `BaseLintConfig` class
@@ -88,7 +88,7 @@ generated:
 - `TBunCompilerBuildOptions` type
 - `TBunCompilerCompileOptions` type
 
-### `@venizia/dev-configs/linters` (63)
+### `@venizia/dev-configs/linters` (64)
 
 - `ArrowBodyStyleRule` class
 - `BaseLintConfig` class

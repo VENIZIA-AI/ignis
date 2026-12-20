@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ReactImportFirstRule } from '../linters/house';
 import { LintFixture } from './support/lint-fixture';
 
@@ -145,4 +147,121 @@ describe('@venizia/react-import-first: the presets', () => {
     expect(reported('react')).toHaveLength(1);
     expect(reported('base')).toEqual([]);
   });
+});
+
+describe('@venizia/react-import-first: siblings from react and the formatter', () => {
+  test('the blank line follows the last of the react imports, which the formatter keeps together', () => {
+    const code = `${REACT}\nimport type { ReactNode } from 'react';\nimport { a } from './a';\n\nexport const b = a;\n`;
+    const fixed = lintFix({ path: 'src/a.tsx', code });
+
+    expect(fixed.fixed).toBe(
+      `${REACT}\nimport type { ReactNode } from 'react';\n\nimport { a } from './a';\n\nexport const b = a;\n`,
+    );
+    expect(fixed.remaining).toEqual([]);
+  });
+
+  test('a react import above React is not reported: the formatter keeps that order', () => {
+    const code = `import type { ReactNode } from 'react';\n${REACT}\n\nimport { a } from './a';\n`;
+
+    expect(lintFix({ path: 'src/a.tsx', code, fix: false }).findings).toEqual([]);
+  });
+});
+
+describe('@venizia/react-import-first: what the fix leaves alone', () => {
+  const REFUSED: Array<[string, string]> = [
+    [
+      'a directive comment above the first statement',
+      `// @ts-expect-error legacy\nimport { a } from './a';\n${REACT}\n\nexport const b = a;\n`,
+    ],
+    [
+      'a file header above the first statement',
+      `/** The header. */\nimport { a } from './a';\n${REACT}\n\nexport const b = a;\n`,
+    ],
+    [
+      'a comment at the end of the React line',
+      `import { a } from './a';\n${REACT} // the runtime\n\nexport const b = a;\n`,
+    ],
+    [
+      'another statement on the line of React',
+      `import { a } from './a'; ${REACT}\n\nexport const b = a;\n`,
+    ],
+  ];
+
+  for (const [title, code] of REFUSED) {
+    test(title, () => {
+      const result = lintFix({ path: 'src/a.tsx', code });
+
+      expect(result.fixed).toBe(code);
+      expect(result.remaining.length).toBeGreaterThan(0);
+    });
+  }
+});
+
+/** The fmt.toml of this repository: it holds the import groups the formatter applies. */
+const FMT_CONFIG = join(__dirname, '../../../../.configs/formatters/fmt.toml');
+
+const SCRATCH = join(__dirname, '../../../../.agents/local/tmp');
+
+const format = (opts: { name: string; code: string }) => {
+  mkdirSync(SCRATCH, { recursive: true });
+
+  const folder = mkdtempSync(join(SCRATCH, 'react-import-first-'));
+  const file = join(folder, opts.name);
+  writeFileSync(file, opts.code);
+
+  const child = Bun.spawnSync({
+    cmd: [process.execPath, `--config=${FMT_CONFIG}`, 'fmt', '--no-script', file],
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  expect(child.exitCode, child.stderr.toString()).toBe(0);
+
+  return readFileSync(file, 'utf8');
+};
+
+describe('@venizia/react-import-first: lint --fix and bun fmt agree', () => {
+  const SHAPES: Array<[string, string, string]> = [
+    [
+      'React after a local import',
+      'src/a.tsx',
+      `import { a } from './a';\n${REACT}\n\nexport const b = a;\n`,
+    ],
+    [
+      'React with no blank line below',
+      'src/a.tsx',
+      `${REACT}\nimport { a } from './a';\n\nexport const b = a;\n`,
+    ],
+    [
+      'React with a type import from react below it',
+      'src/a.tsx',
+      `${REACT}\nimport type { ReactNode } from 'react';\nimport { a } from './a';\n\nexport const b = a;\n`,
+    ],
+    [
+      'a type import from react above React',
+      'src/a.tsx',
+      `import type { ReactNode } from 'react';\n${REACT}\nimport { a } from './a';\n\nexport const b = a;\n`,
+    ],
+    [
+      'a namespace import and a directive',
+      'src/a.tsx',
+      "'use client';\nimport { a } from './a';\nimport * as React from 'react';\n\nexport const b = a;\n",
+    ],
+    [
+      'a test file with a side-effect import first',
+      'src/__tests__/a.test.tsx',
+      `import './setup';\n${REACT}\nimport { a } from './a';\n\nexport const b = a;\n`,
+    ],
+    ['React alone', 'src/a.tsx', `${REACT}\n`],
+  ];
+
+  for (const [title, path, code] of SHAPES) {
+    test(title, () => {
+      const linted = lintFix({ path, code });
+      const formatted = format({ name: 'a.tsx', code: linted.fixed ?? '' });
+      const again = lintFix({ path, code: formatted, fix: false });
+
+      expect(again.findings).toEqual([]);
+      expect(formatted).toBe(linted.fixed ?? '');
+    });
+  }
 });
