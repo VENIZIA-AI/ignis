@@ -1,179 +1,157 @@
 ---
 title: Statuses - Full Reference
-description: Complete reference for every status code, group set, specialized status class, and binding-namespace constant
+description: Complete reference for every status code, group set, validation method, and specialized status class
 difficulty: beginner
-lastUpdated: 2026-07-16
 ---
 
 # Statuses - Full Reference
 
-Exhaustive reference for `Statuses`, its specialized subclasses, and the `BindingNamespaces`/`CoreBindings` constant catalogs. For an introduction and the common tasks, start with the [Statuses overview](/references/utilities/statuses).
+Complete reference for `Statuses`, its group sets, validators, and specialized domain classes (`MigrationStatuses`, `CommonStatuses`, `UserStatuses`, `RoleStatuses`, `UserTypes`). For an introduction, see the [Statuses overview](/references/utilities/statuses).
 
-**Files:**
-
-- [`packages/kernel/src/common/statuses/`](https://github.com/VENIZIA-AI/ignis/tree/main/packages/kernel/src/common/statuses)
-- [`packages/kernel/src/statuses.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/statuses.ts) - the `@venizia/ignis-kernel/statuses` entry
-- [`packages/kernel/src/common/bindings.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/common/bindings.ts)
+For `BindingNamespaces` and `CoreBindings`, see the [Dependency Injection Reference](/references/base/dependency-injection).
 
 ## `Statuses`
 
-A static class of `'NNN_NAME'` status code constants, grouped by an HTTP-inspired numeric prefix, plus `Set` groupings and validator methods.
+A static class of `'NNN_NAME'` status constants grouped by numeric prefix, with `Set<string>` groupings and phase validators.
 
-`Source ->` [`packages/kernel/src/common/statuses/`](https://github.com/VENIZIA-AI/ignis/tree/main/packages/kernel/src/common/statuses)
+Import `Statuses` and `CommonStatuses` from `@venizia/ignis-kernel/statuses` in browser bundles: that entry exports only those two classes and imports nothing else. On servers, import from `@venizia/ignis` or `@venizia/ignis-kernel`.
 
-A browser bundle imports `Statuses` and `CommonStatuses` from `@venizia/ignis-kernel/statuses`: the entry holds those two classes and imports nothing else. The root export is unchanged.
-
-### Status code scheme
+### Status Code Scheme
 
 | Prefix | Category | Meaning | Reversibility |
-|--------|----------|---------|----------------|
-| `0xx` | Initial | Entity creation/draft state | N/A |
+| --- | --- | --- | --- |
+| `0xx` | Initial | Entity creation or draft state | N/A |
 | `1xx` | Pending | Awaiting action or decision | Reversible |
 | `2xx` | Active | In progress or running | Reversible |
 | `3xx` | Completed | Positive terminal state | Terminal |
 | `4xx` | Inactive | Negative but reversible | Reversible |
 | `5xx` | Failed | Negative terminal state | Terminal |
 
-### `0xx` - Initial states
+### `0xx` - Initial States
 
 | Constant | Value | Description |
-|----------|-------|-------------|
-| `UNKNOWN` | `'000_UNKNOWN'` | Unknown or uninitialized state |
-| `DRAFT` | `'001_DRAFT'` | Draft state, not yet finalized |
+| --- | --- | --- |
+| `UNKNOWN` | `'000_UNKNOWN'` | Unknown or uninitialized state. |
+| `DRAFT` | `'001_DRAFT'` | Draft state, not yet finalized. |
 
-### `1xx` - Pending/waiting states
-
-| Constant | Value | Description |
-|----------|-------|-------------|
-| `NEW` | `'100_NEW'` | Newly created, not yet processed |
-| `QUEUED` | `'101_QUEUED'` | Queued for processing |
-| `SCHEDULED` | `'102_SCHEDULED'` | Scheduled for future execution |
-| `PENDING` | `'103_PENDING'` | Awaiting action or decision |
-| `IN_REVIEW` | `'104_IN_REVIEW'` | Under review or approval process |
-| `OPEN` | `'105_OPEN'` | Open for work, unlike `NEW`, which was only just created |
-| `SUBMITTED` | `'106_SUBMITTED'` | Handed in by its author and waiting for the next step, unlike `PENDING`, which waits for no one in particular |
-
-### `2xx` - Active/running states
+### `1xx` - Pending / Waiting States
 
 | Constant | Value | Description |
-|----------|-------|-------------|
-| `ENABLED` | `'200_ENABLED'` | Feature or entity is enabled |
-| `ACTIVATED` | `'201_ACTIVATED'` | Account or service is active |
-| `RUNNING` | `'202_RUNNING'` | Process is currently running |
-| `PROCESSING` | `'203_PROCESSING'` | Being actively processed |
-| `SENT` | `'204_SENT'` | Message/item has been sent |
-| `RECEIVED` | `'205_RECEIVED'` | Message/item has been received |
-| `READY` | `'206_READY'` | Prepared and able to start, unlike `ENABLED`, which only says it is switched on |
-| `PUBLISHED` | `'207_PUBLISHED'` | Made visible to its audience |
-| `ISSUED` | `'208_ISSUED'` | Formally issued, such as an invoice or a ticket, and in force |
+| --- | --- | --- |
+| `NEW` | `'100_NEW'` | Newly created, not yet processed. |
+| `QUEUED` | `'101_QUEUED'` | Queued for processing. |
+| `SCHEDULED` | `'102_SCHEDULED'` | Scheduled for future execution. |
+| `PENDING` | `'103_PENDING'` | Awaiting action or decision. |
+| `IN_REVIEW` | `'104_IN_REVIEW'` | Under review or approval process. |
+| `OPEN` | `'105_OPEN'` | Open for work, unlike `NEW`, which was only just created. |
+| `SUBMITTED` | `'106_SUBMITTED'` | Handed in by its author and waiting for the next step, unlike `PENDING`. |
 
-### `3xx` - Completed states
+### `2xx` - Active / Running States
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `ENABLED` | `'200_ENABLED'` | Feature or entity is enabled. |
+| `ACTIVATED` | `'201_ACTIVATED'` | Account or service is active. |
+| `RUNNING` | `'202_RUNNING'` | Process is currently running. |
+| `PROCESSING` | `'203_PROCESSING'` | Being actively processed. |
+| `SENT` | `'204_SENT'` | Message or item has been sent. |
+| `RECEIVED` | `'205_RECEIVED'` | Message or item has been received. |
+| `READY` | `'206_READY'` | Prepared and able to start, unlike `ENABLED`, which only says it is switched on. |
+| `PUBLISHED` | `'207_PUBLISHED'` | Made visible to its audience. |
+| `ISSUED` | `'208_ISSUED'` | Formally issued (for example an invoice or ticket) and in force. |
+
+### `3xx` - Completed States
 
 Positive terminal states.
 
 | Constant | Value | Description |
-|----------|-------|-------------|
-| `PARTIAL` | `'300_PARTIAL'` | Partially completed |
-| `APPROVED` | `'301_APPROVED'` | Approved by reviewer |
-| `SUCCESS` | `'302_SUCCESS'` | Successfully completed |
-| `COMPLETED` | `'303_COMPLETED'` | Fully completed |
-| `SETTLED` | `'304_SETTLED'` | Finalized or settled |
-| `CONFIRMED` | `'305_CONFIRMED'` | Confirmed by user or system |
-| `RESOLVED` | `'306_RESOLVED'` | The problem or request is dealt with, unlike `COMPLETED`, which finishes a piece of work |
+| --- | --- | --- |
+| `PARTIAL` | `'300_PARTIAL'` | Partially completed. |
+| `APPROVED` | `'301_APPROVED'` | Approved by reviewer. |
+| `SUCCESS` | `'302_SUCCESS'` | Successfully completed. |
+| `COMPLETED` | `'303_COMPLETED'` | Fully completed. |
+| `SETTLED` | `'304_SETTLED'` | Finalized or settled. |
+| `CONFIRMED` | `'305_CONFIRMED'` | Confirmed by user or system. |
+| `RESOLVED` | `'306_RESOLVED'` | Problem or request is dealt with, unlike `COMPLETED`, which finishes a piece of work. |
 
-### `4xx` - Inactive states
+### `4xx` - Inactive States
 
-Negative but reversible - the entity can be reactivated.
-
-| Constant | Value | Description |
-|----------|-------|-------------|
-| `DISABLED` | `'400_DISABLED'` | Feature or entity is disabled |
-| `DEACTIVATED` | `'401_DEACTIVATED'` | Account or service is deactivated |
-| `SUSPENDED` | `'402_SUSPENDED'` | Temporarily suspended |
-| `BLOCKED` | `'403_BLOCKED'` | Access blocked (e.g. banned user) |
-| `CLOSED` | `'404_CLOSED'` | Closed but can be reopened |
-| `ARCHIVED` | `'405_ARCHIVED'` | Archived for record keeping |
-| `PAUSED` | `'406_PAUSED'` | Paused, can be resumed |
-| `REVOKED` | `'407_REVOKED'` | Permission or access revoked |
-| `REFUNDED` | `'408_REFUNDED'` | Payment or transaction refunded |
-
-### `5xx` - Failed/error states
-
-Negative terminal states - permanent failure or cancellation.
+Negative but reversible: the entity can be reactivated.
 
 | Constant | Value | Description |
-|----------|-------|-------------|
-| `FAIL` | `'500_FAIL'` | General failure |
-| `EXPIRED` | `'501_EXPIRED'` | Expired and no longer valid |
-| `TIMEOUT` | `'502_TIMEOUT'` | Operation timed out |
-| `SKIPPED` | `'503_SKIPPED'` | Intentionally skipped |
-| `ABORTED` | `'504_ABORTED'` | Aborted by system |
-| `CANCELLED` | `'505_CANCELLED'` | Cancelled by user/admin |
-| `DELETED` | `'506_DELETED'` | Soft deleted |
-| `REJECTED` | `'507_REJECTED'` | Rejected by reviewer |
-| `VOIDED` | `'508_VOIDED'` | An issued document made void, unlike `CANCELLED`, which is stopped before it finishes |
+| --- | --- | --- |
+| `DISABLED` | `'400_DISABLED'` | Feature or entity is disabled. |
+| `DEACTIVATED` | `'401_DEACTIVATED'` | Account or service is deactivated. |
+| `SUSPENDED` | `'402_SUSPENDED'` | Temporarily suspended. |
+| `BLOCKED` | `'403_BLOCKED'` | Access blocked (for example, banned user). |
+| `CLOSED` | `'404_CLOSED'` | Closed but can be reopened. |
+| `ARCHIVED` | `'405_ARCHIVED'` | Archived for record keeping. |
+| `PAUSED` | `'406_PAUSED'` | Paused, can be resumed. |
+| `REVOKED` | `'407_REVOKED'` | Permission or access revoked. |
+| `REFUNDED` | `'408_REFUNDED'` | Payment or transaction refunded. |
 
-### Group sets
+### `5xx` - Failed / Error States
 
-Each phase has a static `Set<string>` of its member statuses, plus `SCHEME_SET`, the union of all six.
+Negative terminal states: permanent failure or cancellation.
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `FAIL` | `'500_FAIL'` | General failure. |
+| `EXPIRED` | `'501_EXPIRED'` | Expired and no longer valid. |
+| `TIMEOUT` | `'502_TIMEOUT'` | Operation timed out. |
+| `SKIPPED` | `'503_SKIPPED'` | Intentionally skipped. |
+| `ABORTED` | `'504_ABORTED'` | Aborted by system. |
+| `CANCELLED` | `'505_CANCELLED'` | Cancelled by user or admin. |
+| `DELETED` | `'506_DELETED'` | Soft deleted. |
+| `REJECTED` | `'507_REJECTED'` | Rejected by reviewer. |
+| `VOIDED` | `'508_VOIDED'` | Issued document made void, unlike `CANCELLED`, which stops before finishing. |
+
+### Group Sets
+
+Each phase exposes a static `Set<string>` of its built-in statuses, plus `SCHEME_SET` (union of all six):
 
 | Set | Members |
-|-----|---------|
+| --- | --- |
 | `INITIAL_SCHEME_SET` | `UNKNOWN`, `DRAFT` |
 | `PENDING_SCHEME_SET` | `NEW`, `QUEUED`, `SCHEDULED`, `PENDING`, `IN_REVIEW`, `OPEN`, `SUBMITTED` |
 | `ACTIVE_SCHEME_SET` | `ENABLED`, `ACTIVATED`, `RUNNING`, `PROCESSING`, `SENT`, `RECEIVED`, `READY`, `PUBLISHED`, `ISSUED` |
 | `COMPLETED_SCHEME_SET` | `COMPLETED`, `SUCCESS`, `PARTIAL`, `SETTLED`, `APPROVED`, `CONFIRMED`, `RESOLVED` |
 | `INACTIVE_SCHEME_SET` | `DISABLED`, `DEACTIVATED`, `SUSPENDED`, `BLOCKED`, `CLOSED`, `ARCHIVED`, `PAUSED`, `REVOKED`, `REFUNDED` |
 | `FAILED_SCHEME_SET` | `FAIL`, `EXPIRED`, `TIMEOUT`, `SKIPPED`, `ABORTED`, `CANCELLED`, `DELETED`, `REJECTED`, `VOIDED` |
-| `SCHEME_SET` | All statuses across all six sets combined |
+| `SCHEME_SET` | All 43 built-in statuses combined. |
 
 ```typescript
 import { Statuses } from '@venizia/ignis';
 
-// Membership check
+// Built-in membership check
 Statuses.ACTIVE_SCHEME_SET.has(order.status);
 
-// Spread into a query operator
+// Filter by phase
 await jobRepository.find({
   filter: { where: { status: { inq: [...Statuses.FAILED_SCHEME_SET] } } },
 });
 ```
 
-### Validation methods
+### Validation Methods
 
-The leading digit of a code is its phase, so a category check reads the digit and not a list. All methods take a `string` and return `boolean`.
+Every method takes `status: string` and returns `boolean`:
 
-| Method | True when |
-|--------|-----------|
-| `isInitial(status)` | the code starts with `0` |
-| `isPending(status)` | the code starts with `1` |
-| `isActive(status)` | the code starts with `2` |
-| `isCompleted(status)` | the code starts with `3` |
-| `isInactive(status)` | the code starts with `4` |
-| `isFailed(status)` | the code starts with `5` |
-| `isValid(status)` | the code has the shape `NNN_NAME` |
+| Method | Condition |
+| --- | --- |
+| `isInitial(status)` | `status.startsWith('0')` |
+| `isPending(status)` | `status.startsWith('1')` |
+| `isActive(status)` | `status.startsWith('2')` |
+| `isCompleted(status)` | `status.startsWith('3')` |
+| `isInactive(status)` | `status.startsWith('4')` |
+| `isFailed(status)` | `status.startsWith('5')` |
+| `isValid(status)` | Matches `/^[0-5]\d{2}_[A-Z0-9_]+$/` |
 
-`isValid` wants a digit `0`-`5`, two digits, an underscore, then upper-case letters, digits and underscores.
+- `isValid` checks the **shape** (a digit `0`-`5`, two digits, underscore, then uppercase letters, digits, and underscores), not membership in the built-in 43 codes. Check `Statuses.SCHEME_SET.has(status)` to accept only built-in codes.
+- The leading-digit rule belongs to `Statuses` and its subclasses. A domain class whose numeric prefix is an ordinal step (such as `900_*`) must not rely on these phase checks.
 
-The leading-digit rule belongs to `Statuses` and the classes that extend it. A domain class whose `NNN_` prefix is an ordinal step number, such as a ticket workflow that counts up to `900`, must not use these checks: its `9xx` codes mean nothing to them.
+### Custom Status Classes
 
-`isValid` checks the shape, not membership of the built-in list. `Statuses.SCHEME_SET` and the group sets stay the list of the built-in statuses.
-
-```typescript
-export class Statuses {
-  static isInitial(status: string): boolean;
-  static isPending(status: string): boolean;
-  static isActive(status: string): boolean;
-  static isCompleted(status: string): boolean;
-  static isInactive(status: string): boolean;
-  static isFailed(status: string): boolean;
-  static isValid(status: string): boolean;
-}
-```
-
-### Your own statuses
-
-Extend `Statuses` and add codes with the prefix of their phase. The built-in constants are inherited, and the checks work on the new codes:
+Extend `Statuses` and follow the phase prefix convention so inherited constants and checks apply to your new codes:
 
 ```typescript
 import { Statuses } from '@venizia/ignis-kernel/statuses';
@@ -187,13 +165,11 @@ OrderStatuses.isValid(OrderStatuses.SHIPPING); // true
 OrderStatuses.ACTIVATED; // '201_ACTIVATED'
 ```
 
-## Specialized status classes
+## Specialized Status Classes
 
-Each specialized class references `Statuses` values directly - it does not define new status strings, only a named subset plus its own `SCHEME_SET` and `isValid()`.
+Each class references `Statuses` constants directly and narrows the allowed set. Unlike `Statuses.isValid`, both `MigrationStatuses.isValid` and `CommonStatuses.isValid` check `SCHEME_SET.has(scheme)`.
 
 ### `MigrationStatuses`
-
-Database migration tracking.
 
 ```typescript
 export class MigrationStatuses {
@@ -209,15 +185,13 @@ export class MigrationStatuses {
 
 ### `CommonStatuses`
 
-Shared statuses reused across entity types.
-
 ```typescript
 export class CommonStatuses {
-  static readonly UNKNOWN = Statuses.UNKNOWN;             // '000_UNKNOWN'
-  static readonly ACTIVATED = Statuses.ACTIVATED;         // '201_ACTIVATED'
-  static readonly DEACTIVATED = Statuses.DEACTIVATED;     // '401_DEACTIVATED'
-  static readonly BLOCKED = Statuses.BLOCKED;             // '403_BLOCKED'
-  static readonly ARCHIVED = Statuses.ARCHIVED;           // '405_ARCHIVED'
+  static readonly UNKNOWN = Statuses.UNKNOWN;         // '000_UNKNOWN'
+  static readonly ACTIVATED = Statuses.ACTIVATED;     // '201_ACTIVATED'
+  static readonly DEACTIVATED = Statuses.DEACTIVATED; // '401_DEACTIVATED'
+  static readonly BLOCKED = Statuses.BLOCKED;         // '403_BLOCKED'
+  static readonly ARCHIVED = Statuses.ARCHIVED;       // '405_ARCHIVED'
 
   static readonly SCHEME_SET = new Set([
     this.UNKNOWN,
@@ -231,9 +205,9 @@ export class CommonStatuses {
 }
 ```
 
-### `UserStatuses` / `RoleStatuses`
+### `UserStatuses` and `RoleStatuses`
 
-Both classes `extend CommonStatuses` with an empty body - they add no members of their own, inheriting every constant, `SCHEME_SET`, and `isValid()` unchanged. They exist as distinct, named types for user- and role-domain statuses.
+Both extend `CommonStatuses` with no additions, giving distinct named types for user and role domains:
 
 ```typescript
 export class UserStatuses extends CommonStatuses {}
@@ -242,95 +216,22 @@ export class RoleStatuses extends CommonStatuses {}
 
 ### `UserTypes`
 
-Not a status class - a separate classification of user origin. Unrelated to lifecycle phase.
+Not a status class: classifies user origin and extends `ConstClass` (inherits `values()` and `isValid(value: unknown)`, with no `SCHEME_SET`):
 
 ```typescript
-export class UserTypes {
-  static readonly SYSTEM = 'SYSTEM'; // System-generated users
-  static readonly LINKED = 'LINKED'; // External auth (OAuth, SAML, etc.)
-
-  static readonly SCHEME_SET = new Set([this.SYSTEM, this.LINKED]);
-
-  static isValid(orgType: string): boolean;
+export class UserTypes extends ConstClass {
+  static readonly SYSTEM = 'SYSTEM';
+  static readonly LINKED = 'LINKED';
 }
 ```
 
-## Binding namespaces
+## Usage Patterns
 
-Organizes dependency-injection binding keys by artifact type. Distinct from `Statuses` - not a lifecycle catalog.
-
-`Source ->` [`packages/kernel/src/common/bindings.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/common/bindings.ts)
-
-### `BindingNamespaces`
+### Entity Lifecycle in a Service
 
 ```typescript
-export class BindingNamespaces {
-  static readonly COMPONENT = 'components';
-  static readonly DATASOURCE = 'datasources';
-  static readonly REPOSITORY = 'repositories';
-  static readonly MODEL = 'models';
-  static readonly SERVICE = 'services';
-  static readonly MIDDLEWARE = 'middlewares';
-  static readonly PROVIDER = 'providers';
-  static readonly CONTROLLER = 'controllers';
-  static readonly CONFIGURATION = 'configurations';
-
-  static createNamespace(opts: { name: string }): string;
-}
-```
-
-Each namespace constant is built via `createNamespace()`, and the method is public so an application can mint its own.
-
-A namespace is the leading segment of a binding key, and a binding is tagged with that segment alone. `createNamespace` throws when the name would break that rule:
-
-| Name | Result |
-|---|---|
-| `'components'`, `'x-tenants'`, `'@app'` | returned unchanged |
-| `'acme.services'` | throws - only `acme` would become the tag |
-| `''` or a missing value | throws - the key would carry no namespace and no tag |
-| `'my services'` | throws - whitespace in a key |
-
-`TBindingNamespace` is `TConstValue<typeof BindingNamespaces>`. Since `createNamespace` returns `string`, the alias widens to `string` rather than narrowing to the nine values.
-
-### `CoreBindings`
-
-Application-level binding keys. Extends `BindingKey` from `@venizia/ignis-inversion`.
-
-```typescript
-export class CoreBindings extends BindingKey {
-  static readonly APPLICATION_INSTANCE = '@app/instance';
-  static readonly APPLICATION_SERVER = '@app/server';
-  static readonly APPLICATION_CONFIG = '@app/config';
-  static readonly APPLICATION_PROJECT_ROOT = '@app/project_root';
-  static readonly APPLICATION_ROOT_ROUTER = '@app/router/root';
-  static readonly APPLICATION_ENVIRONMENTS = '@app/environments';
-  static readonly APPLICATION_MIDDLEWARE_OPTIONS = '@app/middleware_options';
-}
-```
-
-| Constant | Value | Description |
-|----------|-------|-------------|
-| `APPLICATION_INSTANCE` | `'@app/instance'` | The running application instance |
-| `APPLICATION_SERVER` | `'@app/server'` | The underlying HTTP server |
-| `APPLICATION_CONFIG` | `'@app/config'` | Resolved application configuration |
-| `APPLICATION_PROJECT_ROOT` | `'@app/project_root'` | Absolute path to the project root |
-| `APPLICATION_ROOT_ROUTER` | `'@app/router/root'` | The root Hono router |
-| `APPLICATION_ENVIRONMENTS` | `'@app/environments'` | Loaded environment variables |
-| `APPLICATION_MIDDLEWARE_OPTIONS` | `'@app/middleware_options'` | Global middleware configuration |
-
-```typescript
-import { CoreBindings } from '@venizia/ignis';
-
-const app = container.get(CoreBindings.APPLICATION_INSTANCE);
-const config = container.get(CoreBindings.APPLICATION_CONFIG);
-```
-
-## Usage patterns
-
-### Entity lifecycle in a service
-
-```typescript
-import { Statuses } from '@venizia/ignis';
+import { BaseService, Statuses } from '@venizia/ignis';
+import { getError } from '@venizia/ignis-helpers';
 
 class OrderService extends BaseService {
   async createOrder(data: CreateOrderDto) {
@@ -371,10 +272,11 @@ class OrderService extends BaseService {
 }
 ```
 
-### Validating a status transition
+### Validating a Status Transition
 
 ```typescript
 import { Statuses } from '@venizia/ignis';
+import { getError } from '@venizia/ignis-helpers';
 
 function validateStatusTransition(from: string, to: string) {
   if (!Statuses.isValid(to)) {
@@ -383,20 +285,22 @@ function validateStatusTransition(from: string, to: string) {
   if (Statuses.isCompleted(from) || Statuses.isFailed(from)) {
     throw getError({ message: 'Cannot transition from a terminal state' });
   }
+
   return true;
 }
 ```
 
-## Best practices
+## Best Practices
 
-- **Use the constants, not magic strings.** `Statuses.COMPLETED`, never `'303_COMPLETED'` - typos in a raw string pass type checking silently.
-- **Validate before writing.** Call `Statuses.isValid()` on any status that originates outside the constant catalog (request body, external system) before persisting it. It rejects a malformed code and accepts any well-formed one; to accept only the built-in statuses, check `Statuses.SCHEME_SET.has(status)`.
-- **Prefer the `is*` helpers over raw set checks.** `Statuses.isActive(x)` reads better than `Statuses.ACTIVE_SCHEME_SET.has(x)`, and it is true for your own `2xx` codes too, which the set is not.
-- **Check terminal states before mutating.** `isCompleted()` and `isFailed()` both signal a terminal status - guard state-changing operations against both.
+- **Use constants, never string literals:** Write `Statuses.COMPLETED` instead of `'303_COMPLETED'` so typos are caught at compile time.
+- **Validate external input before writing:** Call `Statuses.isValid()` for format checks, or `Statuses.SCHEME_SET.has()` to restrict to built-in codes only.
+- **Prefer `is*` helpers over raw set checks:** `Statuses.isActive(status)` works for custom `2xx` subclass codes as well as built-in ones.
+- **Guard both terminal phases before mutating:** Check `Statuses.isCompleted(status) || Statuses.isFailed(status)`.
 
-## See also
+## See Also
 
-- [Statuses overview](/references/utilities/statuses) - introduction and common tasks
-- [Models](/references/base/models) - entity definitions using statuses
-- [Repositories](/references/base/repositories/) - querying and updating by status
-- [Filter System](/references/base/filter-system/) - `inq`/`nin` operators for `*_SCHEME_SET`
+- [Statuses Overview](/references/utilities/statuses) - Introduction and common tasks.
+- [Dependency Injection Reference](/references/base/dependency-injection#corebindings) - `BindingNamespaces` and `CoreBindings`.
+- [Models](/references/base/models) - Entity definitions using statuses.
+- [Repositories](/references/base/repositories/) - Querying and updating by status.
+- [Filter System](/references/base/filter-system/) - `inq` and `nin` operators for `*_SCHEME_SET`.

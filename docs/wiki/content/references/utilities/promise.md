@@ -1,72 +1,91 @@
 ---
 title: Execution
-description: Sleeping, time limits, bounded concurrency and fire-and-forget, plus small Promise and error helpers
+description: Execution frames, sleeping, time limits, bounded concurrency, fire-and-forget, and signal combination
 difficulty: beginner
-lastUpdated: 2026-10-30
 ---
 
 # Execution
 
-`Execution` (and `Parser.toError`) are for working with Promises - sleeping, bounding concurrency, firing-and-forgetting async work safely, and normalizing thrown values.
+`Execution` manages running work: who it runs for (frames), waiting, time limits, bounded concurrency, and fire-and-forget. `Cancellation.any()` combines multiple `AbortSignal` instances.
 
-`Execution` was `PromiseUtility`: `executeWithLimit` is `withLimit` and `voidExecution` is `fireAndForget`. `bun run devz codemod execution-class` moves your calls. The older bare functions (`sleep`, `executePromiseWithLimit`, `voidExecution`, `toError`) are removed too; `bun run devz codemod namespace-functions` moves those.
-
-## In one example
+## Quick Example
 
 ```typescript
-import { Execution } from '@venizia/ignis-helpers';
+import { DurationUnits, Execution } from '@venizia/ignis-helpers';
 
 const tasks = [
-  () => Execution.sleep({ duration: { value: 1000, unit: DurationUnits.MILLISECOND } }).then(() => 'Task 1 done'),
-  () => Execution.sleep({ duration: { value: 500, unit: DurationUnits.MILLISECOND } }).then(() => 'Task 2 done'),
-  () => Execution.sleep({ duration: { value: 1200, unit: DurationUnits.MILLISECOND } }).then(() => 'Task 3 done'),
+  () => {
+    return Execution.sleep({ duration: { value: 1000, unit: DurationUnits.MILLISECOND } }).then(() => {
+      return 'Task 1 done';
+    });
+  },
+  () => {
+    return Execution.sleep({ duration: { value: 500, unit: DurationUnits.MILLISECOND } }).then(() => {
+      return 'Task 2 done';
+    });
+  },
+  () => {
+    return Execution.sleep({ duration: { value: 1200, unit: DurationUnits.MILLISECOND } }).then(() => {
+      return 'Task 3 done';
+    });
+  },
 ];
 
 const results = await Execution.withLimit({
   tasks,
   limit: 2,
-  onTaskDone: ({ result }) => console.log('A task finished:', result),
+  onTaskDone: ({ result }) => {
+    console.log('A task finished:', result);
+  },
 });
 ```
 
+Import `Execution`, `ExecutionModes`, and `Cancellation` from `@venizia/ignis-helpers/core` (browser-pure) or `@venizia/ignis-helpers`. `Execution` and `ExecutionModes` are also exported from `@venizia/ignis`.
+
 ## Frames
 
-An execution frame says who is running: one web request, one job, one piece of system work. A `BaseApplication` opens a frame for every request; your code opens its own with `run`.
+An execution frame identifies who is running: one web request, one job, or one piece of system work. `BaseApplication` opens a scoped frame for every request; your code opens its own with `Execution.run()`.
 
-The guide [Execution frames](/guides/core-concepts/execution) covers jobs, hand-offs, row access, lint rules and troubleshooting.
+See [Execution frames](/guides/core-concepts/execution) for jobs, hand-offs, row access, lint rules, and troubleshooting.
 
 ```typescript
 import { Execution, ExecutionModes } from '@venizia/ignis';
 
-// a job: it runs for one user
+// A job running for one user (starts with no inherited caller identity when isRoot is true)
 await Execution.run({
   mode: ExecutionModes.SCOPED,
+  isRoot: true,
   userId: job.data.userId,
-  task: () => this.service.handle({ job }),
+  task: () => {
+    return this.service.handle({ job });
+  },
 });
 
-// work that belongs to nobody
+// System work: sets mode to SYSTEM with a required reason; keeps enclosing request, user, and values
 await Execution.run({
   mode: ExecutionModes.SYSTEM,
   reason: 'draft order reaper',
-  task: () => this.reapAll(),
+  task: () => {
+    return this.reapAll();
+  },
 });
 
 const frame = Execution.current(); // undefined outside every frame
 ```
 
 | Rule | Meaning |
-|---|---|
-| The innermost frame wins | the mode comes from that call alone |
-| A nested frame inherits | the request, the user and the values; never the mode or the reason |
-| `isRoot: true` | a scoped frame that inherits nothing: for a listener of your own. Warned once when it leaves a request or a user |
-| A system run | needs a `reason` that is not blank, and is logged with it (and the request id inside a request) |
-| After `run` returns | a promise still running keeps its frame |
-| `values` | the frame holds a frozen copy: arrays and plain objects at any depth |
+| --- | --- |
+| The innermost frame wins | `mode` and `reason` come from that `Execution.run()` call alone. |
+| Nested frames inherit | Both `SCOPED` and `SYSTEM` runs inherit `request`, `userId`, and `values` from the enclosing frame unless `isRoot: true` is set. |
+| `isRoot: true` | Only allowed on `SCOPED` runs. Starts from nothing (no request, user, or values from the caller). Logged once with a warning when it leaves a parent request or user. |
+| `SYSTEM` run | Requires a non-blank `reason` string and is logged with it (plus the request ID inside a request). Keeps the enclosing frame's `request`, `userId`, and `values`. |
+| After `run` returns | A returned promise or async iterator keeps its frame for the work it starts, as `AsyncLocalStorage.run` does. |
+| `values` | Holds a frozen copy (arrays and plain objects frozen at any depth; class instances kept as-is). |
 
-`values` and `userId` are claims your code makes. Never copy them from a request (body, query, header, path) without checking them against the caller.
+> [!WARNING] Treat `values` and `userId` as trusted claims
+> Never copy `values` or `userId` directly from a request (body, query, header, or path) without verifying them against the authenticated caller.
 
-Declare your own value keys once:
+Declare custom value keys once via module augmentation:
 
 ```typescript
 declare module '@venizia/ignis' {
@@ -76,80 +95,49 @@ declare module '@venizia/ignis' {
 }
 ```
 
-### Where the framework starts a frame
+### Where the Framework Starts a Frame
 
 | Work | Frame |
-|---|---|
-| web request, gRPC call | scoped, with the request |
-| queue job, cron tick, Kafka and MQTT message, socket, TCP, UDP and worker-thread event, secrets rotation | root: scoped, nothing of whoever started the listener |
-| websocket event | root, with the client's user |
-| event bus handler | the publisher's request, user and values; never system |
-| sequential queue element | the user and values at enqueue; no request, never system |
+| --- | --- |
+| Web request, gRPC call | Scoped, with the request. |
+| Queue job, cron tick, Kafka and MQTT message, socket, TCP, UDP, and worker-thread event, secrets rotation | Root: scoped, nothing inherited from whoever started the listener. |
+| WebSocket event | Root, with the client's user. |
+| Event bus handler | Publisher's request, user, and values; never system. |
+| Sequential queue element | User and values captured at enqueue; no request, never system. |
 
-Work that needs every row opens its own system run where it is handled. A hand-off that drops system rights is logged once per queue or event name. A queue job carries no identity by itself: pass it through the job metadata and open the frame in the processor. A listener you register on a client yourself (a Redis `message`, for one) opens its own frame.
+Work that needs every row opens its own `SYSTEM` run where it is handled. A hand-off that drops system rights is logged once per queue or event name (up to 100 distinct names). A queue job carries no identity by itself: pass it through job metadata and open the frame in the processor. A listener you register directly on a client (such as a Redis `message` listener) must open its own frame.
 
-What a query sees: a system frame lifts a model's [`access`](/guides/core-concepts/persistent/model-settings#_4-access) without calling `resolve`; a scoped frame is handed to `resolve({ operation, scope })`. The audit columns take the frame's `userId`, else the request's user.
+What a query sees: a `SYSTEM` frame lifts a model's [`access`](/guides/core-concepts/persistent/model-settings#_4-access) without calling `resolve`; a `SCOPED` frame is passed to `resolve({ operation, scope })`. Audit columns take the frame's `userId`, or else the request's user.
 
-A script or a test with no application calls `ExecutionRunner.install()` first. Without a runner, `run` throws and `current()` is `undefined`; the other methods work, a browser included.
+A script or test with no application calls `ExecutionRunner.install()` first (which calls `Execution.setRunner({ runner })`; the first install wins across duplicate module copies via `globalThis.ignisExecutionRunner`). Without a runner, `Execution.run()` throws `[Execution] no runner | call ExecutionRunner.install()` and `Execution.current()` returns `undefined`. The other `Execution` methods work without a runner, including in browsers.
 
 ## Methods
 
-| Method | What it does |
-|--------|--------------|
-| `Execution.sleep` | Resolves after a `duration` (`IDuration`) |
-| `Execution.withTimeout` | Runs `call` and rejects with a `504` error when `timeout` passes first; the call keeps running |
-| `Execution.withLimit` | Runs `tasks` with at most `limit` running concurrently |
-| `Execution.fireAndForget` | Fire-and-forget: routes a rejection to the logger |
-| `Parser.toError` | Normalizes a `catch`-block value into an `Error` |
-| `Execution.isPromiseLike` | Type guard: `true` when `value` has a callable `.then` |
+| Method | Signature | Default | Behavior |
+| --- | --- | --- | --- |
+| `Execution.sleep` | `sleep(opts: { duration: IDuration }): Promise<void>` | required | Resolves after `duration` via `setTimeout`. Old `ms` key is rejected at compile time (`ms?: never`). |
+| `Execution.withTimeout` | `withTimeout<T>(opts: { call; timeout: IDuration; message?: string }): Promise<T>` | `message`: default text | Races `call` against `timeout`; rejects with HTTP `504` on timeout. Old `timeoutMs` key is rejected at compile time. |
+| `Execution.withLimit` | `withLimit<T>(opts: { tasks; limit; onTaskDone? }): Promise<T[]>` | `onTaskDone`: `undefined` | Runs at most `limit` tasks concurrently and returns results in input order. |
+| `Execution.fireAndForget` | `fireAndForget(opts: { scope; execution; logger? }): void` | `logger`: `LoggerFactory.getLogger([scope])` | Attaches a `.catch` handler that logs unhandled rejections with `%s`. Ignores synchronous values. |
+| `Execution.isPromiseLike` | `isPromiseLike<T>(value: T \| PromiseLike<T>): value is PromiseLike<T>` | required | Type guard returning `true` for a non-null object or function with a callable `.then`. |
+| `Execution.setRunner` | `setRunner(opts: { runner: IExecutionRunner }): void` | required | Installs the realm-wide execution runner. First install wins. |
+| `Execution.current` | `current(): IExecutionFrame \| undefined` | none | Returns the active frame, or `undefined` outside every frame. |
+| `Execution.run` | `run<Result>(opts: TExecutionRunOptions<Result>): Result` | required | Runs `task` inside a new frame and returns its sync value or promise. |
+| `Cancellation.any` | `any(opts: { signals: AbortSignal[] }): AbortSignal` | required | Returns a signal that aborts with the first input signal that aborts, falling back when `AbortSignal.any` is unavailable. |
 
-### Signatures
+## Behavior and Limits
 
-```typescript
-Execution.sleep({ duration }: { duration: IDuration }): Promise<void>;
+- **`withTimeout` limits and timer cleanup:** `timeout` must be positive and at most `2_147_483_647` ms (signed 32-bit timer ceiling); otherwise it rejects without running `call` (`[withTimeout] timeout must be positive and at most 2147483647 ms | received: ...`). The timer is cleared in `finally` on every path. The timeout error carries `statusCode: 504` and default message `[withTimeout] Timed out after <timeoutMs>ms`. The call's own rejection passes through unchanged, and a losing `call` keeps running because JS promises cannot be cancelled.
+- **`withTimeout` does not trigger `Retry.isTimeout`:** `Execution.withTimeout` does not attach `Retry`'s internal timeout marker. If callers inspect `Retry.isTimeout(error)`, use `Retry.run({ maxAttempts: 1, perAttemptTimeout, ... })` instead.
+- **`withLimit` validation and `onTaskDone`:** Throws `[withLimit] limit must be a positive integer | received: <limit>` immediately when `limit` is not an integer or is `< 1`. `onTaskDone` fires only under backpressure (when `executing.size >= limit` and `Promise.race` resolves one task), not for the final draining batch after the loop exits.
+- **`fireAndForget` logger fallback:** When `logger` is omitted, `fireAndForget` uses `LoggerFactory.getLogger([scope])` (not `console.error`), logging `'Unhandled error in fire-and-forget execution | Error: %s'`. When `logger` is passed, it calls `logger.for(scope).error(...)`. It is a static method on `Execution` rather than a `BaseHelper` member so factory-built controllers do not hit TypeScript error TS4094.
+- **`isPromiseLike` parameter style:** Takes `value` positionally because a TypeScript type guard narrows its own parameter.
+- **`Cancellation.any` fallback:** Checks `typeof AbortSignal.any === 'function'` on every call (so late polyfills are picked up) and otherwise attaches capture listeners that clean themselves up when the returned signal aborts.
 
-Execution.withTimeout<T>(opts: {
-  call: () => TValueOrPromise<T>;
-  timeout: IDuration; // a positive duration of at most 2_147_483_647 ms
-  message?: string;
-}): Promise<T>;
+## See Also
 
-Execution.withLimit<T>(opts: {
-  tasks: Array<() => Promise<T>>;
-  limit: number;
-  onTaskDone?: <R>(opts: { result: R }) => TValueOrPromise<void>;
-}): Promise<T[]>;
-
-Execution.fireAndForget(opts: {
-  logger?: ILogger;
-  scope: string;
-  execution: TValueOrPromise<unknown>;
-}): void;
-
-Parser.toError({ error }: { error: unknown }): Error;
-
-Execution.isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T>;
-```
-
-### Behavior
-
-- **`withLimit`** calls `onTaskDone` each time the limit is hit and a slot frees up. It throws if `limit` is not a positive integer.
-- **`fireAndForget`** routes a rejection of `execution` to `logger.for(scope).error(...)`, or to `console.error` without a logger, instead of an unhandled rejection. Synchronous values pass through untouched.
-- **`Parser.toError`** passes an existing `Error` through and wraps anything else in an `ApplicationError` carrying `String(error)`.
-- **`Execution.isPromiseLike`** takes its value as a positional argument, because a type guard narrows its own parameter.
-
-## Notes
-
-- **`withLimit` validates `limit` eagerly** - a non-integer or a value below `1` throws immediately, before any task runs.
-- **`onTaskDone` only fires under backpressure.** It runs when the number of in-flight tasks reaches `limit` and `Promise.race` resolves one of them - not after every task.
-- **`fireAndForget` is not a `BaseHelper` member** because `BaseHelper` cannot carry `protected` members on classes the container instantiates anonymously (TS4094). It is a static on its own class so factory-built controllers can still use it.
-
-## See also
-
-- [Utilities Overview](/references/utilities/) - all utility functions
-- [Timing](/references/utilities/#timing) - `Execution.sleep`, used to build the tasks in the example above
-
-**Files:**
-
-- [`packages/helpers/src/modules/execution/execution.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/execution/execution.ts)
-- [`packages/helpers/src/modules/parser/error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/parser/error.ts)
+- [Utilities Overview](/references/utilities/) - All utility classes.
+- [Timing](./index.md#timing) - `Execution.sleep()` and `Timing.seconds()`.
+- [Retry](./retry.md) - Retries with `perAttemptTimeout` and `Retry.isTimeout()`.
+- [Parser](./parse.md) - `Parser.toError()` for normalizing thrown values.
+- [Execution Frames Guide](/guides/core-concepts/execution) - Full guide to frames, hand-offs, and row access.
