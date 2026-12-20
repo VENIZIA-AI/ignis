@@ -152,13 +152,17 @@ const withImport = (cases: [string, string][]) => {
 };
 
 const accepted = idsOf({ codes: withImport(ACCEPTED) });
+
 const notStatic = idsOf({ codes: withImport(NOT_STATIC) });
+
 const blank = idsOf({ codes: withImport(BLANK) });
+
 const read = idsOf({
   codes: READ.map(([, code]) => {
     return code;
   }),
 });
+
 const leftAlone = idsOf({
   codes: LEFT_ALONE.map(([, code]) => {
     return code;

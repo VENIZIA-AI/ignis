@@ -128,6 +128,7 @@ const MAY_BE_ROOT: [name: string, line: string][] = [
 ];
 
 const reported = idsOf({ codes: codesOf(REPORTED) });
+
 const leftAlone = idsOf({ codes: codesOf(LEFT_ALONE) });
 
 const notRoot = idsOf({

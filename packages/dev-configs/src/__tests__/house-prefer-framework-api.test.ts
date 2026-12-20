@@ -90,7 +90,7 @@ describe('@venizia/prefer-framework-api', () => {
     expect(findings).toHaveLength(1);
     expect(findings[0]?.message).toContain(hook);
     // A row that suggests two hooks imports the first one only: the second would be an unused import.
-    const first = /\`(use\w+)\`/.exec(findings[0]?.message ?? '')?.[1];
+    const first = /`(use\w+)`/.exec(findings[0]?.message ?? '')?.[1];
 
     expect(findings[0]?.message).toContain(`import { ${first} } from '@venizia/ardor-react';`);
   });

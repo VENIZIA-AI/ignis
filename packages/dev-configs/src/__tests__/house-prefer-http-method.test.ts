@@ -272,6 +272,7 @@ describe('prefer-http-method: where it applies', () => {
         'src/__tests__/a.test.ts': CODES.lowercaseGet ?? '',
       };
       const result = LintFixture.run({ files, project: APP, preset });
+
       const levelsOf = (file: string) => {
         return (result.findings[file] ?? [])
           .filter((finding) => {

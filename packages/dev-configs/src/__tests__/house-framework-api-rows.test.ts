@@ -367,6 +367,7 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
         project: IGNIS,
         preset,
       });
+
       const levelsOf = (file: string) => {
         return (result.findings[file] ?? [])
           .filter((finding) => {

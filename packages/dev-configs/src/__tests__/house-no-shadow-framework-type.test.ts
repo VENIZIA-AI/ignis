@@ -76,7 +76,9 @@ const buildProject = (opts?: IProjectOptions) => {
   const root = mkdtempSync(join(tmpdir(), 'no-shadow-'));
   roots.push(root);
 
-  for (const [path, content] of Object.entries(projectFiles(opts))) {
+  const entries = Object.entries(projectFiles(opts));
+
+  for (const [path, content] of entries) {
     write({ root, path, content });
   }
 
