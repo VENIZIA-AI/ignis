@@ -2,7 +2,9 @@
 import { CLIOutput } from '../common/cli-output';
 import { CheckCommand } from './check';
 import { CleanCommand } from './clean';
-import { CodemodCommand } from './codemod';
+
+const CODEMODS_REMOVED =
+  'devz codemod: removed in 0.5.2; run the codemods from @venizia/dev-configs 0.5.1.';
 
 const buildUsage = (): string => {
   return `Usage: devz <command> [options]
@@ -10,11 +12,8 @@ const buildUsage = (): string => {
 Commands:
   check <name> [options]                        a repository check: ${CheckCommand.NAMES.join(', ')}; devz check --help explains each
   clean                                         remove dist, node_modules/.cache and *.tsbuildinfo
-  codemod <name> [paths...]                     rewrite code for a rule or a release (dry run unless --write); the names are listed below
 
-Codemods: ${CodemodCommand.NAMES.join(', ')}
-
-Run \`devz clean --help\`, \`devz codemod --help\` or \`devz codemod <name> --help\` for a command's options.`;
+Run \`devz clean --help\` for a command's options.`;
 };
 
 const main = async (opts: { argv: string[] }): Promise<number> => {
@@ -35,7 +34,9 @@ const main = async (opts: { argv: string[] }): Promise<number> => {
   }
 
   if (command === 'codemod') {
-    return CodemodCommand.run({ root: process.cwd(), args });
+    CLIOutput.error(CODEMODS_REMOVED);
+
+    return 1;
   }
 
   CLIOutput.error(`devz: unknown command "${command ?? ''}"\n${buildUsage()}`);
