@@ -101,6 +101,7 @@ export class ReactImportFirstRule {
             const firstStart = rangeOf(first)?.[0];
             const movable =
               firstStart !== undefined &&
+              sourceCode.getCommentsBefore(react).length === 0 &&
               (isTest ||
                 !head.slice(0, head.indexOf(react)).some((node) => {
                   return isSideEffectImport(node);

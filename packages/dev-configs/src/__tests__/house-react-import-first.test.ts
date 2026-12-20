@@ -103,6 +103,14 @@ describe('@venizia/react-import-first: what the fix refuses', () => {
     expect(result.remaining).toHaveLength(1);
   });
 
+  test('a comment directly above React would be left behind by a move, so the fix leaves the file alone', () => {
+    const code = `import { a } from './a';\n// oxlint-disable-next-line no-unused-vars\n${REACT}\n\nexport const b = a;\n`;
+    const result = lintFix({ path: 'src/a.tsx', code });
+
+    expect(result.fixed).toBe(code);
+    expect(result.remaining).toHaveLength(1);
+  });
+
   test('a comment after React on its line is not split from it by the blank line', () => {
     const code = `${REACT} // the runtime\nimport { a } from './a';\n`;
     const result = lintFix({ path: 'src/a.tsx', code });
