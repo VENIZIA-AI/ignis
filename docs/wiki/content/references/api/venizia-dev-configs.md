@@ -11,6 +11,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 
 ## Re-exported
 
+- `ArrowBodyStyleRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `BaseLintConfig` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `BlankLineBetweenDeclarationsRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `BrowserLintConfig` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)

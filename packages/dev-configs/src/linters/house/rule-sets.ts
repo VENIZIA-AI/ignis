@@ -1,6 +1,7 @@
 import { JSX_FILES } from '../jsx-files';
 import type { ILintOverride } from '../lint-types';
 import { NamingConventionRule } from '../rules/naming-convention.rule';
+import { ArrowBodyStyleRule } from './arrow-body-style.rule';
 import { BlankLineBetweenDeclarationsRule } from './blank-line-between-declarations.rule';
 import { ConstClassValuesRule } from './const-class-values.rule';
 import { EffectCleanupConsistencyRule } from './effect-cleanup-consistency.rule';
@@ -66,7 +67,7 @@ export class HouseRuleSet {
           [MaxParamsOwnRule.NAME]: MaxParamsOwnRule.build(),
           [NoCallInLoopHeadRule.NAME]: NoCallInLoopHeadRule.build(),
           'max-depth': ['error', 3],
-          'arrow-body-style': ['error', 'always'],
+          [ArrowBodyStyleRule.NAME]: ArrowBodyStyleRule.build(),
           [NoNewErrorRule.NAME]: NoNewErrorRule.build(),
           [NoTypedRequestJSONRule.NAME]: NoTypedRequestJSONRule.build(),
           [NoShadowFrameworkTypeRule.NAME]: NoShadowFrameworkTypeRule.build(),

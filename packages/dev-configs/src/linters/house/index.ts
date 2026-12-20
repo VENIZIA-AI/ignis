@@ -18,6 +18,7 @@ export * from './no-leaked-render.rule';
 export * from './no-new-error.rule';
 export * from './no-parent-import.rule';
 export * from './no-shadow-framework-type.rule';
+export * from './arrow-body-style.rule';
 export * from './no-return-await.rule';
 export * from './no-silent-catch.rule';
 export * from './no-typed-request-json.rule';

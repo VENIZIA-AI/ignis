@@ -9,6 +9,42 @@ description: "Every export of @venizia/dev-configs/linters, from the built decla
 
 Part 2 of 2 of [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters).
 
+## `PreferPromiseAllRule`
+
+*class*
+
+`@venizia/prefer-promise-all`. Two awaited declarations in a row where the second does not use what the first
+declares start together: `const [a, b] = await Promise.all([f(), g()])`. It reports and never fixes: it cannot see
+whether the second call depends on an effect of the first, only on its result. A `using` declaration is skipped
+(the order of acquire and dispose matters), and so are two calls on one transaction or connection (an identifier
+such as `tx`, `trx`, `transaction`, `conn` or `connection`, also as `this.tx`): they run one after the other.
+
+```ts
+export declare class PreferPromiseAllRule {
+    static readonly NAME = "@venizia/prefer-promise-all";
+    static readonly RULE: ILintRule;
+    /**
+     * What the awaited call chain of a declaration goes through: the name it starts on (`tx` in
+     * `tx.insert(u).values(x)`, `trx` in `this.trx.run(x)`, the member read off `this`) and whether any call of the
+     * chain is handed a `transaction` property in an options object.
+     */
+    private static chainOf;
+    /** Whether an object literal among `nodes` has a `transaction` (or `tx`, `trx`) key, also in a nested object. */
+    private static hasTransactionProperty;
+    /** Two declarations whose calls go through the same transaction or connection, or both hand one in. */
+    private static isShared;
+    /** `const x = await ...` with one declarator, not a `using` one. */
+    private static isAwaitedDeclaration;
+    /** Whether a name `declaration` declares is read anywhere in `statement`. */
+    private static isUsedIn;
+    static build(opts?: {
+        severity?: TLintSeverity;
+    }): TLintSeverity;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/prefer-promise-all.rule.ts`
+
 ## `PreferSharedValueTypesRule`
 
 *class*

@@ -14,6 +14,7 @@ generated:
 
 ### `@venizia/dev-configs` (66)
 
+- `ArrowBodyStyleRule` class
 - `BaseLintConfig` class
 - `BlankLineBetweenDeclarationsRule` class
 - `BrowserLintConfig` class
@@ -89,6 +90,7 @@ generated:
 
 ### `@venizia/dev-configs/linters` (63)
 
+- `ArrowBodyStyleRule` class
 - `BaseLintConfig` class
 - `BlankLineBetweenDeclarationsRule` class
 - `BrowserLintConfig` class
