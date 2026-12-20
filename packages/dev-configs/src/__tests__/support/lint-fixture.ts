@@ -50,6 +50,8 @@ export class LintFixture {
     fix?: boolean;
     /** Run only the rules in `rules`, not the house preset: for a test that compares the exact text a fixer writes. */
     isolated?: boolean;
+    /** The preset a project extends. @default 'base' */
+    preset?: 'base' | 'react';
   }): ILintResult {
     const root = mkdtempSync(join(tmpdir(), 'lint-fixture-'));
 
@@ -68,13 +70,14 @@ export class LintFixture {
       }
 
       const entry = JSON.stringify(LINTERS_ENTRY);
+      const preset = opts.preset === 'react' ? 'ReactLintConfig' : 'BaseLintConfig';
       const rules = JSON.stringify(opts.rules ?? {});
 
       write(
         'oxlint.config.ts',
         opts.isolated
-          ? `import { BaseLintConfig } from ${entry};\n\nconst { plugins, jsPlugins, categories } = BaseLintConfig.create();\n\nexport default { plugins, jsPlugins, categories, rules: ${rules} };\n`
-          : `import { BaseLintConfig } from ${entry};\n\nexport default BaseLintConfig.create({ rules: ${rules} });\n`,
+          ? `import { ${preset} } from ${entry};\n\nconst { plugins, jsPlugins, categories } = ${preset}.create();\n\nexport default { plugins, jsPlugins, categories, rules: ${rules} };\n`
+          : `import { ${preset} } from ${entry};\n\nexport default ${preset}.create({ rules: ${rules} });\n`,
       );
       write('lint.toml', '[lint]\nconfig = "oxlint.config.ts"\n');
 
@@ -115,12 +118,16 @@ export class LintFixture {
     project?: Record<string, string>;
     fix?: boolean;
     isolated?: boolean;
+    /** The preset a project extends. @default 'base' */
+    preset?: 'base' | 'react';
+    /** The folder of the snippet files, for a rule that reads the path. @default 'src' */
+    directory?: string;
     /** The extension of the files, for `.tsx`. @default 'ts' */
     extension?: string;
   }): { findings: ILintFinding[]; remaining: ILintFinding[]; fixed: string }[] {
     const extension = opts.extension ?? 'ts';
     const paths = opts.codes.map((_code, index) => {
-      return `src/case-${index}.${extension}`;
+      return `${opts.directory ?? 'src'}/case-${index}.${extension}`;
     });
     const result = LintFixture.run({
       files: Object.fromEntries(
@@ -132,6 +139,7 @@ export class LintFixture {
       project: opts.project,
       fix: opts.fix,
       isolated: opts.isolated,
+      preset: opts.preset,
     });
 
     return paths.map((path) => {
@@ -150,6 +158,10 @@ export class LintFixture {
     project?: Record<string, string>;
     fix?: boolean;
     isolated?: boolean;
+    /** The preset a project extends. @default 'base' */
+    preset?: 'base' | 'react';
+    /** The folder of the snippet files, for a rule that reads the path. @default 'src' */
+    directory?: string;
     extension?: string;
   }): (name: string) => { findings: ILintFinding[]; remaining: ILintFinding[]; fixed: string } {
     const entries = Object.entries<string>(opts.codes);
@@ -172,6 +184,15 @@ export class LintFixture {
 
       return found;
     };
+  }
+
+  /** The rule as the house config spells it: `eslint` plugin rules have no prefix, `typescript-eslint` is `typescript`. */
+  private static ruleName(opts: { plugin: string; name: string }): string {
+    if (opts.plugin === 'eslint') {
+      return opts.name;
+    }
+
+    return `${opts.plugin === 'typescript-eslint' ? 'typescript' : opts.plugin}/${opts.name}`;
   }
 
   private static read(opts: { root: string; paths: string[] }): Record<string, string> {
@@ -226,7 +247,7 @@ export class LintFixture {
           line: Number(match[2]),
           column: Number(match[3]),
           severity: match[4] ?? '',
-          rule: plugin === 'eslint' ? name : `${plugin}/${name}`,
+          rule: LintFixture.ruleName({ plugin, name }),
           message: match[7] ?? '',
         });
       }
