@@ -140,7 +140,7 @@ Every path component must match `/^[a-zA-Z_][a-zA-Z0-9_-]*$|^\d+$/` - a letter/u
 - [Filter System Overview](./) - the `filter` shape and the full `where` operator table
 - [Fields, Order & Pagination](./fields-order-pagination) - JSON path ordering (`#>`, sorted by native JSONB type)
 - [Pattern Matching](./pattern-matching) - `like`/`ilike`/`regexp` also work on a JSON path, with no numeric casting
-- [Nested JSON Updates](../repositories/advanced.md#nested-json-updates) - writing to JSON paths
+- [Nested JSON Updates](../repositories/advanced/bulk-and-nested-updates#nested-json-updates) - writing to JSON paths
 - [Quick Reference](./quick-reference) - every operator, one line each
 
 **Files:**

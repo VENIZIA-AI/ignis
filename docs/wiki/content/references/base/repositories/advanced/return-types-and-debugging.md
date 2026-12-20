@@ -1,12 +1,12 @@
 ---
 title: Return Types and Debugging
-description: Query routing, limits, data-range pagination, caches, shouldReturn inference, generics, and debugging tools
+description: Query routing, limits, data-range pagination, shouldReturn inference, generics, and debugging tools
 difficulty: intermediate
 ---
 
 # Return Types and Debugging
 
-This page covers how relational repositories choose between Core and relational queries, enforce limits, cache metadata, infer return types, and validate queries. For the hub, see [Advanced Repository Features](/references/base/repositories/advanced).
+This page covers how relational repositories choose between Core and relational queries, enforce limits, infer return types, and validate queries. For the `ExtraOptions` summary, see [Advanced Repository Features](/references/base/repositories/advanced).
 
 ## Performance optimization
 
@@ -18,15 +18,17 @@ Repositories route each read according to filter shape:
 |---|---|---|
 | No `include`, no `fields` | Core `select` | Plain `select().from(table)` |
 | `fields` only, no `include` | `planBuiltQuery` to Core `select` | Splits `properties.virtual` into `extras` |
-| `fields` selects zero columns | Relational path (`columns: {}`) | Refused with HTTP `400` |
+| `fields` names no readable column (unknown or hidden only) | Relational path (`columns: {}`) | HTTP `400`, `No fields selected for table "<model>"` |
 | Has `include` | `IncludeStatement` | Single Core select with nested JSON |
+
+`fields: []` and `fields: { id: false }` do not select zero columns; both return all visible columns.
 
 On the `fields`-only path, `planBuiltQuery` refuses (HTTP `500`) any non-SQL `where`, function `orderBy`, or non-virtual `extras` entry. On the `include` path, `IncludeStatement` rejects aliased tables, circular configs, and more than `100` columns and relations on any nested level.
 
 ### Default and maximum limits
 
 - **Default limit:** `find` without `limit` applies `settings.query.limit.default` if set, otherwise `DEFAULT_LIMIT` (`10`). `findOne` and `findById` always force `limit: 1`.
-- **Maximum limit:** `limit` must be a non-negative integer at most `settings.query.limit.max` (default `DEFAULT_MAX_LIMIT` = `1000`). Negative, non-integer, or over-ceiling limits throw before running SQL.
+- **Maximum limit:** `limit` must be a non-negative integer at most `settings.query.limit.max` (default `DEFAULT_MAX_LIMIT` = `1000`). Negative, non-integer, or over-ceiling limits throw before running SQL. An over-limit request fails with `[<Repository>][<verb>] Requested page exceeds this model's limit | requested: N | maximum: M | raise it with @model settings.query.limit.max if larger pages are genuinely needed`. See [Limit ceiling](/references/base/filter-system/fields-order-pagination#limit-ceiling-maxlimit).
 - **Tie-breaker:** when `order` is provided and the table has an `id` column not already in `order`, `FilterBuilder` appends `id ASC` so pages stay deterministic.
 - **Relation limits:** relation `scope.limit` receives the shape check (non-negative integer) only, not the parent model's `limit.max`.
 
@@ -55,19 +57,7 @@ const page = await userRepository.find({
 - **Parallel by default:** data and `count` run concurrently via `Promise.all`.
 - **Sequential in two cases:** data runs before `count` when (1) `options.transaction` is set (single client cannot run parallel statements), or (2) `ReadPermissionRegistry.resolve() !== undefined` and the merged filter has `include` (so a refused read does not run `count`).
 
-### Internal caches
-
-No configuration is needed; all caches are automatic:
-
-| Cache | Storage | Bounds / scope |
-|---|---|---|
-| `TableColumnCache` | `WeakMap` | Per schema; null-prototype column map |
-| `_relationsCache` | `WeakMap` | Per model entry or schema |
-| `_orderNodeCache` | `WeakMap` | Per column or SQL wrapper |
-| `OrderRecords` | `WeakMap` | Per built order node |
-| `_orderEntryCache` | `Map` | Cap `1024`, max key length `256`; clears when full |
-| SQLite `utf8Connectors` | `WeakSet` | Per passed UTF-8 connector |
-| SQLite `orderedAggregates` | `WeakMap` | Per SQLite connector |
+Order parsing and engine probes are cached automatically; there is nothing to configure.
 
 ## TypeScript return types
 

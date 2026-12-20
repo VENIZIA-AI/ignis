@@ -6,7 +6,7 @@ difficulty: intermediate
 
 # Bulk and Nested Updates
 
-This page is the reference for bulk repository writes (`createAll`, `upsert`, `updateEach`, `updateBy`, `deleteBy`, `restoreBy`), empty-`where` safety guards, cursor pagination with `findEvery`, and nested JSON path updates. For the hub, see [Advanced Repository Features](/references/base/repositories/advanced).
+This page is the reference for bulk repository writes (`createAll`, `upsert`, `updateEach`, `updateBy`, `deleteBy`, `restoreBy`), empty-`where` safety guards, cursor pagination with `findEvery`, and nested JSON path updates. For the `ExtraOptions` summary, see [Advanced Repository Features](/references/base/repositories/advanced).
 
 ## Shared example schema
 
@@ -109,7 +109,8 @@ const result = await settingRepository.updateEach({
 ```
 
 - **Empty input:** passing `rows: []` returns `{ count: 0, data: shouldReturn ? [] : null }` without opening a transaction.
-- **Validation order:** every row passes `checkedUpdateData` before the transaction begins, and `validateId` before its update statement.
+- **Validation order:** every row passes `checkedUpdateData` before the transaction begins. That check covers only the update shape. Per-row checks run inside the loop when each row is reached: mixing a column whole and by JSON path, an unknown column, an empty JSON path, scope denial, and a `null` `id`.
+- **Partial writes:** if row N is refused (HTTP `400`), rows 1 to N-1 are already written. In its own transaction `updateEach` rolls them back. In a transaction you passed, nothing is rolled back for you: roll back when you get the error, because a commit keeps those rows.
 - **Missing rows:** a row that is missing, outside the access scope, or soft-deleted produces `null` at its index in `data` and adds `0` to `count`.
 - **Return type:** unlike `upsert` and `updateBy`, `updateEach` has no literal `shouldReturn` overload. `data` is always typed `TNullable<Array<TNullable<R>>>`.
 - **Logging:** supports `options.log` through the underlying `_update` call.
@@ -222,7 +223,7 @@ await settingRepository.updateById({
 - **Array access:** an index equal to the array length appends on both engines. An index past the end appends on PostgreSQL and leaves the value unchanged on SQLite.
 - **Auto-creation:** missing intermediate keys are created while sibling keys stay intact. A scalar parent or SQL `NULL` leaves the column unchanged. A scalar root raises `cannot set path in scalar` on PostgreSQL and is left unchanged on SQLite.
 - **Multiple paths per column:** chained in one statement on both engines (`jsonb_set` on PostgreSQL, `json_set` on SQLite).
-- **One column, one way:** setting a column whole and by path in the same `data` object (for example, `metadata` and `'metadata.theme'`) throws HTTP `400` before that row's write.
+- **One column, one way:** setting a column whole and by path in the same `data` object (for example, `metadata` and `'metadata.theme'`) throws HTTP `400` before that row's write. With `updateEach`, earlier rows may already be written; see Partial writes above.
 - **Drizzle `casing`:** JSON path updates do not support columns whose DB name relies on connector `casing`.
 
 ### Validation and SQLite limits

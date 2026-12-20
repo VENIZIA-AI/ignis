@@ -6,7 +6,7 @@ difficulty: intermediate
 
 # Advanced Repository Features
 
-This hub covers repository features beyond basic CRUD: the class hierarchy, `ExtraOptions`, default-filter bypass rules, and direct connector access. For CRUD basics, start with [Repositories overview](/references/base/repositories/).
+This page covers repository features beyond basic CRUD: the class hierarchy, `ExtraOptions`, default-filter bypass rules, and direct connector access. For CRUD basics, start with [Repositories overview](/references/base/repositories/).
 
 ## Sub-pages
 
@@ -14,7 +14,7 @@ This hub covers repository features beyond basic CRUD: the class hierarchy, `Ext
 |---|---|
 | [Locking and read retry](/references/base/repositories/advanced/locking-and-read-retry) | Row-level locking, `LockStrengths`, SQLite 501, `IReadRetryOptions`, `IDuration` |
 | [Bulk and nested updates](/references/base/repositories/advanced/bulk-and-nested-updates) | `createAll`, `upsert`, `updateEach`, `findEvery`, empty `where`, nested JSON updates |
-| [Return types and debugging](/references/base/repositories/advanced/return-types-and-debugging) | Core vs relational queries, limits, caches, `shouldReturn`, `<R, F>`, `options.log` |
+| [Return types and debugging](/references/base/repositories/advanced/return-types-and-debugging) | Core vs relational queries, limits, `shouldReturn`, `<R, F>`, `options.log` |
 
 ## Repository class hierarchy
 
@@ -155,57 +155,17 @@ Every repository verb acquires its connector through `acquireConnector()`, which
 
 ## Moved sections
 
-### Transactions
-
-Moved to [Transactions](/guides/core-concepts/persistent/transactions).
-
-### Hidden properties
-
-Moved to [Models Reference: Hidden Properties](/references/base/models-reference#hidden-properties).
-
-### Row-level locking
-
-Moved to [Locking and read retry: Row-level locking](/references/base/repositories/advanced/locking-and-read-retry#row-level-locking).
-
 ### Read retry (replica lag)
 
-Moved to [Locking and read retry: Read retry (replica lag)](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag).
+<!-- anchor kept: frozen changelog links -->
 
-### Performance optimization
-
-Moved to [Return types and debugging: Performance optimization](/references/base/repositories/advanced/return-types-and-debugging#performance-optimization).
-
-### TypeScript return types
-
-Moved to [Return types and debugging: TypeScript return types](/references/base/repositories/advanced/return-types-and-debugging#typescript-return-types).
-
-### Debugging
-
-Moved to [Return types and debugging: Debugging](/references/base/repositories/advanced/return-types-and-debugging#debugging).
-
-### Log option
-
-Moved to [Return types and debugging: Log option](/references/base/repositories/advanced/return-types-and-debugging#log-option).
-
-### Query interface validation
-
-Moved to [Return types and debugging: Query interface validation](/references/base/repositories/advanced/return-types-and-debugging#query-interface-validation).
-
-### Safety features
-
-Moved to [Bulk and nested updates: Safety features](/references/base/repositories/advanced/bulk-and-nested-updates#safety-features).
-
-### Empty where protection
-
-Moved to [Bulk and nested updates: Empty where protection](/references/base/repositories/advanced/bulk-and-nested-updates#empty-where-protection).
+See [Locking and read retry: Read retry (replica lag)](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag).
 
 ### Moved from the removed mixins
 
+<!-- anchor kept: frozen changelog links -->
+
 `FieldsVisibilityMixin` and `DefaultFilterMixin` are removed; `getHiddenProperties()`, `getVisibleProperties()`, `hasHiddenProperties()`, `getDefaultFilter()`, `hasDefaultFilter()`, and `applyDefaultFilter()` now live on `RelationalBaseRepository`.
-
-### Nested JSON updates
-
-Moved to [Bulk and nested updates: Nested JSON updates](/references/base/repositories/advanced/bulk-and-nested-updates#nested-json-updates).
 
 ## See also
 

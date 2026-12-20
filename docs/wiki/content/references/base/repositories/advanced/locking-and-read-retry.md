@@ -6,7 +6,7 @@ difficulty: intermediate
 
 # Locking and Read Retry
 
-Use row-level locking to guard concurrent read-modify-write sequences inside a transaction. Use read retry to wait out replica lag after a write behind a replicated pool. For the hub and `ExtraOptions` summary, see [Advanced Repository Features](/references/base/repositories/advanced).
+Use row-level locking to guard concurrent read-modify-write sequences inside a transaction. Use read retry to wait out replica lag after a write behind a replicated pool. For the `ExtraOptions` summary, see [Advanced Repository Features](/references/base/repositories/advanced).
 
 ## Row-level locking
 
@@ -51,7 +51,7 @@ try {
 }
 ```
 
-Supported methods are `find`, `findOne`, `findById` (delegates to `findOne`), and `findEvery` (forwards `options` to `find`). `count` and `existsWith` do not accept locks.
+Supported methods are `find`, `findOne`, `findById` (delegates to `findOne`), and `findEvery` (forwards `options` to `find`). `count()` and `existsWith()` silently ignore `lock`: no row is locked and nothing is thrown.
 
 ### Lock strengths
 
@@ -151,7 +151,7 @@ Read retry lives on `AbstractRepository`, so PostgreSQL, SQLite, and search (Typ
 | `maxAttempts` | `number` | `3` | Total reads including first; `< 1` or `NaN` throws |
 | `until` | `(result) => boolean` | per verb | Return `true` to stop retrying |
 | `maxTotal` | `IDuration` | unlimited | Budget for starting new attempts |
-| `backoff` | `IRetryBackoffOptions` | 50ms to 500ms, `EQUAL` | Wait strategy between attempts |
+| `backoff` | `IRetryBackoffOptions` | exponential, 50 ms to 500 ms, equal jitter (below) | Wait strategy between attempts |
 | `signal` | `AbortSignal` | `undefined` | Cancels loop and rejects on abort |
 
 The repository default `backoff` differs from `Retry.until`'s standalone default:
@@ -161,7 +161,7 @@ The repository default `backoff` differs from `Retry.until`'s standalone default
 - `maxDelay`: `{ value: 500, unit: DurationUnits.MILLISECOND }`
 - `jitter`: `RetryJitterModes.EQUAL`
 
-The legacy millisecond keys (`maxTotalMs`, `initialDelayMs`, `maxDelayMs`, `scheduleMs`) are typed `never` and fail to compile. Always pass `IDuration` objects with `DurationUnits`.
+`maxTotalMs` (and `initialDelayMs`, `maxDelayMs`, `scheduleMs`) is not read: TypeScript refuses it, plain JavaScript silently ignores it. Use `maxTotal` and `IDuration` objects with `DurationUnits`.
 
 ### Default `until` predicates
 

@@ -25,13 +25,13 @@ Complete API reference for `DataSourceRoot`, `IDataSource`, `AbstractDataSource`
 | `AbstractSqliteDataSource` | SQLite dialect and executor | `SqliteQueryDialect`, `SqliteQueryExecutor` |
 | `BaseSqliteDataSource` | Concrete base for SQLite | Builds `BEGIN <mode>`; attaches `beginMode` (default `IMMEDIATE`) |
 | `IConnectorDriver` | Base driver contract | `createConnector()`, `getClient()`, `end()` |
-| `IRelationalDriver` | SQL driver contract | Adds optional `dialect` and `acquire()` |
+| `IRelationalDriver` | SQL driver contract | Adds `acquire()` and an optional `dialect` |
 | `IRelationalConnection` | Dedicated connection for a transaction | `connector`, `execute()`, `query()`, `release()` |
 | `ITransaction` | Neutral transaction contract | `isActive`, `commit()`, `rollback()` |
 | `IDatabaseTransaction` | PostgreSQL transaction handle | Extends `IRelationalTransaction`; adds `isolationLevel` |
 | `ISqliteTransaction` | SQLite transaction handle | Extends `IRelationalTransaction`; adds `beginMode` |
 
-`BaseDataSource` is a compatibility alias re-exporting `BasePostgresDataSource`.
+`BaseDataSource` is the same class as `BasePostgresDataSource`.
 
 ## `IDataSource` interface
 
@@ -95,7 +95,7 @@ interface IDataSource<
 | :--- | :--- | :--- | :--- |
 | `on` | `'start' \| 'first-use'` | `'start'` | Open at boot or on first use |
 | `timeout` | `IDuration` | `{ value: 60, unit: 'second' }` | Max wait for first-use open (`0` waits forever) |
-| `timeoutMs` | `never` | removed | Rejected at compile time; use `timeout` |
+| `timeoutMs` | `never` | not read | TypeScript refuses it; plain JavaScript silently ignores it. Use `timeout` |
 
 | Constant | Value | Meaning |
 | :--- | :--- | :--- |
@@ -104,7 +104,7 @@ interface IDataSource<
 | `DataSourceOpenDefaults.TIMEOUT` | `{ value: 60, unit: 'second' }` | Default first-use open timeout |
 | `DataSourceCloseDefaults.TIMEOUT` | `{ value: 10, unit: 'second' }` | Default `close()` timeout during `stop()` |
 
-Inside `configure(opts, opening)`, public `getConnector()`, `getClient()`, and `beginTransaction()` are gated on a deferred-open datasource. Use `opening` instead:
+On a datasource that opens on first use, `configure()` must use only its `opening` argument (`opening.beginTransaction()` included). The public `getConnector()` and `getClient()` throw; `beginTransaction()` and repository calls wait for the open that is running, which is this one, and fail after `open.timeout` (never, if it is `0`):
 
 ```typescript
 import type { ITransaction, ITransactionOptions } from '@venizia/ignis-kernel';
@@ -181,7 +181,7 @@ interface IDataSourceCapabilities {
 }
 ```
 
-`BaseRelationalDataSource` overrides `getCapabilities()` to return `{ transactions: true }`, enabling transactions for both PostgreSQL and SQLite. Search datasources inherit `{ transactions: false }`.
+`BaseRelationalDataSource` overrides `getCapabilities()` to return `{ transactions: true }`, enabling transactions for both PostgreSQL and SQLite. Search datasources report `transactions: false` (plus their own `search` flags) and inherit the 501 `beginTransaction()`.
 
 ## The relational hierarchy
 
@@ -306,7 +306,8 @@ constructor(opts: {
 ### Example: auto-discovery
 
 ```typescript
-import { datasource, type TValueOrPromise } from '@venizia/ignis';
+import { datasource } from '@venizia/ignis';
+import type { TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
@@ -353,7 +354,8 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 ### Example: manual schema
 
 ```typescript
-import { datasource, type TValueOrPromise } from '@venizia/ignis';
+import { datasource } from '@venizia/ignis';
+import type { TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
@@ -428,7 +430,7 @@ export class ManualPostgresDataSource extends BasePostgresDataSource<{
 | :--- | :--- |
 | `getSchema()` | Lazily runs `discoverSchema()` if `this.schema` is unset |
 | `getSettings()` | Returns connection settings |
-| `getConnector()` | Ensures open, wires driver lazily, returns connector |
+| `getConnector()` | Throws while a first-use datasource is not open; wires the driver lazily, returns the connector |
 | `hasDiscoverableModels()` | `true` if `@repository` binds models to this datasource |
 | `discoverSchema()` | Protected. Merges schemas, validates virtual columns and pairings |
 
@@ -506,7 +508,7 @@ Both single-session drivers accept `Omit<IPoolControlOptions, 'size'> & { client
 | :--- | :--- | :--- | :--- |
 | `client` | `PGlite` or `Client` | required | Pre-constructed client instance |
 | `acquireTimeout` | `IDuration` | `{ value: 30, unit: 'second' }` | Max wait for the single pool slot |
-| `acquireTimeoutMs` | `never` | removed | Rejected at compile time; use `acquireTimeout` |
+| `acquireTimeoutMs` | `never` | not read | TypeScript refuses it; plain JavaScript silently ignores it. Use `acquireTimeout` |
 | `maxWaitingClients` | `number` | unlimited | Max queued callers before rejecting |
 | `scope` | `string` | driver name | Logger scope |
 
@@ -542,7 +544,7 @@ Do not pass these strings to `@datasource({ driver })`. Relational datasources r
 
 ## Transaction support
 
-Every relational datasource implements `beginTransaction()` via `BaseRelationalDataSource` (`getCapabilities().transactions === true`). Search datasources inherit `DataSourceRoot`'s default and throw HTTP 501 (`core.not_supported`).
+Every relational datasource implements `beginTransaction()` via `BaseRelationalDataSource` (`getCapabilities().transactions === true`). Search datasources report `transactions: false` (plus their own `search` flags) and inherit `beginTransaction()` from `DataSourceRoot`, which throws HTTP 501 (`core.not_supported`).
 
 | Engine | Options type | Handle type | Engine field |
 | :--- | :--- | :--- | :--- |
@@ -552,7 +554,7 @@ Every relational datasource implements `beginTransaction()` via `BaseRelationalD
 
 `BaseSqliteDataSource.beginTransaction()` throws HTTP 501 if `isolationLevel` is passed.
 
-`TransactionLifecycle.end()` makes `rollback()` a silent no-op **only** when the transaction already ended in `FAILED`. Calling `rollback()` after `COMMITTED` or `ROLLED_BACK`, or calling `commit()` after any end, throws `[Transaction][<verb>] Transaction already ended`. Always nest `rollback()` inside its own `try...catch`.
+For the `commit()` / `rollback()` end rules, see [Transactions: second-end rules](/guides/core-concepts/persistent/transactions#second-end-rules). `rollback()` can throw itself; see [Transactions](/guides/core-concepts/persistent/transactions#using-transactions).
 
 See [Transactions](/guides/core-concepts/persistent/transactions) for full usage patterns, `runInTransaction()`, `CommitOutcome.assertCommitted()`, isolation levels, and repository internals.
 

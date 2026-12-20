@@ -133,7 +133,7 @@ try {
 }
 ```
 
-`updateBy`/`deleteBy` additionally require `force: true` when the resulting `where` is empty - see [Advanced Repository Features -> Empty where protection](../repositories/advanced#empty-where-protection).
+`updateBy`/`deleteBy` additionally require `force: true` when the resulting `where` is empty - see [Advanced Repository Features -> Empty where protection](../repositories/advanced/bulk-and-nested-updates#empty-where-protection).
 
 | Scenario | Why bypass |
 |---|---|
@@ -237,9 +237,6 @@ applyDefaultFilter(opts: { userFilter?: TFilter; shouldSkipDefaultFilter?: boole
 `getDefaultFilter()` reads `this.modelSettings?.query?.filter`. `modelSettings` is a protected getter on `AbstractRepository` (`packages/kernel/src/repositories/core/abstract.ts`), resolved from `MetadataRegistry` by the entity's constructor - not by name string - on first access, then memoized.
 
 Read verbs (`find`/`findOne`/`findById`/`count`) call `applyDefaultFilter()` directly. Write verbs (`updateById`/`updateBy`/`deleteById`/`deleteBy`) route through the shared `_update`/`_delete` helpers instead. Those helpers call it against `{ where: opts.where }` (or `{ id }` for the `ById` forms) before building the SQL condition.
-
-> [!NOTE]
-> An older `DefaultFilterMixin` implemented this same behavior via mixin composition. It is no longer composed onto any repository class - see [Moved from the removed mixins](../repositories/advanced.md#moved-from-the-removed-mixins).
 
 The merge itself is `FilterBuilder.mergeFilter()`. Reach it through the datasource's query dialect -
 `FilterBuilder` is abstract, so you never construct it directly:

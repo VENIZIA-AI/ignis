@@ -31,7 +31,7 @@ const user = await userRepository.findOne({
 ```
 
 > [!NOTE]
-> An `include` builds one SQL statement with a Drizzle Core select: main rows plus every related level, with related rows as JSON. A read with `fields` and no `include` is also one Core select. `canUseCoreAPI` in `ReadableRelationalRepository` picks the plain path when a read has neither. See [Performance Optimization](./advanced/return-types-and-debugging#performance-optimization).
+> An `include` builds one SQL statement with a Drizzle Core select: main rows plus every related level, with related rows as JSON. A read with `fields` and no `include` is also one Core select. A read with neither `include` nor `fields` uses the plain Core select path. See [Performance Optimization](./advanced/return-types-and-debugging#performance-optimization).
 
 ## `TInclusion` options
 
@@ -110,13 +110,13 @@ No column type is refused. Each related value is carried by its stored type (int
 | PGlite | bytea | `Buffer` | `Uint8Array` |
 | PGlite | custom int8 | text | `bigint` |
 | postgres-js | null element of a text array | `null` | the text `"NULL"` |
-| SQLite | -0.0 | `0` | not confirmed |
+| SQLite | -0.0 | `0` | driver-dependent |
 
-Application driver parsers are not applied to related values. Other driver setups beyond local libSQL, PGlite, pg, and postgres-js are not verified.
+Application driver parsers are not applied to related values. The table above lists the behavior of local libSQL, PGlite, pg, and postgres-js; other driver setups may differ.
 
 ### SQLite version
 
-Both ways of keeping a related list's order return the same rows. Includes rely on SQLite window functions and built-in JSON functions; compatibility with older or unverified SQLite and libSQL builds is not confirmed.
+Includes need SQLite 3.38.0 or newer (built-in JSON functions). A server without ordered aggregates (before 3.44.0) is detected by a probe, not by its version, and falls back to window functions (3.25.0 or newer). Both ways of keeping a related list's order return the same rows.
 
 
 ## Declaring relations on a model
@@ -200,7 +200,7 @@ Write the resolver as an arrow function (`() => [...]`), not a plain array. IGNI
 | `name` | `string` | required | Relation name used in `include` |
 | `type` | `RelationTypes.ONE` \| `RelationTypes.MANY` | required | Which Drizzle relation helper to build |
 | `schema` | `TTableSchemaWithId` | required | The related model's Drizzle table schema |
-| `metadata` | Drizzle `one()`/`many()` params | optional for `ONE`; required for `MANY` | Drizzle relation options (optional via `many()`) |
+| `metadata` | Drizzle `one()`/`many()` params | ONE: optional; MANY: required key, value may be `undefined` | Drizzle `one()` / `many()` options |
 
 For `ONE`, `metadata` accepts `{ fields?, references?, relationName? }`. When `fields` and `references` are left out, they are read off the foreign key. For `MANY`, `metadata` accepts `{ relationName? }` (or `undefined`).
 

@@ -65,7 +65,11 @@ export class CategoryRepository extends SoftDeletableRepository<typeof Category.
 
 ### deleteById
 
+The snippets below call `repository`, an instance of the `CategoryRepository` above.
+
 ```typescript
+declare const repository: CategoryRepository;
+
 // Soft delete: sets deletedAt timestamp
 const result = await repository.deleteById({ id: '123' });
 // { count: 1, data: { id: '123', name: 'Electronics', deletedAt: '2026-03-06T...' } }
@@ -238,7 +242,7 @@ A soft delete is a delete to the row scope, so the row selection and the values 
 ## With Transactions
 
 ```typescript
-const tx = await this.dataSource.beginTransaction();
+const tx = await this.categoryRepository.beginTransaction();
 try {
   await this.categoryRepository.deleteById({ id: '123', options: { transaction: tx } });
   await this.auditRepository.create({
@@ -247,7 +251,11 @@ try {
   });
   await tx.commit();
 } catch (error) {
-  await tx.rollback();
+  try {
+    await tx.rollback();
+  } catch (rollbackError) {
+    // Keep the original error; log rollbackError if you need it.
+  }
   throw error;
 }
 ```

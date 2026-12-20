@@ -50,7 +50,11 @@ Import the Postgres names from `@venizia/ignis` or `@venizia/ignis-connectors/po
 
 `find` and `findOne` take `filter.where`, plus `order` and `limit` for paging.
 
+The snippets below use the `UserRepository` from the example above, as an instance named `userRepository`.
+
 ```typescript
+declare const userRepository: UserRepository;
+
 const users = await userRepository.find({
   filter: {
     where: { status: 'active' },
@@ -122,12 +126,16 @@ try {
   await userRepository.create({ data: { email: 'a@example.com' }, options: { transaction } });
   await transaction.commit();
 } catch (error) {
-  await transaction.rollback();
+  try {
+    await transaction.rollback();
+  } catch (rollbackError) {
+    // Keep the original error; log rollbackError if you need it.
+  }
   throw error;
 }
 ```
 
-See [DataSources](/references/base/datasources) for the rollback-safe pattern (`rollback()` itself can throw). See [Transactions](/guides/core-concepts/persistent/transactions) for isolation levels and other transaction options.
+`rollback()` itself can throw, so it has its own `try`/`catch` and the original error is rethrown. See [Transactions](/guides/core-concepts/persistent/transactions#using-transactions) for the rollback-safe pattern, and [Transactions](/guides/core-concepts/persistent/transactions) for isolation levels and other options.
 
 `runInTransaction({ transaction?, transactionOptions?, execute })` writes the try/catch above for
 you. See [Transactions: runInTransaction](/guides/core-concepts/persistent/transactions#runintransaction).
@@ -338,7 +346,16 @@ extra.facets.status; // keys typed from what was asked for
 
 Without `shouldQueryRange`, `find` with `extra` returns `{ data, extra }`; asked for, `extra` is always present, and each entry is optional. `read({ extra })` and `write({ extra })` take the same request. The connector unwraps `{ data, extra }` only when the response carries `x-response-extra`. `count`, `existsWith` and `findOne` ask for the rows alone (`-*`), so no default is computed for them. A client without the connector builds the header with `HTTPExtraRequest.toHeader` from `@venizia/ignis-kernel/repository` and reads the body with `HTTPResponseReader.readExtra` from `@venizia/ignis-helpers`.
 
-The connector's readers are exported for a client that talks to the same server, from `@venizia/ignis-helpers`, so that client needs no connector: `HTTPResponseReader.parseContentRange({ header })`, `HTTPResponseReader.readErrorEnvelope({ body, rootKey })`, `HTTPResponseReader.readError({ response, rootKey })` and `HTTPResponseReader.toApplicationError({ response, context, rootKey })`. The last one is the connector's own error mapping: the status, the normalized code, args and text (`HTTP <status>` when the server sent none), `extra` with `requestId` and the relayed `upstreamRequestIds`, and `details.cause` as `cause`. `context` is your log prefix, for example `[Client][read] 404 | /tickets`; it leads `message` (`context | server text`). Leave `context` out and `message` is the server's own text alone (`HTTP <status>` when it sent none), for a client that shows `message` to users.
+The connector's readers are exported from `@venizia/ignis-helpers`, so a client that talks to the same server needs no connector:
+
+- `HTTPResponseReader.parseContentRange({ header })`
+- `HTTPResponseReader.readErrorEnvelope({ body, rootKey })`
+- `HTTPResponseReader.readError({ response, rootKey })`
+- `HTTPResponseReader.toApplicationError({ response, context, rootKey })`
+
+`toApplicationError` is the connector's own error mapping. It carries the status, the normalized code, args and text (`HTTP <status>` when the server sent none), `extra` with `requestId` and the relayed `upstreamRequestIds`, and `details.cause` as `cause`.
+
+`context` is your log prefix, for example `[Client][read] 404 | /tickets`. It leads `message` (`context | server text`). Leave `context` out and `message` is the server's own text alone (`HTTP <status>` when it sent none), for a client that shows `message` to users.
 
 The same class reads a success body (`readBody` and `readJSON` return a `TJSONValue`, never `any`):
 

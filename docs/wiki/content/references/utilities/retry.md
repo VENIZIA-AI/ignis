@@ -44,7 +44,7 @@ const order = await Retry.until({
 | `Retry.run` | `execution` throws | Flaky network calls, connection setup |
 | `Retry.until` | `until(result)` returns `false` | Polling until data is fresh or a job is done |
 
-`Retry.until` powers the repository [`retry` option](/references/base/repositories/advanced#read-retry-replica-lag).
+`Retry.until` powers the repository [`retry` option](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag).
 
 Both share the same backoff engine and the same habit: on exhaustion, log one `logger.warn` and hand back the LAST outcome.
 
@@ -128,7 +128,7 @@ interface IRetryBackoffOptions {
 Prefer named constants? `RetryBackoffStrategies.EXPONENTIAL`, `RetryJitterModes.EQUAL`, etc.
 
 > [!NOTE]
-> These defaults (250ms, 30s cap) suit network retries. The repository `retry` option uses its own tighter defaults (50ms up to 500ms) - see [Read Retry](/references/base/repositories/advanced#read-retry-replica-lag).
+> These defaults (250ms, 30s cap) suit network retries. The repository `retry` option uses its own tighter defaults (50ms up to 500ms) - see [Read Retry](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag).
 
 ## Other exports
 
@@ -139,7 +139,7 @@ Prefer named constants? `RetryBackoffStrategies.EXPONENTIAL`, `RetryJitterModes.
 
 ## See also
 
-- [Read Retry](/references/base/repositories/advanced#read-retry-replica-lag) - the repository `retry` option built on `Retry.until`
+- [Read Retry](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag) - the repository `retry` option built on `Retry.until`
 - [Repository Read Retry changelog](/changelogs/2026-07-18-repository-read-retry) - what shipped and why
 - [Utilities Overview](/references/utilities/)
 

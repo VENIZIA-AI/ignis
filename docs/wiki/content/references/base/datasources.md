@@ -48,8 +48,14 @@ A `@repository` binds a model to `PostgresDataSource`. Calling `getSchema()` aut
 - **Lazy driver wiring.** On the first `getConnector()` or `beginTransaction()` call, the base class instantiates the driver class over `this.client` and builds `this.connector`.
 - **Deferred open.** Set `@datasource({ open: { on: 'first-use', timeout } })` on a relational datasource to skip opening at boot and open on first use via `ensureOpen()`. The default mode is `'start'` with a 60-second timeout (`IDuration`).
 - **`stop()` closes it.** `application.stop()` calls `close()` on every datasource configured at boot, ending the client through its driver (default timeout 10 seconds). Close manually configured datasources yourself.
-- **Four layers.** IGNIS splits datasources into `DataSourceRoot` (no DI; owns `getCapabilities()`, default `beginTransaction()`, deferred open, `name`/`settings`/`schema`, `close()`), `AbstractDataSource` (reads `@datasource` and `@repository` metadata), the neutral relational tier (`AbstractRelationalDataSource` and `BaseRelationalDataSource`), and one branch per engine (`BasePostgresDataSource`, `BaseSqliteDataSource`, or search datasources). See [Connectors](/references/base/connectors).
-- **Naming.** `BasePostgresDataSource` extends `AbstractPostgresDataSource`, which extends `BaseRelationalDataSource` (exported from `@venizia/ignis-connectors/relational`, not `/postgres`). `BaseDataSource` is a compatibility alias for `BasePostgresDataSource`.
+- **Four layers.** IGNIS splits datasources into four classes (see [Connectors](/references/base/connectors)):
+  - `DataSourceRoot`: no DI; owns `getCapabilities()`, the default `beginTransaction()`, deferred open, `name`/`settings`/`schema`, and `close()`.
+  - `AbstractDataSource`: reads `@datasource` and `@repository` metadata.
+  - The neutral relational tier: `AbstractRelationalDataSource` and `BaseRelationalDataSource`.
+  - One branch per engine: `BasePostgresDataSource`, `BaseSqliteDataSource`, or search datasources.
+- **Naming.** `BasePostgresDataSource` extends `AbstractPostgresDataSource`, which extends `BaseRelationalDataSource`.
+  - `BaseRelationalDataSource` is exported from `@venizia/ignis-connectors/relational`, not `/postgres`.
+  - `BaseDataSource` is the same class as `BasePostgresDataSource`.
 
 ## Common tasks
 
@@ -109,7 +115,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 | `PGliteDriver` | `@venizia/ignis-connectors/postgres/pglite` | `@electric-sql/pglite` | In-process WASM Postgres for tests/local |
 | `LibSQLDriver` | `@venizia/ignis-connectors/sqlite/libsql` | `@libsql/client` | SQLite: `:memory:`, file, Turso, replica |
 
-`PGliteDriver` and `LibSQLDriver` each hold one session, so `acquire()` uses a one-slot pool (default `acquireTimeout`: 30 seconds). Write through `acquire()` when a transaction may be open.
+`PGliteDriver` and `LibSQLDriver` each hold one session, so `acquire()` uses a one-slot pool. On a one-connection driver (PGlite, libSQL), a write made through `createConnector()` while a transaction is open runs inside that transaction and is lost if it rolls back. Write through `acquire()`, which waits for the transaction to end (up to `acquireTimeout`, 30 s).
 
 `LibSQLDriver.acquire()` throws HTTP 501 (`core.not_supported`) for non-`file:` protocols (such as remote HTTP or `libsql://` URLs) because each statement runs on its own stream and `BEGIN` cannot hold.
 
@@ -153,7 +159,7 @@ See [Postgres Drivers & Supabase](/guides/core-concepts/persistent/postgres-driv
 
 ### Defer opening until first use
 
-Relational datasources support opening on first use, useful for embedded engines like PGlite or lazy startup. Use the `opening` argument inside `configure()` for migrations or seeding: `beginTransaction()` and repository calls await `ensureOpen()`, whereas `getConnector()` and `getClient()` throw immediately via `assertOpenForSyncUse()` while opening.
+Relational datasources support opening on first use, useful for embedded engines like PGlite or lazy startup. On a datasource that opens on first use, `configure()` must use only its `opening` argument (`opening.getClient()`, `opening.getConnector()`, `opening.beginTransaction()`). The public `getConnector()` and `getClient()` throw; `beginTransaction()` and repository calls wait for the open that is running, which is this one, and fail after `open.timeout` (never, if it is `0`).
 
 ```typescript
 import { datasource } from '@venizia/ignis';
@@ -218,7 +224,7 @@ export async function insertUser(postgresDataSource: PostgresDataSource) {
 }
 ```
 
-- Nest `rollback()` in its own `try...catch` because `rollback()` throws on failure or after `COMMITTED` / `ROLLED_BACK`.
+- Nest `rollback()` in its own `try...catch` because it can throw itself; see [Transactions](/guides/core-concepts/persistent/transactions#using-transactions).
 - Prefer `repository.runInTransaction()` or `repository.beginTransaction()` in application code. See [Transactions](/guides/core-concepts/persistent/transactions).
 
 ### Share one datasource across repositories
@@ -238,7 +244,7 @@ export class UserRepository extends DefaultCRUDRepository<typeof User.schema> {}
 export class ConfigurationRepository extends DefaultCRUDRepository<typeof Configuration.schema> {}
 ```
 
-Both `User` and `Configuration` (plus their relations) share one pooled connection when `getSchema()` runs.
+`getSchema()` merges both models and their relations into one schema without opening a connection.
 
 ## See also
 
