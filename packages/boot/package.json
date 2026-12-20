@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis-boot",
-  "version": "0.5.1",
+  "version": "0.5.2-0",
   "description": "Artifact scanner for IGNIS applications: AutoArtifacts and the Bun and Vite build plugins find decorated classes with oxc-parser, so bun build --compile sees plain imports. Also stamps a build.",
   "keywords": [
     "artifact-scanner",
