@@ -1,3 +1,4 @@
+import type { Rule } from 'eslint';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
@@ -15,7 +16,10 @@ const rangeOf = (node: unknown): [number, number] | undefined => {
 
 /** `import React from 'react'` and `import * as React from 'react'`; a type-only import is not one. */
 const isReactImport = (node: unknown): boolean => {
-  const source = AstNode.readField({ node: AstNode.readField({ node, key: 'source' }), key: 'value' });
+  const source = AstNode.readField({
+    node: AstNode.readField({ node, key: 'source' }),
+    key: 'value',
+  });
   const specifiers = AstNode.readField({ node, key: 'specifiers' });
 
   if (
@@ -30,8 +34,10 @@ const isReactImport = (node: unknown): boolean => {
   return specifiers.some((specifier) => {
     return (
       AstNode.getType({ node: specifier }) !== AstNodeTypes.IMPORT_SPECIFIER &&
-      AstNode.readField({ node: AstNode.readField({ node: specifier, key: 'local' }), key: 'name' }) ===
-        'React'
+      AstNode.readField({
+        node: AstNode.readField({ node: specifier, key: 'local' }),
+        key: 'name',
+      }) === 'React'
     );
   });
 };
@@ -61,7 +67,8 @@ export class ReactImportFirstRule {
       fixable: 'code',
       schema: [],
       messages: {
-        notFirst: "The first statement of a file that imports React is `import React from 'react'`.",
+        notFirst:
+          "The first statement of a file that imports React is `import React from 'react'`.",
         noBlankLine: 'One blank line follows the React import.',
       },
     },
@@ -70,7 +77,9 @@ export class ReactImportFirstRule {
       const isTest = TEST_PATH.test(context.filename);
 
       return {
-        Program: (program) => {
+        [AstNodeTypes.PROGRAM]: (
+          program: Parameters<NonNullable<Rule.RuleListener['Program']>>[0],
+        ) => {
           const body = program.body;
           const react = body.find(isReactImport);
 
@@ -137,13 +146,20 @@ export class ReactImportFirstRule {
           }
 
           const next = sourceCode.lines[react.loc?.end.line ?? sourceCode.lines.length];
-          const rest = sourceCode.lines[(react.loc?.end.line ?? 1) - 1]?.slice(react.loc?.end.column);
+          const rest = sourceCode.lines[(react.loc?.end.line ?? 1) - 1]?.slice(
+            react.loc?.end.column,
+          );
 
           if (next?.trim() !== '' && next !== undefined) {
             context.report({
               node: react,
               messageId: 'noBlankLine',
-              fix: rest?.trim() === '' ? (fixer) => { return fixer.insertTextAfter(react, '\n'); } : null,
+              fix:
+                rest?.trim() === ''
+                  ? (fixer) => {
+                      return fixer.insertTextAfter(react, '\n');
+                    }
+                  : null,
             });
           }
         },

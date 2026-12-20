@@ -12,7 +12,7 @@ generated:
 
 ## dev-configs
 
-### `@venizia/dev-configs` (65)
+### `@venizia/dev-configs` (66)
 
 - `BaseLintConfig` class
 - `BlankLineBetweenDeclarationsRule` class
@@ -58,6 +58,7 @@ generated:
 - `PreferPromiseAllRule` class
 - `PreferSharedValueTypesRule` class
 - `PreferTNullableRule` class
+- `ReactImportFirstRule` class
 - `ReactLintConfig` class
 - `RestrictExecutionCallSitesRule` class
 - `RuleSeverities` class
@@ -86,7 +87,7 @@ generated:
 - `TBunCompilerBuildOptions` type
 - `TBunCompilerCompileOptions` type
 
-### `@venizia/dev-configs/linters` (62)
+### `@venizia/dev-configs/linters` (63)
 
 - `BaseLintConfig` class
 - `BlankLineBetweenDeclarationsRule` class
@@ -131,6 +132,7 @@ generated:
 - `PreferPromiseAllRule` class
 - `PreferSharedValueTypesRule` class
 - `PreferTNullableRule` class
+- `ReactImportFirstRule` class
 - `ReactLintConfig` class
 - `RestrictExecutionCallSitesRule` class
 - `RuleSeverities` class

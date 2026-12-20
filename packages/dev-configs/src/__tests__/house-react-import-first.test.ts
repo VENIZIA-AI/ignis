@@ -69,10 +69,22 @@ describe('@venizia/react-import-first: not reported', () => {
   const CLEAN: Array<[string, string, string]> = [
     ['React first, blank line below', 'src/a.tsx', `${REACT}\n\nimport { a } from './a';\n`],
     ['no React import', 'src/a.tsx', "import { a } from './a';\nimport { b } from 'react';\n"],
-    ['a type-only React import anywhere', 'src/a.tsx', "import { a } from './a';\nimport type React from 'react';\n"],
-    ['named imports of react only', 'src/a.tsx', "import { a } from './a';\nimport { useState } from 'react';\n"],
+    [
+      'a type-only React import anywhere',
+      'src/a.tsx',
+      "import { a } from './a';\nimport type React from 'react';\n",
+    ],
+    [
+      'named imports of react only',
+      'src/a.tsx',
+      "import { a } from './a';\nimport { useState } from 'react';\n",
+    ],
     ['React is the last line of the file', 'src/a.tsx', `${REACT}\n`],
-    ['a test file with a side-effect import first', 'src/__tests__/a.test.tsx', `import './setup';\n\n${REACT}\n\nexport {};\n`],
+    [
+      'a test file with a side-effect import first',
+      'src/__tests__/a.test.tsx',
+      `import './setup';\n\n${REACT}\n\nexport {};\n`,
+    ],
   ];
 
   for (const [title, path, code] of CLEAN) {
