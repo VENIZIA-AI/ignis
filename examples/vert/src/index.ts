@@ -1,10 +1,14 @@
 import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
-import { AppEnvs, LoggerFactory } from '@venizia/ignis-helpers';
+import { AppEnvs, LoggerFactory, Modular } from '@venizia/ignis-helpers';
 import { WinstonLogger } from '@venizia/ignis-helpers/winston';
+import ioredis from 'ioredis';
 import { Application, beConfigs } from './application';
 
-// A compiled binary cannot load the default provider at run time; only a class reference carries it into the bundle.
+// The server picks Winston by itself when the application starts. Choosing it here, by class reference, puts it in effect before the application is built, because building it already logs.
 LoggerFactory.use({ provider: WinstonLogger });
+
+// A compiled binary cannot resolve an optional peer by name at run time: hand the Redis client over by reference.
+Modular.register({ modules: { ioredis } });
 
 const logger = LoggerFactory.getLogger(['main']);
 
