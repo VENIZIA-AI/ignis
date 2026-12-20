@@ -855,8 +855,8 @@ export declare const TransactionErrors: {
     /** `COMMIT` was answered with `ROLLBACK`: an earlier statement failed, so the server aborted the transaction and kept none of its writes. */
     readonly COMMIT_ROLLED_BACK: {
         readonly message: {
-            readonly text: "The transaction was rolled back and nothing was saved";
-            readonly code: "core.database.commit_rolled_back";
+            readonly text: 'The transaction was rolled back and nothing was saved';
+            readonly code: 'core.database.commit_rolled_back';
         };
         readonly statusCode: 500;
         readonly category: "system";

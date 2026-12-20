@@ -473,7 +473,7 @@ does not strip anything - so the guard that private material never gets here liv
 ```ts
 export declare const ServiceCertsRouteConfigs: {
     readonly GET_SERVICE_CERTS: {
-        readonly path: "/";
+        readonly path: '/';
         readonly method: "get";
         readonly responses: {
             '4XX': {
@@ -534,7 +534,6 @@ export declare const ServiceCertsRouteConfigs: {
                 };
                 required: boolean | undefined;
             } | {
-                headers: never;
                 description: string;
                 content: {
                     "application/json": {
@@ -551,6 +550,7 @@ export declare const ServiceCertsRouteConfigs: {
                     };
                 };
                 required: boolean | undefined;
+                headers: never;
             };
         };
     };
@@ -737,7 +737,7 @@ export type TPolicyDefinitionCommonColumns<ExtraVariant extends string = never, 
 /** Column shape is inferred, never hand-declared, so it can never drift from the `$type<>()` narrowing below. */
 declare const buildCommonPolicyDefinitionColumns: <ExtraVariant extends string = never, Metadata extends object = TSubsetGrantMetadata>() => {
     metadata: import("drizzle-orm").$Type<import("drizzle-orm/pg-core").PgJsonbBuilderInitial<"metadata">, Metadata>;
-    variant: import("drizzle-orm").NotNull<import("drizzle-orm").$Type<PgTextBuilderInitial<"variant", [string, ...string[]]>, "join_domain" | "assign_role" | "grant" | "role_inherits" | "domain_inherits" | "resource_inherits" | "action_inherits" | ExtraVariant>>;
+    variant: import("drizzle-orm").NotNull<import("drizzle-orm").$Type<PgTextBuilderInitial<"variant", [string, ...string[]]>, "action_inherits" | "assign_role" | "domain_inherits" | "grant" | "join_domain" | "resource_inherits" | "role_inherits" | ExtraVariant>>;
     subjectType: import("drizzle-orm").NotNull<PgTextBuilderInitial<"subject_type", [string, ...string[]]>>;
     targetType: import("drizzle-orm").NotNull<PgTextBuilderInitial<"target_type", [string, ...string[]]>>;
     domainType: PgTextBuilderInitial<"domain_type", [string, ...string[]]>;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import ts from 'typescript';
+import { type ClassElement, parseSync, type Statement } from 'oxc-parser';
 
 const REPOSITORY_ROOT = join(__dirname, '../../../..');
 
@@ -25,29 +25,64 @@ const isPluralName = (opts: { name: string }): boolean => {
   return word.endsWith('s') && !SINGULAR_ENDING.test(word) && !ABBREVIATIONS.has(word);
 };
 
-const isStatic = (opts: { member: ts.ClassElement }): boolean => {
-  const { member } = opts;
-
-  return (
-    ts.canHaveModifiers(member) &&
-    !!ts.getModifiers(member)?.some((modifier) => {
-      return modifier.kind === ts.SyntaxKind.StaticKeyword;
-    })
-  );
+const isStatic = (opts: { member: ClassElement }): boolean => {
+  return opts.member.type !== 'StaticBlock' && opts.member.static;
 };
 
-const isFunctionValue = (opts: { member: ts.ClassElement }): boolean => {
+const isFunctionValue = (opts: { member: ClassElement }): boolean => {
   const { member } = opts;
 
-  if (ts.isMethodDeclaration(member)) {
+  if (member.type === 'MethodDefinition') {
     return true;
   }
 
   return (
-    ts.isPropertyDeclaration(member) &&
-    !!member.initializer &&
-    (ts.isArrowFunction(member.initializer) || ts.isFunctionExpression(member.initializer))
+    member.type === 'PropertyDefinition' &&
+    (member.value?.type === 'ArrowFunctionExpression' ||
+      member.value?.type === 'FunctionExpression')
   );
+};
+
+/** The class an export statement declares, when it declares a named one. */
+const exportedClass = (statement: Statement) => {
+  const isExport =
+    statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration';
+
+  return isExport && statement.declaration?.type === 'ClassDeclaration'
+    ? statement.declaration
+    : undefined;
+};
+
+/** The exported classes in a file with a plural name that hold static functions and no static data. */
+const pluralFunctionClassesIn = (opts: { path: string; text: string }): string[] => {
+  const found: string[] = [];
+
+  const { body } = parseSync(opts.path, opts.text).program;
+
+  for (const statement of body) {
+    const declared = exportedClass(statement);
+    const name = declared?.id?.name;
+
+    if (!declared || !name || !isPluralName({ name })) {
+      continue;
+    }
+
+    const staticMembers = declared.body.body.filter((member) => {
+      return isStatic({ member });
+    });
+    const hasFunction = staticMembers.some((member) => {
+      return isFunctionValue({ member });
+    });
+    const hasData = staticMembers.some((member) => {
+      return member.type === 'PropertyDefinition' && !isFunctionValue({ member });
+    });
+
+    if (hasFunction && !hasData) {
+      found.push(`${opts.path}: ${name}`);
+    }
+  }
+
+  return found;
 };
 
 /** Exported classes with a plural name that hold static functions and no static data: the shape of a class of functions, which takes a singular noun. A constants list keeps its plural. */
@@ -68,34 +103,7 @@ const findPluralFunctionClasses = async (): Promise<string[]> => {
       continue;
     }
 
-    const sourceFile = ts.createSourceFile(relativePath, text, ts.ScriptTarget.Latest, true);
-
-    for (const statement of sourceFile.statements) {
-      const isExportedClass =
-        ts.isClassDeclaration(statement) &&
-        !!statement.name &&
-        !!ts.getModifiers(statement)?.some((modifier) => {
-          return modifier.kind === ts.SyntaxKind.ExportKeyword;
-        });
-
-      if (!isExportedClass || !statement.name || !isPluralName({ name: statement.name.text })) {
-        continue;
-      }
-
-      const staticMembers = statement.members.filter((member) => {
-        return isStatic({ member });
-      });
-      const hasFunction = staticMembers.some((member) => {
-        return isFunctionValue({ member });
-      });
-      const hasData = staticMembers.some((member) => {
-        return ts.isPropertyDeclaration(member) && !isFunctionValue({ member });
-      });
-
-      if (hasFunction && !hasData) {
-        found.push(`${relativePath}: ${statement.name.text}`);
-      }
-    }
+    found.push(...pluralFunctionClassesIn({ path: relativePath, text }));
   }
 
   return found.sort();
@@ -105,6 +113,22 @@ describe('class names', () => {
   test('a class of static functions has a singular name; only a constants list is plural', async () => {
     const result = await findPluralFunctionClasses();
     expect(result).toEqual([]);
+  });
+
+  test('the scan reports a plural class of functions and leaves a constants list and a mixed class alone', () => {
+    const text = [
+      'export class Helpers { static one() {} }',
+      'export class Colors { static RED = 1; }',
+      'export class Mixed { static one = () => 1; static NAME = 2; }',
+      'export default class Utilities { static two = function () {}; }',
+      'class Hidden { static one() {} }',
+      'export class Parser { static one() {} }',
+    ].join('\n');
+
+    expect(pluralFunctionClassesIn({ path: 'x.ts', text })).toEqual([
+      'x.ts: Helpers',
+      'x.ts: Utilities',
+    ]);
   });
 
   test('isPluralName tells plurals from singular words', () => {

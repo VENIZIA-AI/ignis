@@ -249,8 +249,8 @@ and turns the guard into a repeat scanner.
 export declare const URLSafetyErrors: {
     readonly URL_REFUSED: {
         readonly message: {
-            readonly text: "Url refused by the safety policy";
-            readonly code: "core.url_safety.url_refused";
+            readonly text: 'Url refused by the safety policy';
+            readonly code: 'core.url_safety.url_refused';
         };
         readonly statusCode: 400;
         readonly category: "business";
@@ -258,8 +258,8 @@ export declare const URLSafetyErrors: {
     /** A body over the cap (`maxSize`): its own code, so a caller tells it from a refused address without reading the message. */
     readonly BODY_TOO_LARGE: {
         readonly message: {
-            readonly text: "Body exceeds the cap";
-            readonly code: "core.url_safety.body_too_large";
+            readonly text: 'Body exceeds the cap';
+            readonly code: 'core.url_safety.body_too_large';
         };
         readonly statusCode: 413;
         readonly category: "business";

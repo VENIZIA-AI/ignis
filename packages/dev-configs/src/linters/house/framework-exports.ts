@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
-import type ts from 'typescript';
+import type * as Oxc from 'oxc-parser';
 import { AstNode } from './common';
 
 /** The nearest package.json at or above a folder: where it is, and what it says. */
@@ -17,29 +16,54 @@ type TDeclarationType = 'type' | 'value';
 /**
  * The type names the installed `@venizia/*` packages export, read from their published `.d.ts` files: the names a project
  * must import, not write again. Only interfaces and type aliases count (a class or a const is not a type your own
- * `interface Logger` copies). A declaration scan only (the TypeScript parser, no program, no type check), memoized per
- * package for the life of the process: after an upgrade an ESLint server must be restarted to read the new names.
+ * `interface Logger` copies). A declaration scan only (the `oxc-parser` parser, no program, no type check), memoized per
+ * package for the life of the process: after an upgrade a lint server must be restarted to read the new names.
  *
- * It never stops a lint run. TypeScript is looked up from the linted package, the working directory and dev-configs' own
- * install, and only a copy that has the parser API is used (the native TypeScript 7 has none); a package.json or a `.d.ts`
- * that cannot be read is skipped. Whatever is missing, the answer is fewer names, never an exception.
+ * The parser is loaded on the first scan, so a project that never runs a rule that needs the names never loads it. It
+ * does not read the project's own TypeScript, so any version of it works.
+ *
+ * It never stops a lint run, and it is never silent: a package.json that cannot be read only means fewer names, but a
+ * parser that cannot be loaded, or a `.d.ts` that does not parse, is a problem that `drainProblems` hands to the caller once
+ * per package, to be reported as a finding.
  */
 export class FrameworkExports {
   static readonly SCOPE = '@venizia/';
 
   private static readonly manifests = new Map<string, IPackageManifest | null>();
   private static readonly packages = new Map<string, Map<string, string>>();
-  private static readonly typescripts = new Map<string, typeof ts | null>();
+  private static readonly problems = new Map<string, string>();
+  private static readonly reported = new Set<string>();
+  private static parser: typeof Oxc | undefined;
+  private static parserFailed = false;
 
-  /** `value` as the TypeScript module when it has the parser API this scan uses. */
-  private static isParser(value: unknown): value is typeof ts {
+  /** `value` as the oxc-parser module when it has the `parseSync` this scan uses. */
+  private static isParser(value: unknown): value is typeof Oxc {
     return (
       typeof value === 'object' &&
       value !== null &&
-      typeof Reflect.get(value, 'createSourceFile') === 'function' &&
-      typeof AstNode.readField({ node: Reflect.get(value, 'ScriptTarget'), key: 'Latest' }) ===
-        'number'
+      typeof Reflect.get(value, 'parseSync') === 'function'
     );
+  }
+
+  /** Records what stopped a read, once per `key` (a package, or the parser itself). */
+  private static problem(opts: { key: string; message: string }): void {
+    if (!FrameworkExports.problems.has(opts.key)) {
+      FrameworkExports.problems.set(opts.key, opts.message);
+    }
+  }
+
+  /** The problems no caller has been handed yet, each handed out once for the life of the process. */
+  static drainProblems(): string[] {
+    const fresh: string[] = [];
+
+    for (const [key, message] of FrameworkExports.problems) {
+      if (!FrameworkExports.reported.has(key)) {
+        FrameworkExports.reported.add(key);
+        fresh.push(message);
+      }
+    }
+
+    return fresh;
   }
 
   /** The text of a file, or `undefined` when it cannot be read. */
@@ -68,44 +92,34 @@ export class FrameworkExports {
     }
   }
 
-  /**
-   * TypeScript for the linted package: from its own folder, the working directory, or this package's install, the first that
-   * has the parser API. `undefined` when none does (the rule then reports nothing).
-   */
-  static loadTypeScript(opts: { directory: string }): typeof ts | undefined {
-    const { directory } = opts;
-    const cached = FrameworkExports.typescripts.get(directory);
-
-    if (cached !== undefined) {
-      return cached ?? undefined;
+  /** oxc-parser, loaded on the first call and kept; `undefined` when it cannot be loaded (a problem is recorded once). */
+  private static loadParser(): typeof Oxc | undefined {
+    if (FrameworkExports.parser !== undefined || FrameworkExports.parserFailed) {
+      return FrameworkExports.parser;
     }
 
-    const starts = [
-      directory,
-      process.cwd(),
-      typeof __dirname === 'string' ? __dirname : undefined,
-    ];
+    try {
+      const loaded: unknown = require('oxc-parser');
 
-    for (const start of starts) {
-      if (start === undefined) {
-        continue;
+      if (FrameworkExports.isParser(loaded)) {
+        FrameworkExports.parser = loaded;
+
+        return loaded;
       }
 
-      try {
-        const loaded: unknown = createRequire(join(start, 'noop.js'))('typescript');
-
-        if (FrameworkExports.isParser(loaded)) {
-          FrameworkExports.typescripts.set(directory, loaded);
-
-          return loaded;
-        }
-        // eslint-disable-next-line @venizia/no-silent-catch -- not installed at this start: the next one is tried
-      } catch {
-        continue;
-      }
+      FrameworkExports.problem({
+        key: 'oxc-parser',
+        message:
+          'oxc-parser loaded without parseSync: the type names of the @venizia packages are not read',
+      });
+    } catch (error) {
+      FrameworkExports.problem({
+        key: 'oxc-parser',
+        message: `oxc-parser cannot be loaded, so the type names of the @venizia packages are not read | ${error instanceof Error ? error.message : String(error)}`,
+      });
     }
 
-    FrameworkExports.typescripts.set(directory, null);
+    FrameworkExports.parserFailed = true;
 
     return undefined;
   }
@@ -203,17 +217,74 @@ export class FrameworkExports {
     });
   }
 
+  /** The name an export clause or an export-all gives: an identifier, or a string literal (`export { a as 'b' }`). */
+  private static moduleExportName(opts: { node: Oxc.ModuleExportName }): string {
+    return opts.node.type === 'Literal' ? opts.node.value : opts.node.name;
+  }
+
+  /** What a declaration statement declares: a name and what it is. A statement that declares nothing a module exports gives none. */
+  private static declaredBy(opts: {
+    statement: Oxc.Statement | Oxc.ExportDefaultDeclarationKind;
+  }): Array<{ name: string; type: TDeclarationType }> {
+    const { statement } = opts;
+
+    switch (statement.type) {
+      case 'TSInterfaceDeclaration':
+      case 'TSTypeAliasDeclaration': {
+        return [{ name: statement.id.name, type: 'type' }];
+      }
+      case 'ClassDeclaration':
+      case 'FunctionDeclaration':
+      case 'TSDeclareFunction':
+      case 'TSEnumDeclaration': {
+        return statement.id ? [{ name: statement.id.name, type: 'value' }] : [];
+      }
+      case 'TSModuleDeclaration': {
+        return statement.id.type === 'Identifier'
+          ? [{ name: statement.id.name, type: 'value' }]
+          : [];
+      }
+      case 'VariableDeclaration': {
+        return statement.declarations.flatMap((declaration) => {
+          return declaration.id.type === 'Identifier'
+            ? [{ name: declaration.id.name, type: 'value' as const }]
+            : [];
+        });
+      }
+      default: {
+        return [];
+      }
+    }
+  }
+
+  /** The declaration an `export` or `export default` statement carries, or the statement itself. */
+  private static innerOf(opts: {
+    statement: Oxc.Statement;
+  }): Oxc.Statement | Oxc.ExportDefaultDeclarationKind {
+    const { statement } = opts;
+
+    if (statement.type === 'ExportDefaultDeclaration') {
+      return statement.declaration;
+    }
+
+    return statement.type === 'ExportNamedDeclaration' && statement.declaration
+      ? statement.declaration
+      : statement;
+  }
+
   /**
    * The names `file` exports, each with what it is, following `export *` into relative files and into other `@venizia/*`
    * packages (an umbrella package re-exports its siblings). A name re-exported by `export { X } from` takes the type it has
-   * where it is declared; `export type { X }` is a type whatever the target says.
+   * where it is declared; `export type { X }` is a type whatever the target says. `owner` is the package the problems are
+   * recorded for.
    */
   private static namesOf(opts: {
-    typescript: typeof ts;
+    parser: typeof Oxc;
+    owner: string;
     file: string;
     seen: Set<string>;
   }): Map<string, TDeclarationType> {
-    const { typescript, file, seen } = opts;
+    const { parser, owner, file, seen } = opts;
     const names = new Map<string, TDeclarationType>();
     const text = FrameworkExports.readText({ file });
 
@@ -223,139 +294,82 @@ export class FrameworkExports {
 
     seen.add(file);
 
-    const source = typescript.createSourceFile(file, text, typescript.ScriptTarget.Latest, false);
+    const parsed = parser.parseSync(file, text);
 
-    const typeOf = (node: ts.Statement): TDeclarationType => {
-      return typescript.isInterfaceDeclaration(node) || typescript.isTypeAliasDeclaration(node)
-        ? 'type'
-        : 'value';
-    };
+    if (parsed.errors.length > 0) {
+      FrameworkExports.problem({
+        key: owner,
+        message: `the type names of ${owner} are not read: ${file} does not parse | ${parsed.errors[0].message}`,
+      });
 
-    const isExported = (node: ts.Node) => {
-      return (
-        typescript.canHaveModifiers(node) &&
-        (typescript.getModifiers(node) ?? []).some((modifier) => {
-          return modifier.kind === typescript.SyntaxKind.ExportKeyword;
-        })
-      );
-    };
+      return names;
+    }
+
+    const statements = parsed.program.body;
 
     // What the file declares, exported or not: `declare class X {}` then `export { X }` is a value.
     const locals = new Map<string, TDeclarationType>();
 
-    for (const statement of source.statements) {
-      if (typescript.isVariableStatement(statement)) {
-        FrameworkExports.addVariableNames({ typescript, statement, names: locals });
-      } else if (
-        (typescript.isInterfaceDeclaration(statement) ||
-          typescript.isTypeAliasDeclaration(statement) ||
-          typescript.isClassDeclaration(statement) ||
-          typescript.isFunctionDeclaration(statement) ||
-          typescript.isEnumDeclaration(statement) ||
-          typescript.isModuleDeclaration(statement)) &&
-        statement.name &&
-        typescript.isIdentifier(statement.name)
-      ) {
+    for (const statement of statements) {
+      const declared = FrameworkExports.declaredBy({
+        statement: FrameworkExports.innerOf({ statement }),
+      });
+
+      for (const { name, type } of declared) {
         // An interface merged with a class or a namespace of the same name has a value too.
-        locals.set(
-          statement.name.text,
-          locals.get(statement.name.text) === 'value' ? 'value' : typeOf(statement),
-        );
+        locals.set(name, locals.get(name) === 'value' ? 'value' : type);
       }
     }
 
-    for (const statement of source.statements) {
-      if (typescript.isExportDeclaration(statement)) {
-        FrameworkExports.addExportNames({ typescript, file, statement, locals, names, seen });
-
-        continue;
-      }
-
-      if (!isExported(statement)) {
-        continue;
-      }
-
-      if (typescript.isVariableStatement(statement)) {
-        FrameworkExports.addVariableNames({ typescript, statement, names });
+    for (const statement of statements) {
+      if (statement.type === 'ExportAllDeclaration') {
+        FrameworkExports.addExportAll({ parser, owner, file, statement, names, seen });
       } else if (
-        (typescript.isInterfaceDeclaration(statement) ||
-          typescript.isTypeAliasDeclaration(statement) ||
-          typescript.isClassDeclaration(statement) ||
-          typescript.isFunctionDeclaration(statement) ||
-          typescript.isEnumDeclaration(statement) ||
-          typescript.isModuleDeclaration(statement)) &&
-        statement.name &&
-        typescript.isIdentifier(statement.name)
+        statement.type === 'ExportDefaultDeclaration' ||
+        (statement.type === 'ExportNamedDeclaration' && statement.declaration)
       ) {
-        names.set(statement.name.text, locals.get(statement.name.text) ?? typeOf(statement));
+        const declared = FrameworkExports.declaredBy({
+          statement: FrameworkExports.innerOf({ statement }),
+        });
+
+        for (const { name, type } of declared) {
+          names.set(name, locals.get(name) ?? type);
+        }
+      } else if (statement.type === 'ExportNamedDeclaration') {
+        FrameworkExports.addExportNames({ parser, owner, file, statement, locals, names, seen });
       }
     }
 
     return names;
   }
 
-  private static addVariableNames(opts: {
-    typescript: typeof ts;
-    statement: ts.VariableStatement;
-    names: Map<string, TDeclarationType>;
-  }): void {
-    const { typescript, statement, names } = opts;
-
-    for (const declaration of statement.declarationList.declarations) {
-      if (typescript.isIdentifier(declaration.name)) {
-        names.set(declaration.name.text, 'value');
-      }
-    }
-  }
-
-  private static addExportNames(opts: {
-    typescript: typeof ts;
+  /** `export * from './x'` and `export * from '@venizia/y'`; `export * as ns from` adds no type name. */
+  private static addExportAll(opts: {
+    parser: typeof Oxc;
+    owner: string;
     file: string;
-    statement: ts.ExportDeclaration;
-    locals: Map<string, TDeclarationType>;
+    statement: Oxc.ExportAllDeclaration;
     names: Map<string, TDeclarationType>;
     seen: Set<string>;
   }): void {
-    const { typescript, file, statement, locals, names, seen } = opts;
-    const clause = statement.exportClause;
-    const specifier =
-      statement.moduleSpecifier && typescript.isStringLiteral(statement.moduleSpecifier)
-        ? statement.moduleSpecifier.text
-        : undefined;
+    const { parser, owner, file, statement, names, seen } = opts;
+    const specifier = statement.source.value;
 
-    if (clause && typescript.isNamedExports(clause)) {
-      const remote =
-        specifier?.startsWith('.') === true
-          ? FrameworkExports.resolveRelative({ from: file, specifier })
-          : undefined;
-      const there = remote
-        ? FrameworkExports.namesOf({ typescript, file: remote, seen: new Set(seen) })
-        : undefined;
+    if (statement.exported) {
+      return;
+    }
 
-      for (const element of clause.elements) {
-        const original = (element.propertyName ?? element.name).text;
-        const declared: TDeclarationType | undefined =
-          statement.isTypeOnly || element.isTypeOnly
-            ? 'type'
-            : specifier === undefined
-              ? locals.get(original)
-              : there?.get(original);
-
-        if (declared !== undefined) {
-          names.set(element.name.text, declared);
-        }
-      }
-    } else if (!clause && specifier?.startsWith('.') === true) {
+    if (specifier.startsWith('.')) {
       const target = FrameworkExports.resolveRelative({ from: file, specifier });
 
       if (target) {
-        const targetNames = FrameworkExports.namesOf({ typescript, file: target, seen });
+        const targetNames = FrameworkExports.namesOf({ parser, owner, file: target, seen });
 
         for (const [name, declared] of targetNames) {
           names.set(name, declared);
         }
       }
-    } else if (!clause && specifier?.startsWith(FrameworkExports.SCOPE) === true) {
+    } else if (specifier.startsWith(FrameworkExports.SCOPE)) {
       const sibling = FrameworkExports.locate({ name: specifier, directory: dirname(file) });
 
       if (sibling) {
@@ -364,6 +378,41 @@ export class FrameworkExports {
         for (const name of siblingNames) {
           names.set(name, 'type');
         }
+      }
+    }
+  }
+
+  /** `export { X, Y as Z }`, with or without `from`. */
+  private static addExportNames(opts: {
+    parser: typeof Oxc;
+    owner: string;
+    file: string;
+    statement: Oxc.ExportNamedDeclaration;
+    locals: Map<string, TDeclarationType>;
+    names: Map<string, TDeclarationType>;
+    seen: Set<string>;
+  }): void {
+    const { parser, owner, file, statement, locals, names, seen } = opts;
+    const specifier = statement.source?.value;
+    const remote =
+      specifier?.startsWith('.') === true
+        ? FrameworkExports.resolveRelative({ from: file, specifier })
+        : undefined;
+    const there = remote
+      ? FrameworkExports.namesOf({ parser, owner, file: remote, seen: new Set(seen) })
+      : undefined;
+
+    for (const element of statement.specifiers) {
+      const original = FrameworkExports.moduleExportName({ node: element.local });
+      const declared: TDeclarationType | undefined =
+        statement.exportKind === 'type' || element.exportKind === 'type'
+          ? 'type'
+          : specifier === undefined
+            ? locals.get(original)
+            : there?.get(original);
+
+      if (declared !== undefined) {
+        names.set(FrameworkExports.moduleExportName({ node: element.exported }), declared);
       }
     }
   }
@@ -380,11 +429,11 @@ export class FrameworkExports {
     const exported = new Map<string, string>();
     FrameworkExports.packages.set(directory, exported);
 
-    const typescript = FrameworkExports.loadTypeScript({ directory });
+    const parser = FrameworkExports.loadParser();
     const manifest = FrameworkExports.readJSON({ file: join(directory, 'package.json') });
     const name = AstNode.readField({ node: manifest, key: 'name' });
 
-    if (!typescript || typeof name !== 'string') {
+    if (!parser || typeof name !== 'string') {
       return exported;
     }
 
@@ -400,7 +449,12 @@ export class FrameworkExports {
         continue;
       }
 
-      const declared = FrameworkExports.namesOf({ typescript, file: path, seen: new Set() });
+      const declared = FrameworkExports.namesOf({
+        parser,
+        owner: name,
+        file: path,
+        seen: new Set(),
+      });
       const types = [...declared]
         .filter(([, type]) => {
           return type === 'type';

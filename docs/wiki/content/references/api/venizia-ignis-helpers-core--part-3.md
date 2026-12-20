@@ -418,16 +418,16 @@ The one definition of a body the runtime cannot parse; the kernel's `RequestErro
 export declare const RequestBodyErrors: {
     readonly BODY_MALFORMED: {
         readonly message: {
-            readonly text: "Malformed body payload";
-            readonly code: "core.request.body_malformed";
+            readonly text: 'Malformed body payload';
+            readonly code: 'core.request.body_malformed';
         };
         readonly statusCode: 400;
         readonly category: "validation";
     };
     readonly TOO_MANY_FILES: {
         readonly message: {
-            readonly text: "Too many files in one request";
-            readonly code: "core.request.too_many_files";
+            readonly text: 'Too many files in one request';
+            readonly code: 'core.request.too_many_files';
         };
         readonly statusCode: 413;
         readonly category: "validation";

@@ -1,114 +1,137 @@
 import { describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
-import tseslint from 'typescript-eslint';
-import { ConstClassValuesRule, houseEslintPlugin } from '../linters/house';
-import { houseConfigs } from './support/flat-configs';
+import { ConstClassValuesRule } from '../linters/house';
+import { LintFixture } from './support/lint-fixture';
 
 const CONST_CLASS_RULE = '@venizia/const-class-values';
 
-const CAST_RULE = '@typescript-eslint/consistent-type-assertions';
+const CAST_RULE = 'typescript/consistent-type-assertions';
 
-/** Runs the house configs on `code` as if it lived in `filename`, and returns the findings of `ruleId`. */
-const findings = (opts: { code: string; ruleId: string; filename?: string }) => {
-  const { code, ruleId, filename = 'src/subject.ts' } = opts;
-  const messages = new Linter().verify(code, houseConfigs, { filename });
+const KEY_SETS = [
+  `export interface IA extends Pick<IBase, 'a' | 'b'> {}`,
+  `export interface IB extends Omit<IBase, 'a' | 'b'> {}`,
+  `export class C implements Pick<IBase, 'a' | 'b'> {}`,
+];
 
-  return messages.filter((message) => {
-    return message.ruleId === ruleId;
-  });
-};
-
-describe('@venizia/const-class-values', () => {
-  const flagged = (code: string) => {
-    return findings({ code, ruleId: CONST_CLASS_RULE });
-  };
-
-  test('warns on an exported type alias that is a union of string literals', () => {
-    const [finding] = flagged(`export type TMode = 'read' | 'write';`);
-
-    expect(finding?.severity).toBe(1);
-  });
-
-  test('warns on a union inside an exported interface, function and class', () => {
-    expect(flagged(`export interface IOptions { storage?: 'memory' | 'disk' }`)).toHaveLength(1);
-    expect(flagged(`export const run = (opts: { shape: 'list' | 'one' }) => opts;`)).toHaveLength(
-      1,
-    );
-    expect(
-      flagged(
-        `export class Reader { read(opts: { format: 'array' | 'record' }) { return opts; } }`,
-      ),
-    ).toHaveLength(1);
-    expect(flagged(`export type TAlgorithm<T extends 'a' | 'b' = 'a'> = T;`)).toHaveLength(1);
-  });
-
-  test('ignores a null or undefined member next to the literals', () => {
-    expect(flagged(`export type TMode = 'read' | 'write' | null;`)).toHaveLength(1);
-    expect(flagged(`export type TMode = 'read' | null;`)).toHaveLength(0);
-  });
-
-  test('ignores a declaration that is not exported', () => {
-    expect(
-      flagged(`type TMode = 'read' | 'write'; export const mode: TMode = 'read';`),
-    ).toHaveLength(0);
-  });
-
-  test('ignores a union that is not made of string literals', () => {
-    expect(flagged(`export type TId = 'auto' | number;`)).toHaveLength(0);
-    expect(flagged(`export type TId = string | number;`)).toHaveLength(0);
-  });
-
-  test('ignores a key set in a heritage clause; another generic there still warns', () => {
-    const keys = [
-      `export interface IA extends Pick<IBase, 'a' | 'b'> {}`,
-      `export interface IB extends Omit<IBase, 'a' | 'b'> {}`,
-      `export class C implements Pick<IBase, 'a' | 'b'> {}`,
-    ];
-
-    expect(
-      keys.map((code) => {
-        return flagged(code).length;
-      }),
-    ).toEqual([0, 0, 0]);
-    expect(flagged(`export interface ID extends IBase<'a' | 'b'> {}`)).toHaveLength(1);
-  });
-
-  test('ignores key sets: Pick, Omit, Extract, Exclude, Record and mapped types', () => {
-    const code = [
+const PRESET = LintFixture.named({
+  codes: {
+    union: `export type TMode = 'read' | 'write';`,
+    interface: `export interface IOptions { storage?: 'memory' | 'disk' }`,
+    function: `export const run = (opts: { shape: 'list' | 'one' }) => opts;`,
+    method: `export class Reader { read(opts: { format: 'array' | 'record' }) { return opts; } }`,
+    generic: `export type TAlgorithm<T extends 'a' | 'b' = 'a'> = T;`,
+    withNull: `export type TMode = 'read' | 'write' | null;`,
+    onlyNull: `export type TMode = 'read' | null;`,
+    notExported: `type TMode = 'read' | 'write'; export const mode: TMode = 'read';`,
+    mixedNumber: `export type TId = 'auto' | number;`,
+    mixedString: `export type TId = string | number;`,
+    otherGeneric: `export interface ID extends IBase<'a' | 'b'> {}`,
+    keySets: [
       `export type TA = Pick<{ a: 1; b: 2; c: 3 }, 'a' | 'b'>;`,
       `export type TB = Omit<{ a: 1; b: 2; c: 3 }, 'a' | 'b'>;`,
       `export type TC = Extract<'a' | 'b' | 'c', 'a' | 'b'>;`,
       `export type TD = Record<'a' | 'b', number>;`,
       `export type TE = { [K in 'a' | 'b']: number };`,
-    ].join('\n');
+    ].join('\n'),
+    ...Object.fromEntries(
+      KEY_SETS.map((code, index) => {
+        return [`heritage${index}`, code];
+      }),
+    ),
+    castAs: 'const a = value as string;',
+    castAny: 'const a = value as any;',
+    castUnknown: 'const a = value as unknown as string;',
+    castConst: "const a = ['x', 'y'] as const;",
+    satisfies: 'const a = { x: 1 } satisfies Record<string, number>;',
+  },
+});
 
-    expect(flagged(code)).toHaveLength(0);
+const flagged = (opts: { name: string; ruleId: string }) => {
+  return PRESET(opts.name).findings.filter((finding) => {
+    return finding.rule === opts.ruleId;
+  });
+};
+
+const constClass = (name: string) => {
+  return flagged({ name, ruleId: CONST_CLASS_RULE });
+};
+
+const cast = (name: string) => {
+  return flagged({ name, ruleId: CAST_RULE });
+};
+
+/** The files a rule is off in: a test file and a spec file, next to the same code in a source file. */
+const inFiles = LintFixture.run({
+  files: {
+    'src/subject.ts': `export type TMode = 'read' | 'write'; const a = value as string;`,
+    'src/__tests__/a.test.ts': `export type TMode = 'read' | 'write'; const a = value as string;`,
+    'src/a.spec.ts': 'const a = value as string;',
+  },
+});
+
+const namePattern = LintFixture.run({
+  files: {
+    'src/subject.ts': `export type TJobStatus = 'a' | 'b'; export type TShape = 'c' | 'd';`,
+  },
+  rules: {
+    [ConstClassValuesRule.NAME]: ConstClassValuesRule.build({
+      severity: 'warn',
+      namePattern: '(State|Status)$',
+    }),
+  },
+  isolated: true,
+});
+
+describe('@venizia/const-class-values', () => {
+  test('warns on an exported type alias that is a union of string literals', () => {
+    expect(constClass('union')[0]?.severity).toBe('warning');
+  });
+
+  test('warns on a union inside an exported interface, function and class', () => {
+    for (const name of ['interface', 'function', 'method', 'generic']) {
+      expect(constClass(name), name).toHaveLength(1);
+    }
+  });
+
+  test('ignores a null or undefined member next to the literals', () => {
+    expect(constClass('withNull')).toHaveLength(1);
+    expect(constClass('onlyNull')).toHaveLength(0);
+  });
+
+  test('ignores a declaration that is not exported', () => {
+    expect(constClass('notExported')).toHaveLength(0);
+  });
+
+  test('ignores a union that is not made of string literals', () => {
+    expect(constClass('mixedNumber')).toHaveLength(0);
+    expect(constClass('mixedString')).toHaveLength(0);
+  });
+
+  test('ignores a key set in a heritage clause; another generic there still warns', () => {
+    expect(
+      KEY_SETS.map((_code, index) => {
+        return constClass(`heritage${index}`).length;
+      }),
+    ).toEqual([0, 0, 0]);
+    expect(constClass('otherGeneric')).toHaveLength(1);
+  });
+
+  test('ignores key sets: Pick, Omit, Extract, Exclude, Record and mapped types', () => {
+    expect(constClass('keySets')).toHaveLength(0);
   });
 
   test('is off in test files', () => {
-    const code = `export type TMode = 'read' | 'write';`;
+    const own = (path: string) => {
+      return (inFiles.findings[path] ?? []).filter((finding) => {
+        return finding.rule === CONST_CLASS_RULE;
+      });
+    };
 
-    expect(
-      findings({ code, ruleId: CONST_CLASS_RULE, filename: 'src/__tests__/a.test.ts' }),
-    ).toHaveLength(0);
+    expect(own('src/subject.ts')).toHaveLength(1);
+    expect(own('src/__tests__/a.test.ts')).toHaveLength(0);
   });
 
   test('namePattern narrows the rule to matching exported type aliases', () => {
-    const config: Linter.Config[] = [
-      {
-        files: ['**/*.ts'],
-        languageOptions: { parser: tseslint.parser as Linter.Parser },
-        plugins: { '@venizia': houseEslintPlugin },
-        rules: {
-          [ConstClassValuesRule.NAME]: ConstClassValuesRule.build({
-            severity: 'warn',
-            namePattern: '(State|Status)$',
-          }),
-        },
-      },
-    ];
-    const code = `export type TJobStatus = 'a' | 'b'; export type TShape = 'c' | 'd';`;
-    const messages = new Linter().verify(code, config, { filename: 'src/subject.ts' });
+    const messages = namePattern.findings['src/subject.ts'] ?? [];
 
     expect(
       messages.map((message) => {
@@ -119,28 +142,27 @@ describe('@venizia/const-class-values', () => {
   });
 });
 
-describe('@typescript-eslint/consistent-type-assertions', () => {
-  const flagged = (opts: { code: string; filename?: string }) => {
-    return findings({ ...opts, ruleId: CAST_RULE });
-  };
-
+describe('typescript/consistent-type-assertions', () => {
   test('warns on `as X`, `as any` and `as unknown as X`', () => {
-    expect(flagged({ code: `const a = value as string;` })).toHaveLength(1);
-    expect(flagged({ code: `const a = value as any;` })).toHaveLength(1);
-    expect(flagged({ code: `const a = value as unknown as string;` })[0]?.severity).toBe(1);
+    expect(cast('castAs')).toHaveLength(1);
+    expect(cast('castAny')).toHaveLength(1);
+    expect(cast('castUnknown')[0]?.severity).toBe('warning');
   });
 
   test('allows `as const` and `satisfies`', () => {
-    expect(flagged({ code: `const a = ['x', 'y'] as const;` })).toHaveLength(0);
-    expect(flagged({ code: `const a = { x: 1 } satisfies Record<string, number>;` })).toHaveLength(
-      0,
-    );
+    expect(cast('castConst')).toHaveLength(0);
+    expect(cast('satisfies')).toHaveLength(0);
   });
 
   test('is off in test files', () => {
-    const code = `const a = value as string;`;
+    const own = (path: string) => {
+      return (inFiles.findings[path] ?? []).filter((finding) => {
+        return finding.rule === CAST_RULE;
+      });
+    };
 
-    expect(flagged({ code, filename: 'src/__tests__/a.test.ts' })).toHaveLength(0);
-    expect(flagged({ code, filename: 'src/a.spec.ts' })).toHaveLength(0);
+    expect(own('src/subject.ts')).toHaveLength(1);
+    expect(own('src/__tests__/a.test.ts')).toHaveLength(0);
+    expect(own('src/a.spec.ts')).toHaveLength(0);
   });
 });

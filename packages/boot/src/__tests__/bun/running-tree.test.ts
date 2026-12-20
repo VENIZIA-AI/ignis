@@ -1,14 +1,15 @@
 import './kernel-stub.ts';
 import { ArtifactSources, GroupArtifactsResolver, IgnisArtifactsPlugin } from '#src/bun/index';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import ts from 'typescript';
+import { join, resolve } from 'node:path';
 
 const FIXTURES = resolve(process.cwd(), 'src', '__tests__', 'fixtures');
 
 const STUB = resolve(process.cwd(), 'src', '__tests__', 'bun', 'kernel-stub.ts');
+
+const TSC = resolve(process.cwd(), '..', '..', 'node_modules', '.bin', 'tsc');
 
 const AUTO = resolve(process.cwd(), 'src', 'bun', 'auto.ts');
 
@@ -22,22 +23,31 @@ const buildPackage = (opts: { fixture: string; into: string }): string => {
     },
   });
 
-  const sourcePaths = new Bun.Glob('**/*.ts').scanSync({ cwd: join(root, 'src') });
+  const sourcePaths = [...new Bun.Glob('**/*.ts').scanSync({ cwd: join(root, 'src') })].map(
+    (relativePath) => {
+      return join(root, 'src', relativePath);
+    },
+  );
+  const emitted = Bun.spawnSync(
+    [
+      TSC,
+      '--noCheck',
+      '--module',
+      'commonjs',
+      '--target',
+      'ES2022',
+      '--experimentalDecorators',
+      '--rootDir',
+      join(root, 'src'),
+      '--outDir',
+      join(root, 'dist'),
+      ...sourcePaths,
+    ],
+    { cwd: root },
+  );
 
-  for (const relativePath of sourcePaths) {
-    const output = ts.transpileModule(
-      require('node:fs').readFileSync(join(root, 'src', relativePath), 'utf8'),
-      {
-        compilerOptions: {
-          module: ts.ModuleKind.CommonJS,
-          target: ts.ScriptTarget.ES2022,
-          experimentalDecorators: true,
-        },
-      },
-    ).outputText;
-    const target = join(root, 'dist', relativePath.replace(/\.ts$/, '.js'));
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, output);
+  if (emitted.exitCode !== 0) {
+    throw new Error(`tsc did not emit ${opts.fixture}: ${emitted.stdout.toString()}`);
   }
 
   return root;

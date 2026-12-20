@@ -351,7 +351,7 @@ Source: `packages/kernel/src/controllers/context/context.ts`
 Unary RPC decorator. Equivalent to @rpc but automatically sets method to 'unary'.
 
 ```ts
-export declare const unary: <RPCRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
+export declare const unary: <RPCRouteConfigType extends Omit<IRPCMetadata, 'method'>>(opts: {
     configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```

@@ -328,15 +328,15 @@ export declare class AuthControllerFactory {
             }): Promise<{
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
-            } | NonNullable<R> | {
+            } | {
                 count: number;
                 data: import("@venizia/ignis-inversion").TNullable<R>;
                 extra: Record<string, unknown>;
             } | {
+                count?: undefined;
                 data: import("@venizia/ignis-inversion").TNullable<R>;
                 extra: Record<string, unknown>;
-                count?: undefined;
-            } | null>;
+            } | NonNullable<R> | null>;
             setListHeaders(opts: {
                 context: import("@venizia/ignis-kernel").TRouteContext<Env>;
                 count: number;
@@ -348,7 +348,7 @@ export declare class AuthControllerFactory {
             })): void;
             toHonoHandler<RouteConfig extends import("@venizia/ignis-kernel").IAuthRouteConfig = import("@venizia/ignis-kernel").IAuthRouteConfig>(opts: {
                 handler: (context: import("@venizia/ignis-kernel").TContextOf<RouteConfig, Env>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
-            }): import("hono").Handler<Env, string, import("hono").Input, (Response | Promise<Response>) | (import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig> | Promise<import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>>)>;
+            }): import("hono").Handler<Env, string, import("hono").Input, (Promise<Response> | Response) | (Promise<import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>> | import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>)>;
             bindRoute<RouteConfig extends import("@venizia/ignis-kernel").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
             }): import("@venizia/ignis-kernel").IBindRouteOptions<RouteConfig, Env, {}, "/">;
@@ -454,16 +454,16 @@ export declare class AuthModelColumn {
         type: import("drizzle-orm").HasDefault<import("drizzle-orm").NotNull<import("drizzle-orm").$Type<PgTextBuilderInitial<"type", [string, ...string[]]>, TConstValue<typeof UserTypes>>>>;
         activatedAt: import("drizzle-orm/pg-core").PgCustomColumnBuilder<{
             name: string;
-            dataType: "custom";
-            columnType: "PgCustomColumn";
+            dataType: 'custom';
+            columnType: 'PgCustomColumn';
             data: string | import("@venizia/ignis-filter").TIsoTimestamp;
             driverParam: string;
             enumValues: undefined;
         }>;
         lastLoginAt: import("drizzle-orm/pg-core").PgCustomColumnBuilder<{
             name: string;
-            dataType: "custom";
-            columnType: "PgCustomColumn";
+            dataType: 'custom';
+            columnType: 'PgCustomColumn';
             data: string | import("@venizia/ignis-filter").TIsoTimestamp;
             driverParam: string;
             enumValues: undefined;

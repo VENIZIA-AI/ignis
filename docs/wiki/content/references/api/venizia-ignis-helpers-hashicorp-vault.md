@@ -46,8 +46,8 @@ export declare class HashiCorpVaultHelper extends AbstractSecretHelper {
             renewable: boolean;
         };
     } | {
-        value: Record<string, string>;
         lease?: undefined;
+        value: Record<string, string>;
     }>;
     protected renewRaw(opts: {
         leaseId: string;

@@ -627,21 +627,30 @@ Verifies that every positive control in the registry still exists: its file is p
 
 ```ts
 export declare class TestControlsCheck {
+    private static readonly RUNNERS;
     /**
      * The titles in a test file: the first string argument of `test`, `it`, `describe` and of the
      * second call of `test.each(rows)('title', ...)`, with their `.only`/`.skip`/`.if(...)` forms.
      * A `test.each` title is returned as written (`%s` and all): the registry patterns are regular
-     * expressions, so the expansion does not matter.
+     * expressions, so the expansion does not matter. A file that does not parse gives no titles.
      */
     static listTitles(opts: {
         source: string;
         fileName?: string;
     }): Promise<string[]>;
+    private static readTitles;
+    /** The text of a string argument: a string literal or a template with no substitution. */
+    private static textOf;
+    /** `test`, `it` or `describe` at the root of a callee: `test.only`, `test.each(rows)`, `describe.if(x)`. */
+    private static rootName;
+    /** The title a call carries, when the call is a test runner with a string first argument. */
+    private static titleOf;
     /** Checks every entry of the registry against the test files it names. */
     static run(opts: {
         root: string;
         controls: IControlEntry[];
     }): Promise<IControlsReport>;
+    private static check;
 }
 ```
 

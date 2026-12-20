@@ -839,24 +839,24 @@ Codes are LITERAL strings, deliberately not `MailErrorCodes.*`: `MessageCode.bui
 export declare const MailErrors: {
     readonly TEMPLATE_NOT_FOUND: {
         readonly message: {
-            readonly text: "Mail template not found";
-            readonly code: "core.mail.template_not_found";
+            readonly text: 'Mail template not found';
+            readonly code: 'core.mail.template_not_found';
         };
         readonly statusCode: 404;
         readonly category: "business";
     };
     readonly INVALID_CONFIGURATION: {
         readonly message: {
-            readonly text: "Invalid mail configuration";
-            readonly code: "core.mail.invalid_configuration";
+            readonly text: 'Invalid mail configuration';
+            readonly code: 'core.mail.invalid_configuration';
         };
         readonly statusCode: 400;
         readonly category: "validation";
     };
     readonly INVALID_RECIPIENT: {
         readonly message: {
-            readonly text: "Invalid mail recipient";
-            readonly code: "core.mail.invalid_recipient";
+            readonly text: 'Invalid mail recipient';
+            readonly code: 'core.mail.invalid_recipient';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -864,16 +864,16 @@ export declare const MailErrors: {
     /** One answer for every refused source - outside the root, missing, not a file - so a caller cannot probe which files exist. */
     readonly ATTACHMENT_PATH_REFUSED: {
         readonly message: {
-            readonly text: "Mail attachment path refused";
-            readonly code: "core.mail.attachment_path_refused";
+            readonly text: 'Mail attachment path refused';
+            readonly code: 'core.mail.attachment_path_refused';
         };
         readonly statusCode: 400;
         readonly category: "validation";
     };
     readonly ATTACHMENT_TOO_LARGE: {
         readonly message: {
-            readonly text: "Mail attachments are larger than the maximum allowed";
-            readonly code: "core.mail.attachment_too_large";
+            readonly text: 'Mail attachments are larger than the maximum allowed';
+            readonly code: 'core.mail.attachment_too_large';
         };
         readonly statusCode: 413;
         readonly category: "validation";
@@ -881,8 +881,8 @@ export declare const MailErrors: {
     /** An address, the subject or a header holds a line break or another control character, or a header name is not printable ASCII: it would break out of its header line. */
     readonly INVALID_HEADER: {
         readonly message: {
-            readonly text: "Invalid mail header";
-            readonly code: "core.mail.invalid_header";
+            readonly text: 'Invalid mail header';
+            readonly code: 'core.mail.invalid_header';
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -890,16 +890,16 @@ export declare const MailErrors: {
     /** A template that is malformed (a section left open, a closing tag that does not match), uses a tag this renderer does not have (a partial, a delimiter change), or reads a function or an object where text goes. */
     readonly TEMPLATE_INVALID: {
         readonly message: {
-            readonly text: "Invalid mail template";
-            readonly code: "core.mail.template_invalid";
+            readonly text: 'Invalid mail template';
+            readonly code: 'core.mail.template_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
     };
     readonly BODY_SOURCE_REFUSED: {
         readonly message: {
-            readonly text: "Mail body must be text";
-            readonly code: "core.mail.body_source_refused";
+            readonly text: 'Mail body must be text';
+            readonly code: 'core.mail.body_source_refused';
         };
         readonly statusCode: 400;
         readonly category: "validation";

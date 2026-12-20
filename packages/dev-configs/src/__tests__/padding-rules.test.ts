@@ -1,33 +1,29 @@
 import { describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
 import { LinesBetweenClassMembersRule, PaddingLineBetweenStatementsRule } from '../linters/house';
-import { FlatConfigs, houseConfigs, reactHouseConfigs } from './support/flat-configs';
+import { LintFixture } from './support/lint-fixture';
 
-/** The two padding rules alone, on the TypeScript parser, as the house preset sets them. */
-const CONFIGS = FlatConfigs.fromOverrides([
-  {
-    files: ['**/*.{ts,tsx,mts,cts}'],
-    rules: {
-      [PaddingLineBetweenStatementsRule.NAME]: PaddingLineBetweenStatementsRule.build(),
-      [LinesBetweenClassMembersRule.NAME]: LinesBetweenClassMembersRule.build(),
-    },
-  },
-]);
-
-/** Runs the padding configs on `code` with `--fix` semantics and returns the fixed source. */
-const fixed = (code: string): string => {
-  const result = new Linter().verifyAndFix(code, CONFIGS, { filename: 'src/subject.ts' });
-
-  return result.output;
+/** The two padding rules alone, as the house preset sets them: a finding or a fix is theirs and no other rule's. */
+const RULES = {
+  [PaddingLineBetweenStatementsRule.NAME]: PaddingLineBetweenStatementsRule.build(),
+  [LinesBetweenClassMembersRule.NAME]: LinesBetweenClassMembersRule.build(),
 };
 
-/** The findings the padding configs leave after the fix: a fix that does not settle is a rule fight. */
-const leftover = (code: string): string[] => {
-  const output = fixed(code);
-  const messages = new Linter().verify(output, CONFIGS, { filename: 'src/subject.ts' });
+/** The text `bun lint --fix` leaves, and what it still reports: a fix that does not settle is a rule fight. */
+const settle = (code: string) => {
+  const [result] = LintFixture.batch({ codes: [code], rules: RULES, isolated: true, fix: true });
 
-  return messages.map((message) => {
-    return `${message.ruleId}: ${message.message}`;
+  return result ?? { findings: [], remaining: [], fixed: '' };
+};
+
+/** Runs the padding rules on `code` with `--fix` and returns the fixed source. */
+const fixed = (code: string): string => {
+  return settle(code).fixed;
+};
+
+/** The findings the padding rules leave after the fix. */
+const leftover = (code: string): string[] => {
+  return settle(code).remaining.map((finding) => {
+    return `${finding.rule}: ${finding.message}`;
   });
 };
 
@@ -234,25 +230,30 @@ describe('the rules do not fight each other', () => {
 describe('where the rules are wired', () => {
   const ruleNames = [PaddingLineBetweenStatementsRule.NAME, LinesBetweenClassMembersRule.NAME];
 
-  for (const [name, configs] of [
-    ['houseConfigs', houseConfigs],
-    ['reactHouseConfigs', reactHouseConfigs],
-  ] as const) {
-    test(`${name} turns both rules on as errors`, () => {
-      const rules = configs.flatMap((config) => {
-        return Object.entries(config.rules ?? {});
-      });
+  test.each(['base', 'react'] as const)('the %s preset turns both rules on as errors', (preset) => {
+    const file = 'src/a.ts';
+    const code =
+      "import a from 'a';\nexport class A {\n  m() {\n    return a;\n  }\n  n() {\n    return 1;\n  }\n}\n";
+    const result = LintFixture.run({ files: { [file]: code }, preset });
 
-      for (const ruleName of ruleNames) {
-        const entry = rules.find(([key]) => {
-          return key === ruleName;
-        })?.[1];
-        const severity = Array.isArray(entry) ? entry[0] : entry;
+    for (const ruleName of ruleNames) {
+      const severities = (result.findings[file] ?? [])
+        .filter((finding) => {
+          return finding.rule === ruleName;
+        })
+        .map((finding) => {
+          return finding.severity;
+        });
 
-        expect(severity).toBe('error');
-      }
-    });
-  }
+      expect(severities, ruleName).toContain('error');
+      expect(
+        severities.filter((severity) => {
+          return severity !== 'error';
+        }),
+        ruleName,
+      ).toEqual([]);
+    }
+  });
 
   test('the rule names are the house ones', () => {
     expect(ruleNames).toEqual([

@@ -496,8 +496,8 @@ Codes a caller branches on for a storage failure that is the request's fault, no
 export declare const StorageErrors: {
     readonly OBJECT_NOT_FOUND: {
         readonly message: {
-            readonly text: "Object not found";
-            readonly code: "core.storage.object_not_found";
+            readonly text: 'Object not found';
+            readonly code: 'core.storage.object_not_found';
         };
         readonly statusCode: 404;
         readonly category: "business";
@@ -505,8 +505,8 @@ export declare const StorageErrors: {
     /** A read or copy that named the content it expects (an ETag or a version) found other content. */
     readonly PRECONDITION_FAILED: {
         readonly message: {
-            readonly text: "The object no longer matches what was expected";
-            readonly code: "core.storage.precondition_failed";
+            readonly text: 'The object no longer matches what was expected';
+            readonly code: 'core.storage.precondition_failed';
         };
         readonly statusCode: 412;
         readonly category: "business";
@@ -514,16 +514,16 @@ export declare const StorageErrors: {
     /** An upload named a folder the storage refuses: a segment it cannot hold, or an empty path. */
     readonly FOLDER_PATH_INVALID: {
         readonly message: {
-            readonly text: "Invalid folder path";
-            readonly code: "core.storage.folder_path_invalid";
+            readonly text: 'Invalid folder path';
+            readonly code: 'core.storage.folder_path_invalid';
         };
         readonly statusCode: 400;
         readonly category: "validation";
     };
     readonly FOLDER_DEPTH_EXCEEDED: {
         readonly message: {
-            readonly text: "Folder path exceeds the maximum depth";
-            readonly code: "core.storage.folder_depth_exceeded";
+            readonly text: 'Folder path exceeds the maximum depth';
+            readonly code: 'core.storage.folder_depth_exceeded';
         };
         readonly statusCode: 400;
         readonly category: "validation";

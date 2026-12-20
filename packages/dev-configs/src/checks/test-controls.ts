@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type ts from 'typescript';
+import { parseSync } from 'oxc-parser';
+import { AstNode } from '../linters/house/common';
 import type { TConstValue } from '../linters/rules/common';
 
 /** What a registry entry's `file` is: a test file, or a negative fixture a test needs absent from the result. */
@@ -57,65 +58,123 @@ export interface IControlsReport {
 
 /** Verifies that every positive control in the registry still exists: its file is present and, for a test entry, enough test titles match its pattern. */
 export class TestControlsCheck {
+  private static readonly RUNNERS: ReadonlySet<string> = new Set(['test', 'it', 'describe']);
+
   /**
    * The titles in a test file: the first string argument of `test`, `it`, `describe` and of the
    * second call of `test.each(rows)('title', ...)`, with their `.only`/`.skip`/`.if(...)` forms.
    * A `test.each` title is returned as written (`%s` and all): the registry patterns are regular
-   * expressions, so the expansion does not matter.
+   * expressions, so the expansion does not matter. A file that does not parse gives no titles.
    */
-  static async listTitles(opts: { source: string; fileName?: string }): Promise<string[]> {
-    const result = await import('typescript');
-    const typescript: typeof ts = result.default;
-    const file = typescript.createSourceFile(
-      opts.fileName ?? 'file.test.ts',
-      opts.source,
-      typescript.ScriptTarget.Latest,
-      true,
-    );
+  static listTitles(opts: { source: string; fileName?: string }): Promise<string[]> {
+    return Promise.resolve(TestControlsCheck.readTitles(opts));
+  }
+
+  private static readTitles(opts: { source: string; fileName?: string }): string[] {
+    const { program } = parseSync(opts.fileName ?? 'file.test.ts', opts.source);
     const titles: string[] = [];
-    const RUNNERS = new Set(['test', 'it', 'describe']);
 
-    const rootName = (expression: ts.Expression): string | undefined => {
-      if (typescript.isIdentifier(expression)) {
-        return expression.text;
+    const visit = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        node.forEach(visit);
+
+        return;
       }
 
-      if (typescript.isPropertyAccessExpression(expression)) {
-        return rootName(expression.expression);
+      if (typeof node !== 'object' || node === null) {
+        return;
       }
 
-      if (typescript.isCallExpression(expression)) {
-        return rootName(expression.expression);
+      const title = TestControlsCheck.titleOf({ node });
+
+      if (title !== undefined) {
+        titles.push(title);
       }
 
-      return undefined;
+      const children = Object.values(node);
+
+      for (const child of children) {
+        visit(child);
+      }
     };
 
-    const visit = (node: ts.Node): void => {
-      if (typescript.isCallExpression(node)) {
-        const first = node.arguments[0];
-        const root = rootName(node.expression);
-
-        if (
-          root !== undefined &&
-          RUNNERS.has(root) &&
-          first &&
-          (typescript.isStringLiteral(first) || typescript.isNoSubstitutionTemplateLiteral(first))
-        ) {
-          titles.push(first.text);
-        }
-      }
-
-      typescript.forEachChild(node, visit);
-    };
-
-    visit(file);
+    visit(program);
 
     return titles;
   }
 
+  /** The text of a string argument: a string literal or a template with no substitution. */
+  private static textOf(opts: { node: unknown }): string | undefined {
+    const type = AstNode.getType({ node: opts.node });
+
+    if (type === 'Literal') {
+      const value = AstNode.readField({ node: opts.node, key: 'value' });
+
+      return typeof value === 'string' ? value : undefined;
+    }
+
+    if (type !== 'TemplateLiteral') {
+      return undefined;
+    }
+
+    const quasis = AstNode.readField({ node: opts.node, key: 'quasis' });
+    const [quasi] = Array.isArray(quasis) ? quasis : [];
+    const expressions = AstNode.readField({ node: opts.node, key: 'expressions' });
+    const cooked = AstNode.readField({
+      node: AstNode.readField({ node: quasi, key: 'value' }),
+      key: 'cooked',
+    });
+
+    return Array.isArray(expressions) && expressions.length === 0 && typeof cooked === 'string'
+      ? cooked
+      : undefined;
+  }
+
+  /** `test`, `it` or `describe` at the root of a callee: `test.only`, `test.each(rows)`, `describe.if(x)`. */
+  private static rootName(opts: { node: unknown }): string | undefined {
+    const { node } = opts;
+    const type = AstNode.getType({ node });
+
+    if (type === 'Identifier') {
+      const name = AstNode.readField({ node, key: 'name' });
+
+      return typeof name === 'string' ? name : undefined;
+    }
+
+    if (type === 'MemberExpression') {
+      return TestControlsCheck.rootName({ node: AstNode.readField({ node, key: 'object' }) });
+    }
+
+    if (type === 'CallExpression') {
+      return TestControlsCheck.rootName({ node: AstNode.readField({ node, key: 'callee' }) });
+    }
+
+    return undefined;
+  }
+
+  /** The title a call carries, when the call is a test runner with a string first argument. */
+  private static titleOf(opts: { node: object }): string | undefined {
+    if (AstNode.getType({ node: opts.node }) !== 'CallExpression') {
+      return undefined;
+    }
+
+    const args = AstNode.readField({ node: opts.node, key: 'arguments' });
+    const [first] = Array.isArray(args) ? args : [];
+    const root = TestControlsCheck.rootName({
+      node: AstNode.readField({ node: opts.node, key: 'callee' }),
+    });
+
+    return root !== undefined && TestControlsCheck.RUNNERS.has(root)
+      ? TestControlsCheck.textOf({ node: first })
+      : undefined;
+  }
+
   /** Checks every entry of the registry against the test files it names. */
-  static async run(opts: { root: string; controls: IControlEntry[] }): Promise<IControlsReport> {
+  static run(opts: { root: string; controls: IControlEntry[] }): Promise<IControlsReport> {
+    return Promise.resolve(TestControlsCheck.check(opts));
+  }
+
+  private static check(opts: { root: string; controls: IControlEntry[] }): IControlsReport {
     const problems: IControlProblem[] = [];
 
     for (const entry of opts.controls) {
@@ -142,7 +201,7 @@ export class TestControlsCheck {
         continue;
       }
 
-      const titles = await TestControlsCheck.listTitles({
+      const titles = TestControlsCheck.readTitles({
         source: readFileSync(path, 'utf8'),
         fileName: entry.file,
       });

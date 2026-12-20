@@ -636,7 +636,6 @@ declare const RouteConfigs: {
                 };
                 required: boolean | undefined;
             } | {
-                headers: never;
                 description: string;
                 content: {
                     "application/json": {
@@ -647,6 +646,7 @@ declare const RouteConfigs: {
                     };
                 };
                 required: boolean | undefined;
+                headers: never;
             };
         };
     };
@@ -730,7 +730,6 @@ declare const RouteConfigs: {
                 };
                 required: boolean | undefined;
             } | {
-                headers: never;
                 description: string;
                 content: {
                     "application/json": {
@@ -760,6 +759,7 @@ declare const RouteConfigs: {
                     };
                 };
                 required: boolean | undefined;
+                headers: never;
             };
         };
     };
@@ -834,7 +834,6 @@ declare const RouteConfigs: {
                 };
                 required: boolean | undefined;
             } | {
-                headers: never;
                 description: string;
                 content: {
                     "application/json": {
@@ -846,6 +845,7 @@ declare const RouteConfigs: {
                     };
                 };
                 required: boolean | undefined;
+                headers: never;
             };
         };
     };
@@ -950,6 +950,8 @@ export declare class HealthCheckReporter {
         options: IHealthCheckOptions;
         appInfo?: IApplicationInfo;
     }): {
+        status: string;
+        timestamp: string;
         build: Required<import("@venizia/ignis-helpers").IBuildInfo>;
         process: {
             pid: number;
@@ -963,8 +965,6 @@ export declare class HealthCheckReporter {
             heapUsed: string;
             heapTotal: string;
         };
-        status: string;
-        timestamp: string;
     };
 }
 ```

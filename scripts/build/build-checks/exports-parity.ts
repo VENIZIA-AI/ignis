@@ -1,5 +1,7 @@
-import { dirname, join } from 'node:path';
-import ts from 'typescript';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { API, ModuleKind, ModuleResolutionKind, SymbolFlags } from 'typescript/async';
 
 /**
  * The value names a declaration file exports, and the keys its built module has at runtime. They must be
@@ -7,109 +9,100 @@ import ts from 'typescript';
  * point exported (#913), and nothing noticed.
  */
 export class ExportsParity {
-  private static readonly OPTIONS: ts.CompilerOptions = {
-    module: ts.ModuleKind.NodeNext,
-    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  private static readonly OPTIONS = {
+    module: ModuleKind.NodeNext,
+    moduleResolution: ModuleResolutionKind.NodeNext,
     skipLibCheck: true,
-    target: ts.ScriptTarget.ES2022,
     noEmit: true,
   };
-
-  /** Parsed declaration files, kept across entries: the packages share the standard library and each other's declarations. */
-  private static readonly sources = new Map<string, ts.SourceFile>();
 
   /** TS1362: "'X' cannot be used as a value because it was exported using 'export type'". */
   private static readonly TYPE_ONLY_EXPORT_CODE = 1362;
 
+  /** What a value is: a class, function, variable, enum or member, as the checker counts it. */
+  private static readonly VALUE_FLAGS = SymbolFlags.Value;
+
   /**
    * The names `dts` exports that exist at runtime when TypeScript is asked: classes, functions, variables,
    * enums. Interfaces and type aliases are not values. A name a barrel re-exports with `export type` is
-   * not one either - TypeScript refuses it as a value (TS1362), so a probe that uses every name as a value
-   * finds them.
+   * not one either: the checker is asked for the meanings of the symbol without a type-only alias, so it
+   * leaves the name out.
    */
-  static typedValues(opts: { dts: string }): string[] {
-    const { dts } = opts;
-    const probe = join(dirname(dts), '__exports_parity_probe__.ts');
-    const host = ts.createCompilerHost(ExportsParity.OPTIONS);
-    const readFile = host.readFile.bind(host);
-    const fileExists = host.fileExists.bind(host);
-    const getSourceFile = host.getSourceFile.bind(host);
-    let probeText = '';
+  static async typedValues(opts: { dts: string }): Promise<string[]> {
+    const api = new API({ cwd: process.cwd() });
 
-    host.fileExists = (file) => file === probe || fileExists(file);
-    host.readFile = (file) => (file === probe ? probeText : readFile(file));
-    host.getSourceFile = (file, languageVersion, onError, shouldCreate) => {
-      if (file === probe) {
-        return ts.createSourceFile(file, probeText, languageVersion, true);
+    try {
+      const program = await api.createProgram([opts.dts], ExportsParity.OPTIONS);
+      const { checker } = program.getProject();
+      const module = await checker.getSymbolOfSourceFile(opts.dts);
+
+      if (!module) {
+        return [];
       }
 
-      const cached = ExportsParity.sources.get(file);
+      const names: string[] = [];
 
-      if (cached) {
-        return cached;
-      }
-
-      const parsed = getSourceFile(file, languageVersion, onError, shouldCreate);
-
-      if (parsed) {
-        ExportsParity.sources.set(file, parsed);
-      }
-
-      return parsed;
-    };
-
-    const entry = ts.createProgram([dts], ExportsParity.OPTIONS, host);
-    const checker = entry.getTypeChecker();
-    const module = checker.getSymbolAtLocation(entry.getSourceFile(dts)!);
-
-    if (!module) {
-      return [];
-    }
-
-    const names = checker
-      .getExportsOfModule(module)
-      .filter((symbol) => {
-        const resolved =
-          symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+      for (const symbol of await checker.getExportsOfModule(module)) {
+        const isAlias = (symbol.flags & SymbolFlags.Alias) !== 0;
+        const resolved = isAlias ? await checker.getAliasedSymbol(symbol) : symbol;
 
         // A module re-exported as a namespace (`export * as X`) is a value of the built module; a `namespace` block a
-        // declaration file only describes is not.
-        const isModuleNamespace = resolved.declarations?.some(ts.isSourceFile) === true;
+        // declaration file only describes is not. The symbol of a file is named after its path, in quotes.
+        const isModuleNamespace = resolved.name.startsWith('"');
+        const isValue =
+          (resolved.flags & ExportsParity.VALUE_FLAGS) !== 0 &&
+          (isModuleNamespace || (resolved.flags & SymbolFlags.ValueModule) === 0);
 
-        return (
-          (resolved.flags & ts.SymbolFlags.Value) !== 0 &&
-          (isModuleNamespace || (resolved.flags & ts.SymbolFlags.ValueModule) === 0)
-        );
-      })
-      .map((symbol) => symbol.name)
-      .filter((name) => /^[A-Za-z_$][\w$]*$/.test(name));
+        if (isValue && /^[A-Za-z_$][\w$]*$/.test(symbol.name)) {
+          names.push(symbol.name);
+        }
+      }
 
-    // A named import, not `entry.name`: for a type-only export TypeScript answers a property read with "does not
-    // exist" but a named import used as a value with TS1362, which says what is wrong.
-    probeText = [
-      `import { ${names.map((name) => (name === 'default' ? 'default as __default' : name)).join(', ')} } from '${dts.replace(/\.d\.ts$/, '.js')}';`,
+      const typeOnly = await ExportsParity.typeOnlyNames({ api, dts: opts.dts, names });
+
+      return names.filter((name) => !typeOnly.has(name));
+    } finally {
+      await api.close();
+    }
+  }
+
+  /**
+   * The names TypeScript refuses as a value with TS1362. A probe module uses each name as a value through a named
+   * import, which makes the compiler say what is wrong; `export type *` and `export type { X }` leave a symbol
+   * that still looks like a class, so its flags cannot tell.
+   */
+  private static async typeOnlyNames(opts: {
+    api: API;
+    dts: string;
+    names: string[];
+  }): Promise<Set<string>> {
+    const { api, dts, names } = opts;
+    const folder = mkdtempSync(join(tmpdir(), 'exports-parity-'));
+    const probe = join(folder, 'probe.mts');
+    const imported = names.map((name) => (name === 'default' ? 'default as __default' : name));
+    const text = [
+      `import { ${imported.join(', ')} } from '${dts.replace(/\.d\.ts$/, '.js')}';`,
       ...names.map((name) => `void ${name === 'default' ? '__default' : name};`),
     ].join('\n');
 
-    const typeOnly = new Set<string>();
-    const program = ts.createProgram([probe, dts], ExportsParity.OPTIONS, host);
-    const source = program.getSourceFile(probe)!;
+    try {
+      writeFileSync(probe, text);
 
-    for (const diagnostic of program.getSemanticDiagnostics(source)) {
-      if (
-        diagnostic.code === ExportsParity.TYPE_ONLY_EXPORT_CODE &&
-        diagnostic.start !== undefined
-      ) {
-        const local = probeText.slice(
-          diagnostic.start,
-          diagnostic.start + (diagnostic.length ?? 0),
-        );
+      const program = await api.createProgram([probe], ExportsParity.OPTIONS);
+      const found = new Set<string>();
 
-        typeOnly.add(local === '__default' ? 'default' : local);
+      for (const diagnostic of await program.getSemanticDiagnostics(probe)) {
+        if (diagnostic.code === ExportsParity.TYPE_ONLY_EXPORT_CODE) {
+          const local = text.slice(diagnostic.pos, diagnostic.end);
+
+          found.add(local === '__default' ? 'default' : local);
+        }
       }
-    }
 
-    return names.filter((name) => !typeOnly.has(name));
+      return found;
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   }
 
   /** The built module at `file`: its keys, and which of them hold `undefined` (a key that is there with nothing behind it is the symptom this gate exists for). */

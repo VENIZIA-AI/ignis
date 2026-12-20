@@ -343,8 +343,8 @@ export declare const isoTimestamp: (name: string, config?: {
     withTimezone?: boolean;
 }) => import("drizzle-orm/pg-core").PgCustomColumnBuilder<{
     name: string;
-    dataType: "custom";
-    columnType: "PgCustomColumn";
+    dataType: 'custom';
+    columnType: 'PgCustomColumn';
     data: string | TIsoTimestamp;
     driverParam: string;
     enumValues: undefined;
@@ -410,8 +410,8 @@ export declare class PostgresDataTypeEnricher {
         tValue: import("drizzle-orm/pg-core").PgTextBuilderInitial<"t_value", [string, ...string[]]>;
         bValue: import("drizzle-orm/pg-core").PgCustomColumnBuilder<{
             name: "b_value";
-            dataType: "custom";
-            columnType: "PgCustomColumn";
+            dataType: 'custom';
+            columnType: 'PgCustomColumn';
             data: Buffer<ArrayBufferLike>;
             driverParam: unknown;
             enumValues: undefined;
@@ -428,8 +428,8 @@ export declare class PostgresDataTypeEnricher {
         tValue: import("drizzle-orm/pg-core").PgTextBuilderInitial<"t_value", [string, ...string[]]>;
         bValue: import("drizzle-orm/pg-core").PgCustomColumnBuilder<{
             name: "b_value";
-            dataType: "custom";
-            columnType: "PgCustomColumn";
+            dataType: 'custom';
+            columnType: 'PgCustomColumn';
             data: Buffer<ArrayBufferLike>;
             driverParam: unknown;
             enumValues: undefined;
@@ -553,7 +553,7 @@ export declare class PostgresPrincipalEnricher {
     static enrich<ColumnDefinitions extends TColumnDefinitions = TColumnDefinitions, Discriminator extends string = string, IdType extends TIdSchemaType = TIdSchemaType, Nullable extends boolean = false, NullableDiscriminator extends boolean = true>(opts: {
         baseSchema: ColumnDefinitions;
         opts: TPrincipalEnricherOptions<Discriminator, IdType, Nullable, NullableDiscriminator>;
-    }): ColumnDefinitions & (IdType extends "number" ? { [K in `${Discriminator}Id`]: [Nullable] extends [true] ? PgIntegerBuilderInitial<string> : NotNull<PgIntegerBuilderInitial<string>>; } : { [K_1 in `${Discriminator}Id`]: [Nullable] extends [true] ? PgTextBuilderInitial<string, [string, ...string[]]> : NotNull<PgTextBuilderInitial<string, [string, ...string[]]>>; }) & { [K_2 in `${Discriminator}Type`]: [NullableDiscriminator] extends [true] ? HasDefault<PgTextBuilderInitial<string, [string, ...string[]]>> : NotNull<PgTextBuilderInitial<string, [string, ...string[]]>>; };
+    }): ColumnDefinitions & (IdType extends "number" ? { [K in `${Discriminator}Id`]: [Nullable] extends [true] ? PgIntegerBuilderInitial<string> : NotNull<PgIntegerBuilderInitial<string>>; } : { [K in `${Discriminator}Id`]: [Nullable] extends [true] ? PgTextBuilderInitial<string, [string, ...string[]]> : NotNull<PgTextBuilderInitial<string, [string, ...string[]]>>; }) & { [K in `${Discriminator}Type`]: [NullableDiscriminator] extends [true] ? HasDefault<PgTextBuilderInitial<string, [string, ...string[]]>> : NotNull<PgTextBuilderInitial<string, [string, ...string[]]>>; };
 }
 
 type TPrincipalColumnDef<Discriminator extends string, IdType extends TIdSchemaType, Nullable extends boolean = false, NullableDiscriminator extends boolean = true> = (IdType extends 'number' ? {
@@ -646,13 +646,6 @@ Drizzle-backed handlers for the neutral QueryOperators vocabulary (SQL branch on
 ```ts
 export declare class PostgresQueryOperators extends SQLQueryOperator {
     static readonly FNS: {
-        contains: (opts: IQueryHandlerOptions) => SQL<unknown>;
-        containedBy: (opts: IQueryHandlerOptions) => SQL<unknown>;
-        overlaps: (opts: IQueryHandlerOptions) => SQL<unknown>;
-        ilike: (opts: IQueryHandlerOptions) => SQL<unknown>;
-        nilike: (opts: IQueryHandlerOptions) => SQL<unknown>;
-        regexp: (opts: IQueryHandlerOptions) => SQL<unknown>;
-        iregexp: (opts: IQueryHandlerOptions) => SQL<unknown>;
         eq: (opts: IQueryHandlerOptions) => SQL<unknown>;
         ne: (opts: IQueryHandlerOptions) => SQL<unknown>;
         neq: (opts: IQueryHandlerOptions) => SQL<unknown>;
@@ -673,6 +666,13 @@ export declare class PostgresQueryOperators extends SQLQueryOperator {
         notBetween: (opts: IQueryHandlerOptions) => SQL<unknown>;
         like: (opts: IQueryHandlerOptions) => SQL<unknown>;
         nlike: (opts: IQueryHandlerOptions) => SQL<unknown>;
+        contains: (opts: IQueryHandlerOptions) => SQL<unknown>;
+        containedBy: (opts: IQueryHandlerOptions) => SQL<unknown>;
+        overlaps: (opts: IQueryHandlerOptions) => SQL<unknown>;
+        ilike: (opts: IQueryHandlerOptions) => SQL<unknown>;
+        nilike: (opts: IQueryHandlerOptions) => SQL<unknown>;
+        regexp: (opts: IQueryHandlerOptions) => SQL<unknown>;
+        iregexp: (opts: IQueryHandlerOptions) => SQL<unknown>;
     };
 }
 ```
@@ -727,8 +727,8 @@ Adds `createdBy` and `modifiedBy` columns filled from the current audit user.
 ```ts
 export declare class PostgresUserAuditEnricher {
     static generateColumnDefs(opts?: TUserAuditEnricherOptions): {
-        createdBy: import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<PgIntegerBuilderInitial<string>, number | null>>> | import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<PgTextBuilderInitial<string, [string, ...string[]]>, string | null>>>;
-        modifiedBy: import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<PgIntegerBuilderInitial<string>, number | null>>> | import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<PgTextBuilderInitial<string, [string, ...string[]]>, string | null>>>;
+        createdBy: import("drizzle-orm").HasDefault<import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<PgIntegerBuilderInitial<string>, number | null>>>> | import("drizzle-orm").HasDefault<import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<PgTextBuilderInitial<string, [string, ...string[]]>, string | null>>>>;
+        modifiedBy: import("drizzle-orm").HasDefault<import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<PgIntegerBuilderInitial<string>, number | null>>>> | import("drizzle-orm").HasDefault<import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<PgTextBuilderInitial<string, [string, ...string[]]>, string | null>>>>;
     };
     static enrich<ColumnDefinitions extends TColumnDefinitions = TColumnDefinitions>(opts: {
         baseSchema: ColumnDefinitions;

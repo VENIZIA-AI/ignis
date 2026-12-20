@@ -82,7 +82,7 @@ Source: `packages/kernel/src/repositories/common/constants.ts`
 Server streaming RPC decorator. Equivalent to @rpc but automatically sets method to 'server_streaming'.
 
 ```ts
-export declare const serverStream: <RPCRouteConfigType extends Omit<IRPCMetadata, "method">>(opts: {
+export declare const serverStream: <RPCRouteConfigType extends Omit<IRPCMetadata, 'method'>>(opts: {
     configs: RPCRouteConfigType;
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
@@ -403,60 +403,60 @@ export type TAuthorizationPolicyVariant = (typeof AuthorizationPolicyVariants.AL
 export declare class AuthorizationPolicyVariants {
     /** Give a Permission to a User/Role (row also carries action / effect / domain). casbin `p`: `p, <Role|User>_<id>, <domain>, <permissionCode>, <action>, <allow|deny>` */
     static readonly GRANT: {
-        readonly action: "grant";
+        readonly action: 'grant';
         readonly rule: "p";
     };
     /** Give a User a Role (optionally domain-scoped; no domain -> `*` = every domain). casbin `g`: `g, User_<id>, Role_<id>, <domain|*>` */
     static readonly ASSIGN_ROLE: {
-        readonly action: "assign_role";
+        readonly action: 'assign_role';
         readonly rule: "g";
     };
     /** A Role inherits another Role (DAG). Shares `g` with ASSIGN_ROLE so user -> role -> parent-role resolves in one lookup. Emitted with domain `*`: `g, Role_<child>, Role_<parent>, *` */
     static readonly ROLE_INHERITS: {
-        readonly action: "role_inherits";
+        readonly action: 'role_inherits';
         readonly rule: "g";
     };
     /** User is a member of a Domain; powers the `ANY_MEMBER` grant scope via `g2(r.sub, r.dom)`. casbin `g2`: `g2, User_<id>, <Type>_<domainId>` */
     static readonly JOIN_DOMAIN: {
-        readonly action: "join_domain";
+        readonly action: 'join_domain';
         readonly rule: "g2";
     };
     /** DOMAIN axis (`dom`): domain nesting. Matcher: `g3(r.dom, p.dom)` + self-link so an exact domain always matches itself. casbin `g3`: `g3, <Type>_<childId>, <Type>_<parentId>` */
     static readonly DOMAIN_INHERITS: {
-        readonly action: "domain_inherits";
+        readonly action: 'domain_inherits';
         readonly rule: "g3";
     };
     /** RESOURCE axis (`obj`), NON-standard nesting only - dotted nesting (`Order.findById ⊂ Order`) is handled by `objectMatch` WITHOUT an edge. Matcher: `objectMatch(r.obj, p.obj) || g4(r.obj, p.obj)`, casbin `g4`: `g4, <childCode>, <parentCode>` */
     static readonly RESOURCE_INHERITS: {
-        readonly action: "resource_inherits";
+        readonly action: 'resource_inherits';
         readonly rule: "g4";
     };
     /** ACTION axis (`act`): a narrow action covered by a broader one; no dotted shortcut, so it needs an explicit edge. Matcher: `g5(r.act, p.act)`, casbin `g5`: `g5, <childAction>, <parentAction>`. g4 + g5 combine multiplicatively: `manage Order` covers a `read OrderItem` request. */
     static readonly ACTION_INHERITS: {
-        readonly action: "action_inherits";
+        readonly action: 'action_inherits';
         readonly rule: "g5";
     };
     /** Every edge kind, in declaration order - the one place the scheme sets and the `variant` column's literal type both derive from. */
     static readonly ALL: readonly [{
-        readonly action: "grant";
+        readonly action: 'grant';
         readonly rule: "p";
     }, {
-        readonly action: "assign_role";
+        readonly action: 'assign_role';
         readonly rule: "g";
     }, {
-        readonly action: "role_inherits";
+        readonly action: 'role_inherits';
         readonly rule: "g";
     }, {
-        readonly action: "join_domain";
+        readonly action: 'join_domain';
         readonly rule: "g2";
     }, {
-        readonly action: "domain_inherits";
+        readonly action: 'domain_inherits';
         readonly rule: "g3";
     }, {
-        readonly action: "resource_inherits";
+        readonly action: 'resource_inherits';
         readonly rule: "g4";
     }, {
-        readonly action: "action_inherits";
+        readonly action: 'action_inherits';
         readonly rule: "g5";
     }];
     static readonly ACTION_SCHEME_SET: Set<string>;

@@ -47,14 +47,15 @@ export declare class SearchControllerFactory extends BaseHelper {
     }): {
         readonly SEARCH: {
             readonly method: "post";
-            readonly path: "/search";
-            readonly description: "Single-collection search, one body per mode";
+            readonly path: '/search';
+            readonly description: 'Single-collection search, one body per mode';
             readonly authenticate: {
                 strategies?: TAuthStrategy[];
                 mode?: TAuthMode;
             } | undefined;
-            readonly authorize: IAuthorizationSpec<Env, string, string> | IAuthorizationSpec<Env, string, string>[] | undefined;
+            readonly authorize: IAuthorizationSpec<Env, string, string>[] | IAuthorizationSpec<Env, string, string> | undefined;
             readonly request: {
+                readonly headers?: TAnyObjectSchema | undefined;
                 readonly body: {
                     description: string;
                     content: {
@@ -86,8 +87,6 @@ export declare class SearchControllerFactory extends BaseHelper {
                                     skip: z.ZodOptional<z.ZodNumber>;
                                 }, z.core.$strict>>;
                             }, z.core.$strip> | z.ZodObject<{
-                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
-                                ef: z.ZodOptional<z.ZodNumber>;
                                 facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
                                 facetQuery: z.ZodOptional<z.ZodString>;
                                 maxFacetValues: z.ZodOptional<z.ZodNumber>;
@@ -114,9 +113,9 @@ export declare class SearchControllerFactory extends BaseHelper {
                                     offset: z.ZodOptional<z.ZodNumber>;
                                     skip: z.ZodOptional<z.ZodNumber>;
                                 }, z.core.$strict>>;
-                            }, z.core.$strip> | z.ZodObject<{
                                 distanceThreshold: z.ZodOptional<z.ZodNumber>;
                                 ef: z.ZodOptional<z.ZodNumber>;
+                            }, z.core.$strip> | z.ZodObject<{
                                 facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
                                 facetQuery: z.ZodOptional<z.ZodString>;
                                 maxFacetValues: z.ZodOptional<z.ZodNumber>;
@@ -145,189 +144,191 @@ export declare class SearchControllerFactory extends BaseHelper {
                                     offset: z.ZodOptional<z.ZodNumber>;
                                     skip: z.ZodOptional<z.ZodNumber>;
                                 }, z.core.$strict>>;
+                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
+                                ef: z.ZodOptional<z.ZodNumber>;
                             }, z.core.$strip> | z.ZodObject<{
                                 mode: z.ZodLiteral<"raw">;
                                 params: z.ZodRecord<z.ZodString, z.ZodAny>;
                             }, z.core.$strip> | z.ZodObject<{
-                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                facetQuery: z.ZodOptional<z.ZodString>;
-                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
-                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightStartTag: z.ZodOptional<z.ZodString>;
-                                highlightEndTag: z.ZodOptional<z.ZodString>;
-                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
-                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                groupLimit: z.ZodOptional<z.ZodNumber>;
-                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
-                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
-                                mode: z.ZodLiteral<"keyword">;
-                                query: z.ZodOptional<z.ZodString>;
-                                queryBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlight: z.ZodOptional<z.ZodBoolean>;
-                                filter: z.ZodOptional<z.ZodObject<{
-                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
-                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
-                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                    limit: z.ZodOptional<z.ZodNumber>;
-                                    offset: z.ZodOptional<z.ZodNumber>;
-                                    skip: z.ZodOptional<z.ZodNumber>;
-                                }, z.core.$strict>>;
-                                engineParams: z.ZodOptional<z.ZodObject<{
-                                    [x: string]: z.ZodOptional<z.ZodUnknown>;
-                                }, z.core.$strict>>;
-                            } | {
-                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                facetQuery: z.ZodOptional<z.ZodString>;
-                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
-                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightStartTag: z.ZodOptional<z.ZodString>;
-                                highlightEndTag: z.ZodOptional<z.ZodString>;
-                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
-                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                groupLimit: z.ZodOptional<z.ZodNumber>;
-                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
-                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
-                                mode: z.ZodLiteral<"keyword">;
-                                query: z.ZodOptional<z.ZodString>;
-                                queryBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlight: z.ZodOptional<z.ZodBoolean>;
-                                filter: z.ZodOptional<z.ZodObject<{
-                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
-                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
-                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                    limit: z.ZodOptional<z.ZodNumber>;
-                                    offset: z.ZodOptional<z.ZodNumber>;
-                                    skip: z.ZodOptional<z.ZodNumber>;
-                                }, z.core.$strict>>;
-                                engineParams?: undefined;
-                            }, z.core.$strip> | z.ZodObject<{
-                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
-                                ef: z.ZodOptional<z.ZodNumber>;
-                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                facetQuery: z.ZodOptional<z.ZodString>;
-                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
-                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightStartTag: z.ZodOptional<z.ZodString>;
-                                highlightEndTag: z.ZodOptional<z.ZodString>;
-                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
-                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                groupLimit: z.ZodOptional<z.ZodNumber>;
-                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
-                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
-                                mode: z.ZodLiteral<"semantic">;
-                                vectorField: z.ZodString;
-                                nearVector: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
-                                queryText: z.ZodOptional<z.ZodString>;
-                                k: z.ZodOptional<z.ZodNumber>;
-                                filter: z.ZodOptional<z.ZodObject<{
-                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
-                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
-                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                    limit: z.ZodOptional<z.ZodNumber>;
-                                    offset: z.ZodOptional<z.ZodNumber>;
-                                    skip: z.ZodOptional<z.ZodNumber>;
-                                }, z.core.$strict>>;
-                                engineParams: z.ZodOptional<z.ZodObject<{
-                                    [x: string]: z.ZodOptional<z.ZodUnknown>;
-                                }, z.core.$strict>>;
-                            } | {
-                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
-                                ef: z.ZodOptional<z.ZodNumber>;
-                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                facetQuery: z.ZodOptional<z.ZodString>;
-                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
-                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightStartTag: z.ZodOptional<z.ZodString>;
-                                highlightEndTag: z.ZodOptional<z.ZodString>;
-                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
-                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                groupLimit: z.ZodOptional<z.ZodNumber>;
-                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
-                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
-                                mode: z.ZodLiteral<"semantic">;
-                                vectorField: z.ZodString;
-                                nearVector: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
-                                queryText: z.ZodOptional<z.ZodString>;
-                                k: z.ZodOptional<z.ZodNumber>;
-                                filter: z.ZodOptional<z.ZodObject<{
-                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
-                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
-                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                    limit: z.ZodOptional<z.ZodNumber>;
-                                    offset: z.ZodOptional<z.ZodNumber>;
-                                    skip: z.ZodOptional<z.ZodNumber>;
-                                }, z.core.$strict>>;
-                                engineParams?: undefined;
-                            }, z.core.$strip> | z.ZodObject<{
-                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
-                                ef: z.ZodOptional<z.ZodNumber>;
-                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                facetQuery: z.ZodOptional<z.ZodString>;
-                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
-                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightStartTag: z.ZodOptional<z.ZodString>;
-                                highlightEndTag: z.ZodOptional<z.ZodString>;
-                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
-                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                groupLimit: z.ZodOptional<z.ZodNumber>;
-                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
-                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
-                                mode: z.ZodLiteral<"hybrid">;
-                                query: z.ZodString;
-                                vectorField: z.ZodString;
-                                nearVector: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
-                                alpha: z.ZodOptional<z.ZodNumber>;
-                                k: z.ZodOptional<z.ZodNumber>;
-                                filter: z.ZodOptional<z.ZodObject<{
-                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
-                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
-                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                    limit: z.ZodOptional<z.ZodNumber>;
-                                    offset: z.ZodOptional<z.ZodNumber>;
-                                    skip: z.ZodOptional<z.ZodNumber>;
-                                }, z.core.$strict>>;
-                                queryBy?: z.ZodOptional<z.ZodArray<z.ZodString>> | undefined;
-                                engineParams: z.ZodOptional<z.ZodObject<{
-                                    [x: string]: z.ZodOptional<z.ZodUnknown>;
-                                }, z.core.$strict>>;
-                            } | {
-                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
-                                ef: z.ZodOptional<z.ZodNumber>;
-                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                facetQuery: z.ZodOptional<z.ZodString>;
-                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
-                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                highlightStartTag: z.ZodOptional<z.ZodString>;
-                                highlightEndTag: z.ZodOptional<z.ZodString>;
-                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
-                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                groupLimit: z.ZodOptional<z.ZodNumber>;
-                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
-                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
-                                mode: z.ZodLiteral<"hybrid">;
-                                query: z.ZodString;
-                                vectorField: z.ZodString;
-                                nearVector: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
-                                alpha: z.ZodOptional<z.ZodNumber>;
-                                k: z.ZodOptional<z.ZodNumber>;
-                                filter: z.ZodOptional<z.ZodObject<{
-                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
-                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
-                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                                    limit: z.ZodOptional<z.ZodNumber>;
-                                    offset: z.ZodOptional<z.ZodNumber>;
-                                    skip: z.ZodOptional<z.ZodNumber>;
-                                }, z.core.$strict>>;
-                                queryBy?: z.ZodOptional<z.ZodArray<z.ZodString>> | undefined;
-                                engineParams?: undefined;
-                            }, z.core.$strip> | z.ZodObject<{
                                 [x: string]: z.core.$ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>;
+                            }, z.core.$strip> | z.ZodObject<{
+                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                facetQuery: z.ZodOptional<z.ZodString>;
+                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
+                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightStartTag: z.ZodOptional<z.ZodString>;
+                                highlightEndTag: z.ZodOptional<z.ZodString>;
+                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
+                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                groupLimit: z.ZodOptional<z.ZodNumber>;
+                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
+                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+                                mode: z.ZodLiteral<"keyword">;
+                                query: z.ZodOptional<z.ZodString>;
+                                queryBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlight: z.ZodOptional<z.ZodBoolean>;
+                                filter: z.ZodOptional<z.ZodObject<{
+                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
+                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                    limit: z.ZodOptional<z.ZodNumber>;
+                                    offset: z.ZodOptional<z.ZodNumber>;
+                                    skip: z.ZodOptional<z.ZodNumber>;
+                                }, z.core.$strict>>;
+                                engineParams: z.ZodOptional<z.ZodObject<{
+                                    [x: string]: z.ZodOptional<z.ZodUnknown>;
+                                }, z.core.$strict>>;
+                            } | {
+                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                facetQuery: z.ZodOptional<z.ZodString>;
+                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
+                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightStartTag: z.ZodOptional<z.ZodString>;
+                                highlightEndTag: z.ZodOptional<z.ZodString>;
+                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
+                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                groupLimit: z.ZodOptional<z.ZodNumber>;
+                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
+                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+                                mode: z.ZodLiteral<"keyword">;
+                                query: z.ZodOptional<z.ZodString>;
+                                queryBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlight: z.ZodOptional<z.ZodBoolean>;
+                                filter: z.ZodOptional<z.ZodObject<{
+                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
+                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                    limit: z.ZodOptional<z.ZodNumber>;
+                                    offset: z.ZodOptional<z.ZodNumber>;
+                                    skip: z.ZodOptional<z.ZodNumber>;
+                                }, z.core.$strict>>;
+                                engineParams?: undefined;
+                            }, z.core.$strip> | z.ZodObject<{
+                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                facetQuery: z.ZodOptional<z.ZodString>;
+                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
+                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightStartTag: z.ZodOptional<z.ZodString>;
+                                highlightEndTag: z.ZodOptional<z.ZodString>;
+                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
+                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                groupLimit: z.ZodOptional<z.ZodNumber>;
+                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
+                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+                                mode: z.ZodLiteral<"semantic">;
+                                vectorField: z.ZodString;
+                                nearVector: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+                                queryText: z.ZodOptional<z.ZodString>;
+                                k: z.ZodOptional<z.ZodNumber>;
+                                filter: z.ZodOptional<z.ZodObject<{
+                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
+                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                    limit: z.ZodOptional<z.ZodNumber>;
+                                    offset: z.ZodOptional<z.ZodNumber>;
+                                    skip: z.ZodOptional<z.ZodNumber>;
+                                }, z.core.$strict>>;
+                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
+                                ef: z.ZodOptional<z.ZodNumber>;
+                                engineParams: z.ZodOptional<z.ZodObject<{
+                                    [x: string]: z.ZodOptional<z.ZodUnknown>;
+                                }, z.core.$strict>>;
+                            } | {
+                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                facetQuery: z.ZodOptional<z.ZodString>;
+                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
+                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightStartTag: z.ZodOptional<z.ZodString>;
+                                highlightEndTag: z.ZodOptional<z.ZodString>;
+                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
+                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                groupLimit: z.ZodOptional<z.ZodNumber>;
+                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
+                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+                                mode: z.ZodLiteral<"semantic">;
+                                vectorField: z.ZodString;
+                                nearVector: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+                                queryText: z.ZodOptional<z.ZodString>;
+                                k: z.ZodOptional<z.ZodNumber>;
+                                filter: z.ZodOptional<z.ZodObject<{
+                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
+                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                    limit: z.ZodOptional<z.ZodNumber>;
+                                    offset: z.ZodOptional<z.ZodNumber>;
+                                    skip: z.ZodOptional<z.ZodNumber>;
+                                }, z.core.$strict>>;
+                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
+                                ef: z.ZodOptional<z.ZodNumber>;
+                                engineParams?: undefined;
+                            }, z.core.$strip> | z.ZodObject<{
+                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                facetQuery: z.ZodOptional<z.ZodString>;
+                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
+                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightStartTag: z.ZodOptional<z.ZodString>;
+                                highlightEndTag: z.ZodOptional<z.ZodString>;
+                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
+                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                groupLimit: z.ZodOptional<z.ZodNumber>;
+                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
+                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+                                mode: z.ZodLiteral<"hybrid">;
+                                query: z.ZodString;
+                                vectorField: z.ZodString;
+                                nearVector: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+                                alpha: z.ZodOptional<z.ZodNumber>;
+                                k: z.ZodOptional<z.ZodNumber>;
+                                filter: z.ZodOptional<z.ZodObject<{
+                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
+                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                    limit: z.ZodOptional<z.ZodNumber>;
+                                    offset: z.ZodOptional<z.ZodNumber>;
+                                    skip: z.ZodOptional<z.ZodNumber>;
+                                }, z.core.$strict>>;
+                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
+                                ef: z.ZodOptional<z.ZodNumber>;
+                                engineParams: z.ZodOptional<z.ZodObject<{
+                                    [x: string]: z.ZodOptional<z.ZodUnknown>;
+                                }, z.core.$strict>>;
+                                queryBy?: z.ZodOptional<z.ZodArray<z.ZodString>> | undefined;
+                            } | {
+                                facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                facetQuery: z.ZodOptional<z.ZodString>;
+                                maxFacetValues: z.ZodOptional<z.ZodNumber>;
+                                highlightFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightFullFields: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                highlightStartTag: z.ZodOptional<z.ZodString>;
+                                highlightEndTag: z.ZodOptional<z.ZodString>;
+                                snippetThreshold: z.ZodOptional<z.ZodNumber>;
+                                groupBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                groupLimit: z.ZodOptional<z.ZodNumber>;
+                                groupMissingValues: z.ZodOptional<z.ZodBoolean>;
+                                queryByWeights: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+                                mode: z.ZodLiteral<"hybrid">;
+                                query: z.ZodString;
+                                vectorField: z.ZodString;
+                                nearVector: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
+                                alpha: z.ZodOptional<z.ZodNumber>;
+                                k: z.ZodOptional<z.ZodNumber>;
+                                filter: z.ZodOptional<z.ZodObject<{
+                                    where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
+                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
+                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                                    limit: z.ZodOptional<z.ZodNumber>;
+                                    offset: z.ZodOptional<z.ZodNumber>;
+                                    skip: z.ZodOptional<z.ZodNumber>;
+                                }, z.core.$strict>>;
+                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
+                                ef: z.ZodOptional<z.ZodNumber>;
+                                engineParams?: undefined;
+                                queryBy?: z.ZodOptional<z.ZodArray<z.ZodString>> | undefined;
                             }, z.core.$strip>, ...(z.ZodObject<{
                                 facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
                                 facetQuery: z.ZodOptional<z.ZodString>;
@@ -355,8 +356,6 @@ export declare class SearchControllerFactory extends BaseHelper {
                                     skip: z.ZodOptional<z.ZodNumber>;
                                 }, z.core.$strict>>;
                             }, z.core.$strip> | z.ZodObject<{
-                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
-                                ef: z.ZodOptional<z.ZodNumber>;
                                 facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
                                 facetQuery: z.ZodOptional<z.ZodString>;
                                 maxFacetValues: z.ZodOptional<z.ZodNumber>;
@@ -383,9 +382,9 @@ export declare class SearchControllerFactory extends BaseHelper {
                                     offset: z.ZodOptional<z.ZodNumber>;
                                     skip: z.ZodOptional<z.ZodNumber>;
                                 }, z.core.$strict>>;
-                            }, z.core.$strip> | z.ZodObject<{
                                 distanceThreshold: z.ZodOptional<z.ZodNumber>;
                                 ef: z.ZodOptional<z.ZodNumber>;
+                            }, z.core.$strip> | z.ZodObject<{
                                 facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
                                 facetQuery: z.ZodOptional<z.ZodString>;
                                 maxFacetValues: z.ZodOptional<z.ZodNumber>;
@@ -414,9 +413,13 @@ export declare class SearchControllerFactory extends BaseHelper {
                                     offset: z.ZodOptional<z.ZodNumber>;
                                     skip: z.ZodOptional<z.ZodNumber>;
                                 }, z.core.$strict>>;
+                                distanceThreshold: z.ZodOptional<z.ZodNumber>;
+                                ef: z.ZodOptional<z.ZodNumber>;
                             }, z.core.$strip> | z.ZodObject<{
                                 mode: z.ZodLiteral<"raw">;
                                 params: z.ZodRecord<z.ZodString, z.ZodAny>;
+                            }, z.core.$strip> | z.ZodObject<{
+                                [x: string]: z.core.$ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>;
                             }, z.core.$strip> | z.ZodObject<{
                                 facetBy: z.ZodOptional<z.ZodArray<z.ZodString>>;
                                 facetQuery: z.ZodOptional<z.ZodString>;
@@ -464,8 +467,6 @@ export declare class SearchControllerFactory extends BaseHelper {
                                 highlight: z.ZodOptional<z.ZodBoolean>;
                                 filter: z.ZodOptional<z.ZodObject<{
                                     where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
-                                    fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
-                                    order: z.ZodOptional<z.ZodArray<z.ZodString>>;
 // ... cut
 ```
 

@@ -40,7 +40,7 @@ const readEntries = (opts: { packageDir: string }): TEntry[] => {
 
 const compareEntry = async (opts: { dts: string; file: string }) => {
   return ExportsParity.diff({
-    typed: ExportsParity.typedValues({ dts: opts.dts }),
+    typed: await ExportsParity.typedValues({ dts: opts.dts }),
     runtime: await ExportsParity.load({ file: opts.file }),
   });
 };
@@ -152,7 +152,7 @@ describe('the parity check itself', () => {
   });
 
   test('positive control: a name re-exported with `export type` is not a value, so its absence is not reported', async () => {
-    const typed = ExportsParity.typedValues({ dts: join(FIXTURES, 'type-only-barrel.d.ts') });
+    const typed = await ExportsParity.typedValues({ dts: join(FIXTURES, 'type-only-barrel.d.ts') });
 
     expect(typed).toEqual(['ownValue']);
   });
