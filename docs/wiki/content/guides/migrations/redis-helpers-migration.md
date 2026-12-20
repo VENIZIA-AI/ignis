@@ -102,7 +102,7 @@ function useRedis(connection: IRedisHelper) { /* ... */ }
 ### instanceof checks and concrete bindings
 
 Use the `AbstractRedisHelper.isRedisHelper` brand check (you cannot `instanceof` an interface, and `instanceof` against
-the base class answers `false` for a helper built by a second installed copy of the package):
+the base class returns `false` for a helper built by a second installed copy of the package):
 
 ```typescript
 // Before
@@ -162,7 +162,7 @@ These are new and do not break anything:
 - **`RedisHelperFactory.single()`, `.cluster()` and `.sentinel()`** - a factory method per topology, each returning the matching helper.
 - **`RedisSentinelRoles`** - a const class for the sentinel role strings, with the matching `TRedisSentinelRole` type.
 - **Expanded data API** - key lifecycle and counters (`exists`, `expire`, `expireAt`, `ttl`, `persist`, `incr`, `decr`, `incrBy`, `decrBy`), hash completion (`hGet`, `hDel`, `hExists`, `hKeys`, `hVals`, `hIncrBy`, `hLen`), sets (`sAdd`, `sRem`, `sMembers`, `sIsMember`, `sCard`), and lists (`lPush`, `rPush`, `lPop`, `rPop`, `lRange`, `lLen`).
-- **`set` TTL option** - `set({ key, value, options: { expiresIn } })` where `expiresIn` is milliseconds (uses `PX`).
+- **`set` TTL option** - `set({ key, value, options: { expiresIn } })` uses `PX`. On 0.5.0 `expiresIn` was milliseconds; in 0.5.1 it is an `IDuration` (`{ value, unit }`).
 - **All three topologies are interchangeable** - anywhere an `IRedisHelper` is accepted (BullMQ, Socket.IO, WebSocket, the Casbin cache), you can now pass a single, cluster, or sentinel helper without changing the consumer.
 
 ---

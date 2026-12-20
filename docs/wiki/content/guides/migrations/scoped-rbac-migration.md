@@ -1,3 +1,8 @@
+---
+title: Migrating to Scoped RBAC Authorization
+description: Move a custom DrizzleCasbinAdapter to BaseFilteredAdapter or adopt ScopedCasbinAdapter and the scoped Casbin model
+---
+
 # Migrating to the Scoped RBAC Authorization (ignis ≥ scoped-rbac release)
 
 > **Audience:** the team/agent maintaining **a consumer app** (or any app that wrote a custom
@@ -45,7 +50,7 @@ The cache invalidation methods that replace the removed interface are `invalidat
 
 > **Note:** the old `CasbinRuleVariants.GROUP = 'group'` and `.POLICY = 'policy'`. Your
 > `PolicyDefinition.variant` column currently stores the strings **`'group'`** and **`'policy'`**.
-> Confirm with: `SELECT DISTINCT variant FROM identity."PolicyDefinition";`
+> Confirm with: `SELECT DISTINCT variant FROM <schema>."PolicyDefinition";`
 
 ---
 
@@ -53,19 +58,19 @@ The cache invalidation methods that replace the removed interface are `invalidat
 
 When you bump ignis, these stop compiling/working:
 
-1. **A consumer's `security/application-casbin-adapter.ts`**
+1. **Your custom adapter (for example `security/application-casbin-adapter.ts`)**
    - `extends DrizzleCasbinAdapter` → class removed.
    - `import { DrizzleCasbinAdapter, IDrizzleCasbinAdapterOptions, ICasbinPolicyFilter } from '@venizia/ignis'` → first two removed; `ICasbinPolicyFilter` still exists but its **shape changed**.
    - `filter.principalValue` / `filter.principalType` → now `filter.principal.id` / `filter.principal.type`.
    - `CasbinRuleVariants.GROUP` / `CasbinRuleVariants.POLICY` → removed.
    - `this.entities.role.principalType` / `this.entities.permission.principalType` → `entities` no longer provided by the base.
 
-2. **A consumer's `repositories/policy-definition.repository.ts`**
-   - Many `eq(pd.variant, CasbinRuleVariants.GROUP)` / `.POLICY` → constant removed. This file is the
-     biggest single breakage surface outside the adapter.
+2. **Your policy repository (for example `repositories/policy-definition.repository.ts`)**
+   - Many `eq(pd.variant, CasbinRuleVariants.GROUP)` / `.POLICY` → constant removed. This file is usually the
+     largest breakage surface outside the adapter.
 
-3. **A consumer's `application/verifier.ts`** (enforcer registration)
-   - The Redis-absent fallback uses `CasbinEnforcerCachedDrivers.IN_MEMORY` → removed. You must pick
+3. **Your enforcer registration (for example `application/verifier.ts`)**
+   - Any Redis-absent fallback using `CasbinEnforcerCachedDrivers.IN_MEMORY` → removed. Pick
      Redis or `{ use: false }`.
 
 4. Any seed/migration writing `variant = 'group' | 'policy'` keeps working at the DB level (those are
@@ -76,7 +81,7 @@ When you bump ignis, these stop compiling/working:
 ## 3. Path B - Bridge (recommended first step, no data migration)
 
 Goal: compile against new ignis with **identical runtime behavior** - keep your flat `CASBIN_RBAC_MODEL`,
-your `group`/`policy` variant values, and all bespoke logic (global roles, HQ-owner expansion).
+your `group`/`policy` variant values, and any custom expansion logic.
 
 ### 3.1 Define your own variant constants
 
@@ -162,9 +167,11 @@ Key swaps inside the class:
 // BEFORE - in-memory fallback (driver removed)
 const cached: ICasbinEnforcerOptions['cached'] = redis
   ? { use: true, driver: CasbinEnforcerCachedDrivers.REDIS, options: { ... } }
-  : { use: true, driver: CasbinEnforcerCachedDrivers.IN_MEMORY, options: { expiresIn: 5*60*1000 } };
+  : { use: true, driver: CasbinEnforcerCachedDrivers.IN_MEMORY, options: { expiresIn: 5 * 60 * 1000 } };
 
 // AFTER - Redis or no cache
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+
 const cached: ICasbinEnforcerOptions['cached'] = redis
   ? { use: true, driver: CasbinEnforcerCachedDrivers.REDIS, options: { connection: redis, expiresIn: { value: 5, unit: DurationUnits.MINUTE }, keyFn: ({ user }) => `casbin:${user.principalType}:${user.userId}` } }
   : { use: false };
@@ -242,19 +249,18 @@ re-classify rows:
 | `policy` (role→perm or user→perm) | `grant` | permission grant |
 
 New edge types you may need to **add** (no equivalent today):
-- `domain_inherits` (Merchant ⊂ Organizer / HQ) - **this replaces the bespoke `queryHqOwnerOrgMerchants`
-  JOIN**. Materialize one row per Merchant→Organizer (or →HQ-merchant) relationship; the scoped model's
-  `g3` then cascades a grant on the parent domain to all child merchants automatically. Maintain these
-  rows when merchants/organizers are created or moved.
+- `domain_inherits` (child domain ⊂ parent domain) - replaces custom JOIN-based parent/child expansion. Materialize one row per child→parent edge; the scoped model's
+  `g3` then cascades a grant on the parent domain to all child domains automatically. Maintain these
+  rows when domains are created or moved.
 - `resource_inherits` (`g4`) / `action_inherits` (`g5`) - only if you want resource/action hierarchies.
 
 ### 4.3 Re-express bespoke behavior as data
 
 | Today (code in `ApplicationCasbinAdapter`) | Scoped equivalent (data) |
 |--------------------------------------------|--------------------------|
-| Global role → wildcard `*` domain (`AppFixedRoles.isGlobalRole`) | Store the `assign_role` row with **NULL domain** → adapter emits `g, User_x, Role_y, *` |
-| NULL-domain role → expand to every member merchant | Grant rows with domain **`ANY_MEMBER`** + `join_domain` (`g2`) membership rows |
-| HQ-owner expansion (live JOIN) | `domain_inherits` (`g3`) edges (see §4.2) |
+| Global role → wildcard `*` domain | Store the `assign_role` row with **NULL domain** → adapter emits `g, User_x, Role_y, *` |
+| NULL-domain role → expand to every member domain | Grant rows with domain **`ANY_MEMBER`** + `join_domain` (`g2`) membership rows |
+| Parent-domain expansion (live JOIN) | `domain_inherits` (`g3`) edges (see §4.2) |
 | Domain-agnostic role permissions (`p, Role, *, ...`) | Grant rows with domain `ANY_MEMBER` (default when `domain` is NULL) |
 
 For `ANY_MEMBER`, the matcher resolves "any domain I'm a member of".
@@ -290,9 +296,9 @@ the bespoke adapter and gain resource/action/domain hierarchies for free.
 - [ ] `bun run typecheck` is clean - no references to `DrizzleCasbinAdapter`,
       `IDrizzleCasbinAdapterOptions`, `CasbinRuleVariants.GROUP/.POLICY`, `CasbinEnforcerCachedDrivers.IN_MEMORY`,
       `IAuthorizationCacheInvalidator`.
-- [ ] `SELECT DISTINCT variant FROM identity."PolicyDefinition"` matches what your adapter filters on
+- [ ] `SELECT DISTINCT variant FROM <schema>."PolicyDefinition"` matches what your adapter filters on
       (`group`/`policy` for Path B; the new `*.action` set for Path A).
-- [ ] A request for a user with a role-inherited / per-merchant / global permission resolves the same
+- [ ] A request for a user with a role-inherited / per-domain / global permission resolves the same
       ALLOW/DENY as before the upgrade (pick 3-4 representative users and diff).
 - [ ] If `cached.use: true`, Redis is reachable; if a permission changes, call
       `enforcer.invalidateUserCache({ user })` (or rely on TTL) - see the ignis authorization docs.
@@ -300,11 +306,6 @@ the bespoke adapter and gain resource/action/domain hierarchies for free.
 
 ---
 
-## 7. Reference - a consumer app's wiring (before)
+## 7. Summary of Path B vs Path A wiring
 
-For context, the registration (a consumer's `application/verifier.ts`) uses:
-`ApplicationCasbinAdapter` (subclass of removed `DrizzleCasbinAdapter`), `CASBIN_RBAC_MODEL` (flat
-`g + p`, exact `r.obj == p.obj`), a Redis-or-in-memory `cached`, `domainMatching { roleDefinition: 'g',
-fn: keyMatch }`, and a `normalizePayloadFn` mapping subject/domain via
-`ApplicationCasbinAdapter.toUserVerb/toMerchantVerb`. Path B keeps all of this except the adapter base
-and the in-memory cache; Path A replaces the adapter, model, `domainMatching`, and `normalizePayloadFn`.
+Path B keeps your flat `CASBIN_RBAC_MODEL` (`g + p`, exact `r.obj == p.obj`), `domainMatching { roleDefinition: 'g', fn: keyMatch }`, and any custom `normalizePayloadFn`, changing only the adapter base class (`BaseFilteredAdapter`) and the cache fallback (`redis` or `{ use: false }`). Path A replaces the adapter, model, `domainMatching`, and `normalizePayloadFn` with `ScopedCasbinAdapter` and `CASBIN_RBAC_DOMAIN_SCOPED_MODEL`.
