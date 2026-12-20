@@ -8,7 +8,7 @@ difficulty: advanced
 
 `PlatformaticKafkaPlugin.build()` returns every Bun bundler plugin `@platformatic/kafka` needs to survive `bun build --compile`. Register them whenever you compile an application that imports a Kafka helper. Skip them, and the binary crashes on its first run.
 
-The old function names `platformaticKafkaPlugins()`, `platformaticWASMPlugin()` and `platformaticRequirePlugin()` are removed; `bun run devz codemod namespace-functions` moves your calls to `PlatformaticKafkaPlugin.build()`, `.buildWASMPlugin()` and `.buildRequirePlugin()`.
+The old function names `platformaticKafkaPlugins()`, `platformaticWASMPlugin()` and `platformaticRequirePlugin()` are removed; use `PlatformaticKafkaPlugin.build()`, `.buildWASMPlugin()`, and `.buildRequirePlugin()`.
 
 ```typescript
 // .configs/builders/compile.ts

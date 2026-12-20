@@ -10,7 +10,7 @@ difficulty: beginner
 
 ## In one example
 
-`TValueOrResolver` plus `Resolver.resolveValue` is the core pattern for an option that can be given eagerly or lazily. The old free functions `resolveValue` and `resolveValueAsync` are gone; `bun run devz codemod namespace-functions` moves their callers.
+`TValueOrResolver` plus `Resolver.resolveValue` is the core pattern for an option that can be given eagerly or lazily. The old free functions `resolveValue` and `resolveValueAsync` are gone.
 
 ```typescript
 import { TValueOrResolver, Resolver } from '@venizia/ignis-helpers';

@@ -183,11 +183,4 @@ config = ".configs/linters/oxlint.config.ts"
 
 A React project exports `ReactLintConfig.create()` instead: it carries the six async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
 
-To fix an existing codebase, run the codemod. It applies the safe fixes of `no-inline-await`, `no-return-await`, `no-await-new-chain` and `no-await-promise-chain`, and lists the rest with file, line and rule, including every silent catch, which it never fixes:
-
-```bash
-bun run devz codemod async-style packages/my-package          # dry run
-bun run devz codemod async-style packages/my-package --write  # commit your work first; --write needs a path, or --all for the whole tree
-```
-
-The lint setup these rules extend is in [Tooling](./tooling). The codemod needs `eslint` and `typescript-eslint`: `bun add -d eslint typescript-eslint`.
+`bun lint --fix` applies the safe fixes of `no-inline-await`, `no-return-await` and `no-await-new-chain`, and the one shape of `no-await-promise-chain` that is safe; it reports the rest, and every silent catch, which it never fixes. The standalone `devz codemod async-style` command is in `@venizia/dev-configs` 0.5.1 only (0.5.2 has no codemods). The lint setup these rules extend is in [Tooling](./tooling).

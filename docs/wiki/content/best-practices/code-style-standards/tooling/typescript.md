@@ -60,7 +60,7 @@ A library that emits its build sets `outDir` and `rootDir` instead of `noEmit`, 
 
 ## Versions
 
-Every package in the monorepo pins TypeScript `^6.0.3`, and `@venizia/dev-configs` accepts `^6.0.0`. Do not upgrade past 6, because `typescript-eslint` breaks. The type-aware lint engine is built on TypeScript 7 and still works with a project on 6.
+Every package in the monorepo pins TypeScript `^7.1.2`. `@venizia/dev-configs` no longer has `typescript` or `typescript-eslint` as peer dependencies, and the type-aware lint engine runs on TypeScript 7.
 
 
 ## Several tsconfig files

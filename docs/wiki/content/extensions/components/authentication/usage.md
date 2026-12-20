@@ -505,7 +505,7 @@ export const permissions = pgTable('permissions', { ...PostgresIdEnricher.genera
 export const policyDefinitions = pgTable('policy_definitions', { ...PostgresIdEnricher.generateColumnDefs(), ...PostgresTzEnricher.generateColumnDefs(), ...AuthModelColumn.buildPolicyDefinition() });
 ```
 
-The old function names of these methods are removed. `bun run devz codemod namespace-functions` moves a call written with one to the class form.
+The old function names of these methods are removed.
 
 **`AuthModelColumn.buildUser(opts: { idType })`** - `idType` is required: `'number'` or `'string'`, the type of the user id.
 

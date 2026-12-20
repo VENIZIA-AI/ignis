@@ -131,7 +131,7 @@ migration:
     upgrade: { before: "RedisHelper.new()", after: "RedisHelperFactory.create()" }  # or { steps: ["..."] }, or all three
     downgrade: { steps: ["Call RedisHelper.new() again"] }   # required; an irreversible change says so here
     data: "Stored tokens keep the old prefix."               # optional: stored data that does not cross the boundary
-    codemod: namespace-functions                             # optional: a `devz codemod` name
+    codemod: namespace-functions                             # optional: historical 0.5.1 `devz codemod` name (0.5.2 has no codemods)
 ```
 
 List the symbols as the app spells them before the change (a removed or renamed name is not in the new exports, so the check does not look them up). `upgrade` holds `steps`, a `before`/`after` pair, or both: the pair shows the code and the steps say what to do. An entry of a release in progress needs the `steps`. The `## Breaking changes` section stays: it is the human version of the same steps.
