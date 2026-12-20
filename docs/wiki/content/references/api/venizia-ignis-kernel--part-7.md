@@ -17,8 +17,6 @@ Builds the route configs of a CRUD controller. Every method is an unbound static
 
 ```ts
 export declare class RouteConfigResolver {
-    /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenAPISchema.idParams` alone rejects `/accounts/7`. */
-    private static idPathParamsSchema;
     /**
      * The default body of a write route: the entity schema without the keys the entity stamps, and on
      * an update without `id` - the path or `where` names the rows. Zod strips a left-out key a client
@@ -109,9 +107,7 @@ export declare class RouteConfigResolver {
     }): {
         request: {
             params: TAnyObjectSchema | z.ZodObject<{
-                id: z.ZodString;
-            }, z.core.$strip> | z.ZodObject<{
-                id: z.ZodCoercedNumber<unknown>;
+                id: z.ZodCoercedNumber<unknown> | z.ZodString;
             }, z.core.$strip>;
             query: TAnyObjectSchema | z.ZodObject<{
                 filter: z.ZodOptional<z.ZodUnion<readonly [z.ZodObject<{
@@ -475,9 +471,7 @@ export declare class RouteConfigResolver {
             authorize: IAuthorizationSpec<import("hono").Env, string, string>[] | IAuthorizationSpec<import("hono").Env, string, string> | undefined;
             request: {
                 params: TAnyObjectSchema | z.ZodObject<{
-                    id: z.ZodString;
-                }, z.core.$strip> | z.ZodObject<{
-                    id: z.ZodCoercedNumber<unknown>;
+                    id: z.ZodCoercedNumber<unknown> | z.ZodString;
                 }, z.core.$strip>;
                 query: TAnyObjectSchema | z.ZodObject<{
                     filter: z.ZodOptional<z.ZodUnion<readonly [z.ZodObject<{
@@ -603,6 +597,10 @@ export declare class RouteConfigResolver {
                     }, z.core.$strict>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodObject<{
                         where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
                         fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.core.$ZodBranded<z.ZodArray<z.ZodString>, "ParsedFieldNames", "out">]>>;
+                        include: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                            relation: z.ZodString;
+                            scope: z.ZodOptional<z.ZodLazy<z.ZodType<import("@venizia/ignis-filter").TFilter | undefined, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TFilter | undefined, unknown>>>>;
+                        }, z.core.$strict>>>;
 // ... cut
 ```
 

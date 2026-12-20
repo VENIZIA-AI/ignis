@@ -50,7 +50,8 @@ const ID_SCHEMAS = {
     },
     examples: ['4651e634-a530-4484-9b09-9616a28f35e3', 'some_unique_id'],
   }),
-  number: z.number().openapi({
+  // A path param reaches the validator as a string, so the number is coerced.
+  number: z.coerce.number().openapi({
     param: {
       name: 'id',
       in: 'path',
