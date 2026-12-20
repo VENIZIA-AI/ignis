@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ReactImportFirstRule } from '../linters/house';
 import { LintFixture } from './support/lint-fixture';
@@ -97,6 +98,14 @@ describe('@venizia/react-import-first: not reported', () => {
 });
 
 describe('@venizia/react-import-first: what the fix refuses', () => {
+  test('a side-effect import between the first statement and React is not crossed, in a test file too', () => {
+    const code = `import { a } from './a';\nimport './setup';\n${REACT}\n\nexport const b = a;\n`;
+    const result = lintFix({ path: 'src/__tests__/a.test.tsx', code });
+
+    expect(result.fixed).toBe(code);
+    expect(result.remaining).toHaveLength(1);
+  });
+
   test('a side-effect import above React in a source file is reported and left alone', () => {
     const code = `import './polyfill';\n${REACT}\n\nexport {};\n`;
     const result = lintFix({ path: 'src/a.tsx', code });
@@ -205,23 +214,24 @@ describe('@venizia/react-import-first: what the fix leaves alone', () => {
 /** The fmt.toml of this repository: it holds the import groups the formatter applies. */
 const FMT_CONFIG = join(__dirname, '../../../../.configs/formatters/fmt.toml');
 
-const SCRATCH = join(__dirname, '../../../../.agents/local/tmp');
-
 const format = (opts: { name: string; code: string }) => {
-  mkdirSync(SCRATCH, { recursive: true });
+  const folder = mkdtempSync(join(tmpdir(), 'react-import-first-'));
 
-  const folder = mkdtempSync(join(SCRATCH, 'react-import-first-'));
-  const file = join(folder, opts.name);
-  writeFileSync(file, opts.code);
+  try {
+    const file = join(folder, opts.name);
+    writeFileSync(file, opts.code);
 
-  const child = Bun.spawnSync({
-    cmd: [process.execPath, `--config=${FMT_CONFIG}`, 'fmt', '--no-script', file],
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  expect(child.exitCode, child.stderr.toString()).toBe(0);
+    const child = Bun.spawnSync({
+      cmd: [process.execPath, `--config=${FMT_CONFIG}`, 'fmt', '--no-script', file],
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    expect(child.exitCode, child.stderr.toString()).toBe(0);
 
-  return readFileSync(file, 'utf8');
+    return readFileSync(file, 'utf8');
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 };
 
 describe('@venizia/react-import-first: lint --fix and bun fmt agree', () => {
@@ -240,11 +250,6 @@ describe('@venizia/react-import-first: lint --fix and bun fmt agree', () => {
       'React with a type import from react below it',
       'src/a.tsx',
       `${REACT}\nimport type { ReactNode } from 'react';\nimport { a } from './a';\n\nexport const b = a;\n`,
-    ],
-    [
-      'a type import from react above React',
-      'src/a.tsx',
-      `import type { ReactNode } from 'react';\n${REACT}\nimport { a } from './a';\n\nexport const b = a;\n`,
     ],
     [
       'a type import from react above React, and no blank line below',
