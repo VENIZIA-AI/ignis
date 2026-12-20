@@ -171,8 +171,8 @@ export abstract class AbstractGRPCController<
       const configs = this.getRouteConfigs({ configs: rpcMetadata });
 
       this.bindRoute({ configs }).to({
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the method is found by its decorated name; it is checked to be a function, and its signature is the decorator's promise
-        handler: (handler as TRPCHandler<unknown, unknown, RouteEnv>).bind(this),
+        // The signature of a decorated method is the decorator's promise; `bind` answers `any`.
+        handler: handler.bind(this),
       });
 
       logger.debug(

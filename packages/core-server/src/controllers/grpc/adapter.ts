@@ -251,8 +251,8 @@ export class GRPCRequestAdapter<
   private async open(opts: IRPCCall<RouteEnv>) {
     const { definition, rpc } = opts;
     const honoContext = this.readContext({ rpc });
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Hono's context is what runs; `TRouteContext` is built on it but declares `json` and `req.valid` differently, so it is no subtype
-    const context = honoContext as TRouteContext<RouteEnv>;
+    // Hono's context is what runs; `TRouteContext` is built on it but declares `json` and `req.valid` differently.
+    const context: TRouteContext<RouteEnv> = honoContext;
 
     await this.passMiddlewares({ context, middlewares: definition.middlewares });
 

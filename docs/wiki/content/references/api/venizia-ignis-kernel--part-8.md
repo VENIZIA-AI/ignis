@@ -787,10 +787,10 @@ Source: `packages/kernel/src/datasources/common/types.ts`
 
 *type*
 
-A datasource named by its class, or by the string a repository named it with.
+A datasource named by its class, or by the string a repository named it with. Only a map key and a name are read, so any class, `this.constructor` included, names it.
 
 ```ts
-export type TDataSourceRef = string | TClass<IDataSource>;
+export type TDataSourceRef = string | Function;
 ```
 
 Source: `packages/kernel/src/helpers/inversion/registries/datasource.registry.ts`

@@ -12,8 +12,8 @@ export class DrizzleResult {
 
     // postgres-js: the result IS the row list.
     if (Array.isArray(result)) {
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the row type of its own SQL; only the list itself is checked
-      return result as TRow[];
+      // The caller names the row type of its own SQL; only the list itself is checked.
+      return result;
     }
 
     if (typeof result !== 'object') {
@@ -26,8 +26,8 @@ export class DrizzleResult {
     const rows: unknown = 'rows' in result ? result.rows : undefined;
 
     if (Array.isArray(rows)) {
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the row type of its own SQL; only the list itself is checked
-      return rows as TRow[];
+      // The caller names the row type of its own SQL; only the list itself is checked.
+      return rows;
     }
 
     throw getError({
