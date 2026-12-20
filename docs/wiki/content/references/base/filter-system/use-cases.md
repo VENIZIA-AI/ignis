@@ -1,41 +1,85 @@
 ---
 title: Use Case Gallery
-description: Real-world filter examples with corresponding SQL
+description: Real-world filter examples with corresponding PostgreSQL SQL
 difficulty: intermediate
 ---
 
 # Use Case Gallery
 
-Runnable `filter` objects, paired with the SQL `FilterBuilder` produces for them. Copy the shape closest to what you need. For the operators themselves, start at the [Filter System Overview](./).
+Runnable `filter` objects paired with the PostgreSQL SQL `FilterBuilder` emits. Copy the shape closest to your query. For operator details, start at the [Filter System Overview](./).
 
 > [!NOTE]
-> Every `find()` emits a `LIMIT`. A filter that omits `limit` gets `settings.query.limit.default ?? 10`, so the examples below that set no `limit` still come back capped at 10 rows. See [Fields, Ordering & Pagination](./fields-order-pagination#default-limit-resolution).
+> Every `find()` emits a `LIMIT`. A filter that omits `limit` gets `settings.query.limit.default ?? 10`, so examples below without `limit` still return at most 10 rows. See [Default limit resolution](./fields-order-pagination#default-limit-resolution).
+
+The SQL under each example is the real output of `PostgresFilterBuilder` and Drizzle's PostgreSQL dialect for a sample schema with snake_case column names, split over lines for reading. Values are bound as `$n` parameters and listed on the `params` line. Whenever `order` is given and the table has an `id` column, a trailing `"id" asc` is added as the tie-breaker. A read without `fields` selects every column, written out one by one. SQLite rejects array operators (`contains`, `containedBy`, `overlaps`) and `regexp`/`iregexp` with HTTP `501`, maps `ilike`/`nilike` to `LIKE`/`NOT LIKE`, and uses `json_extract` for JSON paths without numeric casting.
+
+## Shared example declarations
+
+Later snippets assume these repositories and types are declared in your app:
+
+```typescript
+import type {
+  documentTable,
+  eventTable,
+  orderTable,
+  productTable,
+  recordTable,
+  taskTable,
+  userTable,
+} from '#src/schemas';
+import type { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
+import type { TTableObject } from '@venizia/ignis-connectors/relational';
+
+type TDocumentSchema = TTableObject<typeof documentTable>;
+type TProductSchema = TTableObject<typeof productTable>;
+type User = TTableObject<typeof userTable>;
+
+declare const repository: DefaultCRUDRepository<typeof recordTable>;
+declare const productRepository: DefaultCRUDRepository<typeof productTable>;
+declare const userRepository: DefaultCRUDRepository<typeof userTable>;
+declare const taskRepository: DefaultCRUDRepository<typeof taskTable>;
+declare const eventRepository: DefaultCRUDRepository<typeof eventTable>;
+declare const orderRepository: DefaultCRUDRepository<typeof orderTable>;
+declare const documentRepository: DefaultCRUDRepository<typeof documentTable>;
+declare const currentUserId: string;
+declare const currentUser: User & { role: string; teamIds: string[] };
+```
 
 ## Soft delete
 
-Goal: return only non-deleted rows, or only deleted ones.
+Return only non-deleted rows, or only soft-deleted ones.
 
 ```typescript
 // Active (non-deleted) records
 const activeRecords = await repository.find({
   filter: { where: { deletedAt: { is: null } } },
 });
-// SQL: SELECT * FROM "Record" WHERE "deleted_at" IS NULL LIMIT 10
+// SQL (PostgreSQL; values are bound as $n parameters):
+// select <every column of the table, listed one by one>
+// from "Record"
+// where "Record"."deleted_at" is null
+// limit $1
+// params: [10]
 
-// ONLY soft-deleted records
+// Only soft-deleted records
 const deletedRecords = await repository.find({
   filter: { where: { deletedAt: { isn: null } } },
 });
-// SQL: SELECT * FROM "Record" WHERE "deleted_at" IS NOT NULL LIMIT 10
+// SQL (PostgreSQL; values are bound as $n parameters):
+// select <every column of the table, listed one by one>
+// from "Record"
+// where "Record"."deleted_at" is not null
+// limit $1
+// params: [10]
 ```
 
-Notice: `is`/`isn` against a nullable timestamp is the whole pattern - no separate `deleted: boolean` column needed.
+`is` and `isn` against a nullable timestamp avoid a separate `deleted: boolean` column.
 
-If every query on a model should exclude deleted rows, encode this once as `settings.query.filter` instead of repeating it at every call site. See [Default Filter](./default-filter).
+If every query on a model should exclude deleted rows, configure `settings.query.filter` once instead of repeating it. See [Default Filter](./default-filter).
 
 ## E-commerce product search
 
-Goal: a price range, a minimum quantity, and a status, sorted and paged for a listing page.
+Filter by price range, stock, and status, sorted and paged for a listing page.
 
 ```typescript
 const products = await productRepository.find({
@@ -52,22 +96,20 @@ const products = await productRepository.find({
   },
 });
 
-// SQL:
-// SELECT "id", "name", "price", "rating", "image_url"
-// FROM "Product"
-// WHERE "category" = 'electronics'
-//   AND "price" BETWEEN 100 AND 500
-//   AND "quantity" > 0
-//   AND "status" = 'active'
-// ORDER BY "rating" DESC, "review_count" DESC
-// LIMIT 24
+// SQL (PostgreSQL; values are bound as $n parameters):
+// select "id", "name", "price", "rating", "image_url"
+// from "Product"
+// where ("Product"."category" = $1 and "Product"."price" between $2 and $3 and "Product"."quantity" > $4 and "Product"."status" = $5)
+// order by "Product"."rating" desc, "Product"."review_count" desc, "Product"."id" asc
+// limit $6
+// params: ["electronics", 100, 500, 0, "active", 24]
 ```
 
-Notice: four `where` keys AND-compose automatically - no explicit `and` needed for a flat condition list.
+Four `where` keys AND-compose automatically; no explicit `and` is needed for a flat condition list.
 
 ## Admin dashboard: recent users
 
-Goal: users created in the last 30 days, excluding banned or suspended accounts, with a verified email.
+Find users created in the last 30 days, excluding banned or suspended accounts, with a verified email.
 
 ```typescript
 const thirtyDaysAgo = new Date();
@@ -86,23 +128,25 @@ const recentUsers = await userRepository.find({
   },
 });
 
-// SQL:
-// SELECT "id", "email", "name", "created_at", "status"
-// FROM "User"
-// WHERE "created_at" >= '2024-12-01T00:00:00.000Z'
-//   AND "status" NOT IN ('banned', 'suspended')
-//   AND "email_verified_at" IS NOT NULL
-// ORDER BY "created_at" DESC
-// LIMIT 50
+// SQL (PostgreSQL; values are bound as $n parameters):
+// select "id", "email", "name", "created_at", "status"
+// from "User"
+// where ("User"."created_at" >= $1 and "User"."status" not in ($2, $3) and "User"."email_verified_at" is not null)
+// order by "User"."created_at" desc, "User"."id" asc
+// limit $4
+// params: ["2026-11-20T00:00:00.000Z", "banned", "suspended", 50]
+// (transcript run with thirtyDaysAgo = 2026-11-20T00:00:00.000Z)
 ```
 
-Notice: `nin` on `status` silently drops any row where `status` is `NULL`. See [Tips & Edge Cases](./tips) before relying on this for a nullable column.
+`nin` on `status` silently drops any row where `status` is `NULL`. See [Tips & Edge Cases](./tips) before using it on a nullable column.
 
 ## Multi-tenant isolation at the call site
 
-`settings.query.filter` (see [Default Filter](./default-filter)) is the model-level way to enforce a tenant scope. The alternative below is a helper that injects `tenantId` at every call site instead. Use it when tenant isolation is a caller concern, not a per-model constant.
+`settings.query.filter` (see [Default Filter](./default-filter)) enforces a tenant scope at the model level. Use the helper below when tenant isolation is a caller concern rather than a per-model constant.
 
 ```typescript
+import type { TFilter } from '@venizia/ignis-filter';
+
 const getTenantProducts = (tenantId: string, filter: TFilter<TProductSchema>) =>
   productRepository.find({
     filter: {
@@ -117,18 +161,20 @@ await getTenantProducts('tenant-abc', {
   limit: 20,
 });
 
-// SQL:
-// SELECT * FROM "Product"
-// WHERE "category" = 'electronics' AND "tenant_id" = 'tenant-abc' AND "deleted_at" IS NULL
-// ORDER BY "created_at" DESC
-// LIMIT 20
+// SQL (PostgreSQL; values are bound as $n parameters):
+// select <every column of the table, listed one by one>
+// from "Product"
+// where ("Product"."category" = $1 and "Product"."tenant_id" = $2 and "Product"."deleted_at" is null)
+// order by "Product"."created_at" desc, "Product"."id" asc
+// limit $3
+// params: ["electronics", "tenant-abc", 20]
 ```
 
-Notice: this is a plain object spread, not `mergeFilter`'s narrowing merge - `tenantId`/`deletedAt` overwrite same-named keys from `filter.where` because they're spread last.
+This is a plain object spread, not `mergeFilter`'s narrowing merge. `tenantId` and `deletedAt` overwrite same-named keys from `filter.where` because they are spread last.
 
 ## Task management: priority tags
 
-Goal: open tasks assigned to the current user that carry an urgent or high-priority tag, with the parent project loaded.
+Load open tasks assigned to the current user that carry an urgent or high-priority tag, with the parent project included.
 
 ```typescript
 const priorityTasks = await taskRepository.find({
@@ -143,24 +189,27 @@ const priorityTasks = await taskRepository.find({
   },
 });
 
-// SQL:
-// SELECT "Task".*
-// FROM "Task"
-// WHERE "status" NOT IN ('completed', 'cancelled')
-//   AND "tags"::text[] && ARRAY['urgent', 'high-priority']::text[]
-//   AND "assignee_id" = 'user-123'
-// ORDER BY "due_date" ASC, "created_at" ASC
-// LIMIT 10
-//
-// -- Separate query for relation:
-// SELECT * FROM "Project" WHERE "id" IN (...)
+// SQL (PostgreSQL, abridged where marked with "..."; values are bound as $n parameters).
+// One statement: the Task read is a derived table, and `project` is a correlated subquery that returns its row as JSON.
+// select "__ignis_a0"."__ignis_c0_0", ..., "__ignis_a0"."__ignis_c0_6",
+//   ((select json_build_array("__ignis_a1"."__ignis_c1_0", ...)
+//     from (select "Project"."id" as "__ignis_c1_0", ... from "Project"
+//           where ("Project"."id" = "__ignis_a0"."__ignis_k0_0") limit $1) as "__ignis_a1"))::text
+// from (select "Task"."id" as "__ignis_c0_0", ... from "Task"
+//       where (("Task"."status" not in ($2, $3)
+//         and "Task"."tags"::text[] && ARRAY[$4, $5]::text[]
+//         and "Task"."assignee_id" = $6))
+//       order by "Task"."due_date" asc, "Task"."created_at" asc, "Task"."id" asc
+//       limit $7) as "__ignis_a0"
+// order by "__ignis_a0"."__ignis_o0_0" asc, "__ignis_a0"."__ignis_o0_1" asc, "__ignis_a0"."__ignis_o0_2" asc
+// params: [1, "completed", "cancelled", "urgent", "high-priority", "user-123", 10]
 ```
 
-Notice: `include` runs as a separate query, not a SQL `JOIN` - see [Relations & Includes](../repositories/relations).
+`include` runs in the same statement: each relation is a correlated subquery that returns its rows as JSON (`json_build_array` and `array_to_json` on PostgreSQL, `json_array` and `json_group_array` on SQLite), not a SQL `JOIN` and not a second query. A to-many relation without its own `limit` gets its model's default limit (10 unless `settings.query.limit.default` says otherwise). See [Relations & Includes](../repositories/relations).
 
 ## Date range queries
 
-Goal: a closed window (a specific week) versus a rolling window (the last 7 days).
+Query a closed window (a specific week) or a rolling window (the last 7 days).
 
 ```typescript
 const startOfWeek = new Date('2024-12-29');
@@ -172,7 +221,13 @@ const weekEvents = await eventRepository.find({
     order: ['eventDate ASC'],
   },
 });
-// SQL: SELECT * FROM "Event" WHERE "event_date" BETWEEN '2024-12-29' AND '2025-01-04' ORDER BY "event_date" ASC LIMIT 10
+// SQL (PostgreSQL; values are bound as $n parameters):
+// select <every column of the table, listed one by one>
+// from "Event"
+// where "Event"."event_date" between $1 and $2
+// order by "Event"."event_date" asc, "Event"."id" asc
+// limit $3
+// params: ["2024-12-29T00:00:00.000Z", "2025-01-04T00:00:00.000Z", 10]
 ```
 
 ```typescript
@@ -190,15 +245,19 @@ const recentOrders = await orderRepository.find({
     limit: 100,
   },
 });
-// SQL:
-// SELECT * FROM "Order"
-// WHERE "created_at" >= '2024-12-24T00:00:00.000Z' AND "status" IN ('completed', 'shipped') AND "total" >= 100
-// ORDER BY "total" DESC LIMIT 100
+// SQL (PostgreSQL; values are bound as $n parameters):
+// select <every column of the table, listed one by one>
+// from "Order"
+// where ("Order"."created_at" >= $1 and "Order"."status" in ($2, $3) and "Order"."total" >= $4)
+// order by "Order"."total" desc, "Order"."id" asc
+// limit $5
+// params: ["2026-12-13T00:00:00.000Z", "completed", "shipped", 100, 100]
+// (transcript run with sevenDaysAgo = 2026-12-13T00:00:00.000Z)
 ```
 
-Notice: `between` needs exactly two elements - `FilterBuilder` throws on any other array length.
+`between` requires exactly two elements; `FilterBuilder` throws on any other array length.
 
-A request cannot send a `Date`, so an HTTP caller writes the same window with strings or numbers; the filter builder parses them (see [Timestamp and date values](./index#timestamp-and-date-values)).
+JSON requests cannot send a `Date`, so HTTP callers send strings or epoch milliseconds instead (see [Timestamp and date values](./#timestamp-and-date-values)):
 
 ```json
 { "where": { "eventDate": { "between": ["2024-12-29", "2025-01-04T23:59:59Z"] } } }
@@ -206,7 +265,7 @@ A request cannot send a `Date`, so an HTTP caller writes the same window with st
 
 ## Inventory low-stock alert
 
-Goal: active products at or under a reorder threshold, flagged critical below 5 units or fast-moving stock at 10 or fewer.
+Find active products at or under a reorder threshold, flagged critical below 5 units or fast-moving stock at 10 or fewer.
 
 ```typescript
 const lowStockProducts = await productRepository.find({
@@ -225,28 +284,27 @@ const lowStockProducts = await productRepository.find({
   },
 });
 
-// SQL:
-// SELECT "id", "name", "quantity", "metadata"
-// FROM "Product"
-// WHERE "status" = 'active'
-//   AND "quantity" <= 10
-//   AND "Product"."metadata" #>> '{"reorderPoint"}' IS NOT NULL
-//   AND (
-//     "quantity" < 5
-//     OR ("quantity" <= 10 AND "Product"."metadata" #>> '{"fastMoving"}' = 'true')
-//   )
-// ORDER BY "quantity" ASC
-// LIMIT 10
+// SQL (PostgreSQL; values are bound as $n parameters):
+// select "id", "name", "quantity", "metadata"
+// from "Product"
+// where ("Product"."status" = $1 and "Product"."quantity" <= $2 and "Product"."metadata" #>> '{"reorderPoint"}' is not null and ("Product"."quantity" < $3 or ("Product"."quantity" <= $4 and "Product"."metadata" #>> '{"fastMoving"}' = $5)))
+// order by "Product"."quantity" asc, "Product"."id" asc
+// limit $6
+// params: ["active", 10, 5, 10, true, 10]
 ```
 
-Notice: `or` nests an `and` group one level deep - `FilterBuilder` recurses through logical groups, so nesting depth is not limited to one.
+`FilterBuilder` recurses through logical groups, so nesting is not limited to one level (HTTP requests are capped at depth `20` by `WhereDepthGuard`).
 
 ## Complex authorization filter
 
-Goal: an admin sees everything; everyone else sees only what they own, what is public, or what is shared with them.
+Admins see everything; other users see only rows they own, public rows, or rows shared with them.
 
 ```typescript
-const getAuthorizedFilter = (user: User): TWhere<TDocumentSchema> => {
+import type { TWhere } from '@venizia/ignis-filter';
+
+const getAuthorizedFilter = (
+  user: User & { role: string; teamIds: string[] },
+): TWhere<TDocumentSchema> => {
   if (user.role === 'admin') {
     return { deletedAt: { is: null } };
   }
@@ -266,25 +324,24 @@ const documents = await documentRepository.find({
   filter: { where: getAuthorizedFilter(currentUser), order: ['updatedAt DESC'], limit: 100 },
 });
 
-// SQL (regular user):
-// SELECT * FROM "Document"
-// WHERE "deleted_at" IS NULL
-//   AND (
-//     "owner_id" = 'user-123'
-//     OR "is_public" = true
-//     OR "shared_with_teams"::text[] && ARRAY['team-1', 'team-2']::text[]
-//     OR "shared_with_users"::text[] @> ARRAY['user-123']::text[]
-//   )
-// ORDER BY "updated_at" DESC LIMIT 100
+// SQL (regular user; PostgreSQL, values bound as $n parameters):
+// select <every column of the table, listed one by one>
+// from "Document"
+// where ("Document"."deleted_at" is null and ("Document"."owner_id" = $1 or "Document"."is_public" = $2 or "Document"."shared_with_teams"::text[] && ARRAY[$3, $4]::text[] or "Document"."shared_with_users"::text[] @> ARRAY[$5]::text[]))
+// order by "Document"."updated_at" desc, "Document"."id" asc
+// limit $6
+// params: ["user-123", true, "team-1", "team-2", "user-123", 100]
 ```
 
-Notice: a plain TypeScript function builds the `where`, branching on role. A filter is a normal object, not a DSL with its own control flow.
+A plain TypeScript function builds the `where` object by branching on role. A filter is data, not a DSL with control flow.
 
 ## Full-text search with metadata
 
-Goal: assemble a `where` clause from optional caller input, adding a key only when the caller supplied it.
+Assemble a `where` clause from optional caller input, adding each condition only when supplied.
 
 ```typescript
+import type { TWhere } from '@venizia/ignis-filter';
+
 const searchProducts = async (
   query: string,
   filters: { minRating?: number; maxPrice?: number; categories?: string[] },
@@ -309,24 +366,24 @@ const searchProducts = async (
 
 // searchProducts('wireless', { minRating: 4, maxPrice: 200, categories: ['electronics'] })
 //
-// SQL:
-// SELECT * FROM "Product"
-// WHERE "status" = 'active'
-//   AND "deleted_at" IS NULL
-//   AND ("name" ILIKE '%wireless%' OR "description" ILIKE '%wireless%' OR "Product"."metadata" #>> '{"keywords"}' ILIKE '%wireless%')
-//   AND "rating" >= 4
-//   AND "price" <= 200
-//   AND "categories"::text[] @> ARRAY['electronics']::text[]
-// ORDER BY "rating" DESC, "created_at" DESC LIMIT 50
+// SQL (PostgreSQL; values are bound as $n parameters):
+// select <every column of the table, listed one by one>
+// from "Product"
+// where ("Product"."status" = $1 and "Product"."deleted_at" is null and ("Product"."name" ilike $2 or "Product"."description" ilike $3 or "Product"."metadata" #>> '{"keywords"}' ilike $4) and "Product"."rating" >= $5 and "Product"."price" <= $6 and "Product"."categories"::text[] @> ARRAY[$7]::text[])
+// order by "Product"."rating" desc, "Product"."created_at" desc, "Product"."id" asc
+// limit $8
+// params: ["active", "%wireless%", "%wireless%", "%wireless%", 4, 200, "electronics", 50]
 ```
 
-Notice: `ilike` reaches into a JSON path (`'metadata.keywords'`) the same way it reaches a top-level column.
+`ilike` reaches into a JSON path (`'metadata.keywords'`) the same way it reaches a top-level column.
 
 ## Everything at once
 
-Every operator family, a JSON path, a three-way `or`, and a scoped relation include - all in one filter. This is the ceiling of what a single `TFilter` can express.
+Combine every operator family, a JSON path, a three-way `or`, and a scoped relation include in one `TFilter`.
 
 ```typescript
+import type { TFilter } from '@venizia/ignis-filter';
+
 const massiveFilter: TFilter<TProductSchema> = {
   where: {
     status: 'active',
@@ -355,53 +412,31 @@ const massiveFilter: TFilter<TProductSchema> = {
   limit: 20,
   skip: 0,
   include: [
-    { relation: 'category' },
+    { relation: 'brand' },
     { relation: 'reviews', scope: { where: { rating: { gte: 4 } }, order: ['createdAt DESC'], limit: 5 } },
   ],
 };
 
 const products = await productRepository.find({ filter: massiveFilter });
 
-// SQL:
-// SELECT "id", "name", "price", "rating", "tags", "metadata"
-// FROM "Product"
-// WHERE "status" = 'active'
-//   AND "deleted_at" IS NULL
-//   AND "price" >= 50 AND "price" <= 500
-//   AND "quantity" > 0
-//   AND "tags"::text[] @> ARRAY['electronics', 'portable']::text[]
-//   AND CASE WHEN ("Product"."metadata" #>> '{"priority"}') ~ '^-?[0-9]+(\.[0-9]+)?$'
-//       THEN ("Product"."metadata" #>> '{"priority"}')::numeric ELSE NULL END >= 3
-//   AND "Product"."metadata" #>> '{"features","wireless"}' = 'true'
-//   AND (
-//     "rating" >= 4.5
-//     OR ("is_featured" = true AND "Product"."metadata" #>> '{"promotion","active"}' = 'true'
-//         AND CASE WHEN ("Product"."metadata" #>> '{"promotion","discount"}') ~ '^-?[0-9]+(\.[0-9]+)?$'
-//             THEN ("Product"."metadata" #>> '{"promotion","discount"}')::numeric ELSE NULL END >= 20)
-//     OR ("created_at" >= '2024-12-01T00:00:00.000Z' AND "Product"."metadata" #>> '{"isNewArrival"}' = 'true')
-//   )
-//   AND "category" NOT IN ('discontinued', 'recalled')
-//   AND "suppliers"::text[] && ARRAY['supplier-a', 'supplier-b']::text[]
-// ORDER BY "Product"."metadata" #> '{"priority"}' DESC, "rating" DESC, "created_at" DESC
-// LIMIT 20 OFFSET 0
+// SQL of the read without `include` (PostgreSQL; values are bound as $n parameters):
+// select "id", "name", "price", "rating", "tags", "metadata"
+// from "Product"
+// where ("Product"."status" = $1 and "Product"."deleted_at" is null and "Product"."price" >= $2 and "Product"."price" <= $3 and "Product"."quantity" > $4 and "Product"."tags"::text[] @> ARRAY[$5, $6]::text[] and CASE WHEN ("Product"."metadata" #>> '{"priority"}') ~ '^-?[0-9]+(\.[0-9]+)?$' THEN ("Product"."metadata" #>> '{"priority"}')::numeric ELSE NULL END >= $7 and "Product"."metadata" #>> '{"features","wireless"}' = $8 and ("Product"."rating" >= $9 or ("Product"."is_featured" = $10 and "Product"."metadata" #>> '{"promotion","active"}' = $11 and CASE WHEN ("Product"."metadata" #>> '{"promotion","discount"}') ~ '^-?[0-9]+(\.[0-9]+)?$' THEN ("Product"."metadata" #>> '{"promotion","discount"}')::numeric ELSE NULL END >= $12) or ("Product"."created_at" >= $13 and "Product"."metadata" #>> '{"isNewArrival"}' = $14)) and "Product"."category" not in ($15, $16) and "Product"."suppliers"::text[] && ARRAY[$17, $18]::text[])
+// order by "Product"."metadata" #> '{"priority"}' DESC, "Product"."rating" desc, "Product"."created_at" desc, "Product"."id" asc
+// limit $19
+// params: ["active", 50, 500, 0, "electronics", "portable", 3, true, 4.5, true, true, 20, "2024-12-01T00:00:00.000Z", true, "discontinued", "recalled", "supplier-a", "supplier-b", 20]
 //
-// -- Separate queries for relations:
-// SELECT * FROM "Category" WHERE "id" IN (...)
-// SELECT * FROM "Review" WHERE "product_id" IN (...) AND "rating" >= 4 ORDER BY "created_at" DESC LIMIT 5
+// The two `include` entries wrap this read as a derived table with one correlated subquery each, the way the Task example above shows.
+// Those subqueries were not run for this page.
 ```
 
-Notice: `'metadata.priority': { gte: 3 }` gets the numeric `CASE` cast because the operand is a number. `'metadata.isNewArrival': true` does not, because it compares as text. See [Tips & Edge Cases](./tips) for the full casting rule.
+`'metadata.priority': { gte: 3 }` gets the numeric `CASE` cast because its operand is a number. `'metadata.isNewArrival': true` compares as text. See [Tips & Edge Cases](./tips) for the casting rule.
 
-Notice too: `"Product"."metadata"` carries the table qualifier, the same as a plain column would in a join - this examples list simplifies plain columns to their bare name for readability, but every column, JSON path included, actually renders qualified.
-
+`"Product"."metadata"` carries the table qualifier just like a plain column in a join.
 ## See also
 
-- [Filter System Overview](./) - the `filter` shape and every `where` operator family
-- [Default Filter](./default-filter) - model-level scoping instead of the call-site pattern shown above
-- [Application Usage](./application-usage) - how a filter reaches the repository from an HTTP request
-- [Tips & Edge Cases](./tips) - `NULL` handling, empty-array semantics, and other gotchas that show up in filters like these
-
-**Files:**
-
-- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder`, translates `TFilter` to Drizzle/SQL
-- [`packages/connectors/src/relational/postgres/query/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/query/operators.ts) - `PostgresQueryOperators.FNS`, per-operator SQL builders
+- [Filter System Overview](./): the `filter` shape and every `where` operator family
+- [Default Filter](./default-filter): model-level scoping instead of call-site spreading
+- [Application Usage](./application-usage): how a filter reaches the repository from an HTTP request
+- [Tips & Edge Cases](./tips): `NULL` handling, empty-array semantics, and common gotchas

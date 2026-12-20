@@ -6,103 +6,98 @@ difficulty: intermediate
 
 # Pattern Matching Operators
 
-Matches string fields against SQL `LIKE` patterns or POSIX regular expressions.
+Pattern matching operators test string fields against SQL `LIKE` patterns or POSIX regular expressions.
 
 | Operator | SQL | Meaning |
-|----------|-----|---------|
-| `like` | `LIKE` | Case-sensitive pattern match |
-| `nlike` | `NOT LIKE` | Negated case-sensitive pattern match |
-| `ilike` | `ILIKE` | Case-insensitive pattern match |
-| `nilike` | `NOT ILIKE` | Negated case-insensitive pattern match |
+|---|---|---|
+| `like` | `LIKE` | Case-sensitive pattern match (ASCII case-insensitive on SQLite) |
+| `nlike` | `NOT LIKE` | Negated pattern match |
+| `ilike` | `ILIKE` / `LIKE` | Case-insensitive match (`LIKE` on SQLite) |
+| `nilike` | `NOT ILIKE` / `NOT LIKE` | Negated case-insensitive match (`NOT LIKE` on SQLite) |
 | `regexp` | `~` | Case-sensitive POSIX regex match (PostgreSQL only) |
 | `iregexp` | `~*` | Case-insensitive POSIX regex match (PostgreSQL only) |
 
 > [!NOTE] On SQLite
-> `ilike`/`nilike` map to `LIKE`/`NOT LIKE`, because SQLite's own `LIKE` is already ASCII case-insensitive. It is `like` that widens there, not `ilike` that is missing. `regexp`/`iregexp` are rejected with a clear error: SQLite defines no `regexp()` function and libsql registers none, so accepting them would fail at execution on a query that looked accepted.
+> `ilike` and `nilike` map to `LIKE` and `NOT LIKE`, because SQLite's own `LIKE` is already ASCII case-insensitive. It is `like` that widens on SQLite, not `ilike` that is missing. `regexp` and `iregexp` are rejected with **HTTP 501** (`CoreErrorCodes.NOT_SUPPORTED`) because SQLite defines no `regexp()` function and libsql registers none.
 
 ## like
 
 ```typescript
-{ where: { email: { like: '%@gmail.com' } } }
+// filter.where value
+const where = { email: { like: '%@gmail.com' } };
 // SQL: WHERE "email" LIKE '%@gmail.com'
 ```
 
-**Notice:** `%` matches any sequence of characters (including none); `_` matches exactly one character.
+`%` matches any sequence of characters (including none), and `_` matches exactly one character.
 
 **Edge cases:**
-- A `null` operand compiles to `LIKE NULL`, which is never true - no rows match.
-- Case sensitivity follows the column's collation; the default is case-sensitive.
+- A `null` operand compiles to `LIKE NULL`, which is never true and matches no rows.
+- On PostgreSQL, case sensitivity follows the column's collation (default is case-sensitive). On SQLite, `LIKE` is ASCII case-insensitive.
 
 ## nlike
 
 ```typescript
-{ where: { email: { nlike: '%@test.com' } } }
+// filter.where value
+const where = { email: { nlike: '%@test.com' } };
 // SQL: WHERE "email" NOT LIKE '%@test.com'
 ```
 
-**Notice:** `NOT LIKE` excludes rows where the column is `NULL`, the same as `NOT IN`.
-
-**Edge cases:**
-- Same pattern-character rules as `like`.
+`NOT LIKE` excludes rows where the column is `NULL`, just like `NOT IN`. It uses the same wildcard rules as `like`.
 
 ## ilike
 
 ```typescript
-{ where: { name: { ilike: '%john%' } } }
-// SQL: WHERE "name" ILIKE '%john%'
+// filter.where value
+const where = { name: { ilike: '%john%' } };
+// PostgreSQL SQL: WHERE "name" ILIKE '%john%'
+// SQLite SQL:     WHERE "name" like '%john%'
 ```
 
-**Notice:** matches `'John'`, `'JOHN'`, and `'john'` alike.
+Matches `'John'`, `'JOHN'`, and `'john'` alike.
 
 **Edge cases:**
-- `ILIKE` is a PostgreSQL extension, not standard SQL. The SQLite dialect maps `ilike` to `LIKE`, which is ASCII case-insensitive there anyway. The residual gap is non-ASCII: `'ÉCOLE' LIKE 'é%'` is false without ICU.
-- Same pattern-character rules as `like`.
+- `ILIKE` is a PostgreSQL extension. SQLite maps `ilike` to `LIKE`, which is ASCII case-insensitive. Non-ASCII comparisons such as `'ÉCOLE' LIKE 'é%'` evaluate to false without ICU.
 
 ## nilike
 
 ```typescript
-{ where: { email: { nilike: '%@example%' } } }
-// SQL: WHERE NOT ("email" ILIKE '%@example%')
+// filter.where value
+const where = { email: { nilike: '%@example%' } };
+// PostgreSQL SQL: WHERE NOT "email" ILIKE '%@example%'
+// SQLite SQL:     WHERE "email" not like '%@example%'
 ```
 
-**Notice:** built as a negated `ILIKE`, not a dedicated SQL operator.
+PostgreSQL builds `nilike` as a negated `ILIKE`; SQLite emits `not like`.
 
 **Edge cases:**
-- Same `NULL`-excludes-nothing behavior as `nlike`.
+- Same `NULL` exclusion behavior as `nlike`.
 
 ## regexp
 
 ```typescript
-{ where: { code: { regexp: '^[A-Z]' } } }
-// SQL: WHERE "code" ~ '^[A-Z]'
+// filter.where value
+const where = { code: { regexp: '^[A-Z]' } };
+// PostgreSQL SQL: WHERE "code" ~ '^[A-Z]'
 ```
 
-**Notice:** `~` is PostgreSQL's case-sensitive POSIX regex operator.
+`~` is PostgreSQL's case-sensitive POSIX regex operator. SQLite rejects it with HTTP `501` (`CoreErrorCodes.NOT_SUPPORTED`).
 
 **Edge cases:**
-- Escape backslashes in TypeScript strings: `\\d` for regex `\d`.
-- No shape validation - any string operand is passed through as the pattern.
+- Escape backslashes in TypeScript strings: write `'\\d'` for regex `\d`.
+- Any string operand is passed through as the pattern without shape validation.
 
 ## iregexp
 
 ```typescript
-{ where: { name: { iregexp: '^john' } } }
-// SQL: WHERE "name" ~* '^john'
+// filter.where value
+const where = { name: { iregexp: '^john' } };
+// PostgreSQL SQL: WHERE "name" ~* '^john'
 ```
 
-**Notice:** same as `regexp`, but case-insensitive (`~*`).
-
-**Edge cases:**
-- Matches `'John Doe'`, `'JOHN SMITH'`, and `'john'` alike.
+Same as `regexp`, but case-insensitive (`~*`). Matches `'John Doe'`, `'JOHN SMITH'`, and `'john'`. SQLite rejects it with HTTP `501` (`CoreErrorCodes.NOT_SUPPORTED`).
 
 ## See also
 
-- [Filter System Overview](./) - the `filter` shape and the full `where` operator table
-- [JSON Filtering](./json-filtering) - pattern operators also work on a `'column.path'` key, with no numeric casting
-- [Quick Reference](./quick-reference) - every operator, one line each
-
-**Files:**
-
-- [`packages/connectors/src/relational/postgres/query/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/query/operators.ts) - `PostgresQueryOperators.FNS`, per-operator SQL builders
-- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder`, translates `TFilter` to Drizzle/SQL
-- [`packages/filter/src/common/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/operators.ts) - `QueryOperators` constants
+- [Filter System Overview](./): the `filter` shape and full `where` operator table
+- [JSON Filtering](./json-filtering): pattern operators also work on `'column.path'` keys without numeric casting
+- [Quick Reference](./quick-reference): every operator on one page

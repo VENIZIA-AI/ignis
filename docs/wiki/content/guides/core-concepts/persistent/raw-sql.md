@@ -5,10 +5,10 @@ An analytics engine beside your main database (ClickHouse, DuckDB, BigQuery) onl
 The engine below is made up. Replace its client and connector with yours. This code runs in the test suite, in [`sql-only-engine.test.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/__tests__/relational/contracts/sql-only-engine.test.ts).
 
 ```typescript
-import { datasource, inject, service } from '@venizia/ignis-kernel';
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { AbstractRelationalDataSource } from '@venizia/ignis-connectors/relational';
 import type { IConnectorDriver } from '@venizia/ignis-connectors/relational';
+import { AbstractRelationalDataSource } from '@venizia/ignis-connectors/relational';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { datasource, inject, service } from '@venizia/ignis-kernel';
 
 /** The engine's own client: it takes SQL text and answers with rows. */
 class GizmoClient {
