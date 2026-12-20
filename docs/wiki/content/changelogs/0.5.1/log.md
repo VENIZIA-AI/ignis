@@ -81,6 +81,35 @@ IGNIS 0.5.1 makes the kernel usable from a browser app: the base classes and `Ar
 - **A peer that cannot load in a compiled binary says how to load it** `modular-compiled-message` (`@venizia/ignis-helpers`): inside a `bun build --compile` binary, `Modular.load`, `Modular.loadSync` and `Modular.assertInstalled` no longer tell you to install the package (it is installed; the binary has no `node_modules`). The error names the two ways out: import the package and pass it to `Modular.register({ modules })`, or, in an AOT build, `aotAllowCodeFromDisk: true` with `node_modules` next to the binary. `assertInstalled`, which a worker thread calls, names only the disk way.
 - **The lint script fails on a warning again** `lint-denies-warnings` (`@venizia/dev-configs`): the `lint` script of the app, lib and shared presets and the one `devz codemod lint-scripts` writes now end with `--max-warnings=0`, as `devz lint` failed on a warning. A project that ran the codemod from 0.5.1-7 or earlier adds the flag to `lint` by hand (a second run skips it); `lint:fix` stays without it.
 - **`devz codemod lint-scripts` writes the three-line lint config** `codemod-writes-lint-config` (`@venizia/dev-configs`): a package with no `.configs/linters/lint.toml` now gets one that points at `.configs/linters/oxlint.config.ts`, and that file (an import of `BaseLintConfig`, `BrowserLintConfig` or `ReactLintConfig` and `create()`) when it is missing too, in place of a `lint.toml` with a `node_modules/...` path. Files that exist are never touched; a project that already ran the codemod keeps the old path, which still works.
+- **`bun fmt` sorts imports in the app preset** `fmt-sort-imports` (`@venizia/ignis`): `.configs/formatters/fmt.toml` in the app preset and examples now includes `[fmt.sortImports]`.
+  - Order: `#src` and `@/` first, then `node:` builtins and external packages, then relative imports (no blank lines between groups).
+  - Leave one blank line between a file-header comment and the first import, or `bun fmt` treats it as that import's comment and moves it.
+  - Reaches new projects created from the preset only; existing projects keep their `.configs/formatters/fmt.toml`.
+  - To enable in an existing project, add the block below to `.configs/formatters/fmt.toml` and run `bun run fmt` in its own commit (delete the block and run `bun run fmt` to turn it off):
+
+  ```toml
+  [fmt.sortImports]
+  newlinesBetween = false
+  groups = [
+    [
+      "subpath",
+      "internal",
+    ],
+    [
+      "builtin",
+      "external",
+    ],
+    [
+      "parent",
+      "sibling",
+      "index",
+    ],
+    "unknown",
+  ]
+  ```
+- **IGNIS no longer ships or needs a `bunfig.toml`** `no-bunfig` (`@venizia/ignis`, `@venizia/dev-configs`): test preloads live in package, example and preset `"test"` scripts via `--preload @venizia/dev-configs/testing/tmpdir-preload`.
+  - The `@venizia/dev-configs/testing/tmpdir-preload` export is unchanged.
+  - Existing projects that want a `bunfig.toml` keep their own; no migration step is needed.
 
 ## Fixed
 - **A Kafka consumer's close() no longer waits for the driver without a limit** `kafka-consumer-close-bounded` (`@venizia/ignis-helpers`): `KafkaConsumerHelper.close()` waited for a `consume()` call still in flight while it reconnected, as long as the driver took to give up (15 s against a dead broker), whatever `shutdownTimeout` said, and `close({ isForce: true })` waited as well. A graceful `close()` now ends the stream, the consume loop and the client inside one `shutdownTimeout`, then, only if that runs out, force-closes the client for at most one more; a forced one does not wait for the loop at all and waits at most one `shutdownTimeout` for the client. The late end of that call is caught and only logged (your `onReconnectError` hook is not called for a consumer you closed), and a stream it still hands over is closed, so no unhandled rejection and no open connection is left. An error that ends the consume loop is now logged by `close()` instead of thrown from it.

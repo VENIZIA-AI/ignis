@@ -42,12 +42,12 @@ bun run server:dev                 # start dev server
 ```bash
 make test-all                             # every suite
 make test-core-server                     # one suite - the targets own the shared test flags
-cd packages/core-server && bun test       # the same suite, without those flags
+cd packages/core-server && bun run test   # the same suite, with the temp preload
 ```
 
 Every suite is TypeScript sources under the package's `src/__tests__/`, run directly - no compile
 step for the tests, and `.configs/builders/tsconfig.build.json` keeps them out of `dist/`. The make target sets `TEST_ENV` (`NODE_ENV=test`, logs in the gitignored `./app_data`); no
-`.env.test` is committed.
+`.env.test` is committed. All nine packages carry a `"test"` script with the temp preload (`bun run test <file>` works in each); a bare `bun test <file>` writes temp files to the caller's `TMPDIR`.
 
 `filter` is the only package with no suite of its own - it is covered indirectly through `kernel`
 and `core`. See [testing](/process/testing.md) for the full list of targets.
