@@ -2,30 +2,30 @@
 title: Duration Utility
 description: A unit vocabulary and conversion from a duration to milliseconds and seconds
 difficulty: beginner
-lastUpdated: 2026-12-18
 ---
 
 # Duration Utility
 
-A duration is `{ value, unit }` (`IDuration`). Every time option of IGNIS takes one. This turns it into milliseconds or seconds.
+A duration is `{ value, unit }` (`IDuration`). Time options across IGNIS accept one. `DurationUnits` defines the unit names, and `DurationMultipliers` converts an `IDuration` to milliseconds or whole seconds.
 
-## In one example
+## Quick Example
 
 ```typescript
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
 
-const gracePeriod = { value: 30, unit: DurationUnits.DAY };
+const gracePeriod: IDuration = { value: 30, unit: DurationUnits.DAY };
 
 DurationMultipliers.toMilliseconds(gracePeriod); // 2_592_000_000
 DurationMultipliers.requireSeconds({ duration: gracePeriod, name: 'gracePeriod' }); // 2_592_000
 ```
 
-Everything here is browser-pure, so it works unchanged in a Worker. Import from `@venizia/ignis-helpers/common`, or from the root barrel if you already depend on it.
+Everything here is browser-pure and runs unchanged in a Worker. Import from `@venizia/ignis-helpers/common` or from `@venizia/ignis-helpers`.
 
 ## Units
 
 | Constant | Value | Milliseconds |
-|---|---|---|
+| --- | --- | --- |
 | `DurationUnits.MILLISECOND` | `'millisecond'` | 1 |
 | `DurationUnits.SECOND` | `'second'` | 1 000 |
 | `DurationUnits.MINUTE` | `'minute'` | 60 000 |
@@ -35,28 +35,28 @@ Everything here is browser-pure, so it works unchanged in a Worker. Import from 
 | `DurationUnits.MONTH` | `'month'` | 2 592 000 000 |
 | `DurationUnits.YEAR` | `'year'` | 31 536 000 000 |
 
-`TDurationUnit` is the union of those eight values. `IDuration` is `{ value: number; unit: TDurationUnit }`. `DurationMultipliers` also exposes each length as a constant (`MILLISECOND`, `SECOND`, `MINUTE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `YEAR`) and the table `BY_UNIT`.
+- `TDurationUnit` is the union of these eight string values.
+- `IDuration` is `{ value: number; unit: TDurationUnit }` (`value` may be fractional).
+- `DurationMultipliers` also exposes each unit length as a static constant (`MILLISECOND`, `SECOND`, `MINUTE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `YEAR`) and the lookup map `BY_UNIT`.
 
-## Functions
+## Methods
 
-| Function | Signature | What it does |
-|---|---|---|
-| `DurationUnits.isValid` | `isValid(value: unknown): value is TDurationUnit` | `true` when `value` is one of the eight names. `DurationUnits.values()` lists them. |
-| `DurationMultipliers.toMilliseconds` | `toMilliseconds(opts: IDuration \| null): number \| null` | Converts a duration to milliseconds, rounded. `null` for an unknown unit or a non-finite value. |
-| `DurationMultipliers.requireMilliseconds` | `requireMilliseconds(opts: { duration: IDuration; name: string }): number` | The milliseconds of an option a component must have. Throws an error that names `name` for a negative, non-finite or unsafe duration. A positive value never rounds down to 0. |
-| `DurationMultipliers.requireSeconds` | `requireSeconds(opts: { duration: IDuration; name: string }): number` | The same, in whole seconds, for a library that reads seconds. A positive duration is at least 1. |
+| Method | Signature | Default | Behavior |
+| --- | --- | --- | --- |
+| `DurationUnits.isValid` | `isValid(value: unknown): value is TDurationUnit` | required | Returns `true` when `value` is one of the eight unit names. |
+| `DurationUnits.values` | `values(): readonly TDurationUnit[]` | none | Returns all eight unit names in order, smallest first. |
+| `DurationMultipliers.toMilliseconds` | `toMilliseconds(opts: IDuration \| null): number \| null` | required | Converts a duration to rounded whole milliseconds. Returns `null` for `null`, an unknown unit, or a non-finite value. |
+| `DurationMultipliers.requireMilliseconds` | `requireMilliseconds(opts: { duration: IDuration; name: string }): number` | required | Returns milliseconds for a required option. Throws on `null`, unknown unit, negative `value`, or non-safe integer result. |
+| `DurationMultipliers.requireSeconds` | `requireSeconds(opts: { duration: IDuration; name: string }): number` | required | Same as `requireMilliseconds`, rounded to nearest whole second. A positive duration never becomes `0`. |
 
-## A month is 30 days and a year is 365
+## Handling `null` from `toMilliseconds`
 
-These size a **window** - a grace period, a cache TTL, a near-expiry horizon. They are not calendar arithmetic.
-
-Adding `MONTH` to 31 January lands on 1 March in a leap year and 2 March otherwise. For a real calendar date, use [`TemporalHelper`](/extensions/helpers/temporal/): its `add()` moves a month on the calendar of a time zone.
-
-## `toMilliseconds` answers `null`, never throws
-
-An unknown unit or a `NaN` value returns `null`. A caller that wants an error raises its own, with its own context, or calls `requireMilliseconds`:
+`toMilliseconds` checks `DurationUnits.isValid(opts.unit)` before reading `BY_UNIT`, so prototype names such as `'constructor'` or `'toString'` return `null` instead of `Object.prototype` members. It never throws, so callers that want custom errors can check for `null` directly:
 
 ```typescript
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+
 const ttl = DurationMultipliers.toMilliseconds(config.cacheTTL);
 
 if (ttl === null) {
@@ -64,4 +64,22 @@ if (ttl === null) {
 }
 ```
 
-Zero is a real duration, not an absent one - `{ unit: 'day', value: 0 }` converts to `0`. A negative value converts too, so a caller deciding what a negative window means keeps that decision.
+- Zero is a valid duration: `{ unit: 'day', value: 0 }` converts to `0`.
+- Negative values convert in `toMilliseconds` so callers can interpret them, whereas `requireMilliseconds` and `requireSeconds` reject negative values.
+
+## Rounding and Error Behavior
+
+- `requireMilliseconds` never rounds a positive duration down to `0` (`0.4 ms` becomes `1 ms`), because many libraries interpret `0` as "no timeout". A duration of `0` still returns `0`.
+- `requireSeconds` rounds to the nearest whole second, with a floor of `1` for any positive duration (`200 ms` becomes `1` second). A duration of `0` returns `0`.
+- On invalid input, `requireMilliseconds` and `requireSeconds` throw:
+  `[DurationMultipliers.requireMilliseconds] <name> must be { value: a non-negative number, unit: one of millisecond, second, minute, hour, day, week, month, year } | value: <json>`
+
+> [!WARNING] Nominal month and year lengths
+> `MONTH` is always 30 days and `YEAR` is always 365 days. Use them only to size a window (grace period, cache TTL, near-expiry horizon), never for calendar arithmetic. Adding `MONTH` to January 31 lands on March 1 in a leap year and March 2 otherwise. Use [`TemporalHelper`](/extensions/helpers/temporal/) for calendar dates.
+
+## See Also
+
+- [Utilities Overview](/references/utilities/) - All utility classes.
+- [TemporalHelper](/extensions/helpers/temporal/) - Calendar date parsing, formatting, and time-zone arithmetic.
+- [Execution](./promise.md) - `Execution.sleep()` and `Execution.withTimeout()`.
+- [Retry](./retry.md) - Retry budgets and backoff delays using `IDuration`.

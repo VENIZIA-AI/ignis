@@ -1,150 +1,137 @@
 ---
 title: Retry
-description: Backoff-driven retry helpers on Retry - Retry.run retries on errors, Retry.until retries until a result looks right
+description: Backoff-driven retry helpers on Retry - Retry.run retries on errors, Retry.until retries until a result satisfies a predicate
 difficulty: intermediate
-lastUpdated: 2026-12-17
 ---
 
 # Retry
 
-Two retry helpers on `Retry`. One retries when a call **throws**. The other retries when a call **succeeds but the result is not what you want yet**.
+`Retry` provides two backoff-driven retry helpers: `Retry.run` retries when a call **throws**, and `Retry.until` retries when a call **succeeds** but its result does not yet satisfy a condition.
 
-## In one example
+## Quick Example
 
 ```typescript
-import { Retry } from '@venizia/ignis-helpers';
+import { Retry } from '@venizia/ignis-helpers/core';
 
-// Retries because the call THREW
+// Retries because the call threw
 const data = await Retry.run({
   operation: 'fetch-remote-config',
-  execution: () => fetchConfig(),
+  execution: () => {
+    return fetchConfig();
+  },
   maxAttempts: 5,
 });
 
-// Retries because the result is not YET what we want
+// Retries because the result is not yet what we want
 const order = await Retry.until({
   operation: 'wait-for-paid-order',
-  execution: () => orderRepository.findById({ id: orderId }),
-  until: result => result?.status === 'PAID',
+  execution: () => {
+    return orderRepository.findById({ id: orderId });
+  },
+  until: (result) => {
+    return result?.status === 'PAID';
+  },
   maxAttempts: 5,
 });
 ```
 
-> [!TIP] Works in the browser
-> Import from `@venizia/ignis-helpers/core` instead, and every method above is available - the whole class is part of the browser-pure surface, verified by the repo's purity gate rather than by inspection.
->
-> ```typescript
-> import { Retry } from '@venizia/ignis-helpers/core';
-> ```
+> [!TIP] Browser-pure export
+> `Retry`, `RetryBackoffStrategies`, `RetryJitterModes`, `IRetryBackoffOptions`, and `IRetryContext` are exported from `@venizia/ignis-helpers/core` as well as `@venizia/ignis-helpers`. `RetryDefaults` is exported from `@venizia/ignis-helpers`.
 
-## Which one do I need?
+## Choosing Between `run` and `until`
 
-| Method | Retries when | Typical use |
-|---|---|---|
-| `Retry.run` | `execution` throws | Flaky network calls, connection setup |
-| `Retry.until` | `until(result)` returns `false` | Polling until data is fresh or a job is done |
+| Method | Retries when | On exhaustion | Typical use |
+| --- | --- | --- | --- |
+| `Retry.run` | `execution` throws | Logs `warn` (if `logger` given) and rethrows last error. | Flaky network calls, connection setup. |
+| `Retry.until` | `until(result)` returns `false` | Logs `warn` (if `logger` given) and returns last stale result. | Polling for read-after-write consistency or job status. |
 
-`Retry.until` powers the repository [`retry` option](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag).
+`Retry.until` backs the repository [`retry` option](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag). Only wrap idempotent operations.
 
-Both share the same backoff engine and the same habit: on exhaustion, log one `logger.warn` and hand back the LAST outcome.
+## `Retry.run` Options
 
-## `Retry.run`
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `operation` | `string` | required | Operation label used in logs and error messages. |
+| `execution` | `(context: { attempt: number; signal?: AbortSignal }) => TValueOrPromise<T>` | required | Work to execute (1-based `attempt`). |
+| `maxAttempts` | `number` | `3` | Maximum attempts; values `< 1` throw before any attempt runs. |
+| `maxTotal` | `IDuration` | `undefined` | Total budget across attempts and sleeps; unlimited when omitted. Old key `maxTotalMs` is rejected at compile time. |
+| `perAttemptTimeout` | `IDuration` | `undefined` | Per-attempt timeout (clamped to remaining `maxTotal`). Old key `perAttemptTimeoutMs` is rejected at compile time. |
+| `backoff` | `IRetryBackoffOptions` | exponential, 250 ms to 30 s, full jitter | Backoff and jitter settings; validated before attempt 1. |
+| `shouldRetry` | `(context: IRetryContext) => TValueOrPromise<boolean>` | retry all errors | Return `false` to stop retrying and rethrow `context.error` immediately (for example, `400` errors). |
+| `getDelay` | `(context: IRetryContext) => IDuration \| undefined` | `undefined` | Minimum wait before next attempt (such as a server `Retry-After` header). Acts as a floor: `Math.max(backoffDelay, asked)`. Old key `getDelayMs` is rejected at compile time. |
+| `onRetry` | `(context: IRetryContext & { nextDelay: IDuration }) => TValueOrPromise<void>` | `undefined` | Hook awaited before sleeping for the next attempt. |
+| `signal` | `AbortSignal` | `undefined` | Checked before each attempt and wakes up backoff sleeps early; passed into `execution`. |
+| `logger` | `ILogger` | `undefined` | Logs retries at `debug` and exhaustion at `warn` via `logger.for('Retry.run')`. |
 
-```typescript
-static run: <T>(opts: {
-  operation: string;
-  execution: (context: { attempt: number; signal?: AbortSignal }) => TValueOrPromise<T>;
-  maxAttempts?: number; // default 3
-  maxTotal?: IDuration; // total budget across attempts and sleeps
-  perAttemptTimeout?: IDuration; // race each attempt against a timeout
-  backoff?: IRetryBackoffOptions;
-  shouldRetry?: (context: IRetryContext) => boolean;
-  getDelay?: (context: IRetryContext) => IDuration | undefined; // the least wait before the next attempt (a Retry-After)
-  onRetry?: (context: IRetryContext & { nextDelay: IDuration }) => TValueOrPromise<void>;
-  signal?: AbortSignal;
-  logger?: ILogger;
-}) => Promise<T>;
-```
+`IRetryContext` is `{ attempt: number; error: unknown; elapsed: IDuration }`.
 
-The rules:
+- Because JavaScript promises cannot be cancelled externally, a timed-out `execution` keeps running unless it honors `signal` itself.
+- If `maxTotal` expires before the first attempt runs, `Retry.run` throws `[Retry.run][<operation>] Time budget exhausted before any attempt ran | maxTotal: <json>`.
+- If `signal` aborts before an attempt or during backoff sleep, `Retry.run` throws `[Retry.run][<operation>] Aborted | Reason: ...` or `[Retry.run][<operation>] Aborted during backoff | Reason: ...`.
 
-- Every thrown error retries, unless `shouldRetry` returns `false` - then it rethrows immediately. Use this for permanent errors like a `400`.
-- Out of attempts or budget? The LAST error is thrown.
-- `signal` aborts between attempts and during sleeps. It is also passed to `execution` - a running promise cannot be cancelled from outside, so honor it inside if you can.
+## `Retry.until` Options
 
-## `Retry.until`
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `operation` | `string` | required | Operation label used in logs and error messages. |
+| `execution` | `(context: { attempt: number; signal?: AbortSignal }) => TValueOrPromise<T>` | required | Read/poll to execute (1-based `attempt`). |
+| `until` | `(result: T) => boolean` | required | Return `true` to stop and return `result`. |
+| `maxAttempts` | `number` | `3` | Maximum attempts; values not `>= 1` (including `NaN`) throw before attempt 1. |
+| `maxTotal` | `IDuration` | `undefined` | Bounds when a new attempt may start; never interrupts an in-flight call. A budget of `0` allows 1 attempt and no retries; a negative or non-numeric value throws. |
+| `backoff` | `IRetryBackoffOptions` | exponential, 250 ms to 30 s, full jitter | Validated before attempt 1 so a bad backoff never discards a fetched result. |
+| `signal` | `AbortSignal` | `undefined` | Checked before each attempt and during backoff sleeps; an aborted signal rejects the call. |
+| `logger` | `ILogger` | `undefined` | Logs unmet predicates at `debug` and exhaustion at `warn` via `logger.for('Retry.until')`. |
 
-```typescript
-static until: <T>(opts: {
-  operation: string;
-  execution: (context: { attempt: number; signal?: AbortSignal }) => TValueOrPromise<T>;
-  until: (result: T) => boolean; // return true to stop: "the result is good"
-  maxAttempts?: number; // default 3
-  maxTotal?: IDuration; // stop starting NEW attempts after this much time
-  backoff?: IRetryBackoffOptions;
-  signal?: AbortSignal;
-  logger?: ILogger;
-}) => Promise<T>;
-```
+Thrown errors inside `Retry.until` are never retried and propagate immediately. Fractional `maxAttempts` allows no attempt past its whole part (`attempt + 1 > maxAttempts`).
 
-The rules:
+## Backoff and Jitter
 
-- A thrown error is never retried. It rethrows immediately. Only a successful call with a "not yet" result retries.
-- Out of attempts or budget? The LAST result is returned as-is. No error.
-- `maxTotal` never cuts a running read short. It only stops NEW attempts from starting. Zero just means "no retries" - one call still runs; a negative or non-numeric value throws.
-- `maxAttempts` below `1` throws before anything runs.
-- An aborted `signal` rejects the call - a cancelled caller does not want a stale result.
+`IRetryBackoffOptions` (all fields optional; old `*Ms` keys are rejected at compile time):
 
-Use it for any polling: waiting for a job status to flip, for a downstream service to come up, for a replica to catch up.
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `strategy` | `TRetryBackoffStrategy` | `RetryBackoffStrategies.EXPONENTIAL` (`'exponential'`) | Delay growth formula (`'fixed'`, `'linear'`, `'exponential'`, `'schedule'`). |
+| `initialDelay` | `IDuration` | `{ value: 250, unit: 'millisecond' }` | Base delay (`RetryDefaults.INITIAL_DELAY`). |
+| `multiplier` | `number` | `2` | Exponential growth factor; ignored by other strategies. |
+| `maxDelay` | `IDuration` | `{ value: 30, unit: 'second' }` | Upper cap applied before jitter (`RetryDefaults.MAX_DELAY`). |
+| `schedule` | `readonly IDuration[]` | `[]` | Required and non-empty when `strategy` is `'schedule'`; the last entry repeats. |
+| `jitter` | `TRetryJitterMode` | `RetryJitterModes.FULL` (`'full'`) | Randomness applied to the capped delay (`'none'`, `'full'`, `'equal'`). |
 
-## Backoff and jitter
-
-Both helpers wait between attempts using `IRetryBackoffOptions`:
-
-```typescript
-interface IRetryBackoffOptions {
-  strategy?: 'fixed' | 'linear' | 'exponential' | 'schedule'; // default exponential
-  initialDelay?: IDuration; // default { value: 250, unit: 'millisecond' }
-  multiplier?: number; // exponential growth factor, default 2
-  maxDelay?: IDuration; // cap before jitter, default { value: 30, unit: 'second' }
-  schedule?: readonly IDuration[]; // required for 'schedule'
-  jitter?: 'none' | 'full' | 'equal'; // default full
-}
-```
-
-| Strategy | Delay for attempt N |
-|---|---|
+| Strategy | Formula for 1-based attempt `N` |
+| --- | --- |
 | `fixed` | `initialDelay` |
 | `linear` | `initialDelay * N` |
 | `exponential` | `initialDelay * multiplier ** (N - 1)` |
-| `schedule` | `schedule[N - 1]`, last entry repeats |
+| `schedule` | `schedule[min(N - 1, schedule.length - 1)]` |
 
 | Jitter | Effect |
-|---|---|
-| `none` | delay used as-is |
-| `full` | random in `[0, delay)` |
-| `equal` | random in `[delay/2, delay)` |
+| --- | --- |
+| `none` | Delay used as-is. |
+| `full` | `Math.floor(Math.random() * delay)` (uniform in `[0, delay)`). |
+| `equal` | `Math.floor(delay / 2 + Math.random() * (delay / 2))` (in `[delay / 2, delay)`). |
 
-Prefer named constants? `RetryBackoffStrategies.EXPONENTIAL`, `RetryJitterModes.EQUAL`, etc.
+> [!NOTE] Default differences
+> `Retry`'s defaults (250 ms initial, 30 s cap) suit network calls. The repository `retry` option uses tighter defaults (50 ms up to 500 ms); see [Read Retry](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag).
 
-> [!NOTE]
-> These defaults (250ms, 30s cap) suit network retries. The repository `retry` option uses its own tighter defaults (50ms up to 500ms) - see [Read Retry](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag).
+## Other Methods and Errors
 
-## Other exports
+| Method | Signature | Behavior |
+| --- | --- | --- |
+| `Retry.isTimeout` | `isTimeout(error: unknown): boolean` | Returns `true` only for per-attempt timeouts raised by `Retry.run` (checks `Symbol.for('@venizia/ignis-helpers:retry-timeout')`). Returns `false` for `Execution.withTimeout` errors and task errors. |
+| `Retry.delayOf` | `delayOf(opts: { attempt: number; backoff?: IRetryBackoffOptions }): number` | Returns the jittered delay in milliseconds for 1-based `attempt`. Never returns `NaN`: a `multiplier` that yields `NaN` or any non-positive delay returns `0`. A refused duration throws, naming the option. |
 
-| Export | What it does |
-|---|---|
-| `Retry.isTimeout(error)` | `true` when the error is the per-attempt timeout of `Retry.run` (`perAttemptTimeout`), not an error of your own call. |
-| `Retry.delayOf({ attempt, backoff })` | The delay in milliseconds that both helpers use, exposed for your own loops. It is never `NaN`: a `multiplier` that is not a number answers `0`. A refused duration (negative, not a number, unknown unit) throws, naming the option. |
+Common validation errors thrown before any attempt runs:
 
-## See also
+- `[Retry.run][<operation>] maxAttempts must be >= 1 | Got: <n>`
+- `[Retry.until][<operation>] maxAttempts must be >= 1 | Got: <n>`
+- `[Retry.delayOf] Unknown backoff strategy '<strategy>' | Expected one of: fixed, linear, exponential, schedule`
+- `[Retry.delayOf] Unknown jitter mode '<jitter>' | Expected one of: none, full, equal`
+- `[Retry.delayOf] strategy SCHEDULE requires a non-empty backoff.schedule`
+- `[Retry.run][<operation>] Timed out after <ms>ms` (marked for `Retry.isTimeout`)
 
-- [Read Retry](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag) - the repository `retry` option built on `Retry.until`
-- [Repository Read Retry changelog](/changelogs/2026-07-18-repository-read-retry) - what shipped and why
-- [Utilities Overview](/references/utilities/)
+## See Also
 
-**Files:**
-
-- [`packages/helpers/src/modules/retry/retry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/retry/retry.ts)
-- [`packages/helpers/src/modules/retry/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/retry/common/constants.ts)
-- [`packages/helpers/src/modules/retry/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/retry/common/types.ts)
+- [Read Retry](/references/base/repositories/advanced/locking-and-read-retry#read-retry-replica-lag) - Repository `retry` option built on `Retry.until`.
+- [Execution](./promise.md) - `Execution.withTimeout()` and `Execution.sleep()`.
+- [Duration](./duration.md) - `IDuration` units and conversion.
+- [Utilities Overview](/references/utilities/) - All utility classes.

@@ -1,20 +1,20 @@
 ---
 title: Quick Reference Card
-description: Single-page cheat sheet for IGNIS framework
-lastUpdated: 2026-03-15
+description: Single-page cheat sheet for IGNIS classes, decorators, imports, and common patterns
 ---
 
 # Quick Reference Card
 
-A single-page reference for the most commonly used classes, methods, decorators, and operators in IGNIS.
+A single-page cheat sheet for the most used classes, decorators, imports, and patterns in IGNIS.
 
 ## Core Classes
 
-### BaseApplication
+### `BaseApplication`
 
 ```typescript
-import { BaseApplication, IApplicationConfigs, IApplicationInfo } from '@venizia/ignis';
-import { TValueOrPromise } from '@venizia/ignis-helpers';
+import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis';
+import { BaseApplication } from '@venizia/ignis';
+import type { TValueOrPromise } from '@venizia/ignis-helpers';
 
 export const appConfigs: IApplicationConfigs = {
   host: '0.0.0.0',
@@ -39,22 +39,31 @@ application.init();
 await application.start();
 ```
 
-The constructor takes `{ scope, config }`. `config.path.base` must be a string - the constructor
-throws by design when it is anything else, so a config assembled from the environment fails loudly
-instead of breaking later inside the router.
+The constructor takes `{ scope, config }`. `config.path.base` must be a string; the constructor throws immediately when it is missing or another type.
 
-**Key Methods:**
-- `init()` - Register the core bindings; call it once before `start()`
-- `initialize()` - Run the boot sequence; `start()` already calls it for you
-- `start()` - Initialize, set up middlewares, then bind the socket
-- `stop()` - Run the post-stop hooks, stop the server, then close every datasource (even when stopping the server fails)
+- `init()` - Registers core bindings; call once before `start()`.
+- `initialize()` - Runs the boot sequence (`start()` calls it automatically).
+- `start()` - Initializes, sets up middlewares, and binds the socket.
+- `stop()` - Runs post-stop hooks, stops the server, and closes every datasource (even if stopping the server throws).
 
-### BaseRESTController
+### `BaseRESTController`
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { BaseRESTController, controller, get, TRouteContext } from '@venizia/ignis';
+import type { IAuthRouteConfig, TContextOf } from '@venizia/ignis';
+import { BaseRESTController, controller, get, OpenAPIResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
+
+const UserRoutes = {
+  GET_BY_ID: {
+    path: '/{id}',
+    method: 'get',
+    request: { params: z.object({ id: z.string() }) },
+    responses: OpenAPIResponse.json({
+      schema: z.object({ id: z.string(), name: z.string() }),
+    }),
+  } satisfies IAuthRouteConfig,
+};
 
 @controller({ path: '/users' })
 class UserController extends BaseRESTController {
@@ -64,35 +73,24 @@ class UserController extends BaseRESTController {
 
   override binding() {}
 
-  @get({
-    configs: {
-      path: '/{id}',
-      request: {
-        params: z.object({ id: z.string() }),
-      },
-      responses: {
-        [HTTP.ResultCodes.RS_2.Ok]: { description: 'User' },
-      },
-    },
-  })
-  getUser(context: TRouteContext) {
-    const { id } = context.req.valid<{ id: string }>('param');
+  @get({ configs: UserRoutes.GET_BY_ID })
+  getUser(context: TContextOf<typeof UserRoutes.GET_BY_ID>) {
+    const { id } = context.req.valid('param');
+
     return context.json({ id, name: 'John' }, HTTP.ResultCodes.RS_2.Ok);
   }
 }
 ```
 
-**Key Properties:**
-- `this.router` - OpenAPIHono instance
-- `this.path` - Controller base path
-- `this.logger` - Scoped logger
+Key properties: `this.router` (`OpenAPIHono`), `this.path` (controller base path), `this.logger` (scoped logger).
 
-### BaseGRPCController
+### `BaseGRPCController`
 
 ```typescript
 import { create } from '@bufbuild/protobuf';
-import { BaseGRPCController, controller, unary, ControllerTransports } from '@venizia/ignis';
-import { GreeterService, SayHelloResponseSchema, type SayHelloRequest } from '../generated/greeter/v1/greeter_pb';
+import { BaseGRPCController, controller, ControllerTransports, unary } from '@venizia/ignis';
+import type { SayHelloRequest } from '../generated/greeter/v1/greeter_pb';
+import { GreeterService, SayHelloResponseSchema } from '../generated/greeter/v1/greeter_pb';
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
 class GreeterController extends BaseGRPCController {
@@ -109,59 +107,57 @@ class GreeterController extends BaseGRPCController {
 }
 ```
 
-### BaseService
+### `BaseService`
 
 ```typescript
-import { BaseService, inject, BindingKey } from '@venizia/ignis';
+import { BaseService, inject } from '@venizia/ignis';
 import { UserRepository } from '../repositories';
 
 class UserService extends BaseService {
   constructor(
-    @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) }) private userRepository: UserRepository,
+    @inject({ target: UserRepository }) private userRepository: UserRepository,
   ) {
     super({ scope: UserService.name });
   }
 
   async getUser(id: string) {
     this.logger.info('Getting user | id: %s', id);
+
     return this.userRepository.findById({ id });
   }
 }
 ```
 
-**Key Properties:**
-- `this.logger` - Scoped logger
-
-### DefaultCRUDRepository
+### `DefaultCRUDRepository`
 
 ```typescript
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
-import { User, type userTable } from '../models';
 import { PostgresDataSource } from '../datasources';
+import type { userTable } from '../models';
+import { User } from '../models';
 
 @repository({ model: User, dataSource: PostgresDataSource })
 class UserRepository extends DefaultCRUDRepository<typeof userTable> {
-  // No constructor needed - dataSource auto-injected from @repository decorator
+  // No constructor needed: dataSource is auto-injected from @repository
 }
 ```
 
-**Key Methods:**
-- `find({ filter })` - Find many with filter, returns `T[]`
-- `findById({ id })` - Find by ID
-- `findOne({ filter })` - Find single entity
-- `count({ where })` - Count entities; `where` is required
-- `create({ data })` - Create single entity, returns `{ count, data }`
-- `createAll({ data: [] })` - Create multiple entities, returns `{ count, data[] }`
-- `updateById({ id, data })` - Update by ID
-- `deleteById({ id })` - Delete by ID
+- `find({ filter })` - Returns matching rows as `T[]`.
+- `findById({ id })` - Finds one row by ID.
+- `findOne({ filter })` - Finds the first matching row.
+- `count({ where })` - Counts rows (`where` is required).
+- `create({ data })` - Creates one row, returns `{ count, data }`.
+- `createAll({ data })` - Creates multiple rows, returns `{ count, data[] }`.
+- `updateById({ id, data })` - Updates one row by ID.
+- `deleteById({ id })` - Deletes one row by ID.
 
 ### Model
 
 ```typescript
 import { model } from '@venizia/ignis';
-import { PostgresIdEnricher, ModelFactory } from '@venizia/ignis-connectors/postgres';
 import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
+import { ModelFactory, PostgresIdEnricher } from '@venizia/ignis-connectors/postgres';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 
 export const userTable = pgTable('users', {
@@ -176,185 +172,53 @@ export class User extends ModelFactory.defineEntity({ table: userTable }) {}
 export type TUser = TEntityObject<typeof User>;
 ```
 
-**Key Properties:**
-- `static getTableConfig()` - Drizzle's table config (SQL name, and the schema on PostgreSQL), read off the table
-- `static schema` - The Drizzle table
-- `static relations` - Relations resolver, built from the `relations` option (`one` and `many`)
-- `static AUTHORIZATION_SUBJECT` - Authorization subject, a `string` (`@model` settings `authorize.principal`, else the parent's value or the class name)
+Key static properties:
 
-`BaseEntity` is the compatibility class for hand-written models. New code uses `ModelFactory.defineEntity`.
+- `getTableConfig()` - Drizzle's table config (SQL name, and the schema on PostgreSQL), read off the table.
+- `schema` - The Drizzle table.
+- `relations` - Relations resolver, built from the `relations` option (`one` and `many`).
+- `AUTHORIZATION_SUBJECT` - The `string` an authorization rule names the model by (`@model` setting `authorize.principal`, else the class name).
 
+`BaseEntity` (an alias of `BaseRelationalEntity`) is the base class for hand-written models. New code uses `ModelFactory.defineEntity`.
 
 ## Route Decorators
 
 ### HTTP Methods
 
 | Decorator | HTTP Method | Example |
-|-----------|-------------|---------|
-| `@get()` | GET | `@get({ configs: { path: '/:id' } })` |
-| `@post()` | POST | `@post({ configs: { path: '/' } })` |
-| `@put()` | PUT | `@put({ configs: { path: '/:id' } })` |
-| `@patch()` | PATCH | `@patch({ configs: { path: '/:id' } })` |
-| `@del()` | DELETE | `@del({ configs: { path: '/:id' } })` |
+| --- | --- | --- |
+| `@get()` | GET | `@get({ configs: UserRoutes.GET_BY_ID })` |
+| `@post()` | POST | `@post({ configs: UserRoutes.CREATE })` |
+| `@put()` | PUT | `@put({ configs: UserRoutes.REPLACE })` |
+| `@patch()` | PATCH | `@patch({ configs: UserRoutes.UPDATE })` |
+| `@del()` | DELETE | `@del({ configs: UserRoutes.DELETE })` |
 
 ### RPC Method Decorators (gRPC)
 
 | Decorator | RPC Type | Example |
-|-----------|----------|---------|
+| --- | --- | --- |
 | `@rpc()` | Generic | `@rpc({ configs: { name: 'myMethod', method: 'unary' } })` |
 | `@unary()` | Unary | `@unary({ configs: { name: 'sayHello' } })` |
 | `@serverStream()` | Server streaming | `@serverStream({ configs: { name: 'listItems' } })` |
 | `@clientStream()` | Client streaming | `@clientStream({ configs: { name: 'uploadData' } })` |
 | `@bidiStream()` | Bidirectional | `@bidiStream({ configs: { name: 'chat' } })` |
 
-All kinds run. Bidi needs the [native gRPC port](/guides/core-concepts/grpc/call-kinds).
+Bidirectional streaming requires the [native gRPC port](/guides/core-concepts/grpc/call-kinds).
 
-### REST Example
+## Filters
 
-```typescript
-import { z } from '@hono/zod-openapi';
-import { BaseRESTController, controller, get, inject, OpenAPIResponse, post, TRouteContext, BindingKey } from '@venizia/ignis';
-import { HTTP } from '@venizia/ignis-helpers';
-
-@controller({ path: '/users' })
-class UserController extends BaseRESTController {
-  constructor(
-    @inject({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) }) private userService: UserService,
-  ) {
-    super({ scope: UserController.name });
-  }
-
-  override binding() {}
-
-  @post({
-    configs: {
-      path: '/',
-      request: {
-        body: OpenAPIResponse.jsonContent({
-          description: 'User data',
-          schema: z.object({ name: z.string() }),
-        }),
-      },
-      responses: {
-        [HTTP.ResultCodes.RS_2.Created]: { description: 'Created' },
-      },
-    },
-  })
-  async createUser(context: TRouteContext) {
-    const data = context.req.valid<{ name: string }>('json');
-    const result = await this.userService.create(data);
-    return context.json(result, HTTP.ResultCodes.RS_2.Created);
-  }
-
-  @get({
-    configs: {
-      path: '/{id}',
-      request: {
-        params: z.object({ id: z.string() }),
-      },
-      responses: {
-        [HTTP.ResultCodes.RS_2.Ok]: { description: 'User' },
-      },
-    },
-  })
-  async getUser(context: TRouteContext) {
-    const { id } = context.req.valid<{ id: string }>('param');
-    const result = await this.userService.findById(id);
-    return context.json(result, HTTP.ResultCodes.RS_2.Ok);
-  }
-}
-```
-
-
-## Filter Operators
-
-### Comparison Operators
-
-| Operator | SQL | Example |
-|----------|-----|---------|
-| `eq` | `=` | `{ status: { eq: 'active' } }` |
-| `neq` | `!=` | `{ status: { neq: 'deleted' } }` |
-| `gt` | `>` | `{ age: { gt: 18 } }` |
-| `gte` | `>=` | `{ age: { gte: 18 } }` |
-| `lt` | `<` | `{ price: { lt: 100 } }` |
-| `lte` | `<=` | `{ price: { lte: 100 } }` |
-
-### Range Operators
-
-| Operator | SQL | Example |
-|----------|-----|---------|
-| `between` | `BETWEEN` | `{ age: { between: [18, 65] } }` |
-| `notBetween` | `NOT BETWEEN` | `{ age: { notBetween: [0, 18] } }` |
-
-### List Operators
-
-| Operator | SQL | Example |
-|----------|-----|---------|
-| `in` | `IN` | `{ status: { in: ['active', 'pending'] } }` |
-| `nin` | `NOT IN` | `{ status: { nin: ['deleted'] } }` |
-
-### Pattern Matching
-
-| Operator | SQL | Example |
-|----------|-----|---------|
-| `like` | `LIKE` | `{ name: { like: '%john%' } }` |
-| `ilike` | `ILIKE` | `{ email: { ilike: '%@gmail.com' } }` |
-| `nlike` | `NOT LIKE` | `{ name: { nlike: '%test%' } }` |
-| `nilike` | `NOT ILIKE` | `{ email: { nilike: '%spam%' } }` |
-
-### Logical Operators
-
-| Operator | SQL | Example |
-|----------|-----|---------|
-| `and` | `AND` | `{ and: [{ age: { gt: 18 } }, { status: 'active' }] }` |
-| `or` | `OR` | `{ or: [{ role: 'admin' }, { role: 'moderator' }] }` |
-| `not` | `NOT (...)` | `{ status: { not: 'deleted' } }` - inside a column, never at the top level |
-
-### Array Operators (PostgreSQL)
-
-| Operator | SQL | Example |
-|----------|-----|---------|
-| `contains` | `@>` | `{ tags: { contains: ['typescript'] } }` |
-| `containedBy` | `<@` | `{ tags: { containedBy: ['ts', 'js', 'go'] } }` |
-| `overlaps` | `&&` | `{ tags: { overlaps: ['react', 'vue'] } }` |
-
-## Common Filters
-
-### Basic Find
-
-```typescript
-const users = await userRepository.find({
-  filter: {
-    where: { isActive: true },
-    order: ['createdAt DESC'],
-    limit: 10,
-    offset: 0,
-  },
-});
-```
-
-### With Multiple Conditions
-
-```typescript
-const users = await userRepository.find({
-  filter: {
-    where: {
-      and: [
-        { age: { gte: 18 } },
-        { status: { in: ['active', 'pending'] } },
-        { email: { ilike: '%@company.com' } },
-      ],
-    },
-  },
-});
-```
-
-### With Relations
+Every query takes a `filter` object with `where`, `fields`, `order`, `limit`, `offset`, and `include`:
 
 ```typescript
 const posts = await postRepository.find({
   filter: {
-    where: { published: true },
+    where: {
+      and: [{ published: true }, { status: { in: ['active', 'pending'] } }],
+    },
+    fields: ['id', 'title', 'authorId'],
+    order: ['createdAt DESC'],
+    limit: 10,
+    offset: 0,
     include: [
       { relation: 'author' },
       { relation: 'comments', scope: { where: { approved: true }, limit: 5 } },
@@ -363,106 +227,81 @@ const posts = await postRepository.find({
 });
 ```
 
-### Selecting Fields
-
-```typescript
-const users = await userRepository.find({
-  filter: {
-    where: { isActive: true },
-    fields: ['id', 'name', 'email'],
-  },
-});
-```
-
+For the full list of comparison, null, list, range, pattern-matching, logical, array, and JSON path operators, see [Filter Operators Quick Reference](/references/base/filter-system/quick-reference).
 
 ## Dependency Injection
 
-### Inject Decorator
+Prefer `@inject({ target })` for class bindings. Use `@inject({ key })` for non-class bindings (configs, providers, custom keys).
 
 ```typescript
-import { inject, BindingKey } from '@venizia/ignis';
+import { BaseRESTController, inject } from '@venizia/ignis';
+import { UserService } from '../services';
 
 class UserController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) })
-    private userService: UserService,
+    @inject({ target: UserService }) private userService: UserService,
   ) {
     super({ scope: UserController.name, path: '/users' });
   }
+
+  override binding() {}
+}
 ```
+
+> [!WARNING] Import `Container` from `@venizia/ignis`
+> Always import `Container` from `@venizia/ignis` (or `@venizia/ignis-kernel`), not `@venizia/ignis-inversion`, so it binds the shared `MetadataRegistry.getInstance()`.
 
 ## Common Imports
 
-### Core Framework
-
 ```typescript
+// Core framework
 import {
-  // Application
   BaseApplication,
-
-  // REST Controllers
   BaseRESTController,
-  controller,
-
-  // gRPC Controllers
   BaseGRPCController,
-  ControllerTransports,
-
-  // REST Route Decorators
-  get, post, put, patch, del, api,
-
-  // gRPC Route Decorators
-  rpc, unary, serverStream, clientStream, bidiStream,
-
-  // Services
   BaseService,
-
-  // Repositories
-  DefaultCRUDRepository,
-  repository,
-
-  // Models
-  ModelFactory,
-  model,
-
-  // DI
-  inject,
-
-  // Utilities
+  BindingNamespaces,
+  Container,
+  ControllerTransports,
   OpenAPIResponse,
+  OpenAPISchema,
   Statuses,
+  api,
+  controller,
+  del,
+  get,
+  inject,
+  model,
+  patch,
+  post,
+  put,
+  repository,
+  bidiStream,
+  clientStream,
+  rpc,
+  serverStream,
+  unary,
 } from '@venizia/ignis';
-```
+import { DefaultCRUDRepository, ModelFactory } from '@venizia/ignis-connectors/postgres';
 
-### Helpers
-
-```typescript
+// Helpers
 import {
-  // Logging
-  LoggerFactory,
-
-  // Caching
-  RedisSingleHelper,
-
-  // Queues
-  SequentialQueueHelper,
-
-  // Crypto
+  CredentialHash,
   Hash,
-
-  // HTTP
+  HashAlgorithms,
   HTTP,
+  LoggerFactory,
+  RedisSingleHelper,
+  SequentialQueueHelper,
 } from '@venizia/ignis-helpers';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
-import { CronHelper } from '@venizia/ignis-helpers/cron';
 import { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
+import { CronHelper } from '@venizia/ignis-helpers/cron';
 ```
 
-> [!NOTE]
-> `BunS3Helper` from `@venizia/ignis-helpers/bun-s3` reaches MinIO servers over the same S3 API
-> (`endpoint` plus path-style addressing), and adds presigned URLs, tagging and byte ranges.
+`BunS3Helper` reaches MinIO over the S3 API (`endpoint` plus path-style addressing) and supports presigned URLs, tagging, and byte ranges.
 
-`Hash` is the crypto surface for digests and HMACs. Both methods are synchronous.
+`Hash` handles synchronous message digests and HMACs (never passwords; use `CredentialHash` for passwords):
 
 ```typescript
 import { Hash, HashAlgorithms } from '@venizia/ignis-helpers';
@@ -474,29 +313,21 @@ const signature = Hash.withAlgorithm(HashAlgorithms.SHA256).hmac({
 });
 ```
 
-### Dependency Injection
-
-```typescript
-import { Container, BindingKey } from '@venizia/ignis-inversion';
-import { BindingNamespaces } from '@venizia/ignis';
-```
-
-
-## OpenAPI/Swagger
+## OpenAPI Responses
 
 ### JSON Response
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { OpenAPIResponse, TRouteContext } from '@venizia/ignis';
+import type { IAuthRouteConfig, TContextOf } from '@venizia/ignis';
+import { get, OpenAPIResponse } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
-@get({
-  configs: {
+const Routes = {
+  GET_USER: {
     path: '/users/{id}',
-    request: {
-      params: z.object({ id: z.string() }),
-    },
+    method: 'get',
+    request: { params: z.object({ id: z.string() }) },
     responses: OpenAPIResponse.json({
       description: 'User data',
       schema: z.object({
@@ -505,10 +336,13 @@ import { HTTP } from '@venizia/ignis-helpers';
         email: z.string().email(),
       }),
     }),
-  },
-})
-getUser(context: TRouteContext) {
-  const { id } = context.req.valid<{ id: string }>('param');
+  } satisfies IAuthRouteConfig,
+};
+
+@get({ configs: Routes.GET_USER })
+getUser(context: TContextOf<typeof Routes.GET_USER>) {
+  const { id } = context.req.valid('param');
+
   return context.json(
     { id, name: 'John', email: 'john@example.com' },
     HTTP.ResultCodes.RS_2.Ok,
@@ -519,98 +353,85 @@ getUser(context: TRouteContext) {
 ### HTML Response
 
 ```typescript
-import { OpenAPIResponse, TRouteContext } from '@venizia/ignis';
+import type { IAuthRouteConfig, TContextOf } from '@venizia/ignis';
+import { get, OpenAPIResponse } from '@venizia/ignis';
 
-@get({
-  configs: {
+const DashboardRoutes = {
+  HOME: {
     path: '/dashboard',
-    responses: OpenAPIResponse.html({
-      description: 'Dashboard page',
-    }),
-  },
-})
-getDashboard(context: TRouteContext) {
+    method: 'get',
+    responses: OpenAPIResponse.html({ description: 'Dashboard page' }),
+  } satisfies IAuthRouteConfig,
+};
+
+@get({ configs: DashboardRoutes.HOME })
+getDashboard(context: TContextOf<typeof DashboardRoutes.HOME>) {
   return context.html(<DashboardPage />);
 }
 ```
 
 ## Status Codes
 
-### Using Statuses
-
 ```typescript
 import { Statuses } from '@venizia/ignis';
 
-// Create with status
 const { data: order } = await orderRepository.create({
-  data: {
-    items: [...],
-    status: Statuses.PENDING,
-  },
+  data: { items: [], status: Statuses.PENDING },
 });
 
-// Update status
 await orderRepository.updateById({
-  id: orderId,
+  id: order.id,
   data: { status: Statuses.COMPLETED },
 });
 
-// Check status
-if (Statuses.isActive(order.status)) {
-  // Process order
-}
-
-if (Statuses.isCompleted(order.status)) {
-  // Order is done
+if (Statuses.isActive(order.status) || Statuses.isCompleted(order.status)) {
+  // handle phase
 }
 ```
 
-### Common Statuses
-
 | Status | Value | Category |
-|--------|-------|----------|
-| `UNKNOWN` | `'000_UNKNOWN'` | Initial |
-| `DRAFT` | `'001_DRAFT'` | Initial |
+| --- | --- | --- |
+| `UNKNOWN` / `DRAFT` | `'000_UNKNOWN'` / `'001_DRAFT'` | Initial |
 | `PENDING` | `'103_PENDING'` | Pending |
-| `ACTIVATED` | `'201_ACTIVATED'` | Active |
-| `RUNNING` | `'202_RUNNING'` | Active |
-| `COMPLETED` | `'303_COMPLETED'` | Completed |
-| `SUCCESS` | `'302_SUCCESS'` | Completed |
-| `CONFIRMED` | `'305_CONFIRMED'` | Completed |
-| `SUSPENDED` | `'402_SUSPENDED'` | Inactive |
-| `ARCHIVED` | `'405_ARCHIVED'` | Inactive |
-| `REFUNDED` | `'408_REFUNDED'` | Inactive |
-| `FAIL` | `'500_FAIL'` | Failed |
-| `CANCELLED` | `'505_CANCELLED'` | Failed |
-| `DELETED` | `'506_DELETED'` | Failed |
+| `ACTIVATED` / `RUNNING` | `'201_ACTIVATED'` / `'202_RUNNING'` | Active |
+| `SUCCESS` / `COMPLETED` / `CONFIRMED` | `'302_SUCCESS'` / `'303_COMPLETED'` / `'305_CONFIRMED'` | Completed |
+| `SUSPENDED` / `ARCHIVED` / `REFUNDED` | `'402_SUSPENDED'` / `'405_ARCHIVED'` / `'408_REFUNDED'` | Inactive |
+| `FAIL` / `CANCELLED` / `DELETED` | `'500_FAIL'` / `'505_CANCELLED'` / `'506_DELETED'` | Failed |
 
+See [Statuses - Full Reference](/references/utilities/statuses-reference) for all 43 codes.
 
-## Middlewares
+## Built-in Middlewares
 
-### Built-in Middlewares
+`BaseApplication.registerDefaultMiddlewares()` installs these automatically during `initialize()` (see [Middlewares Reference](/references/base/middlewares) for the exact 10-step order):
 
-All four ship installed. `BaseApplication` registers the request id, the error handler, the 404
-handler, `RequestSpyMiddleware` and the emoji favicon during `initialize()`. You do not wire them.
+| Middleware / Helper | Exported from `@venizia/ignis` | Purpose |
+| --- | --- | --- |
+| `RequestFrameMiddleware` | Yes | Opens a scoped execution frame for every request. |
+| `Cors` | No (via `configs.middlewares.cors`) | Installs Hono `cors()` before early exits. |
+| `requestId` | No (Hono built-in) | Assigns a request ID via `generateRequestId()`. |
+| `BodyLimits` | Yes | Default 5 MiB limit and per-route overrides (`BodyLimits.route`, `BodyLimits.stream`). |
+| `notFoundLogger` | Yes | Logs final unrouted `404` responses at `warn` level. |
+| `methodNotAllowed` | No (Hono built-in) | Returns `405` with `Allow` header. |
+| `AppErrorMiddleware` | No (`BaseAppErrorMiddleware` exported) | Global `onError` handler. |
+| `notFoundHandler` | Yes | JSON `404` response for unmatched routes. |
+| `RequestSpyMiddleware` | No (`REQUEST_ID_KEY` exported) | Request and response logging with timing. |
+| `EmojiFaviconMiddleware` | Yes | Serves an emoji SVG on `/favicon.ico`. |
 
-| Middleware | Exported from `@venizia/ignis` | Purpose |
-|------------|-------------------------------|---------|
-| `AppErrorMiddleware` | no | Global error handler, installed via `onError` |
-| `notFoundHandler` | yes | JSON 404 response for unknown routes |
-| `RequestSpyMiddleware` | no | Request and response logging with timing |
-| `EmojiFaviconMiddleware.create` | yes | Serves an emoji as an SVG favicon |
+You do not wire these. Change the favicon with `configs.favicon` and the error wrapper with `configs.error.rootKey` instead of registering them again.
 
-Change the favicon through `configs.favicon` and the error wrapper through `configs.error.rootKey`
-rather than re-registering anything.
-
-### Your Own Middlewares
-
-The application has no `use`, `onError` or `notFound` members. Register on the Hono server you get
-from `this.getServer()`, inside `setupMiddlewares()`. CORS is the exception: set it in the
-constructor config, where the framework installs it before its own early exits:
+The application has no `use`, `onError` or `notFound` members. Pass `cors` and `bodyLimit` in the constructor `config.middlewares`, and register any other Hono middleware on `this.getServer()` inside `setupMiddlewares()`:
 
 ```typescript
 import { BaseApplication } from '@venizia/ignis';
 import { compress } from 'hono/compress';
+
+class MyApplication extends BaseApplication {
+  // ...getAppInfo and the other lifecycle hooks
+
+  setupMiddlewares() {
+    this.getServer().use(compress());
+  }
+}
 
 const application = new MyApplication({
   scope: 'MyApp',
@@ -619,91 +440,62 @@ const application = new MyApplication({
     middlewares: { cors: { enable: true, origin: ['https://app.example.com'] } },
   },
 });
-
-class MyApplication extends BaseApplication {
-  // ...other lifecycle hooks
-
-  setupMiddlewares() {
-    this.getServer().use(compress());
-  }
-}
 ```
 
-
-## Common Patterns
-
-### Controller → Service → Repository
+## Controller to Service to Repository Pattern
 
 ```typescript
 import { z } from '@hono/zod-openapi';
+import type { IAuthRouteConfig, TContextOf } from '@venizia/ignis';
 import {
   BaseRESTController,
   BaseService,
   controller,
-  DefaultCRUDRepository,
   inject,
   OpenAPIResponse,
   post,
   repository,
-  TRouteContext, BindingKey,
 } from '@venizia/ignis';
-import { HTTP, CredentialHash } from '@venizia/ignis-helpers';
+import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
+import { CredentialHash, HTTP } from '@venizia/ignis-helpers';
 import { PostgresDataSource } from '../datasources';
+import type { userTable } from '../models';
 import { User } from '../models';
 
 type CreateUserDto = { name: string; email: string; password: string };
 
-// Controller
-@controller({ path: '/users' })
-class UserController extends BaseRESTController {
-  constructor(
-    @inject({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) })
-    private userService: UserService,
-  ) {
-    super({ scope: UserController.name });
-  }
-
-  override binding() {}
-
-  @post({
-    configs: {
-      path: '/',
-      request: {
-        body: OpenAPIResponse.jsonContent({
-          description: 'User data',
-          schema: z.object({
-            name: z.string(),
-            email: z.string().email(),
-            password: z.string(),
-          }),
+const UserRoutes = {
+  CREATE: {
+    path: '/',
+    method: 'post',
+    request: {
+      body: OpenAPIResponse.jsonContent({
+        description: 'User data',
+        schema: z.object({
+          name: z.string(),
+          email: z.string().email(),
+          password: z.string(),
         }),
-      },
-      responses: {
-        [HTTP.ResultCodes.RS_2.Created]: { description: 'Created' },
-      },
+      }),
     },
-  })
-  async createUser(context: TRouteContext) {
-    const data = context.req.valid<CreateUserDto>('json');
-    return context.json(
-      await this.userService.create(data),
-      HTTP.ResultCodes.RS_2.Created,
-    );
-  }
-}
+    responses: {
+      [HTTP.ResultCodes.RS_2.Created]: { description: 'Created' },
+    },
+  } satisfies IAuthRouteConfig,
+};
 
-// Service
+@repository({ model: User, dataSource: PostgresDataSource })
+class UserRepository extends DefaultCRUDRepository<typeof userTable> {}
+
 class UserService extends BaseService {
   constructor(
-    @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) })
-    private userRepository: UserRepository,
+    @inject({ target: UserRepository }) private userRepository: UserRepository,
   ) {
     super({ scope: UserService.name });
   }
 
   async create(data: CreateUserDto) {
-    // Business logic. Passwords want a slow, salted KDF, so this is `CredentialHash` (argon2id over
-    // `Bun.password`), not the digest helper - `Hash` is for message digests and HMACs, never for credentials.
+    // Use CredentialHash (argon2id) for passwords, never Hash.
     const hashedPassword = await CredentialHash.create({ password: data.password });
 
     return this.userRepository.create({
@@ -715,26 +507,35 @@ class UserService extends BaseService {
   }
 }
 
-// Repository
-@repository({ model: User, dataSource: PostgresDataSource })
-class UserRepository extends DefaultCRUDRepository<typeof userTable> {
-  // DataSource auto-injected from @repository decorator
+@controller({ path: '/users' })
+class UserController extends BaseRESTController {
+  constructor(
+    @inject({ target: UserService }) private userService: UserService,
+  ) {
+    super({ scope: UserController.name });
+  }
+
+  override binding() {}
+
+  @post({ configs: UserRoutes.CREATE })
+  async createUser(context: TContextOf<typeof UserRoutes.CREATE>) {
+    const data = context.req.valid('json');
+
+    return context.json(
+      await this.userService.create(data),
+      HTTP.ResultCodes.RS_2.Created,
+    );
+  }
 }
 ```
 
-
 ## See Also
 
-- **Full Documentation:**
-  - [Base Abstractions](./base/) - Complete API reference
-  - [Components](/extensions/components/) - Pre-built features
-  - [Helpers](/extensions/helpers/) - Utility helpers
-  - [Utilities](./utilities/) - Pure functions
-
-- **Guides:**
-  - [Getting Started](/guides/) - Tutorials and walkthroughs
-  - [Core Concepts](/guides/core-concepts/application/) - Architecture deep-dive
-
-- **Best Practices:**
-  - [Architectural Patterns](/best-practices/architectural-patterns)
-  - [Security Guidelines](/best-practices/security-guidelines)
+- [Base Abstractions](./base/) - Complete API reference.
+- [Filter Operators Quick Reference](/references/base/filter-system/quick-reference) - Full operator catalog.
+- [Components](/extensions/components/) - Pre-built components.
+- [Helpers](/extensions/helpers/) - Infrastructure helpers.
+- [Utilities](./utilities/) - Static utility classes.
+- [Getting Started](/guides/) - Tutorials and walkthroughs.
+- [Architectural Patterns](/best-practices/architectural-patterns) - Production architecture.
+- [Security Guidelines](/best-practices/security-guidelines) - Security practices.
