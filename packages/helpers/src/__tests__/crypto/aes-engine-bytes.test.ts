@@ -1,5 +1,6 @@
 import { AesEngine } from '#src/modules/crypto/algorithms/aes.engine';
 import { describe, expect, test } from 'bun:test';
+import vm from 'node:vm';
 import { Rejection } from './rejection.ts';
 
 const KEY = new Uint8Array(32).fill(7);
@@ -37,6 +38,25 @@ describe('AesEngine: bytes Web Crypto accepts', () => {
 
     expect(keyMessage).toContain('key must not be backed by a SharedArrayBuffer');
     expect(ivMessage).toContain('iv must not be backed by a SharedArrayBuffer');
+  });
+
+  test('bytes made in another realm are accepted: their buffer is no instance of this realm ArrayBuffer', async () => {
+    const foreign: unknown = vm.runInNewContext('new Uint8Array([1, 2, 3, 4])');
+
+    if (!(foreign instanceof Uint8Array) && !ArrayBuffer.isView(foreign)) {
+      throw new TypeError('the other realm did not answer bytes');
+    }
+
+    expect(foreign instanceof Uint8Array).toBe(false);
+
+    const sealed = await AesEngine.seal({
+      algorithm: 'aes-256-gcm',
+      key: KEY,
+      iv: IV,
+      plain: new Uint8Array(foreign.buffer),
+    });
+
+    expect(sealed.cipherText.length).toBe(4);
   });
 
   test('a Buffer and a plain Uint8Array round-trip', async () => {

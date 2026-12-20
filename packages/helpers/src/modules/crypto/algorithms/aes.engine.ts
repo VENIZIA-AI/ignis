@@ -124,8 +124,9 @@ export class AesEngine {
     return bytes;
   }
 
+  /** What Web Crypto refuses is a view on a `SharedArrayBuffer`; any `ArrayBuffer`, one made in another realm included, is accepted. `SharedArrayBuffer` is undefined in a page that is not cross-origin isolated. */
   private static isArrayBacked(bytes: Uint8Array): bytes is TBytes {
-    return bytes.buffer instanceof ArrayBuffer;
+    return typeof SharedArrayBuffer === 'undefined' || !(bytes.buffer instanceof SharedArrayBuffer);
   }
 
   private static getName(opts: { algorithm: AESAlgorithmType }): TAesCipherName {
