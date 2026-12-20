@@ -1,8 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import { pgTable, serial, jsonb } from 'drizzle-orm/pg-core';
-import { PgDialect } from 'drizzle-orm/pg-core';
-import type { SQL } from 'drizzle-orm';
 import { PostgresFilterBuilder } from '#src/relational/postgres/query/filter';
+import { describe, expect, test } from 'bun:test';
+import type { SQL } from 'drizzle-orm';
+import { jsonb, PgDialect, pgTable, serial } from 'drizzle-orm/pg-core';
 
 const table = pgTable('json_numeric_fixture', {
   id: serial('id').primaryKey(),

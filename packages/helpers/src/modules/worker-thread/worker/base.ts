@@ -1,9 +1,8 @@
-import { Parser } from '#src/modules/parser/index';
-import { Execution, ExecutionFrames } from '#src/modules/execution/index';
-import { Worker, type WorkerOptions } from 'node:worker_threads';
-
 import { type TValueOrPromise } from '#src/common/types/index';
 import { getError } from '#src/modules/error/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { Parser } from '#src/modules/parser/index';
+import { Worker, type WorkerOptions } from 'node:worker_threads';
 import { type IWorker } from '../common/index.ts';
 import { AbstractWorkerHelper } from './abstract.ts';
 

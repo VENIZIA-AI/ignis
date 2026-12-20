@@ -7,10 +7,10 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   AuthenticateBindingKeys,
-  JOSEStandards,
   type IApplicationConfigs,
   type IApplicationInfo,
   type IServiceAuthOptions,
+  JOSEStandards,
   type TBasicTokenServiceOptions,
   type TJWTTokenServiceOptions,
 } from '@venizia/ignis-kernel';

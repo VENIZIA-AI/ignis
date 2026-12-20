@@ -1,4 +1,3 @@
-import { Value } from '@venizia/ignis-helpers/common';
 import type {
   ISearchCollectionDefinition,
   ISearchEmbedConfig,
@@ -6,6 +5,7 @@ import type {
   ISynonym,
 } from '#src/search/core/models/index';
 import { SearchFieldTypes, VectorDistances } from '#src/search/core/models/index';
+import { Value } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 
 /** Meilisearch's single reserved geo field. It is an object `{ lat, lng }`, not a named tuple. */

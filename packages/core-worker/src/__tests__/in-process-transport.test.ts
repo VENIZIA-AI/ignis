@@ -1,6 +1,8 @@
 import 'reflect-metadata';
-import { describe, expect, test } from 'bun:test';
-import assert from 'node:assert';
+import { InProcessBFFTransport } from '#src/transport/in-process';
+import { z } from '@hono/zod-openapi';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import {
   BaseRESTController,
@@ -8,10 +10,8 @@ import {
   OpenAPIResponse,
   RESTApplication,
 } from '@venizia/ignis-kernel';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
-import { z } from '@hono/zod-openapi';
-import { InProcessBFFTransport } from '#src/transport/in-process';
+import { describe, expect, test } from 'bun:test';
+import assert from 'node:assert';
 
 /**
  * Nothing in the repository calls `app.fetch()` directly before this test - grepped, zero hits. The

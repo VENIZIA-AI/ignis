@@ -1,7 +1,7 @@
-import type { ITransaction } from '@venizia/ignis-kernel';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
+import type { ITransaction } from '@venizia/ignis-kernel';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import type { TConformanceRepository } from './repository-conformance.ts';
 

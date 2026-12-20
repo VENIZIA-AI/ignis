@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
-import { Container, getError as inversionGetError, BindingKey } from '@venizia/ignis-inversion';
+import { BindingKey, Container, getError as inversionGetError } from '@venizia/ignis-inversion';
+import { describe, expect, test } from 'bun:test';
 
 /** `instanceof ApplicationError` cannot work across packages: inversion ships dual CJS+ESM builds, so one source class yields two runtime constructors and CJS and ESM importers hold different classes - `ApplicationError.isApplicationError()` is the only safe check. */
 describe('ApplicationError.isApplicationError recognizes errors across package boundaries', () => {

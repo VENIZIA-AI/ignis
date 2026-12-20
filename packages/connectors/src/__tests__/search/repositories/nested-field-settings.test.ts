@@ -1,10 +1,10 @@
 // Must precede the repository import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-import { model } from '@venizia/ignis-kernel';
 import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
 import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import { model } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
 import { FakeSearchDataSource } from './fake-search-connector.ts';
 

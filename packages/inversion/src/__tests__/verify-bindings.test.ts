@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
+import { BindingKey } from '#src/modules/binding/common/constants';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { Container } from '../modules/container/container.ts';
+import { BindingVerifier } from '../modules/container/verifier.ts';
 import { ApplicationError } from '../modules/error/index.ts';
 import { inject } from '../modules/metadata/injectors.ts';
 import { metadataRegistry } from '../modules/registry/registry.ts';
-import { BindingVerifier } from '../modules/container/verifier.ts';
-import { BindingKey } from '#src/modules/binding/common/constants';
 
 const calls = { alpha: 0, beta: 0, gamma: 0 };
 

@@ -1,5 +1,5 @@
 import { AbstractLogger } from '../abstract.ts';
-import { type ILogger, LogLevels, LoggerDebugGate, type TLogLevel } from '../common/index.ts';
+import { type ILogger, LoggerDebugGate, LogLevels, type TLogLevel } from '../common/index.ts';
 import { LogFormat } from '../formatting/index.ts';
 import {
   BUFFER_SIZE,

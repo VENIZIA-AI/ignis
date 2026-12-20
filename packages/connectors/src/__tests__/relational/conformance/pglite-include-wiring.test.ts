@@ -1,11 +1,11 @@
-/** The include wiring cases on a real Postgres engine (PGlite). */
-import { customType, integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
 import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
-import { PGliteDefaultRepository } from './pglite-repositories.ts';
-import { defineIncludeWiringCases } from './include-wiring-cases.ts';
+/** The include wiring cases on a real Postgres engine (PGlite). */
+import { customType, integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { defineIncludeWiringCases } from './include-wiring-cases.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 defineIncludeWiringCases({
   context: {

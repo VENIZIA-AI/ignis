@@ -1,16 +1,35 @@
+// Deep imports, not the `@/relational/core/datasources` barrel: the barrel pulls the datasource classes, which import the engine branch's dialect and executor - an init cycle back into this tier.
+import { AbstractRelationalDataSource } from '#src/relational/core/datasources/abstract';
+import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
+import { TransactionLifecycle } from '#src/relational/core/datasources/transaction-lifecycle';
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import type {
+  BaseRelationalEntity,
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/index';
+import type {
+  IRelationalQueryDialect,
+  IRelationalQueryExecutor,
+} from '#src/relational/core/query/common/index';
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
+import { ScopeFilterDenial, ScopeResolution } from '#src/relational/core/scope/resolution';
+import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
+import { FilterKey } from '@venizia/ignis-filter';
+import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import type {
   IdType,
   IExtraOptions,
+  IModelAccessThroughSettings,
   IModelRegistryEntry,
   IPersistableRepository,
   IRequestFilterJudge,
-  IModelAccessThroughSettings,
-  IVirtualColumn,
-  TRequestFilterPart,
-  TModelAccessSettings,
   ITransaction,
-  TCount,
+  IVirtualColumn,
   TByIdFilter,
+  TCount,
   TDataRange,
   TDrizzleQueryOptions,
   TFields,
@@ -19,7 +38,9 @@ import type {
   TFindOptions,
   TFindRangeOptions,
   TLockOptions,
+  TModelAccessSettings,
   TRepositoryOperationScope,
+  TRequestFilterPart,
   TRow,
   TScopeOperation,
   TWhere,
@@ -33,34 +54,13 @@ import {
   ScopeFilters,
   ScopeOperations,
 } from '@venizia/ignis-kernel';
-// Deep imports, not the `@/relational/core/datasources` barrel: the barrel pulls the datasource classes, which import the engine branch's dialect and executor - an init cycle back into this tier.
-import { AbstractRelationalDataSource } from '#src/relational/core/datasources/abstract';
-import type { IRelationalDataSource } from '#src/relational/core/datasources/common/index';
-import { TransactionLifecycle } from '#src/relational/core/datasources/transaction-lifecycle';
-import type {
-  BaseRelationalEntity,
-  TTableInsert,
-  TTableObject,
-  TTableSchemaWithId,
-} from '#src/relational/core/models/index';
-import { FilterKey } from '@venizia/ignis-filter';
-import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
-import { and, getTableColumns, inArray, type AnyColumn } from 'drizzle-orm';
+import { and, type AnyColumn, getTableColumns, inArray } from 'drizzle-orm';
 import type {
   IRelationalExtraOptions,
   TRelationalConnectorOf,
   TRelationalTransactionOf,
   TRelationalTransactionOptionsOf,
 } from './common/index.ts';
-import type {
-  IRelationalQueryDialect,
-  IRelationalQueryExecutor,
-} from '#src/relational/core/query/common/index';
-import type { TRelationConfig } from '#src/relational/core/models/common/index';
-import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
-import { ScopeFilterDenial, ScopeResolution } from '#src/relational/core/scope/resolution';
-import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
 
 /** The order `build` reads a filter in, and so every include scope: order, where, include. */
 const BUILD_READ_ORDER: ReadonlyArray<TRequestFilterPart> = [

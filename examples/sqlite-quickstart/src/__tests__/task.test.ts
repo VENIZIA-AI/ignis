@@ -1,9 +1,9 @@
+import { Rejection } from '@venizia/dev-configs/testing';
+import { BindingKey, Execution, ExecutionModes, RepositoryErrorCodes } from '@venizia/ignis';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
+import { AppEnvs } from '@venizia/ignis-helpers';
 // Execution frames over a model with `access`: boots the real application with an in-memory database.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { BindingKey, Execution, ExecutionModes, RepositoryErrorCodes } from '@venizia/ignis';
-import { AppEnvs } from '@venizia/ignis-helpers';
-import { Rejection } from '@venizia/dev-configs/testing';
 import { Application } from '../application';
 import type { TaskRepository } from '../repositories/task.repository';
 import type { TaskService } from '../services/task.service';

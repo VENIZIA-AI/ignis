@@ -1,9 +1,9 @@
-import type { Interceptor } from '@connectrpc/connect';
 import type { IConnectRPCModule, IGRPCLimits } from '#src/controllers/grpc/common/types';
 import type { IGRPCNativeOptions } from '#src/controllers/grpc/native/common/types';
 import type { GRPCListenerHelper } from '#src/controllers/grpc/native/listener.helper';
-import { BindingKey } from '@venizia/ignis-inversion';
+import type { Interceptor } from '@connectrpc/connect';
 import type { TToggle } from '@venizia/ignis-helpers/core';
+import { BindingKey } from '@venizia/ignis-inversion';
 
 // Re-exported so an application can name the type without reaching into the base barrel.
 export type { IConnectRPCModule };

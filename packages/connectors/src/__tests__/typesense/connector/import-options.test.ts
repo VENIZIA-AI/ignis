@@ -1,9 +1,9 @@
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
-import { TypesenseConnector } from '#src/search/typesense/connector/index';
 import { TypesenseImportActions } from '#src/search/typesense/common/index';
-import { makeHelper } from './fake-client.ts';
+import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { makeHelper } from './fake-client.ts';
 
 const importParamsOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) => {
   return fake.calls.find((call) => {

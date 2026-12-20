@@ -4,8 +4,8 @@
  * to the bare endpoint. These tests read the requests off the wire, against a local server (`*.localhost` is loopback).
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 const LIST_XML =
   '<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Name>assets</Name><Prefix></Prefix><KeyCount>1</KeyCount><MaxKeys>1000</MaxKeys><IsTruncated>false</IsTruncated><Contents><Key>k.png</Key><LastModified>2026-01-01T00:00:00.000Z</LastModified><ETag>"e"</ETag><Size>1</Size></Contents></ListBucketResult>';

@@ -1,12 +1,12 @@
 import { EventBus, EventDispatchRetry, EventHandlerTypes } from '#src/events/index';
 import type { IDomainEvent, IEventHandler, TEventHandlerReference } from '#src/events/index';
 import { Container } from '#src/helpers/inversion/container';
+import { BindingKey } from '#src/helpers/inversion/index';
 import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { RecordingLogger } from '../support/recording-logger.ts';
-import { BindingKey } from '#src/helpers/inversion/index';
 
 /** A stand-in handler: records every `handle` call, and throws `getError` for the first `failuresBeforeSuccess` calls. */
 class RecordingHandler implements IEventHandler {

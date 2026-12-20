@@ -1,9 +1,9 @@
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { MeilisearchApiError } from 'meilisearch';
-import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { FakeMeilisearchClient } from './fake-client.ts';
 import { captureRejection } from './test-helpers.ts';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 /** A client whose `getIndex` answers with the real SDK error for `status`, as a live engine does. */
 class FailingGetIndexClient extends FakeMeilisearchClient {

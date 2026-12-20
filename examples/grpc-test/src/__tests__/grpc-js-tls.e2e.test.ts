@@ -1,6 +1,6 @@
 // `bun run client:grpc-js --tls` against `bun run src/index.ts` with TLS on: both as processes of their own.
 import { EnvKeys } from '#src/common/env-keys';
-import { Execution, getError, DurationUnits } from '@venizia/ignis-helpers';
+import { DurationUnits, Execution, getError } from '@venizia/ignis-helpers';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

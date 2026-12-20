@@ -1,9 +1,9 @@
+import { ConstClass } from '#src/common/const-class';
+import { TrueWords } from '#src/common/true-words';
 import { type TConstValue } from '#src/common/types/index';
 import { Environment } from '#src/modules/env/index';
-import { TrueWords } from '#src/common/true-words';
 import { LoggerDebugGate } from '#src/modules/logger/common/debug-gate';
 import { LogLevels, type TLogLevel } from './types.ts';
-import { ConstClass } from '#src/common/const-class';
 
 // -------------------------------------------------------------
 /** Output shapes of a log line. `isValid` narrows a string to `TLoggerFormat`. */

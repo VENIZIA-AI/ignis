@@ -1,3 +1,4 @@
+import { Glob } from 'bun';
 /**
  * The changelog sidebar in `config.mts` is hand-maintained, so it drifts: nine entries went missing
  * between 2026-07-20 and 2026-08-02 with a green build every time, because an unlinked page is not a
@@ -7,7 +8,6 @@
  * which lists every dated entry from the files themselves, so an entry cannot be missed.
  */
 import { writeSync } from 'node:fs';
-import { Glob } from 'bun';
 
 const WIKI = new URL('..', import.meta.url).pathname;
 

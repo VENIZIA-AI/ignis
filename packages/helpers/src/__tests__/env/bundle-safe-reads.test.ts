@@ -1,9 +1,9 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PACKAGE_ROOT } from '../package/package-root.ts';
-import { Spawn } from '@venizia/dev-configs/testing';
 
 /**
  * Two bundler behaviors this package must survive, both proved with the `bun build` CLI in a

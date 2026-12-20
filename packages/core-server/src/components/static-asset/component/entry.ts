@@ -1,4 +1,4 @@
-import { StaticAssetLimit } from '../common/limits.ts';
+import type { z } from '@hono/zod-openapi';
 import { BaseStorageHelper, StorageTypes } from '@venizia/ignis-helpers';
 import type { IObjectLocation, IStorageHelper } from '@venizia/ignis-helpers';
 import type { ISize, TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
@@ -17,14 +17,14 @@ import type {
   TStaticAssetRouteKey,
   TStaticAssetStorageType,
 } from '../common/index.ts';
+import { StaticAssetLimit } from '../common/limits.ts';
 import type { TMetaLinkCompatibleSchema } from '../models/index.ts';
+import { StaticAssetKeyScope } from '../objects/key-scope.ts';
+import { StaticAssetObjectLink } from '../objects/object-link.ts';
 import {
   StaticAssetUploadCommitService,
   StaticAssetUploadPolicyService,
 } from '../services/index.ts';
-import { StaticAssetKeyScope } from '../objects/key-scope.ts';
-import { StaticAssetObjectLink } from '../objects/object-link.ts';
-import type { z } from '@hono/zod-openapi';
 
 /** One route after its toggle is read: whether it is registered, and what the application overrides. */
 export interface IStaticAssetResolvedRoute {

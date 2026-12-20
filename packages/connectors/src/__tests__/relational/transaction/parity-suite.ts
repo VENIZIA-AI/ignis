@@ -1,6 +1,6 @@
-import type { ITransaction } from '@venizia/ignis-kernel';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import type { ITransaction } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 
 /** The two statements that end a transaction; the probe injects a failure on one of them. */

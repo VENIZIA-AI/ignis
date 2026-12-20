@@ -1,6 +1,6 @@
+import { Parser } from '#src/modules/parser/index';
 import { describe, expect, test } from 'bun:test';
 import vm from 'node:vm';
-import { Parser } from '#src/modules/parser/index';
 
 const PRIMITIVES: unknown[] = [null, undefined, 0, 1, '', 'a', true, false, 1n, Symbol('s')];
 

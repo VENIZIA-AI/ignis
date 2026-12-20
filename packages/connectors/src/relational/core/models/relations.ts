@@ -1,11 +1,11 @@
 import { RelationTypes } from '@venizia/ignis-kernel';
 import type {
-  TRelationConfig,
-  TTableSchemaWithId,
   IManyRelation,
   IOneRelation,
+  TRelationConfig,
   TRelationDefinitions,
   TRelationMetadata,
+  TTableSchemaWithId,
 } from './common/index.ts';
 
 /** Declares a to-many relation to `schema`. */

@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { FilterKey } from '#src/common/keys';
+import { describe, expect, test } from 'bun:test';
 
 /** One reader of a filter key: the query and the request guard both use it, so they cannot read a key differently. */
 

@@ -1,6 +1,6 @@
-import { Parser } from '#src/modules/parser/index';
 import { Redact } from '#src/common/redact';
 import { MessageCode } from '#src/modules/error/index';
+import { Parser } from '#src/modules/parser/index';
 import util from 'node:util';
 import { LoggerFormats, type TLoggerFormat } from '../common/index.ts';
 

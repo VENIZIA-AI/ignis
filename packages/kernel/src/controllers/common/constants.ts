@@ -1,5 +1,5 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
-import { HTTP, ConstClass } from '@venizia/ignis-helpers/common';
+import { ConstClass, HTTP } from '@venizia/ignis-helpers/common';
 import type { TCRUDRoutes, TResponseHeaders } from './types/index.ts';
 
 /**

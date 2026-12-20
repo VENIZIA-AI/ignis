@@ -1,6 +1,6 @@
 import type { TReleaseMode } from './release-constants';
-import { ReleaseTracks } from './release-track';
 import { type IPlanEntry, ReleasePlanInput } from './release-plan-input';
+import { ReleaseTracks } from './release-track';
 
 export interface IReleaseOutcomeLine {
   /** `+` published by this run, `=` already released (skipped, or recorded without a second publish). */

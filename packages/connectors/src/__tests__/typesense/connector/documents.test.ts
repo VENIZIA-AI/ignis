@@ -1,6 +1,6 @@
-import { describe, test, expect } from 'bun:test';
-import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import { TypesenseDirtyValues, TypesenseImportActions } from '#src/search/typesense/common/index';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 import { makeHelper } from './fake-client.ts';
 
 interface IProduct {

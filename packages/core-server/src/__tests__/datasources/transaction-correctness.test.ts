@@ -1,16 +1,16 @@
-import { describe, expect, test } from 'bun:test';
-import { DataSourceDrivers } from '@venizia/ignis-kernel';
-import type { TAnyDataSourceSchema, TDataSourceDriverClass } from '@venizia/ignis-kernel';
 import { datasource } from '#src/metadata/index';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import type { TRelationalConnector } from '@venizia/ignis-connectors/postgres';
-import type { IRelationalDriver } from '@venizia/ignis-connectors/relational';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
-import { FakePool } from './fake-pg-client.ts';
-import { runTransactionContract } from './transaction-contract.ts';
-import { Rejection } from '@venizia/dev-configs/testing';
+import type { IRelationalDriver } from '@venizia/ignis-connectors/relational';
+import { DataSourceDrivers } from '@venizia/ignis-kernel';
+import type { TAnyDataSourceSchema, TDataSourceDriverClass } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { wrongShape } from '../helpers/json-shape.ts';
+import { FakePool } from './fake-pg-client.ts';
+import { runTransactionContract } from './transaction-contract.ts';
 
 /** A relational driver that records every control statement and hands back a real (unconnected) drizzle connector. */
 const buildRecordingDriver = (opts: {

@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { DurationUnits } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
 import type { ILogger } from '#src/modules/logger/index';
 import { type ITCPSocketServerOptions, NetworkTCPServer } from '#src/modules/network/index';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { type AddressInfo, connect, type Server, Socket } from 'node:net';
 
 interface IDeferred<T> {

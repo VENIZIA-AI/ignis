@@ -1,10 +1,10 @@
 /** AbstractRedisHelper - arg-mapping, empty-array guards, boolean mapping, camelCase cleanup, against a mock ioredis client substituted into RedisSingleHelper via bracket access. */
 
-import { Rejection } from '@venizia/dev-configs/testing';
-import { describe, expect, it, mock, beforeEach } from 'bun:test';
 import { DurationUnits } from '#src/common/constants/duration';
-import { EventEmitter } from 'node:events';
 import { RedisSingleHelper } from '#src/modules/redis/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import { EventEmitter } from 'node:events';
 
 // --- Minimal mock ioredis client ---
 

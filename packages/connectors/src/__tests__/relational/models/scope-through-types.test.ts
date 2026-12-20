@@ -1,7 +1,7 @@
-import { expect, test } from 'bun:test';
-import { ScopeThrough } from '@venizia/ignis-kernel';
-import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
 import { many, ModelFactory, one } from '#src/relational/postgres/models/index';
+import { ScopeThrough } from '@venizia/ignis-kernel';
+import { expect, test } from 'bun:test';
+import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
 
 /** `tsc --noEmit` is the real gate here: a misused `@ts-expect-error` fails the build, not `bun test`. */
 const productTable = pgTable('through_types_product', { id: serial('id').primaryKey() });

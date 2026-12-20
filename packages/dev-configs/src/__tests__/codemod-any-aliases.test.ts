@@ -4,9 +4,9 @@ import {
   describe,
   expect,
   mock,
+  setDefaultTimeout,
   spyOn,
   test,
-  setDefaultTimeout,
 } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

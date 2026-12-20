@@ -1,10 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
+import { CLIOutput } from '../../common/cli-output';
 import { CodemodFile } from './files';
 import { ImportName } from './import-names';
 import { MemberMoveTable } from './member-moves';
 import { NamespaceFunction } from './namespace-functions/rewriter';
-import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod env-get [paths...] [--write [--all] | --check]
 

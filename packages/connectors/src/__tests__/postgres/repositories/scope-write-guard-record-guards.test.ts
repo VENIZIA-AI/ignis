@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
-import { ScopeOperations } from '@venizia/ignis-kernel';
 import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
+import { ScopeOperations } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * `ScopeWriteGuard` reads a scope with `Parser.isPlainRecord`, which refuses an array, where the search

@@ -3,7 +3,6 @@
  * injects, so a changed one is a break; the `@ts-expect-error` lines pin the value types.
  */
 
-import { describe, expect, test } from 'bun:test';
 import { APIReferenceBindingKeys } from '#src/components/api-reference/common/keys';
 import { GRPCBindingKeys } from '#src/components/controller/grpc/common/types';
 import { HealthCheckBindingKeys } from '#src/components/health-check/common/keys';
@@ -12,6 +11,7 @@ import { SocketIOBindingKeys } from '#src/components/socket-io/common/keys';
 import { StaticAssetBindingKeys } from '#src/components/static-asset/common/keys';
 import { WebSocketBindingKeys } from '#src/components/websocket/common/keys';
 import { Container } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 describe('the component binding keys keep their strings', () => {
   test.each([

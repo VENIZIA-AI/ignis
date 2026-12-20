@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { ZodErrorHandler } from '#src/middlewares/app-error/zod.handler';
+import { describe, expect, test } from 'bun:test';
 
 const format = (issues: unknown) => {
   return ZodErrorHandler.formatZodError({

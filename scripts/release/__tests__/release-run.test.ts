@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import type { TReleaseMode } from '../release-constants';
-import { ReleaseTracks } from '../release-track';
 import type { IPlanEntry } from '../release-plan-input';
 import { type IReleasePorts, ReleaseRun } from '../release-run';
+import { ReleaseTracks } from '../release-track';
 
 const TARBALLS = '/work/release-tarballs';
 

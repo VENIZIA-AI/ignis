@@ -7,9 +7,9 @@ import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, pgTable, primaryKey, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 import type { IFindEveryHarness } from './find-every-conformance.ts';
 import { runFindEveryConformance } from './find-every-conformance.ts';
-import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const ITEMS = 'pglite_find_every_items';
 

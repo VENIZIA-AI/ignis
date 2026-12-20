@@ -1,7 +1,7 @@
 import { BodyLimits } from '#src/applications/body-limit';
-import { RESTApplication } from '#src/applications/rest';
 import type { IApplicationInfo } from '#src/applications/common/index';
-import { type TValueOrPromise, SizeUnits } from '@venizia/ignis-helpers/common';
+import { RESTApplication } from '#src/applications/rest';
+import { SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
 class ResolvedLimitApplication extends RESTApplication {

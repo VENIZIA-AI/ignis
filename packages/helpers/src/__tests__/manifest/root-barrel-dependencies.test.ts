@@ -1,7 +1,7 @@
+import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { dirname, resolve } from 'node:path';
-import { describe, expect, test } from 'bun:test';
 
 const PACKAGE_DIRECTORY = resolve(__dirname, '..', '..', '..');
 

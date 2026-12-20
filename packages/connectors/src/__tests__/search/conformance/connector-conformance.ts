@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { Rejection } from '@venizia/dev-configs/testing';
 import type { ISearchConnector } from '#src/search/core/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { beforeEach, describe, expect, test } from 'bun:test';
 
 interface IConformanceDocument extends Record<string, unknown> {
   id: string;

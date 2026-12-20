@@ -1,22 +1,22 @@
 import { Permissions } from '#src/common/roles';
 import { NoteSchemas } from '#src/controllers/note.schemas';
 import {
+  type GetNoteRequest,
   GetNoteResponseSchema,
+  type ImportNotesRequest,
   ImportNotesResponseSchema,
   NoteSchema,
   NotesService,
-  SignInResponseSchema,
-  SyncNotesResponseSchema,
-  WatchNotesResponseSchema,
-  type GetNoteRequest,
-  type ImportNotesRequest,
   type SignInRequest,
+  SignInResponseSchema,
   type SyncNotesRequest,
+  SyncNotesResponseSchema,
   type WatchNotesRequest,
+  WatchNotesResponseSchema,
 } from '#src/generated/notes/v1/notes_pb';
 import type { TNote } from '#src/models/note.model';
 import { AuthService } from '#src/services/auth.service';
-import { NoteService, type INoteDraft } from '#src/services/note.service';
+import { type INoteDraft, NoteService } from '#src/services/note.service';
 import { create } from '@bufbuild/protobuf';
 import type { HandlerContext } from '@connectrpc/connect';
 import {

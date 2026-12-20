@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
-import { integer, PgDialect, pgTable, text } from 'drizzle-orm/pg-core';
-import { sql } from 'drizzle-orm';
 import {
   RecursiveTreeDirections,
   RecursiveTreeSQL,
 } from '#src/relational/core/query/recursive-tree';
+import { describe, expect, test } from 'bun:test';
+import { sql } from 'drizzle-orm';
+import { integer, PgDialect, pgTable, text } from 'drizzle-orm/pg-core';
 
 const dialect = new PgDialect();
 

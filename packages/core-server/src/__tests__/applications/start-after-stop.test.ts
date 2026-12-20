@@ -2,11 +2,11 @@ import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Execution, getError } from '@venizia/ignis-helpers/core';
 import { CoreBindings, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { streamSSE } from 'hono/streaming';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 class RestartApplication extends BaseApplication {
   readonly trace: string[] = [];

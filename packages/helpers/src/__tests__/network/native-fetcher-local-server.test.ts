@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { DurationUnits } from '#src/common/constants/duration';
 import { NativeFetchNetworkRequest } from '#src/modules/network/index';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 /** The ARDOR path end to end against a real server: no `fetch` stub, so what is asserted is what a server receives. */
 let server: ReturnType<typeof Bun.serve>;

@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import type { TFilter, TOrderEntry } from '@venizia/ignis-filter';
 import type { TOrderEntry as TKernelOrderEntry } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * Compile-time proof for the opt-in `TOrderEntry<T>`: a list checked with

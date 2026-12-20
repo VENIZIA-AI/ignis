@@ -1,15 +1,15 @@
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
 import type { TConstValue } from '#src/common/types/index';
 import { type TValueOrPromise } from '#src/common/types/index';
 import { BaseHelper } from '#src/modules/base';
-import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
-import { UUIDHelper } from '#src/modules/uid/uuid/index';
 import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { UUIDHelper } from '#src/modules/uid/uuid/index';
 import {
   type ListenOptions,
+  type Server as SocketServer,
   type ServerOpts,
   type Socket as SocketClient,
-  type Server as SocketServer,
 } from 'node:net';
 
 /** Where a TCP client is in the authentication handshake. */

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { HTTPDataSource } from '#src/http/datasource';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
 

@@ -2,9 +2,10 @@ import { DurationMultipliers, type IDuration } from '#src/common/constants/durat
 import type { TValueOrPromise } from '#src/common/index';
 import { BaseHelper } from '#src/modules/base';
 import { getError } from '#src/modules/error/index';
-import { type IRedisHelper, RedisDefaults, type TRedisClient } from '#src/modules/redis/index';
-import { Parser } from '#src/modules/parser/index';
+import { ExecutionFrames } from '#src/modules/execution/index';
 import { Modular } from '#src/modules/modular/index';
+import { Parser } from '#src/modules/parser/index';
+import { type IRedisHelper, RedisDefaults, type TRedisClient } from '#src/modules/redis/index';
 import type {
   Job,
   JobsOptions,
@@ -15,7 +16,6 @@ import type {
   WorkerOptions,
 } from 'bullmq';
 import { BullMQDefaults, BullQueueRoles, QueueHook, type TBullQueueRole } from '../common/index.ts';
-import { ExecutionFrames } from '#src/modules/execution/index';
 
 /** The key BullMQ stores in a job's `opts` for the metadata block: not the payload, so `job.data` is what the producer added. */
 const METADATA_OPTION = 'metadata';

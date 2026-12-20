@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import type { TRelationalDriver } from '#src/relational/postgres/drivers/index';
+import { describe, expect, test } from 'bun:test';
 
 type TSchema = Record<string, never>;
 

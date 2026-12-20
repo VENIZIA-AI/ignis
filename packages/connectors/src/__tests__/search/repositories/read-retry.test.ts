@@ -1,9 +1,8 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
-import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
-
 import type { ISearchResult } from '#src/search/core/index';
 import { ReadableSearchRepository } from '#src/search/typesense/repositories/index';
+import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import { FakeSearchDataSource, ProductDocument } from './fake-search-connector.ts';
 
 const FAST_RETRY_BACKOFF = {

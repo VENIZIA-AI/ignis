@@ -1,5 +1,4 @@
-import { describe, expect, test } from 'bun:test';
-import { integer, jsonb, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { isoTimestamp, PostgresFilterBuilder } from '@venizia/ignis-connectors/postgres';
 import type {
   TFilter,
   TIsoTimestamp,
@@ -7,7 +6,8 @@ import type {
   TJSONPathKey,
   TWhere,
 } from '@venizia/ignis-filter';
-import { PostgresFilterBuilder, isoTimestamp } from '@venizia/ignis-connectors/postgres';
+import { describe, expect, test } from 'bun:test';
+import { integer, jsonb, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
 
 /**
  * Compile-time proof for JSON-path keys in `TWhere<T>`: a dotted or bracketed key is accepted only

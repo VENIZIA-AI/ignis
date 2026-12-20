@@ -1,10 +1,10 @@
+import { BaseHelper } from '#src/modules/base';
 import type {
   IHeightWhereOptions,
   ITreeNode,
   IWalkAsyncOptions,
   IWalkOptions,
 } from './common/types.ts';
-import { BaseHelper } from '#src/modules/base';
 
 /**
  * Static members call each other through the class name (`TreeWalker.xxx`), never `this` - a

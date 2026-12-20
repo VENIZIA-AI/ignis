@@ -1,6 +1,3 @@
-import { describe, test, expect, beforeEach } from 'bun:test';
-import { pgTable, serial, varchar, boolean } from 'drizzle-orm/pg-core';
-
 import { model, repository } from '#src/metadata/index';
 import {
   BasePostgresDataSource,
@@ -9,6 +6,8 @@ import {
   PostgresFilterBuilder,
 } from '@venizia/ignis-connectors/postgres';
 import { type TFilter } from '@venizia/ignis-kernel';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { boolean, pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 /** Adversarial coverage of `FilterBuilder.mergeFilter` + `PostgresBaseRepository.applyDefaultFilter`: a user-controlled filter must never widen or erase a `@model` `defaultFilter` (soft-delete, tenant scoping), regardless of the value shape it carries. */
 

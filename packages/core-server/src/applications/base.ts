@@ -1,41 +1,42 @@
-import { ScopeFilter } from '@venizia/ignis-connectors';
-import { ControllerTransports } from '@venizia/ignis-kernel';
-import { BindingKey, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
 import { EnvironmentKeys } from '#src/common/environments';
-import { RequestTrackerComponent } from '#src/components/index';
 import { GRPCComponent } from '#src/components/controller/grpc/index';
+import { RequestTrackerComponent } from '#src/components/index';
+import { serveStatic } from '@hono/bun';
+import { ScopeFilter } from '@venizia/ignis-connectors';
+import type {
+  ISecretHelper,
+  ISecretHydrateEntry,
+  ISecretRotatable,
+  TSecretRegistration,
+} from '@venizia/ignis-helpers';
 import {
+  AppEnvs,
+  Environment,
+  SecretHelperFactory,
+  SecretProviders,
+  Timing,
+} from '@venizia/ignis-helpers';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { HTTP, Value } from '@venizia/ignis-helpers/common';
+import type { ILogger } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
+import { DEFAULT_TEMPORAL_TZ } from '@venizia/ignis-helpers/temporal';
+import {
+  BindingKey,
+  BindingNamespaces,
   BindingScopes,
   BindingValueTypes,
   BootSequence,
+  ControllerTransports,
+  CoreBindings,
   MetadataRegistry,
 } from '@venizia/ignis-kernel';
-import type { ILogger } from '@venizia/ignis-helpers/core';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import type {
-  ISecretHydrateEntry,
-  ISecretRotatable,
-  ISecretHelper,
-  TSecretRegistration,
-} from '@venizia/ignis-helpers';
-import { getError, Parser } from '@venizia/ignis-helpers/core';
-import { HTTP, Value } from '@venizia/ignis-helpers/common';
-import { DEFAULT_TEMPORAL_TZ } from '@venizia/ignis-helpers/temporal';
-import {
-  AppEnvs,
-  SecretHelperFactory,
-  Timing,
-  Environment,
-  SecretProviders,
-} from '@venizia/ignis-helpers';
+import type { IBootSequenceStep, IRESTApplication } from '@venizia/ignis-kernel';
 import { RequestFrameMiddleware } from '../execution/index.ts';
 import { AppErrorMiddleware, EmojiFaviconMiddleware } from '../middlewares/index.ts';
-import { serveStatic } from '@hono/bun';
-import { ServerLoggerStartup } from './common/index.ts';
 import { ServerBootSteps } from './boot-steps.ts';
+import { ServerLoggerStartup } from './common/index.ts';
 import { ServerApplication } from './server.ts';
-import type { IRESTApplication } from '@venizia/ignis-kernel';
-import type { IBootSequenceStep } from '@venizia/ignis-kernel';
 
 /** Maps a secret bundle to env names: the explicit `keys` mapping when present, otherwise every bundle key under `prefix`. */
 const selectSecretEnvKeys = (opts: {

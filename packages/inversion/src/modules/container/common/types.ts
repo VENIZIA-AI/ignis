@@ -1,5 +1,5 @@
-import type { IBinding } from '../../binding/common/types.ts';
 import type { TBindingKey, TClass, TNullable } from '#src/common/types';
+import type { IBinding } from '../../binding/common/types.ts';
 import type { MetadataRegistry } from '../../registry/registry.ts';
 
 /** Binds keys, resolves them and instantiates classes with their injected dependencies. */

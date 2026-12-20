@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { ApplicationEnvironment } from '#src/modules/env/app-env';
+import { describe, expect, test } from 'bun:test';
 
 describe('ApplicationEnvironment.merge', () => {
   test('adds and overrides keys read back via get', () => {

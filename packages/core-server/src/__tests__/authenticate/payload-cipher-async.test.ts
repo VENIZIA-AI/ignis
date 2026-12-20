@@ -1,10 +1,10 @@
-import { describe, expect, spyOn, test } from 'bun:test';
-// `node:crypto` is the REFERENCE here only: it writes the stored envelopes the service must still read.
-import C from 'node:crypto';
-import { AES } from '@venizia/ignis-helpers';
-import { decodeJwt, SignJWT } from 'jose';
 import type { IJWSTokenServiceOptions, IJWTTokenPayload } from '#src/components/auth/index';
 import { JWSTokenService } from '#src/components/auth/index';
+import { AES } from '@venizia/ignis-helpers';
+import { describe, expect, spyOn, test } from 'bun:test';
+import { decodeJwt, SignJWT } from 'jose';
+// `node:crypto` is the REFERENCE here only: it writes the stored envelopes the service must still read.
+import C from 'node:crypto';
 
 const JWT_SECRET = 'jwt-secret-that-is-long-enough-for-hs256';
 

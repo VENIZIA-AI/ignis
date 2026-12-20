@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
 import type { ILogger, TLogLevel } from '#src/modules/logger/index';
-import { RetryBackoffStrategies, Retry, RetryJitterModes } from '#src/modules/retry/index';
+import { Retry, RetryBackoffStrategies, RetryJitterModes } from '#src/modules/retry/index';
 import type { IRetryBackoffOptions } from '#src/modules/retry/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { describe, expect, test } from 'bun:test';
 
 const NO_JITTER = { jitter: RetryJitterModes.NONE } as const;
 

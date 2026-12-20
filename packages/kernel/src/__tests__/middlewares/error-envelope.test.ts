@@ -1,16 +1,15 @@
 import { BaseAppErrorMiddleware, notFoundHandler } from '#src/middlewares/index';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { MessageTemplate } from '@venizia/ignis-helpers/core';
+import { getError, MessageCode, MessageTemplate } from '@venizia/ignis-helpers/core';
 import type { ILogger, TLogLevel } from '@venizia/ignis-helpers/core';
-import { getError, MessageCode } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { validator } from 'hono/validator';
 // The middleware reads the id from the context; both hosts put it there with this exact middleware,
 // and importing it here is also what brings `requestId` into hono's `ContextVariableMap`.
 import { requestId } from 'hono/request-id';
-import { describe, expect, test } from 'bun:test';
+import { validator } from 'hono/validator';
 
 const REQUEST_ID = 'req-kernel-envelope';
 

@@ -1,16 +1,16 @@
-/** The shared where grouping cases on a real Postgres engine (PGlite). */
-import type { PGlite } from '@electric-sql/pglite';
-import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { afterAll, beforeAll } from 'bun:test';
-import { integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import type { TRelationConfig } from '#src/relational/core/models/common/index';
 import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
 import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+/** The shared where grouping cases on a real Postgres engine (PGlite). */
+import type { PGlite } from '@electric-sql/pglite';
+import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { afterAll, beforeAll } from 'bun:test';
+import { integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories.ts';
 import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases.ts';
-import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 const GROUP_TABLE = 'where_grouping_group';
 

@@ -1,12 +1,12 @@
-import { type PGlite } from '@electric-sql/pglite';
-import { createClient } from '@libsql/client';
-import { Rejection } from '@venizia/dev-configs/testing';
-import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { IRelationalDriver } from '#src/relational/core/drivers/index';
 import { RelationalMigrationRunner } from '#src/relational/core/migrations/index';
 import type { IMigration } from '#src/relational/core/migrations/index';
 import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
 import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { type PGlite } from '@electric-sql/pglite';
+import { createClient } from '@libsql/client';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the

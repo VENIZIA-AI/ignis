@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { MailGuard } from '#src/components/mail/common/guard';
 import type { IMailTransport, TMailOptions } from '#src/components/mail/common/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('MailGuard', () => {
   describe('isTransport', () => {

@@ -1,5 +1,7 @@
-import { dirname } from 'node:path';
 import type { Rule, Scope } from 'eslint';
+import { dirname } from 'node:path';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 import type { IBrowserAPIPattern } from './browser-api-patterns';
 import { BrowserAPIPatterns } from './browser-api-patterns';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
@@ -7,8 +9,6 @@ import type { IFrameworkAPIPattern } from './framework-api-patterns';
 import { FrameworkAPIPatterns } from './framework-api-patterns';
 import type { IPackageManifest } from './framework-exports';
 import { FrameworkExports } from './framework-exports';
-import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /** The objects a global event listener is added to. */
 const GLOBAL_TARGETS: ReadonlyArray<string> = ['window', 'document', 'self', 'globalThis'];

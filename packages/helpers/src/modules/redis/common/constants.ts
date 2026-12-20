@@ -1,8 +1,8 @@
 import { DurationUnits } from '#src/common/constants/duration';
 import {
+  type IRetryBackoffOptions,
   RetryBackoffStrategies,
   RetryJitterModes,
-  type IRetryBackoffOptions,
 } from '#src/modules/retry/index';
 
 /** Reconnect defaults of a Redis helper. */

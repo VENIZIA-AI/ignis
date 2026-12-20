@@ -1,7 +1,7 @@
 import type { Rule } from 'eslint';
-import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
+import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 /**
  * `@venizia/no-call-in-loop-head`. The head of a `for...of` or `for...in` names what it walks: `for (const item of items)`.

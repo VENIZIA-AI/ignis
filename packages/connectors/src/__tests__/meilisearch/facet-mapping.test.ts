@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { MeilisearchInternal } from '#src/search/meilisearch/internal/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('MeilisearchInternal.mapSearchResult - facets', () => {
   test('maps facetDistribution and facetStats onto one ISearchFacetCount per field', () => {

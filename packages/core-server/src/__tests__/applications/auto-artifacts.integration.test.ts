@@ -4,7 +4,6 @@ import { AutoArtifactGroup, GroupArtifactsResolver } from '@venizia/ignis-boot/b
 import type { TGeneratedArtifactIndex } from '@venizia/ignis-boot/generator';
 import { ArtifactGroup, BaseConfiguration, type IArtifactGroup } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-
 import { BillingArtifacts } from './fixtures/group-package/src/groups.ts';
 
 describe('auto artifacts across the kernel and boot', () => {

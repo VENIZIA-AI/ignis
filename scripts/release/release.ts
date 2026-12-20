@@ -21,13 +21,13 @@
  */
 
 import { ReleaseArgs } from './release-args';
-import { ReleaseDispatch } from './release-dispatch';
 import { ReleaseModes, ReleaseOrder } from './release-constants';
-import { ReleaseTracks, ReleaseTargets } from './release-track';
+import { ReleaseDispatch } from './release-dispatch';
 import { ReleasePlan } from './release-plan';
 import { type IPlanEntry, ReleasePlanInput } from './release-plan-input';
 import { ReleaseSource } from './release-source';
 import { type IPublishedPackage, ReleaseTarballs } from './release-tarballs';
+import { ReleaseTargets, ReleaseTracks } from './release-track';
 import { type IRunStatus, ReleaseWatch } from './release-watch';
 
 interface IPackageState {

@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { SecretProviders, VaultAuthMethods } from '#src/modules/secret/common/constants';
+import { describe, expect, test } from 'bun:test';
 
 describe('SecretProviders const-class', () => {
   test('exposes the three provider tokens', () => {

@@ -1,9 +1,9 @@
 import type { Rule, Scope, SourceCode } from 'eslint';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 import { AwaitSupport, STATEMENT_LISTS } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { PromiseChainSupport } from './promise-chain-support';
-import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintSeverity } from '../lint-types';
 
 /** The catch variable the fix writes when the handler has no parameter. */
 const CATCH_NAME = 'error';

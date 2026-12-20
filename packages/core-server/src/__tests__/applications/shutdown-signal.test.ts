@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
-import { type TValueOrPromise, DurationUnits } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution, ExecutionModes, getError } from '@venizia/ignis-helpers/core';
-import { CoreBindings, inject, type IApplicationInfo } from '@venizia/ignis-kernel';
-import { timed } from '../helpers/timed.ts';
+import { CoreBindings, type IApplicationInfo, inject } from '@venizia/ignis-kernel';
 import { heapStats } from 'bun:jsc';
 import { describe, expect, test } from 'bun:test';
-import { setTimeout as delay } from 'node:timers/promises';
 import { streamSSE } from 'hono/streaming';
+import { setTimeout as delay } from 'node:timers/promises';
+import { timed } from '../helpers/timed.ts';
 
 /** A handler's dependency: it reads the signal by injection, with no reference to the application. */
 class DrainService {

@@ -1,9 +1,8 @@
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 /** Kafka Consumer lifecycle & reconnect regression tests (no broker required) */
-
 import { Execution } from '#src/modules/execution/index';
-import { KafkaConsumerHelper } from '#src/modules/queue/kafka/index';
 import { KafkaClientEvents, KafkaHealthStatuses } from '#src/modules/queue/kafka/common/constants';
+import { KafkaConsumerHelper } from '#src/modules/queue/kafka/index';
 import { describe, expect, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';

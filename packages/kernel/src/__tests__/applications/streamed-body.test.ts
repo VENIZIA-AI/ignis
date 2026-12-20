@@ -1,7 +1,7 @@
 import { BodyLimits } from '#src/applications/index';
 import { SizeUnits } from '@venizia/ignis-helpers/common';
-import { Hono } from 'hono';
 import { describe, expect, test } from 'bun:test';
+import { Hono } from 'hono';
 
 /** An application with the limit of every route, one route that streams its body and one that does not. */
 const build = () => {

@@ -1,11 +1,11 @@
+import { BaseApplication } from '#src/applications/index';
 import type {
   IMailMessage,
+  IMailProcessorResult,
   IMailSendResult,
   IMailTransport,
-  IMailProcessorResult,
 } from '#src/components/mail/common/index';
-import { BaseApplication } from '#src/applications/index';
-import { type TValueOrPromise, DurationUnits } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 

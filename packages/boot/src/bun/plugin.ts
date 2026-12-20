@@ -1,8 +1,8 @@
-import type { BunPlugin } from 'bun';
 import { getError } from '@venizia/ignis-helpers';
+import type { BunPlugin } from 'bun';
 import { existsSync, globSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
-import { Visitor, type CallExpression, type ObjectPropertyKind } from 'oxc-parser';
+import { type CallExpression, type ObjectPropertyKind, Visitor } from 'oxc-parser';
 import { ArtifactIndexEmitter, ArtifactScanner, ArtifactStereotypes } from '../generator/index.ts';
 import { SourceSyntax } from '../generator/syntax.ts';
 import { ArtifactSources } from './sources.ts';

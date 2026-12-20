@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-import winston from 'winston';
 import { LoggerConfig } from '#src/modules/logger/index';
 import { WinstonLoggerFactory } from '#src/modules/logger/winston/index';
+import { afterEach, describe, expect, test } from 'bun:test';
+import winston from 'winston';
 
 const MESSAGE = Symbol.for('message');
 

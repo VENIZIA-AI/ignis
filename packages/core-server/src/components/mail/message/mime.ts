@@ -1,7 +1,7 @@
 import { TokenUIDHelper, UIDTokenEncodings } from '@venizia/ignis-helpers/core';
 import type { IMailAttachment, IMailMessage } from '../common/index.ts';
-import { MailMessage } from './message.ts';
 import { MailAttachment } from './attachment.ts';
+import { MailMessage } from './message.ts';
 
 const CRLF = '\r\n';
 

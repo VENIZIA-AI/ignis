@@ -10,19 +10,19 @@
 -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import {
+  renderInline,
+  SECTION_NAMES,
+  shortPackage,
+  type TSectionName,
+  type TVersionItem,
+} from './changelog-items';
 import ChangelogCounts from './ChangelogCounts.vue';
 import ChangelogItem from './ChangelogItem.vue';
 import ChangelogPath from './ChangelogPath.vue';
 import PrereleaseLatest from './PrereleaseLatest.vue';
 import PrereleaseTable from './PrereleaseTable.vue';
 import { useChangelogVersion, usePackageFilter } from './useChangelogPage';
-import {
-  SECTION_NAMES,
-  renderInline,
-  shortPackage,
-  type TSectionName,
-  type TVersionItem,
-} from './changelog-items';
 
 /** Above this many Breaking items the section is grouped by package. */
 const GROUP_FROM = 12;

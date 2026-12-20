@@ -1,14 +1,14 @@
-import { describe, expect, test } from 'bun:test';
-import { model, type TFilter } from '@venizia/ignis-kernel';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
-import { ReadableSearchRepository } from '#src/search/core/repositories/index';
 import { SearchModes } from '#src/search/core/repositories/common/index';
-import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { ReadableSearchRepository } from '#src/search/core/repositories/index';
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { MeilisearchDataSource } from '#src/search/meilisearch/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { model, type TFilter } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
 import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 /**
  * A request filter that names a hidden field is refused exactly as the same filter with a missing name in its place: the

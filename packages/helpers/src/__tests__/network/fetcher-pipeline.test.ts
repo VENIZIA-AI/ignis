@@ -3,15 +3,15 @@
  * `defaults`, the three hooks, retries, the body cap, the deadline and the caller's signal. The guard has its own files.
  */
 
-import { SizeUnits } from '#src/common/constants/size';
-import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
 import { DurationUnits } from '#src/common/constants/duration';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
-import { z } from 'zod';
+import { SizeUnits } from '#src/common/constants/size';
 import { FetchSchemaError } from '#src/modules/network/http-request/fetcher/common/errors';
-import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
 import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { z } from 'zod';
 
 interface IHit {
   method: string;

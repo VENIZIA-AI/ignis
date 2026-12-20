@@ -1,3 +1,4 @@
+import { BindingNamespaces } from '#src/common/bindings';
 import { CRUDRoutes } from '#src/controllers/common/index';
 import type { TCRUDRoutes } from '#src/controllers/common/index';
 import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
@@ -8,10 +9,9 @@ import {
   model,
   repository as repositoryDecorator,
 } from '#src/decorators/index';
-import { AbstractEntity } from '#src/models/index';
-import { AuditFields } from '#src/models/common/constants';
-import { BindingNamespaces } from '#src/common/bindings';
 import { BindingKey, Container } from '#src/helpers/inversion/index';
+import { AuditFields } from '#src/models/common/constants';
+import { AbstractEntity } from '#src/models/index';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';

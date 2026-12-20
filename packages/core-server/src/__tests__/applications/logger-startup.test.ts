@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { ServerLoggerStartup } from '#src/applications/common/index';
 import { ConsoleLogger, LoggerFactory } from '@venizia/ignis-helpers/core';
 import { WinstonLogger } from '@venizia/ignis-helpers/winston';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 describe('ServerLoggerStartup.selectDefault', () => {
   beforeEach(() => {

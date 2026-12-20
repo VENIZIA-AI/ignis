@@ -1,11 +1,11 @@
 import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
-import { Parser } from '#src/modules/parser/index';
-import { Value } from '@venizia/ignis-inversion';
-import { Execution } from '#src/modules/execution/index';
-import { getError } from '#src/modules/error/index';
-import { LoggerFactory } from '#src/modules/logger/index';
-import { Retry } from '#src/modules/retry/index';
 import { BaseHelper } from '#src/modules/base';
+import { getError } from '#src/modules/error/index';
+import { Execution } from '#src/modules/execution/index';
+import { LoggerFactory } from '#src/modules/logger/index';
+import { Parser } from '#src/modules/parser/index';
+import { Retry } from '#src/modules/retry/index';
+import { Value } from '@venizia/ignis-inversion';
 import zlib from 'node:zlib';
 import { RedisConcurrency, RedisDefaults } from './common/constants.ts';
 import { type IRedisHelper } from './common/interfaces.ts';

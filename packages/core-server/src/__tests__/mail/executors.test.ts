@@ -1,7 +1,3 @@
-import { EventEmitter } from 'node:events';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
-import { describe, expect, test } from 'bun:test';
-import type { JobsOptions } from 'bullmq';
 import {
   BullMQExecutorModes,
   MailBackoffTypes,
@@ -18,8 +14,12 @@ import {
   DirectMailExecutorHelper,
   InternalQueueMailExecutorHelper,
 } from '#src/components/mail/helpers/index';
-import { LoggerFactory, type IRedisHelper } from '@venizia/ignis-helpers';
+import { type IRedisHelper, LoggerFactory } from '@venizia/ignis-helpers';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import type { JobsOptions } from 'bullmq';
+import { describe, expect, test } from 'bun:test';
+import { EventEmitter } from 'node:events';
 import { catchError, ProcessorCallTracker, successProcessorResult } from './fakes.ts';
 
 const sleep = (ms: number) => {

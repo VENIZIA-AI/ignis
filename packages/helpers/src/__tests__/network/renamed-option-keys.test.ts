@@ -1,15 +1,15 @@
-import { describe, expect, test } from 'bun:test';
 import { DurationUnits } from '#src/common/constants/duration';
-import type { ISecretHelperOptions } from '#src/modules/secret/common/types/helper';
 import type { BaseNetworkRequest } from '#src/modules/network/http-request/base-network-request';
 import type {
   AxiosFetcher,
   IAxiosNetworkRequestOptions,
 } from '#src/modules/network/http-request/fetcher/axios-fetcher';
 import {
-  NativeFetcher,
   type INativeFetchNetworkRequestOptions,
+  NativeFetcher,
 } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import type { ISecretHelperOptions } from '#src/modules/secret/common/types/helper';
+import { describe, expect, test } from 'bun:test';
 
 type TBaseOptions = ConstructorParameters<typeof BaseNetworkRequest>[0];
 

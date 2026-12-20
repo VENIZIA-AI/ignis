@@ -1,5 +1,5 @@
-import type { ILogger } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import type { ILogger } from '@venizia/ignis-helpers/core';
 import type { MiddlewareHandler, NotFoundHandler } from 'hono';
 import { REQUEST_ID_KEY } from '../common/index.ts';
 

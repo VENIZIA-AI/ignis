@@ -1,6 +1,6 @@
-import { describe, expect, spyOn, test } from 'bun:test';
 import { ApplicationError, CoreErrorCodes, getError } from '#src/modules/index';
 import type { TError } from '#src/modules/index';
+import { describe, expect, spyOn, test } from 'bun:test';
 
 const caught = (task: () => unknown) => {
   try {

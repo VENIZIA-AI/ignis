@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { getError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
 const CONNECTORS_ROOT = join(import.meta.dir, '../../../..');

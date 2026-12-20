@@ -1,12 +1,10 @@
 import { type BaseApplication } from '#src/applications/index';
-import { BaseComponent } from '@venizia/ignis-kernel';
 import { controller, inject } from '#src/metadata/index';
-import { CoreBindings } from '@venizia/ignis-kernel';
+import { Environment } from '@venizia/ignis-helpers';
+import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
 import { HealthCheckBindingKeys, type IHealthCheckOptions } from './common/index.ts';
 import { HealthCheckController } from './controller.ts';
 import { HealthCheckReporter } from './reporter.ts';
-import { Environment } from '@venizia/ignis-helpers';
-import { Binding } from '@venizia/ignis-kernel';
 
 const DEFAULT_REST_PATH = '/health';
 

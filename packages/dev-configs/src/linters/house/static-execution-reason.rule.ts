@@ -1,8 +1,8 @@
 import type { Rule } from 'eslint';
-import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
-import { ExecutionSupport } from './execution-support';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
+import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { ExecutionSupport } from './execution-support';
 
 /**
  * `@venizia/static-execution-reason`. The reason of a system run is logged and names the place, so it is written in

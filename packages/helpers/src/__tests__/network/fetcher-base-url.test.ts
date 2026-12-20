@@ -1,8 +1,5 @@
 /** A fetcher built with a baseURL joins a relative call url to it, the way 0.4.8 let axios do. */
 
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
-import { z } from 'zod';
 import {
   AxiosFetcher,
   AxiosNetworkRequest,
@@ -13,6 +10,9 @@ import {
   NativeFetcher,
   NativeFetchNetworkRequest,
 } from '#src/modules/network/http-request/fetcher/native-fetcher';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { z } from 'zod';
 
 const server = Bun.serve({
   port: 0,

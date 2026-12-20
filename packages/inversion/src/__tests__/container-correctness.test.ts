@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 
+import { BindingKey } from '#src/modules/binding/common/constants';
 import { describe, expect, test } from 'bun:test';
 import { BindingScopes } from '../modules/binding/common/constants.ts';
 import { Container } from '../modules/container/container.ts';
 import { inject } from '../modules/metadata/injectors.ts';
 import { metadataRegistry } from '../modules/registry/index.ts';
-import { BindingKey } from '#src/modules/binding/common/constants';
 
 const buildContainer = () => {
   return new Container({ scope: 'container-correctness-test' });

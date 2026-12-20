@@ -7,9 +7,9 @@ import {
   inject,
   OpenAPIResponse,
 } from '@venizia/ignis';
-import { SocketIOBindingKeys } from '@venizia/ignis/socket-io';
 import { getError, HTTP } from '@venizia/ignis-helpers';
 import { SocketIOConstants, type SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
+import { SocketIOBindingKeys } from '@venizia/ignis/socket-io';
 
 const MessageRequestSchema = z.object({ message: z.string().min(1) });
 

@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { DurationUnits } from '#src/common/constants/duration';
 import { NativeFetcher } from '#src/modules/network/index';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
 

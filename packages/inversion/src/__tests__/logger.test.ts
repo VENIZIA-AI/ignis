@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { Logger } from '#src/common/logger';
+import { describe, expect, test } from 'bun:test';
 
 describe('Logger debug gate', () => {
   test('enableDebug turns output on and off', () => {

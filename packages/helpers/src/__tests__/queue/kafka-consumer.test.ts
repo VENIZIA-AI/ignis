@@ -1,8 +1,8 @@
 import { DurationUnits } from '#src/common/constants/duration';
-import { KafkaConsumerHelper } from '#src/modules/queue/kafka/consumer/index';
 import type { IKafkaConsumerOptions } from '#src/modules/queue/kafka/common/types/index';
-import { EventEmitter } from 'node:events';
+import { KafkaConsumerHelper } from '#src/modules/queue/kafka/consumer/index';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { EventEmitter } from 'node:events';
 
 type TCloseCallback = (error?: Error | null) => void;
 

@@ -3,10 +3,10 @@
 // the rest of the file assumes.
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
 
+import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
+import type { ILogger } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
-import type { ILogger } from '@venizia/ignis-helpers/core';
-import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
 
 /**
  * Body logging is fail-CLOSED on environment.

@@ -1,13 +1,13 @@
-import { SchemaTypes } from '@venizia/ignis-kernel';
 import type { TTableInsert, TTableObject } from '#src/relational/sqlite/models/index';
 import {
   BaseSqliteEntity,
+  RelationalEntity,
   SqliteDataTypeEnricher,
   SqliteIdEnricher,
   SqlitePrincipalEnricher,
   SqliteTzEnricher,
-  RelationalEntity,
 } from '#src/relational/sqlite/models/index';
+import { SchemaTypes } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
 

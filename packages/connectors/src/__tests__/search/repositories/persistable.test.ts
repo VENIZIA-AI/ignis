@@ -1,10 +1,9 @@
-import { describe, test, expect, beforeEach } from 'bun:test';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-
 import {
   DefaultSearchRepository,
   PersistableSearchRepository,
 } from '#src/search/typesense/repositories/index';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,

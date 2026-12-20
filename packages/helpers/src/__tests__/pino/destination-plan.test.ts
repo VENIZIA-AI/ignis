@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-import path from 'node:path';
 import { Defaults } from '#src/common/constants/index';
 import { PinoDestination } from '#src/modules/logger/pino/index';
+import { afterEach, describe, expect, test } from 'bun:test';
+import path from 'node:path';
 
 /** Pure cases only - every test saves/restores the envs it touches so suite order never matters; `.env.test` sets `APP_ENV_LOGGER_FOLDER_PATH` ambiently, so tests override or delete it explicitly. */
 const ENV_KEYS = [

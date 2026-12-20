@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import type { IAuthRouteConfig } from '#src/controllers/common/types/index';
 import { ControllerTransports } from '#src/controllers/common/constants';
+import type { IAuthRouteConfig } from '#src/controllers/common/types/index';
 import { MetadataKeys } from '../common/keys.ts';
 import type {
   IGRPCControllerMetadata,

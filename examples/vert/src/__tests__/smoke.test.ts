@@ -6,8 +6,8 @@ import {
   AuthorizationActions,
   AuthorizationDecisions,
   AuthorizationPolicyVariants,
-  BindingNamespaces,
   BindingKey,
+  BindingNamespaces,
 } from '@venizia/ignis';
 import { AppEnvs, getError, LoggerFactory } from '@venizia/ignis-helpers';
 import { UUIDV7Generator } from '@venizia/ignis-helpers/uuid';

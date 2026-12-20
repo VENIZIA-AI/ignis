@@ -1,5 +1,5 @@
-import { SwitchCaseBracesModes, type TSwitchCaseBracesMode } from './common';
 import type { TLintRuleEntry, TLintSeverity } from '../lint-types';
+import { SwitchCaseBracesModes, type TSwitchCaseBracesMode } from './common';
 
 /** `unicorn/switch-case-braces`. `always` gives every case its own block scope. */
 export class SwitchCaseBracesRule {

@@ -1,5 +1,4 @@
 import { getError } from '@venizia/ignis-inversion';
-
 import type { TConstValue } from './types/index.ts';
 
 /**

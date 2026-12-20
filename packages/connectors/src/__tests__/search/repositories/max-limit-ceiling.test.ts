@@ -1,11 +1,10 @@
-import { describe, expect, test } from 'bun:test';
-import type { TClass } from '@venizia/ignis-helpers/common';
-import { model } from '@venizia/ignis-kernel';
-import { DEFAULT_MAX_LIMIT } from '@venizia/ignis-kernel';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
-import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
 import { SearchModes } from '#src/search/core/repositories/common/index';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
 import { Rejection } from '@venizia/dev-configs/testing';
+import type { TClass } from '@venizia/ignis-helpers/common';
+import { DEFAULT_MAX_LIMIT, model } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { FakeSearchDataSource } from './fake-search-connector.ts';
 
 /**

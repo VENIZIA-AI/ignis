@@ -4,10 +4,10 @@
  * (PGlite) rather than asserted as a string - a predicate that merely LOOKS right rejects nothing.
  */
 
+import { AuthModelColumn } from '#src/components/auth/models/entities/columns';
 import { PGlite } from '@electric-sql/pglite';
 import { AuthorizationDomainScopes, AuthorizationPolicyBuilder } from '@venizia/ignis-kernel';
-import { beforeAll, afterAll, describe, expect, test } from 'bun:test';
-import { AuthModelColumn } from '#src/components/auth/models/entities/columns';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 const SUBJECT = { type: 'User', id: 'u1' };
 

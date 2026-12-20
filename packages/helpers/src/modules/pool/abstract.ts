@@ -1,6 +1,8 @@
+import { DurationMultipliers } from '#src/common/constants/duration';
 import { type TNullable, type TValueOrPromise } from '#src/common/types/index';
 import { BaseHelper } from '#src/modules/base';
 import { getError } from '#src/modules/error/index';
+import { ExecutionFrames } from '#src/modules/execution/index';
 import { HfQueueHelper } from '#src/modules/queue/internal/hf/index';
 import {
   type IPool,
@@ -8,8 +10,6 @@ import {
   type IPoolStats,
   type IPoolWaiter,
 } from './common/index.ts';
-import { DurationMultipliers } from '#src/common/constants/duration';
-import { ExecutionFrames } from '#src/modules/execution/index';
 
 /** Single-borrower pool skeleton: subclasses override {@link create} (required) and optionally validateResource/resetResource/onDestroyResource. All resource-waiter pairing flows through ONE re-entrancy-guarded `dispatch()` loop; the waiter queue is {@link HfQueueHelper} - O(1), no shift/splice. */
 export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<T> {

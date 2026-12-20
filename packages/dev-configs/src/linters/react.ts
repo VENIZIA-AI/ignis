@@ -1,6 +1,6 @@
-import type { ILintConfig } from './lint-types';
 import { NativeBrowserPreset } from './browser';
 import { JSX_FILES } from './jsx-files';
+import type { ILintConfig } from './lint-types';
 import { type ILintPresetOptions, LintPreset } from './preset';
 
 // This file imports no ESLint package, so a lint config does not load them.

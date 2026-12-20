@@ -4,9 +4,9 @@
  * that axios connected where the guard said, and nowhere else (an unpinned axios would fail with ENOTFOUND).
  */
 
-import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { DurationUnits } from '#src/common/constants/duration';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 
 const realDNSModule = await import('node:dns/promises');
 

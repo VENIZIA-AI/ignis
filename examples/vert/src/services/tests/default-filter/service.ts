@@ -1,5 +1,5 @@
-import { Parser } from '@venizia/ignis-helpers';
 import { service } from '@venizia/ignis';
+import { Parser } from '@venizia/ignis-helpers';
 import { BaseTestService } from '../base-test.service';
 import { ClauseOptionsCases } from './clause-options.cases';
 import { IntegrationCases } from './integration.cases';

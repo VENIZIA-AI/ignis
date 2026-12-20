@@ -1,7 +1,7 @@
-import { DurationUnits } from '@venizia/ignis-helpers/common';
-import { Parser } from '@venizia/ignis-helpers/core';
 import type { ISearchFacetCount, ISearchFacetStats, ISearchResult } from '#src/search/core/index';
 import type { ISynonym } from '#src/search/core/models/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { TypesensePayloadReader } from './guards.ts';
 
 export class TypesenseMapper {

@@ -1,15 +1,15 @@
 import 'reflect-metadata';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC, HTTP, SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { ControllerTransports, type IApplicationInfo } from '@venizia/ignis-kernel';
-import { Hono } from 'hono';
-import { Rejection } from '@venizia/dev-configs/testing';
 import { BaseApplication } from '#src/applications/index';
-import { BaseGRPCController } from '#src/controllers/grpc/base';
 import { GRPCBindingKeys } from '#src/components/controller/grpc/index';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
 import { controller } from '#src/metadata/index';
 import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
+import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { GRPC, HTTP, SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ControllerTransports, type IApplicationInfo } from '@venizia/ignis-kernel';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { Hono } from 'hono';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(

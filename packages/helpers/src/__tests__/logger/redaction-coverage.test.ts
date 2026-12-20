@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import { Redact, REDACTED } from '#src/common/index';
 import { LogFormat } from '#src/modules/logger/index';
-import { REDACTED, Redact } from '#src/common/index';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * The `%s` path was already covered. These are the paths that were NOT, and each one leaked a live

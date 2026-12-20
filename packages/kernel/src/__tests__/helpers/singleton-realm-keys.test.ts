@@ -1,4 +1,3 @@
-import { describe, expect, test } from 'bun:test';
 import {
   AuthenticationStrategyRegistry,
   AuthorizationEnforcerRegistry,
@@ -8,6 +7,7 @@ import {
   RelationBuilderRegistry,
   RequestContextRegistry,
 } from '#src/index';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * Every realm-anchored holder declares its own key, so this can assert across all of them at once.

@@ -2,8 +2,8 @@ import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
-import { PostgresUserAuditEnricher } from '#src/connectors/index';
 import { RequestTrackerComponent } from '#src/components/index';
+import { PostgresUserAuditEnricher } from '#src/connectors/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   Authentication,
@@ -12,8 +12,8 @@ import {
   BindingScopes,
   RequestContextRegistry,
 } from '@venizia/ignis-kernel';
-import { pgTable } from 'drizzle-orm/pg-core';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { pgTable } from 'drizzle-orm/pg-core';
 
 const auditTable = pgTable('request_context_wiring_audit', {
   ...PostgresUserAuditEnricher.generateColumnDefs({

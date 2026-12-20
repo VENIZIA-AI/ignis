@@ -1,9 +1,9 @@
 import type { Rule, SourceCode } from 'eslint';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintSeverity } from '../lint-types';
 import { AwaitSupport } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { PromiseChainSupport } from './promise-chain-support';
-import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintSeverity } from '../lint-types';
 
 /** Whether a parameter of `owner` (a function or a catch clause) is read or written anywhere. */
 const isParameterUsed = (opts: { owner: Rule.Node; sourceCode: SourceCode }): boolean => {

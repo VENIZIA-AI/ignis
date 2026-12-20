@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { DEFAULT_NUMERIC_LENGTH, NumericUIDHelper } from '#src/modules/uid/index';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 const realGetRandomValues = crypto.getRandomValues.bind(crypto);
 

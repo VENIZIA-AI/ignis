@@ -2,10 +2,10 @@
 // endpoints over HTTP. `test.skipIf` skips every test (not fails) when Typesense is unreachable, so
 // `bun test` stays green with no docker running - `docker compose up -d` first turns them on.
 import { z } from '@hono/zod-openapi';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { getError } from '@venizia/ignis-helpers';
 import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Application } from '../application';
 
 const HOST = '127.0.0.1';

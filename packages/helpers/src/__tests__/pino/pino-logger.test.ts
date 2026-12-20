@@ -1,7 +1,7 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import pino from 'pino';
 import { LoggerFactory } from '#src/modules/logger/index';
 import { PinoBackingLogger, PinoLogger } from '#src/modules/logger/pino/index';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import pino from 'pino';
 
 interface IParsedLine {
   level: number;

@@ -1,7 +1,7 @@
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { FakeMeilisearchClient } from './fake-client.ts';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 describe('MeilisearchConnector.importDocuments - a batch size that is not positive', () => {
   for (const batchSize of [0, -1, Number.NaN, 0.1]) {

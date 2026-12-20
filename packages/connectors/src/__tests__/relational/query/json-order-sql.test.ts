@@ -1,9 +1,9 @@
-import { SqliteIdEnricher } from '#src/relational/sqlite/models/index';
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteIdEnricher } from '#src/relational/sqlite/models/index';
 import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import { describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
-import { PgDialect, jsonb, pgTable, serial } from 'drizzle-orm/pg-core';
+import { jsonb, PgDialect, pgTable, serial } from 'drizzle-orm/pg-core';
 import { SQLiteSyncDialect, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /** The SQL an order on a JSON path builds, pinned as text and parameters: a plain read must not change. */

@@ -1,7 +1,7 @@
+import type { TBunServerInstance } from '#src/applications/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
-import type { TBunServerInstance } from '#src/applications/index';
 import type { ServerOptions } from 'socket.io';
 
 export class SocketIOBunHandler {

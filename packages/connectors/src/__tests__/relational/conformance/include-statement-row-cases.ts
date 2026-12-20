@@ -1,18 +1,18 @@
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
 import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
-import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
-import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
 import {
   databaseError,
   expectBothFail,
   expectExact,
+  type IIncludeContext,
   plainOf,
   selectOf,
   shape,
-  toolsOf,
-  type IIncludeContext,
   type TConfig,
+  toolsOf,
 } from './include-statement-harness.ts';
 
 interface ILink {

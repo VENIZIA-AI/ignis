@@ -1,6 +1,6 @@
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
-import type { TRelationConfig, TRelationDefinitions, TTableSchemaWithId } from './common/index.ts';
 import { BaseRelationalEntity } from './base.ts';
+import type { TRelationConfig, TRelationDefinitions, TTableSchemaWithId } from './common/index.ts';
 import { RelationDeclaration } from './relations.ts';
 
 /**

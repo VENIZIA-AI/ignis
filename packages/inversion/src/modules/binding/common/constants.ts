@@ -1,5 +1,5 @@
-import { getError } from '../../error/index.ts';
 import { type TBindingKey, type TConstValue, type TTypeArgumentRequired } from '#src/common/types';
+import { getError } from '../../error/index.ts';
 
 /** Lifetime of a resolved binding: `SINGLETON` caches the first value, `TRANSIENT` builds a new one on each `getValue`. */
 export class BindingScopes {

@@ -1,8 +1,17 @@
-import type { TNullable } from '@venizia/ignis-helpers/common';
+import type { AbstractSearchDataSource } from '#src/search/core/datasources/index';
+import type { ISearchFacetCount, ISearchResult } from '#src/search/core/index';
 import type {
+  TSearchInput,
+  TTranslatableSearchInput,
+} from '#src/search/core/repositories/common/index';
+import { SearchModes } from '#src/search/core/repositories/common/index';
+import type { TNullable } from '@venizia/ignis-helpers/common';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
+import type {
+  IdType,
   IExtraOptions,
-  TCount,
   TByIdFilter,
+  TCount,
   TDataWithRange,
   TFields,
   TFilter,
@@ -13,15 +22,6 @@ import type {
   TWhere,
 } from '@venizia/ignis-kernel';
 import { DataRange, DEFAULT_LIMIT } from '@venizia/ignis-kernel/repository';
-import type { IdType } from '@venizia/ignis-kernel';
-import { getError, Parser } from '@venizia/ignis-helpers/core';
-import type { ISearchFacetCount, ISearchResult } from '#src/search/core/index';
-import type {
-  TSearchInput,
-  TTranslatableSearchInput,
-} from '#src/search/core/repositories/common/index';
-import { SearchModes } from '#src/search/core/repositories/common/index';
-import type { AbstractSearchDataSource } from '#src/search/core/datasources/index';
 import { SearchBaseRepository } from './base.ts';
 
 /** The match-everything term. `build()` already seeds `query` with it, so a filter-only listing reaches the engine as `q: '*'` - naming fields for a term that ignores fields would mean nothing. */

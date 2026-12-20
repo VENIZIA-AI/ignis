@@ -1,26 +1,26 @@
-import { afterEach, describe, test, expect } from 'bun:test';
-import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { getError } from '@venizia/ignis-helpers/core';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-
-import { datasource, model, repository } from '@venizia/ignis-kernel';
 import { DuckTyping } from '#src/common/internal/index';
-import { BaseSearchDataSource } from '#src/search/core/datasources/index';
-import { type ISearchConnector } from '#src/search/core/index';
-import { type ISearchDataSourceOptions } from '#src/search/core/datasources/index';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import {
+  BaseSearchDataSource,
+  type ISearchDataSourceOptions,
+} from '#src/search/core/datasources/index';
+import { type ISearchConnector } from '#src/search/core/index';
+import {
   BaseSearchEntity,
-  SearchCollectionFactory,
   field,
   type ISearchCollectionDefinition,
+  SearchCollectionFactory,
 } from '#src/search/core/models/index';
 import {
   type ISearchQueryDialect,
   SearchFilterOutcomes,
 } from '#src/search/core/repositories/common/index';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
+import { getError } from '@venizia/ignis-helpers/core';
+import { datasource, MetadataRegistry, model, repository } from '@venizia/ignis-kernel';
+import { afterEach, describe, expect, test } from 'bun:test';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** A fake that carries only the members a test reaches, stated as a guard so it can be handed over as the connector. */
 const hasMultiSearch = (value: unknown): value is ISearchConnector => {

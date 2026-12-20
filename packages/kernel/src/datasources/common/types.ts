@@ -1,7 +1,7 @@
 import type {
   IConfigurable,
-  TClass,
   IDuration,
+  TClass,
   TConstValue,
   TValueOrPromise,
 } from '@venizia/ignis-helpers/common';

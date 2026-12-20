@@ -1,8 +1,8 @@
 import type { Rule, Scope } from 'eslint';
-import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
-import { ImportSupport } from './import-support';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
+import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { ImportSupport } from './import-support';
 
 /**
  * `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is

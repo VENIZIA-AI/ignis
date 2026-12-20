@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { Redact, REDACTED } from '#src/common/index';
 import { ErrorPrettier, LogFormat } from '#src/modules/logger/index';
-import { REDACTED, Redact } from '#src/common/index';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 const PASSWORD = 'hunter2';
 

@@ -1,9 +1,9 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PACKAGE_ROOT } from '../package/package-root.ts';
-import { Spawn } from '@venizia/dev-configs/testing';
 
 /**
  * Prelude of every probe: a fake provider, a recorder over the console, and `loadTwoCopies()`, which loads the factory

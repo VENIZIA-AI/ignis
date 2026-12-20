@@ -5,10 +5,10 @@ import { AuthenticateComponent } from '#src/components/auth/authenticate/compone
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticateBindingKeys,
-  JOSEStandards,
-  JWKSModes,
   type IApplicationConfigs,
   type IApplicationInfo,
+  JOSEStandards,
+  JWKSModes,
   type TJWTTokenServiceOptions,
 } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';

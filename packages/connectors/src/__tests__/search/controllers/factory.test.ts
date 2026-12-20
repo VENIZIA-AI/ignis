@@ -1,14 +1,12 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-
-import { repository, controller as controllerDecorator } from '@venizia/ignis-kernel';
 import { SearchControllerFactory } from '#src/search/core/controllers/factory';
-import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { SearchModes } from '#src/search/core/repositories/common/index';
+import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
-
+import { controller as controllerDecorator, repository } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,

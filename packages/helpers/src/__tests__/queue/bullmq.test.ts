@@ -3,9 +3,9 @@ import { getError } from '#src/modules/error/index';
 import { BullMQHelper } from '#src/modules/queue/bullmq/index';
 import type { IRedisHelper } from '#src/modules/redis/index';
 import type { Job, Processor, Queue, QueueOptions, Worker, WorkerOptions } from 'bullmq';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Cluster } from 'ioredis';
 import { EventEmitter } from 'node:events';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 type TProcessor = Processor<unknown, unknown>;
 

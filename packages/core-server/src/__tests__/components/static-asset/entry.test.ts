@@ -1,10 +1,10 @@
 import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
-import { AppErrorMiddleware } from '#src/middlewares/index';
 import type { TStaticAssetEntry } from '#src/components/static-asset/common/index';
-import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
 import { StaticAssetEntry } from '#src/components/static-asset/component/entry';
+import { StaticAssetControllerFactory } from '#src/components/static-asset/controller/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { DiskHelper } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';

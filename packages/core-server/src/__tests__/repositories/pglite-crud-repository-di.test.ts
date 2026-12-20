@@ -9,20 +9,20 @@ import {
   BasePostgresDataSource,
   BasePostgresEntity,
   DefaultCRUDRepository,
+  PGliteCRUDRepository,
   PostgresIdEnricher,
 } from '@venizia/ignis-connectors/postgres';
-import { PGliteCRUDRepository } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
+  BindingKey,
   datasource,
   type IApplicationInfo,
   model,
   type TAnyDataSourceSchema,
-  BindingKey,
 } from '@venizia/ignis-kernel';
-import { pgTable, text } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { pgTable, text } from 'drizzle-orm/pg-core';
 
 const memoTable = pgTable('PgliteDiMemo', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),

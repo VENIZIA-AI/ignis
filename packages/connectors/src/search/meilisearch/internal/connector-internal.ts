@@ -1,7 +1,7 @@
-import { Parser } from '@venizia/ignis-helpers/core';
 import type { ISearchFacetCount, ISearchResult } from '#src/search/core/index';
 import { SearchConnectorInternal } from '#src/search/core/internal/index';
 import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
+import { Parser } from '@venizia/ignis-helpers/core';
 import type {
   FederatedMultiSearchParams,
   IndexSwap,

@@ -1,8 +1,8 @@
 import { AuthModelColumn, model } from '@venizia/ignis';
 import {
+  ModelFactory,
   PostgresIdEnricher,
   PostgresTzEnricher,
-  ModelFactory,
   type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
 import { pgTable } from 'drizzle-orm/pg-core';

@@ -1,15 +1,3 @@
-/** The shared subquery cases on libsql. */
-import { createClient, type Client } from '@libsql/client';
-import {
-  datasource,
-  MetadataRegistry,
-  model,
-  type TAnyDataSourceSchema,
-} from '@venizia/ignis-kernel';
-import type { TNullable } from '@venizia/ignis-helpers/common';
-import { afterAll, beforeAll } from 'bun:test';
-import { sql } from 'drizzle-orm';
-import { alias, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
 import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
@@ -17,6 +5,18 @@ import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
 } from '#src/relational/sqlite/repositories/index';
+/** The shared subquery cases on libsql. */
+import { type Client, createClient } from '@libsql/client';
+import type { TNullable } from '@venizia/ignis-helpers/common';
+import {
+  datasource,
+  MetadataRegistry,
+  model,
+  type TAnyDataSourceSchema,
+} from '@venizia/ignis-kernel';
+import { afterAll, beforeAll } from 'bun:test';
+import { sql } from 'drizzle-orm';
+import { alias, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import {
   defineFieldsSubqueryCases,
   FIELDS_SUBQUERY_SEED,

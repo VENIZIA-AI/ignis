@@ -1,10 +1,3 @@
-import type { TPGliteDataSource } from '#src/relational/postgres/repositories/index';
-import {
-  DefaultCRUDRepository,
-  SoftDeletableRepository,
-  type IDatabaseExtraOptions,
-  type TSoftDeletableTableSchema,
-} from '#src/relational/postgres/repositories/index';
 import type {
   TTableInsert,
   TTableObject,
@@ -14,6 +7,13 @@ import type {
   TTableInsert as TPostgresTableInsert,
   TTableObject as TPostgresTableObject,
 } from '#src/relational/postgres/models/index';
+import type { TPGliteDataSource } from '#src/relational/postgres/repositories/index';
+import {
+  DefaultCRUDRepository,
+  type IDatabaseExtraOptions,
+  SoftDeletableRepository,
+  type TSoftDeletableTableSchema,
+} from '#src/relational/postgres/repositories/index';
 
 /** `DefaultCRUDRepository` bound to a PGlite datasource: the default binds a node-postgres `Pool`. */
 export class PGliteDefaultRepository<

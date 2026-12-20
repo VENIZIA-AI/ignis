@@ -1,3 +1,10 @@
+import type { TRelationConfig } from '#src/relational/core/models/common/index';
+import { RelationsFactory } from '#src/relational/core/models/relation-factory';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   MetadataRegistry,
@@ -6,17 +13,10 @@ import {
   ScopeFilters,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '#src/relational/core/models/relation-factory';
-import type { TRelationConfig } from '#src/relational/core/models/common/index';
-import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
-import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '#src/relational/postgres/models/index';
-import { PGliteDefaultRepository } from './pglite-repositories.ts';
-import type { PGlite } from '@electric-sql/pglite';
-import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { PGliteDefaultRepository } from './pglite-repositories.ts';
 
 /**
  * `ScopeFilters.UNRESTRICTED` under `include`: each relation resolves its OWN `scopeFilter`

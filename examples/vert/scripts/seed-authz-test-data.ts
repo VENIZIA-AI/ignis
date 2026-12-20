@@ -7,12 +7,12 @@
  */
 import 'dotenv-flow/config';
 
-import { mkdirSync, writeFileSync } from 'node:fs';
-import Redis from 'ioredis';
-import path from 'node:path';
-import { Pool } from 'pg';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
+import Redis from 'ioredis';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { Pool } from 'pg';
 
 const pool = new Pool({
   host: Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_HOST') }) ?? '0.0.0.0',

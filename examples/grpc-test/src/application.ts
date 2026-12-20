@@ -18,19 +18,19 @@ import {
   BindingKey,
   BindingNamespaces,
   HealthCheckComponent,
+  type IApplicationInfo,
   JOSEStandards,
   JWSAuthenticationStrategy,
-  type IApplicationInfo,
 } from '@venizia/ignis';
-import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 import {
   AppEnvs,
   Execution,
   ExecutionModes,
+  type ISize,
   Parser,
   SizeUnits,
-  type ISize,
 } from '@venizia/ignis-helpers';
+import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 import appInfo from '../package.json';
 
 const ONE_HOUR_IN_SECONDS = 3_600;

@@ -1,27 +1,25 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { AbstractSearchController } from '#src/search/core/controllers/abstract';
+import { SearchControllerFactory } from '#src/search/core/controllers/factory';
+import type { ISearchControllerOptions } from '#src/search/core/controllers/factory';
+import { SearchControllerConfig } from '#src/search/core/controllers/options';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
+import type { TypesenseDataSource } from '#src/search/typesense/datasources/index';
 import { z } from '@hono/zod-openapi';
+import type { OpenAPIHono } from '@hono/zod-openapi';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IAuthenticationStrategy, IAuthUser } from '@venizia/ignis-kernel';
-import type { OpenAPIHono } from '@hono/zod-openapi';
-
 import {
   Authentication,
   AuthenticationStrategyRegistry,
+  controller as controllerDecorator,
   model,
   repository,
-  controller as controllerDecorator,
 } from '@venizia/ignis-kernel';
-import { AbstractSearchController } from '#src/search/core/controllers/abstract';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
-import { SearchControllerFactory } from '#src/search/core/controllers/factory';
-import { SearchControllerConfig } from '#src/search/core/controllers/options';
-import type { ISearchControllerOptions } from '#src/search/core/controllers/factory';
-import { DefaultSearchRepository } from '#src/search/core/repositories/index';
-import type { TypesenseDataSource } from '#src/search/typesense/datasources/index';
-
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,

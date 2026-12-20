@@ -1,9 +1,9 @@
-import { describe, test, expect } from 'bun:test';
-import { AbstractDataSource, DataSourceDrivers } from '@venizia/ignis-kernel';
 import {
   AbstractPostgresDataSource,
   BasePostgresDataSource,
 } from '@venizia/ignis-connectors/postgres';
+import { AbstractDataSource, DataSourceDrivers } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 describe('DataSource root split', () => {
   test('BasePostgresDataSource remains an AbstractDataSource through the SQL branch', () => {

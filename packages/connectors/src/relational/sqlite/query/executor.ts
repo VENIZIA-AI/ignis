@@ -8,12 +8,12 @@ import type {
   IUpdateOptions,
   IWriteResult,
 } from '#src/relational/core/query/common/index';
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
 import type { TSqliteConnector } from '#src/relational/sqlite/drivers/index';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
-import { IncludeStatement } from '#src/relational/core/query/include-statement';
-import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
 import type { AnyColumn } from 'drizzle-orm';
 import { is, SQL, sql } from 'drizzle-orm';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';

@@ -1,12 +1,12 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-import { model, repository } from '@venizia/ignis-kernel';
 import { SearchControllerFactory } from '#src/search/core/controllers/factory';
 import { SearchConfig } from '#src/search/core/controllers/settings';
 import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
 import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
+import { model, repository } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 @model({ type: 'entity', name: 'settings_value_documents' })

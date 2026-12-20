@@ -1,6 +1,6 @@
-import { BaseProvider } from '@venizia/ignis-kernel';
 import type { Container } from '#src/helpers/index';
 import { getError } from '@venizia/ignis-helpers/core';
+import { BaseProvider } from '@venizia/ignis-kernel';
 import type { IMailQueueExecutor, TMailQueueExecutorConfig } from '../common/index.ts';
 import { MailQueueExecutorTypes } from '../common/index.ts';
 import {

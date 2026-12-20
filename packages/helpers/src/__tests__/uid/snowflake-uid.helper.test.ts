@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { ApplicationError } from '#src/modules/error/index';
 import { SnowflakeConfig, SnowflakeUIDHelper } from '#src/modules/uid/index';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 const realDateNow = Date.now;
 

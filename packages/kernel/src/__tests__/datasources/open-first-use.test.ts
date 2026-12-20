@@ -1,5 +1,5 @@
-import { RESTApplication } from '#src/applications/rest';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
 import type {
   IDataSourceOpening,
   IDataSourceOpenOptions,
@@ -7,13 +7,13 @@ import type {
 } from '#src/datasources/index';
 import { AbstractDataSource, DataSourceOpenModes, DataSourceRoot } from '#src/datasources/index';
 import { datasource } from '#src/decorators/index';
+import { BindingKey } from '#src/helpers/inversion/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { AbstractLogger } from '@venizia/ignis-helpers';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { AbstractLogger } from '@venizia/ignis-helpers';
-import { Rejection } from '@venizia/dev-configs/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { BindingKey } from '#src/helpers/inversion/index';
 
 /**
  * `@datasource({ open: { on: 'first-use' } })`: the application starts without opening the datasource, the first

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { ClassRenamesCommand, type ICodemodRewrite } from './class-renames';
 import { CLIOutput } from '../../common/cli-output';
+import { ClassRenamesCommand, type ICodemodRewrite } from './class-renames';
 
 const USAGE = `Usage: devz codemod execution-scope --map <file.json> [paths...] [--write [--all] | --check] [--rewrite-nested]
 

@@ -1,3 +1,4 @@
+import type { IPrerelease } from './changelog-prereleases';
 /**
  * Shared by the three wikis (IGNIS, ARDOR, VULCAN): a byte-identical copy in each, kept in step by
  * scripts/wiki-shared in VULCAN. Edit it there, never in a copy.
@@ -6,7 +7,6 @@
  * one row for each package. Free of node modules, so a component can import it.
  */
 import { data } from './changelog-prereleases.data';
-import type { IPrerelease } from './changelog-prereleases';
 
 /** The newest prerelease of `line` (`0.4.8`) of the package a box names, or `undefined` when the tags hold none. */
 export const latestPrerelease = (opts: {

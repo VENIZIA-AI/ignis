@@ -1,5 +1,5 @@
-import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
 import { DurationUnits } from '#src/common/constants/duration';
+import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
 import { describe, expect, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 

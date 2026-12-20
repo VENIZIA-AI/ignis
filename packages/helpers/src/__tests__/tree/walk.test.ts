@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import type { ITreeNode } from '#src/modules/tree/index';
 import { TreeBuilder, TreeWalker } from '#src/modules/tree/index';
+import { describe, expect, test } from 'bun:test';
 
 const buildSampleTree = (): ITreeNode<string> => {
   return {

@@ -1,12 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGlite } from '@electric-sql/pglite';
-import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import type { TWhere } from '@venizia/ignis-filter';
-import { datasource, model } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
-import { DefaultRelationalRepository } from '@venizia/ignis-connectors/relational';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
+import { DefaultRelationalRepository } from '@venizia/ignis-connectors/relational';
+import type { TWhere } from '@venizia/ignis-filter';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { datasource, model } from '@venizia/ignis-kernel';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 
 /**
  * Typing a JSON-path key in `TWhere<T>` changes no runtime path: a typed JSON-path where still

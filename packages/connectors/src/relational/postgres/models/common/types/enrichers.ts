@@ -1,8 +1,8 @@
-import type { TIdSchemaType } from '@venizia/ignis-kernel';
 import type { TJSONValue } from '@venizia/ignis-helpers/common';
+import type { TToggle } from '@venizia/ignis-helpers/core';
+import type { TIdSchemaType } from '@venizia/ignis-kernel';
 import type { PgSequenceOptions } from 'drizzle-orm/pg-core';
 import type { TBigIntMode } from '../constants.ts';
-import type { TToggle } from '@venizia/ignis-helpers/core';
 
 /** Options of `PostgresDataTypeEnricher`: per-column defaults for the generic typed-value columns. A default is applied when its key is present, so `0`, `''` and `false` count. */
 export type TDataTypeEnricherOptions = {

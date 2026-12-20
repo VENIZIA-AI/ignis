@@ -1,5 +1,4 @@
 import type { ISqliteTransaction } from '#src/relational/sqlite/datasources/common/index';
-import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
 import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
@@ -7,6 +6,7 @@ import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/ind
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { IConformanceHarness } from './repository-conformance.ts';

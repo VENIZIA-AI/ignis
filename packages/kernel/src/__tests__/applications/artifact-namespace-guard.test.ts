@@ -1,7 +1,7 @@
 import type { IApplicationInfo } from '#src/applications/common/index';
 import { RESTApplication } from '#src/applications/rest';
-import { service } from '#src/decorators/index';
 import { BindingNamespaces } from '#src/common/bindings';
+import { service } from '#src/decorators/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 

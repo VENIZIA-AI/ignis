@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'bun:test';
 import { RedisDefaults, RedisSingleHelper } from '#src/modules/redis/index';
+import { afterEach, describe, expect, it } from 'bun:test';
 
 describe('RedisSingleHelper', () => {
   let helper: RedisSingleHelper | undefined;

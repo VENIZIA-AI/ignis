@@ -1,5 +1,5 @@
-import type { Context } from 'hono';
 import type { IDuration, ISize, TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { Context } from 'hono';
 
 /** Options shared by every configurable middleware. Extra keys are allowed. */
 export interface IBaseMiddlewareOptions {

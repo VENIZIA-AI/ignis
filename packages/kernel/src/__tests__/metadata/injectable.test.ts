@@ -7,9 +7,13 @@ import {
   provide,
   service,
 } from '#src/decorators/index';
-import { ArtifactTypes, BindingScopes, MetadataRegistry } from '#src/helpers/inversion/index';
+import {
+  ArtifactTypes,
+  BindingKey,
+  BindingScopes,
+  MetadataRegistry,
+} from '#src/helpers/inversion/index';
 import { describe, expect, test } from 'bun:test';
-import { BindingKey } from '#src/helpers/inversion/index';
 
 const artifactOf = (target: object) => {
   return MetadataRegistry.getInstance().artifacts.get({ target });

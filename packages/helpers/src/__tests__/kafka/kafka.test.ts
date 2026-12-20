@@ -1,6 +1,5 @@
 import { DurationUnits } from '#src/common/constants/duration';
 /** Kafka Helpers Test Suite */
-
 import { SizeUnits } from '#src/common/constants/size';
 import {
   KafkaAcks,

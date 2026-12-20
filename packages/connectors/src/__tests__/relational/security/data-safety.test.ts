@@ -1,13 +1,13 @@
-import { describe, expect, test } from 'bun:test';
-import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
-import { model } from '@venizia/ignis-kernel';
-import { Rejection } from '@venizia/dev-configs/testing';
-import { StubDataSource } from '../fixtures/stub-datasource.fixture.ts';
-import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import { BaseRelationalEntity } from '#src/relational/core/models/index';
 import { PersistableRelationalRepository } from '#src/relational/core/repositories/persistable';
 import { ReadableRelationalRepository } from '#src/relational/core/repositories/readable';
 import { SoftDeletableRelationalRepository } from '#src/relational/core/repositories/soft-deletable';
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { model } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
+import { StubDataSource } from '../fixtures/stub-datasource.fixture.ts';
 
 /**
  * Two behaviours that fail in a direction that destroys or leaks data, and that nothing else

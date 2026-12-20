@@ -1,6 +1,6 @@
+import { BasicTokenService } from '#src/components/auth/authenticate/services/basic/service';
 import { describe, expect, test } from 'bun:test';
 import { Context, type Env } from 'hono';
-import { BasicTokenService } from '#src/components/auth/authenticate/services/basic/service';
 
 /** The header is attacker-controlled: the parse must be exact (a password containing ':' survives intact) and every rejection IDENTICAL - per-failure-mode messages make the endpoint an oracle. */
 const buildService = () => {

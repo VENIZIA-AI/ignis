@@ -1,6 +1,6 @@
+import { getError } from '@venizia/ignis-helpers/core';
 import type { IQueryHandlerOptions } from '@venizia/ignis-kernel';
 import { QueryOperators } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
 import {
   between,
   eq,

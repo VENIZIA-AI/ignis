@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
-import { REDACTED, Redact } from '#src/common/redact';
+import { Redact, REDACTED } from '#src/common/redact';
 import { NetworkTLSTCPClient } from '#src/modules/network/index';
+import { describe, expect, test } from 'bun:test';
 
 const TLS_OPTIONS = {
   host: '127.0.0.1',

@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { BaseRelationalDataSource } from '#src/relational/core/datasources/index';
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import { PostgresQueryExecutor } from '#src/relational/postgres/query/executor';
-import { BaseRelationalDataSource } from '#src/relational/core/datasources/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('datasource supplies both ports', () => {
   test('the neutral base does not supply a dialect or an executor', () => {

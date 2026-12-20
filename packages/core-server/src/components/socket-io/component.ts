@@ -1,18 +1,16 @@
 import { type BaseApplication, type TBunServerInstance } from '#src/applications/index';
-import { BaseComponent } from '@venizia/ignis-kernel';
 import { inject } from '#src/metadata/index';
-import { CoreBindings } from '@venizia/ignis-kernel';
-import { Binding } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP, RuntimeModules, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { AbstractRedisHelper } from '@venizia/ignis-helpers';
+import { HTTP, RuntimeModules, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import { SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
+import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
 import {
-  SocketIOBindingKeys,
   DEFAULT_SERVER_IDENTIFIER,
   DEFAULT_SERVER_OPTIONS,
   type IResolvedBindings,
   type IServerOptions,
+  SocketIOBindingKeys,
 } from './common/index.ts';
 import { SocketIOBunHandler } from './handlers/index.ts';
 

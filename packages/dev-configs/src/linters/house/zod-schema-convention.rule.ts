@@ -1,8 +1,8 @@
-import { matchesGlob, relative, sep } from 'node:path';
 import type { Rule, Scope } from 'eslint';
-import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
+import { matchesGlob, relative, sep } from 'node:path';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
+import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 /** The checks of `@venizia/zod-schema-convention`, as its options take them. */
 export interface IZodSchemaConventionOptions {

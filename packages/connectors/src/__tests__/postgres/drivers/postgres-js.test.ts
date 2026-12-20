@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { PostgresJsDriver } from '#src/relational/postgres/drivers/postgres-js';
+import { describe, expect, test } from 'bun:test';
 import { run } from './conformance/driver-conformance.ts';
 import { createFakeSQL } from './fake-postgres-js-client.ts';
 

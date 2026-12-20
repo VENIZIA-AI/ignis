@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
 import type {
   IAuthorizationDomainSource,
-  TAuthorizationDomainResolver,
   IAuthorizationSpec,
+  TAuthorizationDomainResolver,
 } from '@venizia/ignis-kernel';
 import { Authorization } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 describe('domain config types', () => {
   test('Authorization.DOMAIN context key exists', () => {

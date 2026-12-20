@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { SystemEnvHelper } from '#src/modules/secret/system-env/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('SystemEnvHelper', () => {
   test('get reads from process.env', async () => {

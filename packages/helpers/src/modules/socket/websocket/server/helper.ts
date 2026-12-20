@@ -1,13 +1,14 @@
-import { Parser } from '#src/modules/parser/index';
-import { HTTP } from '#src/common/index';
 import { DurationMultipliers } from '#src/common/constants/duration';
 import { SizeMultipliers } from '#src/common/constants/size';
+import { HTTP } from '#src/common/index';
 import { type TValueOrPromise } from '#src/common/types/index';
 import { BaseHelper } from '#src/modules/base';
 import { getError } from '#src/modules/error/index';
+import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { Parser } from '#src/modules/parser/index';
 import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
 import { UUIDHelper } from '#src/modules/uid/index';
-import { Execution, ExecutionFrames } from '#src/modules/execution/index';
+import { SocketRoomPayload } from '../../room-payload.ts';
 import {
   type IBunWebSocketConfig,
   type IBunWebSocketHandler,
@@ -21,11 +22,11 @@ import {
   type IWebSocketServerBaseOptions,
   type TWebSocketAuthenticateFn,
   type TWebSocketAuthOptions,
-  type TWebSocketServerOptions,
   type TWebSocketClientConnectedFn,
   type TWebSocketClientDisconnectedFn,
   type TWebSocketHandshakeFn,
   type TWebSocketMessageHandler,
+  type TWebSocketServerOptions,
   type TWebSocketValidateRoomFn,
   WebSocketChannels,
   WebSocketClientStates,
@@ -34,7 +35,6 @@ import {
   WebSocketMessageTypes,
 } from '../common/index.ts';
 import { WebSocketDeliveryHelper } from './delivery.ts';
-import { SocketRoomPayload } from '../../room-payload.ts';
 
 /** The hooks of one authentication, bound to its data. */
 interface IAuthSession<MetadataType extends Record<string, unknown>> {

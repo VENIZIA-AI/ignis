@@ -1,8 +1,6 @@
 import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   ControllerTransports,
@@ -10,6 +8,8 @@ import {
   type IApplicationInfo,
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { join } from 'node:path';
 
 const CONFIGS: IApplicationConfigs = {
   host: '127.0.0.1',

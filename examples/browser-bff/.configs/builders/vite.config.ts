@@ -1,7 +1,7 @@
-import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { IgnisArtifactsVitePlugin } from '@venizia/ignis-boot/vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 /** Never `new URL(...).pathname` for an alias target: on Windows that yields `/C:/Users/...`, which Vite cannot resolve. */

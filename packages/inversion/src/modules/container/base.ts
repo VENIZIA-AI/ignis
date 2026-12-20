@@ -1,10 +1,10 @@
+import { Resolver } from '#src/common/resolver';
 import {
   type TBindingKey,
   type TClass,
   type TInjectTarget,
   type TNullable,
 } from '#src/common/types';
-import { Resolver } from '#src/common/resolver';
 import { Binding } from '../binding/binding.ts';
 import { getError } from '../error/index.ts';
 import { metadataRegistry } from '../registry/registry.ts';

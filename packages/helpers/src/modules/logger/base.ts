@@ -1,5 +1,5 @@
-import { type ILogger, LogLevels, LoggerDebugGate, type TLogLevel } from './common/index.ts';
 import { AbstractLogger } from './abstract.ts';
+import { type ILogger, LoggerDebugGate, LogLevels, type TLogLevel } from './common/index.ts';
 
 /** Provider-independent plumbing: scope, prefix, DEBUG gate, for(). Every level method funnels into ONE abstract write() sink; child() lets each provider keep its own caching policy. */
 export abstract class BaseLogger extends AbstractLogger {

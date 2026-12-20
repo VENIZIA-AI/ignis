@@ -1,5 +1,4 @@
 import type { BaseRESTController } from '#src/controllers/index';
-import { StaticAssetRouteOptions } from './options.ts';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
@@ -8,6 +7,7 @@ import {
 } from './context.ts';
 import { directUploadRoutes } from './direct-upload.ts';
 import { metaLinkRoutes, objectRoutes } from './objects.ts';
+import { StaticAssetRouteOptions } from './options.ts';
 import { serveRoutes } from './serve.ts';
 import { uploadRoute } from './upload.ts';
 

@@ -1,5 +1,5 @@
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/driver';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 export type { IStatementResult } from '#src/relational/core/drivers/driver';

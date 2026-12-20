@@ -1,5 +1,5 @@
+import type { CollectionFieldSchema, CollectionSchema } from 'typesense/lib/Typesense/Collection';
 import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
-import type { CollectionSchema, CollectionFieldSchema } from 'typesense/lib/Typesense/Collection';
 import type { DocumentSchema } from 'typesense/lib/Typesense/Documents';
 
 // CollectionFieldSchema is exported from Collection (singular), not Collections.

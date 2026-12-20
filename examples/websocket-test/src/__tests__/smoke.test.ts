@@ -3,9 +3,9 @@
 // Redis is unreachable - `docker compose up -d` starts the Redis this example (and this test)
 // expect on localhost:16381.
 import { z } from '@hono/zod-openapi';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { WebSocketDefaults } from '@venizia/ignis-helpers';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Application } from '../application';
 
 const HOST = '127.0.0.1';

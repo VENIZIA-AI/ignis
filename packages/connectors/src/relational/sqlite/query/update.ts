@@ -1,6 +1,6 @@
+import { TableColumnCache } from '#src/relational/core/models/column-cache';
 import type { TTableSchemaWithId } from '#src/relational/core/models/common/index';
 import type { ITransformedUpdateData } from '#src/relational/core/query/common/index';
-import { TableColumnCache } from '#src/relational/core/models/column-cache';
 import { RelationalUpdateBuilder } from '#src/relational/core/query/update';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';

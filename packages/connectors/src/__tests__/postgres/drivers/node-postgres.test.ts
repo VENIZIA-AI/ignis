@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { NodePostgresDriver } from '#src/relational/postgres/drivers/node-postgres';
+import { describe, expect, test } from 'bun:test';
 import { run } from './conformance/driver-conformance.ts';
 import { createFakePool } from './fake-pg-client.ts';
 

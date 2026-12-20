@@ -1,14 +1,14 @@
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
-import { beforeEach, describe, expect, test } from 'bun:test';
 import { getError } from '#src/modules/error/index';
 import { AbstractSecretHelper } from '#src/modules/secret/abstract.helper';
 import type {
   IClock,
-  ISecretRotatable,
   ISecretHelperOptions,
+  ISecretRotatable,
   ITimerAdapter,
   TTimerHandle,
 } from '#src/modules/secret/common/index';
+import { beforeEach, describe, expect, test } from 'bun:test';
 
 const TIMEOUT_MAX_MS = 2_147_483_647;
 

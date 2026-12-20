@@ -1,4 +1,4 @@
-import { getError, type ApplicationError } from '#src/modules/error/index';
+import { type ApplicationError, getError } from '#src/modules/error/index';
 import { toRejectedEcho } from './echo.ts';
 import { round } from './round.ts';
 

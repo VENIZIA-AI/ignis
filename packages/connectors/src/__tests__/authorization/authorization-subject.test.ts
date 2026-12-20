@@ -1,8 +1,8 @@
-import { model } from '@venizia/ignis-kernel';
-import { integer, pgTable } from 'drizzle-orm/pg-core';
-import { describe, expect, test } from 'bun:test';
 import { ModelFactory } from '#src/relational/postgres/models/index';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { model } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { integer, pgTable } from 'drizzle-orm/pg-core';
 
 const invoices = pgTable('subject_invoice', { id: integer('id').primaryKey() });
 

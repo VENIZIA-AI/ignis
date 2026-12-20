@@ -1,11 +1,11 @@
 import type { z } from '@hono/zod-openapi';
 import {
-  StorageResult,
   type IBucketRef,
   type IObjectLocation,
   type IObjectRef,
   type IStorageHelper,
   type IUploadResult,
+  StorageResult,
 } from '@venizia/ignis-helpers';
 import {
   Resolver,
@@ -14,29 +14,29 @@ import {
 } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
+import { StaticAssetCommitToken } from '../commit/commit-token.ts';
+import { StaticAssetPinnedFile } from '../commit/pinned-file.ts';
 import {
   StaticAssetDefaults,
   StaticAssetErrors,
   StaticAssetMetaLinkCodes,
   StaticAssetTokenStages,
 } from '../common/index.ts';
-import { StaticAssetCommitToken } from '../commit/commit-token.ts';
 import type {
-  IStaticAssetValidation,
   IStaticAssetCommitTokenPayload,
   IStaticAssetPin,
   IStaticAssetValidateResult,
+  IStaticAssetValidation,
   IStaticAssetValidationResult,
-  TStaticAssetDirectUploadOptions,
   TMetaLinkConfig,
+  TStaticAssetDirectUploadOptions,
   TStaticAssetStorageType,
   TStaticAssetTokenMetadata,
   TStaticAssetUploadLabels,
 } from '../common/index.ts';
+import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models/index.ts';
 import { StaticAssetKeyScope } from '../objects/key-scope.ts';
 import { StaticAssetMetaLink } from '../objects/meta-link.ts';
-import { StaticAssetPinnedFile } from '../commit/pinned-file.ts';
-import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models/index.ts';
 
 /** What a commit answers. `metaLink` is absent when the entry keeps no MetaLink table. */
 export interface IStaticAssetCommitResult {

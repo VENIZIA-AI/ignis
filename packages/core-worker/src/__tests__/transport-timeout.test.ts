@@ -1,9 +1,9 @@
-import { describe, expect, test } from 'bun:test';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
-import { SharedBFFTransport } from '#src/transport/shared/index';
-import { WorkerBFFTransport } from '#src/transport/worker';
-import type { ISharedBFFTransportOptions } from '#src/transport/shared/index';
 import { DEFAULT_TIMEOUT } from '#src/transport/shared/common/constants';
+import { SharedBFFTransport } from '#src/transport/shared/index';
+import type { ISharedBFFTransportOptions } from '#src/transport/shared/index';
+import { WorkerBFFTransport } from '#src/transport/worker';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
 
 const fakeWorker = (): Worker => {
   return new EventTarget() as unknown as Worker;

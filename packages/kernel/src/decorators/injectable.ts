@@ -1,12 +1,12 @@
+import { ArtifactNamespaces, BindingNamespaces } from '#src/common/bindings';
 import type {
   IArtifactMetadata,
   IArtifactRegistrationOptions,
   TBindingScope,
 } from '#src/helpers/inversion/index';
-import { ArtifactNamespaces, BindingNamespaces } from '#src/common/bindings';
 import { ArtifactTypes, MetadataRegistry, type TBindingKey } from '#src/helpers/inversion/index';
-import { ArtifactBindingKey } from './artifact-keys.ts';
 import { getError } from '@venizia/ignis-helpers/core';
+import { ArtifactBindingKey } from './artifact-keys.ts';
 
 /** The root stereotype: marks a class as an artifact the application registers, with its registration defaults. Every other stereotype calls it. */
 export const injectable = <ApplicationType = unknown>(

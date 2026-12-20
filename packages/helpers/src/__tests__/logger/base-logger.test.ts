@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { LoggerDebugGate } from '#src/modules/logger/common/debug-gate';
 import { BaseLogger, type ILogger, type TLogLevel } from '#src/modules/logger/index';
+import { describe, expect, test } from 'bun:test';
 
 /** Minimal recording sink - the same shape a future provider (pino) would implement. */
 class RecordingLogger extends BaseLogger {

@@ -1,9 +1,9 @@
 import { model } from '@venizia/ignis';
 import {
-  PostgresIdEnricher,
   many,
   ModelFactory,
   one,
+  PostgresIdEnricher,
   type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
 import { type AnyPgColumn, jsonb, pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core';

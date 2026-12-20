@@ -1,11 +1,11 @@
 // Minimal hand-rolled stand-in for the Typesense Client surface the connector uses: records calls and returns programmed responses or injected errors.
 
+import type { TImportResponse } from '#src/search/typesense/common/index';
 import type { ITypesenseClientLike } from '#src/search/typesense/connector/index';
 import { TypesenseConnector } from '#src/search/typesense/connector/index';
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
 import { toFakeSchema } from './fake-schema.ts';
-import type { TImportResponse } from '#src/search/typesense/common/index';
-import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 
 export interface IFakeBehavior {
   health?: { ok: boolean };

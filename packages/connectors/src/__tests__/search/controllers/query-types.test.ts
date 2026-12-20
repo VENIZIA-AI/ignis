@@ -1,16 +1,15 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
-import { describe, expect, test } from 'bun:test';
-import { z } from '@hono/zod-openapi';
-import { repository } from '@venizia/ignis-kernel';
 import { SearchControllerFactory } from '#src/search/core/controllers/factory';
-import { DefaultSearchRepository } from '#src/search/core/repositories/index';
 import type { TRepositoryTuning } from '#src/search/core/controllers/index';
-import type { TypesenseDataSource } from '#src/search/typesense/datasources/index';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
+import { DefaultSearchRepository } from '#src/search/core/repositories/index';
 import { MeilisearchDataSource } from '#src/search/meilisearch/datasources/index';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
-import { model } from '@venizia/ignis-kernel';
+import type { TypesenseDataSource } from '#src/search/typesense/datasources/index';
+import { z } from '@hono/zod-openapi';
+import { model, repository } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
 
 /** The types of `query` and `response`, checked by `tsc` (`bun check` is more lenient): every `@ts-expect-error` below must fail to compile. */

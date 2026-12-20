@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
-import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import type { IMeilisearchConnectorOptions } from '#src/search/meilisearch/common/index';
 import { MeilisearchTaskStatuses } from '#src/search/meilisearch/common/index';
+import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import { FakeMeilisearchClient } from './fake-client.ts';
 import { captureRejection } from './test-helpers.ts';
-import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 
 const buildConnector = async (opts?: {
   taskStatuses?: string[];

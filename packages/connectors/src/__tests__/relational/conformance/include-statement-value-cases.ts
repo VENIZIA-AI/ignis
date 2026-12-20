@@ -1,21 +1,21 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import * as drizzle from 'drizzle-orm';
 import {
-  PostgresDataTypeEnricher,
   isoTimestamp as pgIsoTimestamp,
+  PostgresDataTypeEnricher,
 } from '#src/relational/postgres/index';
 import {
-  SqliteDataTypeEnricher,
   isoTimestamp as sqliteIsoTimestamp,
+  SqliteDataTypeEnricher,
 } from '#src/relational/sqlite/index';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import * as drizzle from 'drizzle-orm';
 import { captureRejection } from '../../meilisearch/connector/test-helpers.ts';
 import {
   errorTexts,
   expectExact,
+  type IIncludeContext,
   plainOf,
   selectOf,
   toolsOf,
-  type IIncludeContext,
 } from './include-statement-harness.ts';
 
 /** The PostgreSQL types the include refuses below the root. */

@@ -1,8 +1,7 @@
 import { Injection } from '#src/controllers/factory/injection';
 import type { TInjected, TInjectMap } from '#src/controllers/factory/injection';
-import { Container, MetadataRegistry } from '#src/helpers/inversion/index';
+import { BindingKey, Container, MetadataRegistry } from '#src/helpers/inversion/index';
 import { describe, expect, test } from 'bun:test';
-import { BindingKey } from '#src/helpers/inversion/index';
 
 class InjectionClock {
   now() {

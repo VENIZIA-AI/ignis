@@ -1,8 +1,7 @@
-import { describe, test, expect } from 'bun:test';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
 import { z } from '@hono/zod-openapi';
-
-import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
 import { SchemaTypes } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 class ProductDocument extends BaseSearchEntity {
   static override schema = SearchCollectionFactory.define({

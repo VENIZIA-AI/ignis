@@ -13,25 +13,13 @@ import { SearchConnectorInternal } from '#src/search/core/internal/index';
 import type { ISynonym } from '#src/search/core/models/index';
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { DurationMultipliers, DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
-import { getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
+import { ApplicationError, getError, Parser } from '@venizia/ignis-helpers/core';
 import { Client } from 'typesense';
-import {
-  EntryOutcomes,
-  TypesenseInternal,
-  TypesenseMapper,
-  TypesensePayloadReader,
-} from '../internal/index.ts';
-import {
-  MAX_HITS_PER_PAGE,
-  MAX_MULTI_SEARCH_ENTRIES,
-  TypesenseSearchWindow,
-  type ISearchWindow,
-} from '../internal/pagination-windows.ts';
 import type {
   IMultiSearchResult,
+  ITypesenseCallOptions,
   ITypesenseClientLike,
   ITypesenseConnectorOptions,
-  ITypesenseCallOptions,
   ITypesenseRemoteEmbeddingOptions,
   IUnionSearchResult,
   TCollectionCreateSchema,
@@ -45,6 +33,18 @@ import type {
   TTypesenseImportAction,
 } from '../common/index.ts';
 import { TypesenseDirtyValues, TypesenseImportActions } from '../common/index.ts';
+import {
+  EntryOutcomes,
+  TypesenseInternal,
+  TypesenseMapper,
+  TypesensePayloadReader,
+} from '../internal/index.ts';
+import {
+  type ISearchWindow,
+  MAX_HITS_PER_PAGE,
+  MAX_MULTI_SEARCH_ENTRIES,
+  TypesenseSearchWindow,
+} from '../internal/pagination-windows.ts';
 
 // Re-exported for back-compat: callers and test fakes historically imported the client-shape type from this module rather than from `./common`, its new home.
 export type { ITypesenseClientLike } from '../common/index.ts';

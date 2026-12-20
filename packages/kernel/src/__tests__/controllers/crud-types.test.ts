@@ -1,8 +1,8 @@
-import { CRUDControllerFactory } from '#src/controllers/factory/controller';
 import type {
   TRepositoryDataObject,
   TRepositoryPersistObject,
 } from '#src/controllers/common/index';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
 import { controller, repository } from '#src/decorators/index';
 import { AbstractEntity } from '#src/models/index';
 import { z } from '@hono/zod-openapi';

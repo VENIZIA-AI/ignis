@@ -1,7 +1,7 @@
 /** `listObjects` used one `list` call, so any bucket past 1000 keys was silently truncated. */
 
-import { describe, expect, test } from 'bun:test';
 import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
+import { describe, expect, test } from 'bun:test';
 import { Readable } from 'node:stream';
 
 interface IListCall {

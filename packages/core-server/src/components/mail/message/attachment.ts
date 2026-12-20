@@ -1,10 +1,10 @@
-import { constants } from 'node:fs';
-import { open, realpath, type FileHandle } from 'node:fs/promises';
-import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
-import { ContentTypeTable, SizeMultipliers, type ISize } from '@venizia/ignis-helpers/common';
-import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { LoggerFactory } from '@venizia/ignis-helpers';
-import { MailErrors, type IMailAttachment } from '../common/index.ts';
+import { ContentTypeTable, type ISize, SizeMultipliers } from '@venizia/ignis-helpers/common';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
+import { constants } from 'node:fs';
+import { type FileHandle, open, realpath } from 'node:fs/promises';
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
+import { type IMailAttachment, MailErrors } from '../common/index.ts';
 
 const logger = LoggerFactory.getLogger(['MailAttachments']);
 

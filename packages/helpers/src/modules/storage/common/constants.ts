@@ -1,8 +1,8 @@
 import {
   DurationUnits,
-  SizeUnits,
   type IDuration,
   type ISize,
+  SizeUnits,
   type TConstValue,
 } from '#src/common/index';
 

@@ -9,8 +9,8 @@ import {
   is,
   normalizeRelation,
   One,
-  sql,
   SQL,
+  sql,
   Table,
 } from 'drizzle-orm';
 import type {
@@ -20,10 +20,10 @@ import type {
   SQLWrapper,
   TablesRelationalConfig,
 } from 'drizzle-orm';
+import type { TRelationalDialect } from '../drivers/index.ts';
 import { OrderRecords } from './order-records.ts';
 import type { IOrderRecord } from './order-records.ts';
 import { refuse as refusal, RESERVED_PREFIX } from './refusal.ts';
-import type { TRelationalDialect } from '../drivers/index.ts';
 import { VirtualColumns } from './virtual-columns.ts';
 import type { IVirtualMark } from './virtual-columns.ts';
 

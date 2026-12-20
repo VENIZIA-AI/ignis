@@ -1,3 +1,5 @@
+import { DefaultStringId } from '#src/relational/core/models/enrichers/default-string-id';
+import { getError } from '@venizia/ignis-helpers/core';
 import type { HasDefault, HasRuntimeDefault, IsIdentity, IsPrimaryKey, NotNull } from 'drizzle-orm';
 import type {
   PgBigInt53BuilderInitial,
@@ -8,8 +10,6 @@ import type {
 } from 'drizzle-orm/pg-core';
 import { bigint, integer, text } from 'drizzle-orm/pg-core';
 import type { TColumnDefinitions, TIdEnricherOptions, TPrimaryKey } from '../common/types/index.ts';
-import { getError } from '@venizia/ignis-helpers/core';
-import { DefaultStringId } from '#src/relational/core/models/enrichers/default-string-id';
 
 type TStringIdCol = HasRuntimeDefault<
   HasDefault<IsPrimaryKey<NotNull<PgTextBuilderInitial<'id', [string, ...string[]]>>>>

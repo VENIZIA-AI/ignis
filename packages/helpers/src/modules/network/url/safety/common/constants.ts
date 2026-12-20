@@ -1,5 +1,5 @@
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
-import { SizeUnits, type ISize } from '#src/common/constants/size';
+import { type ISize, SizeUnits } from '#src/common/constants/size';
 
 /** The only schemes a guarded fetch will speak. `file:` and `gopher:` are the classic SSRF pivots. */
 export class URLSchemes {

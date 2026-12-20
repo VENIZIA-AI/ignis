@@ -1,13 +1,13 @@
-import { describe, expect, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
-import { Job, type JobsOptions, type Processor, type Queue, type Worker } from 'bullmq';
-import { readFileSync } from 'node:fs';
-import { EventEmitter } from 'node:events';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
 import { getError } from '#src/modules/error/index';
 import { BullMQHelper } from '#src/modules/queue/bullmq/index';
 import type { IRedisHelper } from '#src/modules/redis/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { Job, type JobsOptions, type Processor, type Queue, type Worker } from 'bullmq';
+import { describe, expect, test } from 'bun:test';
+import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 
 /** The stamp, the prefix and `add` of `BullMQHelper`, on fakes: no Redis. */
 

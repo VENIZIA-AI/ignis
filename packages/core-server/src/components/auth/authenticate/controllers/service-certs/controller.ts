@@ -1,11 +1,11 @@
+import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { BindingKey } from '@venizia/ignis-inversion';
 import {
   AuthenticateBindingKeys,
   BaseRESTController,
   BindingNamespaces,
   inject,
 } from '@venizia/ignis-kernel';
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BindingKey } from '@venizia/ignis-inversion';
 import { ServiceAssertionSignerService } from '../../services/service/signer.service.ts';
 import { ServiceCertsRouteConfigs } from './definitions.ts';
 

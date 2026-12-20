@@ -1,8 +1,9 @@
-import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import type { IRedisHelper } from '@venizia/ignis-helpers';
 import type { TConstValue } from '#src/helpers/index';
-import { DurationMultipliers, DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import type { IRedisHelper } from '@venizia/ignis-helpers';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
+import { DurationMultipliers, DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import type { Job } from 'bullmq';
 import type {
   IBullMQMailExecutorOpts,
   IMailProcessorResult,
@@ -19,7 +20,6 @@ import {
   MailExecutorErrors,
   MailQueueJobNames,
 } from '../../common/index.ts';
-import type { Job } from 'bullmq';
 
 /** How long a worker holds a job's lock before BullMQ may hand it to another worker, unless `lockDuration` says otherwise. */
 const MAIL_WORKER_LOCK_DURATION: IDuration = { value: 30, unit: DurationUnits.SECOND };

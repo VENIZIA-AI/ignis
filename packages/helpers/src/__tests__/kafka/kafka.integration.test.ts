@@ -1,6 +1,5 @@
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 /** LIVE Kafka integration tests, gated on APP_ENV_KAFKA_BROKERS (+ SASL vars) so they auto-skip when unconfigured; a per-test timeout makes a hung path fail loudly instead of stalling the runner. */
-
 import {
   KafkaAdminHelper,
   KafkaConsumerHelper,

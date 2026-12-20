@@ -1,9 +1,9 @@
+import { Spawn } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PACKAGE_ROOT } from '../package/package-root.ts';
-import { Spawn } from '@venizia/dev-configs/testing';
 
 /**
  * `ECDH` rides `@venizia/ignis-helpers/core` so a browser can speak the server's wire format. Its size IS part of

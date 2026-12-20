@@ -1,6 +1,6 @@
-import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import { type ILogger } from '#src/modules/logger/index';
 import { round } from '#src/modules/parser/round';
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 
 const SECONDS_DECIMAL = 9;
 

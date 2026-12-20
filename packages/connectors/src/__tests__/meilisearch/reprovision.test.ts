@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { describe, expect, test } from 'bun:test';
 import { FakeMeilisearchClient } from './connector/fake-client.ts';
 
 /** Creating an existing index is the NORMAL path on restart with auto-provisioning, and Meilisearch reports it as a FAILED TASK (`index_already_exists`), not a thrown API error - the sanitized-503 wrap must not destroy the code or the tolerance can never fire. */

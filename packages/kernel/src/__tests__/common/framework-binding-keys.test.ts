@@ -3,8 +3,6 @@
  * service binds and injects them by string. The `@ts-expect-error` lines pin the types.
  */
 
-import { describe, expect, test } from 'bun:test';
-import { AuthenticateBindingKeys } from '#src/auth/authenticate/common/keys';
 import {
   JOSEStandards,
   JWKSAlgorithms,
@@ -12,15 +10,17 @@ import {
   JWKSKeyFormats,
   JWKSModes,
 } from '#src/auth/authenticate/common/constants/index';
-import { AuthorizeBindingKeys } from '#src/auth/authorize/common/constants/binding-keys';
-import { Container } from '#src/helpers/inversion/index';
+import { AuthenticateBindingKeys } from '#src/auth/authenticate/common/keys';
 import type {
   IJWKSIssuerOptions,
   IJWKSVerifierOptions,
   IJWSTokenServiceOptions,
   TJWTTokenServiceOptions,
 } from '#src/auth/authenticate/common/types/jwt';
+import { AuthorizeBindingKeys } from '#src/auth/authorize/common/constants/binding-keys';
 import type { IAuthorizeOptions } from '#src/auth/authorize/common/types/enforcer';
+import { Container } from '#src/helpers/inversion/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('the kernel binding keys keep their strings', () => {
   test.each([

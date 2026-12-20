@@ -2,9 +2,9 @@
 // bun stopped-start.ts <boot|post-start> <uncaught|catch|catch-exit>
 import { BaseApplication } from '#src/applications/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 const [moment, caller] = process.argv.slice(2);
 

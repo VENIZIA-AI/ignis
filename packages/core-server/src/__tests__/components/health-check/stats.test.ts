@@ -1,18 +1,17 @@
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
-import { HealthCheckComponent } from '#src/components/health-check/index';
 import {
   HealthCheckBindingKeys,
   HealthCheckHeaders,
   type IHealthCheckOptions,
 } from '#src/components/health-check/common/index';
+import { HealthCheckComponent } from '#src/components/health-check/index';
 import { HealthCheckReporter } from '#src/components/health-check/reporter';
 import { AppErrorMiddleware } from '#src/middlewares/index';
-import { notFoundHandler } from '@venizia/ignis-kernel';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BuildInfoRegistry } from '@venizia/ignis-helpers/core';
-import { ControllerTransports } from '@venizia/ignis-kernel';
+import { ControllerTransports, notFoundHandler } from '@venizia/ignis-kernel';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
 

@@ -1,22 +1,22 @@
 import 'reflect-metadata';
 
-import { model } from '#src/metadata/index';
 import type { BaseApplication } from '#src/applications/index';
-import { StaticAssetComponent } from '#src/components/static-asset/index';
-import type { DiskHelper } from '@venizia/ignis-helpers';
 import type {
   TMetaLinkConfig,
   TStaticAssetComponentOptions,
 } from '#src/components/static-asset/common/index';
+import { StaticAssetComponent } from '#src/components/static-asset/index';
 import { BaseMetaLinkModel } from '#src/components/static-asset/models/index';
+import { model } from '#src/metadata/index';
 import {
   BaseRelationalEntity,
   type DefaultCRUDRepository,
   PostgresIdEnricher,
   PostgresTzEnricher,
 } from '@venizia/ignis-connectors/postgres';
-import { boolean, index, integer, jsonb, pgSchema, pgTable, text } from 'drizzle-orm/pg-core';
+import type { DiskHelper } from '@venizia/ignis-helpers';
 import { expect, test } from 'bun:test';
+import { boolean, index, integer, jsonb, pgSchema, pgTable, text } from 'drizzle-orm/pg-core';
 
 /**
  * The MetaLink table belongs to the application, not to IGNIS. An application is free to put it in

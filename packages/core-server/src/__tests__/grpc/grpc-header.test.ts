@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { GRPCHeader } from '#src/controllers/grpc/native/header';
+import { describe, expect, test } from 'bun:test';
 
 describe('GRPCHeader.merge', () => {
   test('carries over a header the answer does not set, and never a connection header', () => {

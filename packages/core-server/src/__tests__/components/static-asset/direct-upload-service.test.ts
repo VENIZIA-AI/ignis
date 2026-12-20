@@ -1,8 +1,7 @@
 import { SizeUnits } from '@venizia/ignis-helpers/common';
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
-import { AppErrorMiddleware } from '#src/middlewares/index';
-import { StaticAssetComponent } from '#src/components/static-asset/index';
+import { StaticAssetCommitToken } from '#src/components/static-asset/commit/commit-token';
 import {
   StaticAssetBindingKeys,
   StaticAssetTokenStages,
@@ -10,16 +9,17 @@ import {
   type TMetaLinkConfig,
   type TStaticAssetComponentOptions,
 } from '#src/components/static-asset/common/index';
-import { StaticAssetCommitToken } from '#src/components/static-asset/commit/commit-token';
+import { StaticAssetComponent } from '#src/components/static-asset/index';
 import {
   StaticAssetUploadCommitService,
   StaticAssetUploadPolicyService,
 } from '#src/components/static-asset/services/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';

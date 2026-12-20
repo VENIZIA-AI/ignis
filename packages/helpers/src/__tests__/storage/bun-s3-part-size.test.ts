@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { SizeUnits } from '#src/common/constants/size';
 import { BunS3Helper } from '#src/modules/storage/bun-s3/index';
+import { describe, expect, test } from 'bun:test';
 
 const build = (partSize?: { value: number; unit: 'byte' | 'kilobyte' | 'megabyte' }) => {
   return new BunS3Helper({

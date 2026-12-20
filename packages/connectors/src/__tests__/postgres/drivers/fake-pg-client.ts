@@ -1,5 +1,5 @@
-import type { Pool } from 'pg';
 import { DuckTyping } from '#src/common/internal/index';
+import type { Pool } from 'pg';
 
 export interface IReleaseCall {
   destroyed: boolean;

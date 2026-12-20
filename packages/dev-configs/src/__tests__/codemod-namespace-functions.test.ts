@@ -20,9 +20,9 @@ import { FILTER_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/fil
 import { HELPERS_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/helpers';
 import { INVERSION_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/inversion';
 import { KERNEL_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/kernel';
+import { CLIOutput } from '../common/cli-output';
 import { REPO_TMP_DIRECTORY, RepoTmp } from '../testing/repo-tmp';
 import { Spawn } from '../testing/spawn';
-import { CLIOutput } from '../common/cli-output';
 import { GitFixture } from './git-fixture';
 
 /**

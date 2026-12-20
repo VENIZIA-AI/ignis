@@ -1,4 +1,3 @@
-import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { BaseRelationalDataSource } from '#src/relational/core/datasources/index';
 import type { TRelationalTransactionOptions } from '#src/relational/core/datasources/index';
 import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/index';
@@ -11,6 +10,7 @@ import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 

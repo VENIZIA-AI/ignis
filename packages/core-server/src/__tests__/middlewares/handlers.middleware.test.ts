@@ -4,11 +4,11 @@ import {
   notFoundHandler,
   RequestSpyMiddleware,
 } from '#src/middlewares/index';
-import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
-import { Hono } from 'hono';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { Hono } from 'hono';
 
 const logger = Logger.get('handlers-middleware-test');
 

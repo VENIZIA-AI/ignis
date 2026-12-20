@@ -1,8 +1,8 @@
 import { getError } from '@venizia/ignis-inversion';
 import winston from 'winston';
-import { LOGGER_FORMAT, LOGGER_PREFIX } from './common/constants.ts';
-import { LoggerFormats, LoggerConfig, type TLoggerFormat } from '../common/index.ts';
+import { LoggerConfig, LoggerFormats, type TLoggerFormat } from '../common/index.ts';
 import { LogFormat } from '../formatting/index.ts';
+import { LOGGER_FORMAT, LOGGER_PREFIX } from './common/constants.ts';
 
 const f = winston.format;
 

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { NetworkTCPClient, NetworkTCPServer } from '#src/modules/network/index';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { type AddressInfo } from 'node:net';
 
 interface IDeferred<T> {

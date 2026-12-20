@@ -1,13 +1,13 @@
 /** The behaviours the storage review changed: bounded concurrency, an honest `maxKeys`, and a copied container. */
 
+import { StorageConcurrency } from '#src/modules/storage/common/index';
+import type { IUploadFile } from '#src/modules/storage/common/index';
+import { DiskHelper } from '#src/modules/storage/disk/index';
+import { MemoryStorageHelper } from '#src/modules/storage/in-memory/index';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DiskHelper } from '#src/modules/storage/disk/index';
-import { MemoryStorageHelper } from '#src/modules/storage/in-memory/index';
-import { StorageConcurrency } from '#src/modules/storage/common/index';
-import type { IUploadFile } from '#src/modules/storage/common/index';
 
 const roots: string[] = [];
 

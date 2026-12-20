@@ -1,6 +1,6 @@
 import { getError } from '#src/modules/error/index';
 import { Modular } from '#src/modules/modular/index';
-import { SecretProviders, type ISecretHelper, type TSecretRegistration } from '../common/index.ts';
+import { type ISecretHelper, SecretProviders, type TSecretRegistration } from '../common/index.ts';
 import { DotenvVaultHelper } from '../dotenv/index.ts';
 import { HashiCorpVaultHelper } from '../hashicorp/index.ts';
 import { SystemEnvHelper } from '../system-env/index.ts';

@@ -1,11 +1,16 @@
 import { type BaseApplication } from '#src/applications/index';
-import { BaseComponent } from '@venizia/ignis-kernel';
 import { inject } from '#src/metadata/index';
 import { RequestSpyMiddleware } from '#src/middlewares/index';
-import { BindingKey, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
-import { Binding, BindingScopes } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import {
+  BaseComponent,
+  Binding,
+  BindingKey,
+  BindingNamespaces,
+  BindingScopes,
+  CoreBindings,
+} from '@venizia/ignis-kernel';
 import { type MiddlewareHandler } from 'hono/types';
 
 /** Installs the request spy middleware on the application server, which tracks each request. */

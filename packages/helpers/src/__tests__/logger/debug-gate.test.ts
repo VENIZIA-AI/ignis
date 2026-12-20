@@ -1,9 +1,9 @@
+import { EnvironmentNames } from '#src/modules/env/names';
+import { LoggerDebugGate } from '#src/modules/logger/common/debug-gate';
+import { Spawn } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import path from 'node:path';
-import { LoggerDebugGate } from '#src/modules/logger/common/debug-gate';
-import { EnvironmentNames } from '#src/modules/env/names';
 import { PACKAGE_ROOT } from '../package/package-root.ts';
-import { Spawn } from '@venizia/dev-configs/testing';
 
 type TEnvironment = Record<string, string | undefined>;
 

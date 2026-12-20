@@ -1,6 +1,5 @@
 import { DurationUnits } from '#src/common/constants/duration';
 /** Kafka Consumer Integration Test */
-
 import { deserializersFrom, jsonDeserializer, stringDeserializer } from '@platformatic/kafka';
 import { KafkaConsumerHelper } from '../../modules/queue/kafka/index.ts';
 

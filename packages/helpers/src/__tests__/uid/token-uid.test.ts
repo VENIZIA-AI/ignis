@@ -1,15 +1,15 @@
-import { describe, expect, test } from 'bun:test';
-import { crc32 } from 'node:zlib';
+import { Crc32 } from '#src/modules/uid/common/crc32';
+import { UIDRandom } from '#src/modules/uid/common/random';
 import {
   DEFAULT_TOKEN_BYTES,
-  MIN_TOKEN_BYTES,
   type ITokenUIDOptions,
+  MIN_TOKEN_BYTES,
   TokenUIDHelper,
   UIDAlphabets,
   UIDTokenEncodings,
 } from '#src/modules/uid/index';
-import { Crc32 } from '#src/modules/uid/common/crc32';
-import { UIDRandom } from '#src/modules/uid/common/random';
+import { describe, expect, test } from 'bun:test';
+import { crc32 } from 'node:zlib';
 
 const realGetRandomValues = crypto.getRandomValues.bind(crypto);
 

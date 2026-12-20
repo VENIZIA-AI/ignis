@@ -1,21 +1,23 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error (BaseRESTController not yet defined when health-check's controller extends it).
 import '@venizia/ignis-kernel';
 
-import { describe, test, expect } from 'bun:test';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-
-import { controller, CRUDControllerFactory } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
-import { model, repository } from '@venizia/ignis-kernel';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
-import { BaseSearchEntity, SearchCollectionFactory, field } from '#src/search/core/models/index';
 import type {
   ISearchCollectionDefinition,
   TSearchDocument,
 } from '#src/search/core/models/common/index';
+import { BaseSearchEntity, field, SearchCollectionFactory } from '#src/search/core/models/index';
 import { DefaultSearchRepository } from '#src/search/typesense/repositories/index';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
-
+import {
+  controller,
+  CRUDControllerFactory,
+  MetadataRegistry,
+  model,
+  repository,
+} from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { FakeSearchDataSource } from './fake-search-connector.ts';
 
 // Own datasource class (not reused from another test file): the model registry is a process-wide singleton keyed by class name.

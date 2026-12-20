@@ -1,4 +1,3 @@
-import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
 import { SearchErrors } from '#src/search/core/common/index';
 import type {
   IImportResult,
@@ -11,18 +10,17 @@ import type {
 import { BaseSearchConnector } from '#src/search/core/index';
 import { SearchConnectorInternal } from '#src/search/core/internal/index';
 import type { ISynonym } from '#src/search/core/models/index';
-import {
-  getError,
-  ApplicationError,
-  Parser,
-  CoreErrorCodes,
-  Execution,
-} from '@venizia/ignis-helpers/core';
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { DurationMultipliers, DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
+import {
+  ApplicationError,
+  CoreErrorCodes,
+  Execution,
+  getError,
+  Parser,
+} from '@venizia/ignis-helpers/core';
+import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
 import { Meilisearch } from 'meilisearch';
-import type { IMeilisearchIndexPlan } from '../compiler/index.ts';
-import { MeilisearchInternal } from '../internal/index.ts';
 import type {
   IMeilisearchClientLike,
   IMeilisearchConnectorOptions,
@@ -33,6 +31,8 @@ import {
   MEILISEARCH_DEFAULT_UPDATE_BATCH_SIZE,
   MeilisearchTaskStatuses,
 } from '../common/index.ts';
+import type { IMeilisearchIndexPlan } from '../compiler/index.ts';
+import { MeilisearchInternal } from '../internal/index.ts';
 
 // Re-exported for back-compat: callers and test fakes historically imported the client-shape type from this module rather than from `./common`, its new home.
 export type { IMeilisearchClientLike } from '../common/index.ts';

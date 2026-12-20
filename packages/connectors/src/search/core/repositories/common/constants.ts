@@ -1,7 +1,7 @@
 import { QuerySchemaFactory } from '@venizia/ignis-filter/schemas';
-import { z } from 'zod';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { ConstClass } from '@venizia/ignis-helpers/common';
+import { z } from 'zod';
 
 const { FieldsSchema, LimitSchema, OffsetSchema, OrderBySchema, SkipSchema, WhereSchema } =
   QuerySchemaFactory.build({

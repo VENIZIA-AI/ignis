@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
-import { AnyObjectSchema, OpenAPIResponse, OpenAPISchema } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { AnyObjectSchema, OpenAPIResponse, OpenAPISchema } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 describe('OpenAPISchema.requiredString', () => {
   test('rejects an empty string with no options at all', () => {

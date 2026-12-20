@@ -1,9 +1,9 @@
-import { describe, expect, test } from 'bun:test';
-import { sql } from 'drizzle-orm';
-import { QueryOperators, type TWhere } from '@venizia/ignis-filter';
+import type { ISearchQueryDialect } from '#src/search/core/repositories/common/index';
 import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/dialect/query-dialect';
 import { TypesenseQueryDialect } from '#src/search/typesense/repositories/dialect/query-dialect';
-import type { ISearchQueryDialect } from '#src/search/core/repositories/common/index';
+import { QueryOperators, type TWhere } from '@venizia/ignis-filter';
+import { describe, expect, test } from 'bun:test';
+import { sql } from 'drizzle-orm';
 
 /**
  * The operator x engine classification table, and the checks that keep it honest.

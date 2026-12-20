@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { CredentialHash } from '#src/modules/crypto/index';
+import { describe, expect, test } from 'bun:test';
 import { Rejection } from './rejection.ts';
 
 /**

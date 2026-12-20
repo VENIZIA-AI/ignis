@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
-import { getError } from '@venizia/ignis-helpers/core';
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
+import { getError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 
 describe('values the engine or an error carries', () => {
   test('a synonym entry that is no string is dropped', async () => {

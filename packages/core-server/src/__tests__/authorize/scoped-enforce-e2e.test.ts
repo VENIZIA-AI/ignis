@@ -1,13 +1,12 @@
-import { describe, expect, spyOn, test } from 'bun:test';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
-import { TypedContext } from '@venizia/ignis-kernel';
-import { AuthorizationPermissionBuilder } from '#src/components/auth/authorize/index';
+import type { IScopedCasbinEntities } from '#src/components/auth/authorize/adapters/common/index';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
 import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
-import { CasbinEnforcerModelDrivers } from '@venizia/ignis-kernel';
+import { AuthorizationPermissionBuilder } from '#src/components/auth/authorize/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { CasbinEnforcerModelDrivers, TypedContext } from '@venizia/ignis-kernel';
+import { describe, expect, spyOn, test } from 'bun:test';
 import type { FilteredAdapter, Model } from 'casbin';
-import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
-import type { IScopedCasbinEntities } from '#src/components/auth/authorize/adapters/common/index';
 import { type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 

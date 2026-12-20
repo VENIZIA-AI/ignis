@@ -1,7 +1,7 @@
 import { BaseApplication } from '#src/applications/base';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
 
 /**
  * The system-envs provider always returns a non-empty bundle, but a `keys` mapping onto absent

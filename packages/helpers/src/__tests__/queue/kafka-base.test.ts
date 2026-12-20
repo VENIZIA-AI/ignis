@@ -1,12 +1,12 @@
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
-import { getError, ApplicationError } from '#src/modules/error/index';
+import { ApplicationError, getError } from '#src/modules/error/index';
 import { QueueHook } from '#src/modules/queue/common/index';
-import { KafkaClientEvents, KafkaHealthStatuses } from '#src/modules/queue/kafka/common/constants';
 import { BaseKafkaHelper } from '#src/modules/queue/kafka/base';
+import { KafkaClientEvents, KafkaHealthStatuses } from '#src/modules/queue/kafka/common/constants';
 import type { TKafkaBrokerEventCallback } from '#src/modules/queue/kafka/common/types/index';
 import type { Base, BaseOptions } from '@platformatic/kafka';
-import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { EventEmitter } from 'node:events';
 
 type TCloseCallback = (error?: Error | null) => void;
 

@@ -1,4 +1,3 @@
-import { describe, expect, test } from 'bun:test';
 import {
   MailDefaults,
   MailErrorCodes,
@@ -6,6 +5,7 @@ import {
   type TMailOptions,
 } from '#src/components/mail/common/index';
 import { MailService, TemplateEngineService } from '#src/components/mail/services/index';
+import { describe, expect, test } from 'bun:test';
 import { catchApplicationError, FakeMailTransport } from './fakes.ts';
 
 const buildService = (opts?: {

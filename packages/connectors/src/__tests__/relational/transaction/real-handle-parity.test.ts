@@ -3,20 +3,20 @@ import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 import {
+  buildRealHandleProbe,
   POSTGRES_TABLE_DDL,
   SQLITE_TABLE_DDL,
   TransactionPostgresDataSource,
   TransactionSqliteDataSource,
-  buildRealHandleProbe,
 } from './engine-fixtures.ts';
 import {
-  TransactionEndStatements,
   captureRejection,
   runTransactionParity,
+  TransactionEndStatements,
 } from './parity-suite.ts';
 import { RecordingLogger } from './recording-logger.ts';
-import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /**
  * The real handle's end-of-transaction rules, pinned on both in-process engines. Green before the

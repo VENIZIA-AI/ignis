@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
 import {
   MailTemplateFormats,
   type TMailTemplateFormat,
   type TMailTemplateMissing,
 } from '#src/components/mail/common/index';
 import { TemplateEngineService } from '#src/components/mail/services/index';
+import { describe, expect, test } from 'bun:test';
 
 const render = (opts: {
   template: string;

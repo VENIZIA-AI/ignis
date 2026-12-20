@@ -1,7 +1,7 @@
 import type { TBunServerInstance } from '#src/applications/index';
+import type { OpenAPIHono } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { UUIDHelper } from '@venizia/ignis-helpers/core';
-import type { OpenAPIHono } from '@hono/zod-openapi';
 
 export class WebSocketBunHandler {
   static createFetchHandler(opts: {

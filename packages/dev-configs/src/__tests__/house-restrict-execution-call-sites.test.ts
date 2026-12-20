@@ -1,6 +1,6 @@
-import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
+import { join } from 'node:path';
 import tseslint from 'typescript-eslint';
 import { houseEslintPlugin, RestrictExecutionCallSitesRule } from '../linters/house';
 import { houseConfigs, reactHouseConfigs } from './support/flat-configs';

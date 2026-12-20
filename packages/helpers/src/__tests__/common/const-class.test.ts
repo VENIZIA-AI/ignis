@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { ConstClass } from '#src/common/const-class';
 import type { TConstValue } from '#src/common/types/index';
+import { describe, expect, test } from 'bun:test';
 
 class Colors extends ConstClass {
   static readonly RED = 'red';

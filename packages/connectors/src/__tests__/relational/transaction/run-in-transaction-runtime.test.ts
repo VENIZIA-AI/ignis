@@ -5,6 +5,7 @@ import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 import {
   POSTGRES_TABLE_DDL,
   PostgresTransactionEntity,
@@ -15,8 +16,7 @@ import {
   TransactionPostgresDataSource,
   TransactionSqliteDataSource,
 } from './engine-fixtures.ts';
-import { TransactionEndStatements, captureRejection } from './parity-suite.ts';
-import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
+import { captureRejection, TransactionEndStatements } from './parity-suite.ts';
 
 /** `runInTransaction` over a real connection on each in-process engine: rows really land or not. */
 

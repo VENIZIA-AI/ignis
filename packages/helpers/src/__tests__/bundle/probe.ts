@@ -1,5 +1,5 @@
-import { Execution } from '../../modules/execution/index.ts';
 import { ExecutionModes } from '../../modules/execution/common/constants.ts';
+import { Execution } from '../../modules/execution/index.ts';
 import { LoggerFactory } from '../../modules/logger/factory/index.ts';
 import { Retry } from '../../modules/retry/retry.ts';
 

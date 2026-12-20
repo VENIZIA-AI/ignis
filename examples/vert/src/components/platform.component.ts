@@ -8,7 +8,9 @@ import {
   SignUpRequestSchema,
   SignUpResponseSchema,
 } from '#src/models/index';
+import { MetaLinkRepository } from '#src/repositories/meta-link.repository';
 import { AuthenticationService } from '#src/services/index';
+import { z } from '@hono/zod-openapi';
 import {
   AuthenticateBindingKeys,
   Authentication,
@@ -28,7 +30,6 @@ import {
   JWKSModes,
   provide,
 } from '@venizia/ignis';
-import { StaticAssetBindingKeys } from '@venizia/ignis/static-asset';
 // Type-only: a decorated method's return type lands in `design:returntype`, and bun keeps a value
 // import it cannot prove is a type - which then fails to link against the CJS dist.
 import type {
@@ -38,10 +39,9 @@ import type {
   TBasicTokenServiceOptions,
   TJWTTokenServiceOptions,
 } from '@venizia/ignis';
-import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 import { AppEnvs, DiskHelper, Parser } from '@venizia/ignis-helpers';
-import { z } from '@hono/zod-openapi';
-import { MetaLinkRepository } from '#src/repositories/meta-link.repository';
+import { StaticAssetBindingKeys } from '@venizia/ignis/static-asset';
+import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 
 /**
  * Options the framework components read while they configure. Each `@provide` binds a lazy

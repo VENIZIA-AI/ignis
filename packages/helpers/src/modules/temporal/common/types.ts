@@ -1,10 +1,10 @@
+import type { TNullable } from '#src/common/types/index';
 import type {
   TemporalUnits,
   TTemporalDurationStyle,
   TTemporalInclusivity,
   TTemporalUnit,
 } from './constants.ts';
-import type { TNullable } from '#src/common/types/index';
 
 /** What a date-taking method accepts: a `Date`, epoch milliseconds, or an ISO 8601 string. */
 export type TTemporalInput = Date | number | string;

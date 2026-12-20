@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { HTTPReadShapes } from '#src/http/common/constants';
 import { BigIntModes } from '#src/relational/postgres/models/common/constants';
+import { describe, expect, test } from 'bun:test';
 import type { TEnricherIdSample } from './string-domain-constants.type.ts';
 
 /**

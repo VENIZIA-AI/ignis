@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { ScopeOperations, type TScopeOperation, type TScopeOperationGroup } from '#src/index';
+import { describe, expect, test } from 'bun:test';
 
 const OPERATIONS = ['read', 'create', 'update', 'delete'] as const;
 

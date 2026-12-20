@@ -1,6 +1,6 @@
-import { describe, test, expect } from 'bun:test';
 import { model } from '#src/metadata/index';
 import { type IModelSettings } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /** `@model({ settings: { query: { limit } } })` validates at decoration (boot) time: a provided default or ceiling MUST be a positive integer, failing fast before the query path ever runs. */
 describe('@model - query.limit validation', () => {

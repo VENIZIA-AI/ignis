@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
 import { getError } from '#src/modules/error/index';
 import type { ILogger } from '#src/modules/logger/index';
 import { Timing } from '#src/modules/timing/index';
+import { describe, expect, test } from 'bun:test';
 
 /** `measure` logs DONE in a `finally`, as the task settles; draining the loop once lets a test read the lines without depending on which microtask logs them. */
 const flushPendingLogs = () => {

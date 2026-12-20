@@ -1,14 +1,14 @@
-import { describe, expect, test } from 'bun:test';
 import {
   AuthorizationDomainSources,
-  type IAuthorizationDomainSource,
-  type IJWKSIssuerOptions,
   AuthorizeModelFormats,
+  type IAuthorizationDomainSource,
   IdSchemaTypes,
+  type IJWKSIssuerOptions,
   JWKSAlgorithms,
   RoutePathScopes,
   type TIdSchemaType,
 } from '#src/index';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * Each string domain that used to be a raw literal union is a const class now. The values stay the

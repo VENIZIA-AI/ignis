@@ -1,9 +1,9 @@
 import { HTTP } from '#src/common/constants/http';
-import { SizeMultipliers, type ISize } from '#src/common/constants/size';
+import { type ISize, SizeMultipliers } from '#src/common/constants/size';
 import { getError } from '#src/modules/error/index';
-import type { ApplicationError } from '@venizia/ignis-inversion';
-import { URLSafetyErrors } from '#src/modules/network/url/safety/common/errors';
 import { URLSafetyDefaults } from '#src/modules/network/url/safety/common/constants';
+import { URLSafetyErrors } from '#src/modules/network/url/safety/common/errors';
+import type { ApplicationError } from '@venizia/ignis-inversion';
 
 /** The largest body a call accepts when it names no `maxSize` of its own. */
 const DEFAULT_MAX_SIZE = URLSafetyDefaults.MAX_SIZE;

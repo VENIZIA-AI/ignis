@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
 import {
   DefaultCRUDRepository,
   SoftDeletableRepository,
 } from '#src/relational/postgres/repositories/index';
+import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
 
 const itemTable = pgTable('where_required_items', {

@@ -1,19 +1,19 @@
-import { describe, expect, spyOn, test } from 'bun:test';
+import type { IConnectorDriver, IRelationalDataSource } from '#src/relational/core/index';
+import { AbstractRelationalDataSource } from '#src/relational/core/index';
+import type { IApplicationInfo, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+// ---- the example of docs/wiki/content/guides/core-concepts/persistent/raw-sql.md starts here ----
 import {
   BindingKey,
+  datasource,
+  inject,
   MetadataRegistry,
   repository,
   RepositoryTypes,
   RESTApplication,
+  service,
 } from '@venizia/ignis-kernel';
-import type { IApplicationInfo } from '@venizia/ignis-kernel';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { captureRejection } from '../fixtures/fake-engine.fixture.ts';
-import type { IRelationalDataSource } from '#src/relational/core/index';
-// ---- the example of docs/wiki/content/guides/core-concepts/persistent/raw-sql.md starts here ----
-import { datasource, inject, service } from '@venizia/ignis-kernel';
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { AbstractRelationalDataSource } from '#src/relational/core/index';
-import type { IConnectorDriver } from '#src/relational/core/index';
 
 /** The engine's own client: it takes SQL text and answers with rows. */
 class GizmoClient {

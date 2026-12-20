@@ -1,6 +1,6 @@
+import { RouteConfigResolver } from '#src/controllers/factory/definition';
 // What `IAuthRouteConfig` accepts and refuses: every member of Hono's `RouteConfig`, plus `authenticate` and `authorize`. The typecheck is the test of the types; the run checks the CRUD routes.
 import type { IAuthRouteConfig } from '#src/controllers/index';
-import { RouteConfigResolver } from '#src/controllers/factory/definition';
 import { OpenAPIResponse } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';

@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
 import {
+  type IModelSettings,
   ScopeFilters,
   ScopeThrough,
-  type IModelSettings,
   type TModelAccessSettings,
 } from '#src/index';
+import { describe, expect, test } from 'bun:test';
 
 /** What `ModelFactory.defineEntity` builds, reduced to the part `ScopeThrough.of` reads. */
 const VariantBase = {

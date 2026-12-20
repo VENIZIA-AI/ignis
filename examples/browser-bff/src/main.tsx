@@ -3,11 +3,11 @@ import 'reflect-metadata';
 import { createRoot } from 'react-dom/client';
 
 import './styles.css';
-import { App } from './app/App';
-import { BrowserContainer } from './app/application';
 import { getError } from '@venizia/ignis-helpers/core';
 import { BFFFetchBridge } from '@venizia/ignis-worker';
-import { BFF_BASE_PATH, bff } from './bff';
+import { App } from './app/App';
+import { BrowserContainer } from './app/application';
+import { bff, BFF_BASE_PATH } from './bff';
 
 /**
  * Order matters and is not cosmetic: the bridge has to own `fetch` before the first render, or

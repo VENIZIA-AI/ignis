@@ -1,5 +1,5 @@
-import { describe, test, expect } from 'bun:test';
 import { FilterSchema, InclusionSchema, LimitSchema, WhereSchema } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * Pins three wire-schema decisions a caller could otherwise exploit. Each one reached the database

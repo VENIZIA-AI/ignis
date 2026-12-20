@@ -1,8 +1,8 @@
 import { AuthorizationActions } from '#src/auth/authorize/common/constants/index';
-import { CRUDControllerFactory } from '#src/controllers/factory/controller';
 import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
 import { CRUDRoutes } from '#src/controllers/common/index';
 import type { TCRUDRoutes } from '#src/controllers/common/index';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
 import { repository } from '#src/decorators/index';
 import { AbstractEntity } from '#src/models/index';
 import { z } from '@hono/zod-openapi';

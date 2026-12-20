@@ -1,12 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
+import { CLIOutput } from '../../../common/cli-output';
 import { CodemodFile } from '../files';
+import { LoggerScopeRewriter } from './logger-scope';
 import { type INamespaceMapping, NamespaceMapping } from './mapping';
 import { ALL_MAPPINGS } from './mappings';
-import { LoggerScopeRewriter } from './logger-scope';
 import { NamespaceFunctionsReverse } from './reverse';
 import { NamespaceFunction } from './rewriter';
-import { CLIOutput } from '../../../common/cli-output';
 
 export * from './logger-scope';
 export * from './mapping';

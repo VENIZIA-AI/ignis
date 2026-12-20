@@ -1,7 +1,7 @@
 import type { Rule } from 'eslint';
-import { AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { LintRule } from '../lint-rule';
 import type { ILintRule, TLintSeverity } from '../lint-types';
+import { AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
 /** `&&` directly under a JSX child: `disabled={a && b}` is a value, not something drawn. */
 const LEAKED_RENDER_SELECTOR = [AstNodeTypes.JSX_ELEMENT, AstNodeTypes.JSX_FRAGMENT]

@@ -1,6 +1,6 @@
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { AbstractSqliteDataSource } from './abstract.ts';
 import type {
   ISqliteDataSourceSettings,

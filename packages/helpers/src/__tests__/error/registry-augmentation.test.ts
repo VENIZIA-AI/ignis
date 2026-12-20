@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
 import { HTTP } from '#src/common/constants/index';
 import type { TErrorDefinition, TErrorKey, TRegisterErrors } from '#src/modules/error/index';
 import { getError } from '#src/modules/error/index';
+import { describe, expect, test } from 'bun:test';
 
 /** `IErrorKeyRegistry` lives in inversion and re-exports through helpers, so augmenting either module name populates the same registry - but TS only treats `declare module` as an augmentation when the file imports that module. */
 const InventoryErrors = {

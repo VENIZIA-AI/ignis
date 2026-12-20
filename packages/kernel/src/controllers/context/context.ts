@@ -1,5 +1,5 @@
-import type { TContext } from '../common/types/index.ts';
 import type { Env } from 'hono';
+import type { TContext } from '../common/types/index.ts';
 
 /** Casts of the Hono context that the types cannot prove. */
 export class TypedContext {

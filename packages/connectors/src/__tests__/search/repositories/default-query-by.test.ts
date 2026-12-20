@@ -1,6 +1,5 @@
-import { describe, test, expect, beforeEach } from 'bun:test';
-
 import { ReadableSearchRepository, SearchModes } from '#src/search/typesense/repositories/index';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import {
   FakeSearchDataSource,
   ProductDocument,

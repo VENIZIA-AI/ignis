@@ -1,7 +1,7 @@
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { describe, expect, test } from 'bun:test';
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 
 /** An include names a declared relation or it is a 400 - an inherited name is not a relation, and the name is echoed the way column names are. */
 const capture = (task: () => unknown): ApplicationError => {

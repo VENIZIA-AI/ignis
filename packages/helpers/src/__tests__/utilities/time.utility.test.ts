@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import { Execution } from '#src/modules/execution/index';
 import { Timing } from '#src/modules/timing/index';
-import { DurationUnits } from '#src/common/constants/duration';
+import { describe, expect, test } from 'bun:test';
 
 describe('sleep', () => {
   test('resolves after at least the requested delay', async () => {

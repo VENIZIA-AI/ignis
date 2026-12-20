@@ -3,11 +3,14 @@ import '#src/applications/index';
 
 import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs } from '#src/applications/index';
-import { controller, model, repository } from '#src/metadata/index';
-import { AppErrorMiddleware } from '#src/middlewares/index';
 import { AuthorizeComponent } from '#src/components/auth/authorize/component/index';
 import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import { controller, model, repository } from '#src/metadata/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
+import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { PGlite } from '@electric-sql/pglite';
+import type { TRelationConfig } from '@venizia/ignis-connectors';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,
@@ -16,36 +19,33 @@ import {
   one,
 } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
-import type { TRelationConfig } from '@venizia/ignis-connectors';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { GRPC } from '@venizia/ignis-helpers/common';
 import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
 import {
   Authentication,
-  BindingKey,
-  BindingNamespaces,
   AuthorizationEnforcerRegistry,
   AuthorizationEnforcerTypes,
   AuthorizeBindingKeys,
+  BindingKey,
+  BindingNamespaces,
   CasbinEnforcerModelDrivers,
   ControllerTransports,
   CRUDControllerFactory,
   CRUDRoutes,
   datasource,
+  type IApplicationInfo,
+  type IAuthorizeOptions,
   MetadataRegistry,
   ReadPermissionRegistry,
   RelationTypes,
   ScopeThrough,
-  type IApplicationInfo,
-  type IAuthorizeOptions,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { BaseGRPCController } from '#src/controllers/grpc/base';
-import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { GRPC } from '@venizia/ignis-helpers/common';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { FilteredAdapter, Model } from 'casbin';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 
 /**
  * The example of the issue end to end: GET /orders?filter={"include":[{"relation":"invoices"}]} through a CRUD controller, with the real

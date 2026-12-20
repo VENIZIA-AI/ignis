@@ -1,7 +1,7 @@
 import { ExecutionRunner } from '#src/execution/index';
 import { Execution, ExecutionModes } from '#src/helpers/index';
-import { beforeAll, describe, expect, test } from 'bun:test';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { beforeAll, describe, expect, test } from 'bun:test';
 
 declare module '@venizia/ignis' {
   interface IExecutionValues {

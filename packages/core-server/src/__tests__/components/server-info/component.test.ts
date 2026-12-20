@@ -1,17 +1,17 @@
 import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import { ControllerTransports } from '@venizia/ignis-kernel';
-import { AppErrorMiddleware } from '#src/middlewares/index';
 import {
+  type IServerInfoOptions,
+  type IServerTime,
   ServerInfoBindingKeys,
   ServerInfoComponent,
   ServerInfoReporter,
-  type IServerInfoOptions,
-  type IServerTime,
 } from '#src/components/server-info/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
+import { ControllerTransports } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { readJSON, wrongShape } from '../../helpers/json-shape.ts';
 

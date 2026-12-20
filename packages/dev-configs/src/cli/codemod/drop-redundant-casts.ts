@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import type ts from 'typescript';
+import { CLIOutput } from '../../common/cli-output';
 import type { TConstValue } from '../../linters/rules/common';
 import { CodemodFile } from './files';
-import { CLIOutput } from '../../common/cli-output';
 
 type TTypeScript = typeof ts;
 

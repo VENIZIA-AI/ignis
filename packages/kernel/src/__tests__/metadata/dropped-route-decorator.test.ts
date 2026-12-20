@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { DroppedRouteDecorators } from '#src/decorators/routes/common';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 describe('a route decorator dropped under TC39 semantics', () => {
   const before = DroppedRouteDecorators.list().length;

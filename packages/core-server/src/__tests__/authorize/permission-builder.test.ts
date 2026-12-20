@@ -1,6 +1,5 @@
+import { AuthorizationActions, AuthorizationPermissionBuilder } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { AuthorizationActions } from '@venizia/ignis-kernel';
-import { AuthorizationPermissionBuilder } from '@venizia/ignis-kernel';
 
 const SCOPE = 'SYSTEM';
 

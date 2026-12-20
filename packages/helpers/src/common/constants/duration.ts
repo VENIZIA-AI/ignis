@@ -1,6 +1,6 @@
-import { type IUnit, type TConstValue } from '../types/index.ts';
 import { ConstClass } from '#src/common/const-class';
 import { getError } from '@venizia/ignis-inversion';
+import { type IUnit, type TConstValue } from '../types/index.ts';
 
 /** The time units a duration can be expressed in, smallest first. */
 export class DurationUnits extends ConstClass {

@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { LoggerFactory } from '#src/modules/logger/factory/index';
 import {
   type IQueryStringOptions,
   NativeFetcher,
   NativeFetchNetworkRequest,
 } from '#src/modules/network/index';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
 

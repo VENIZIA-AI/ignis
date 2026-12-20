@@ -7,7 +7,7 @@
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { TTermType, TTermLine } from './home-types';
+import type { TTermLine, TTermType } from './home-types';
 
 const props = defineProps<{ lines: TTermLine[] }>();
 

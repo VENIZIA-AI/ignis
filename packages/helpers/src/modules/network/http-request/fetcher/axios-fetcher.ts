@@ -1,24 +1,24 @@
-import { HTTP } from '#src/common/index';
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { SizeMultipliers } from '#src/common/constants/size';
+import { HTTP } from '#src/common/index';
+import { getError } from '#src/modules/error/index';
+import type { ILogger } from '#src/modules/logger/common/types';
+import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
 import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from 'axios';
 import http from 'node:http';
 import https from 'node:https';
 import { isIP } from 'node:net';
 import { QueryString } from '../../url/query-string.ts';
-import { getError } from '#src/modules/error/index';
-import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
 import { BaseNetworkRequest } from '../base-network-request.ts';
-import type { ILogger } from '#src/modules/logger/common/types';
 import {
   AbstractNetworkFetchableHelper,
   type IFetchExchange,
   type IFetchExchangeRequest,
   type IRequestOptions,
 } from './base-fetcher.ts';
+import { BodyLimit } from './common/body-limit.ts';
 import type { IFetchGuard } from './common/guard.ts';
 import type { IFetcherDefaults, IFetcherHooks } from './common/types.ts';
-import { BodyLimit } from './common/body-limit.ts';
 import { HTTPHeader } from './common/utilities.ts';
 
 /**

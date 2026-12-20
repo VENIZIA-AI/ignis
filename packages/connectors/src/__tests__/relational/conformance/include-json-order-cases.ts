@@ -1,14 +1,14 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import * as drizzle from 'drizzle-orm';
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import * as drizzle from 'drizzle-orm';
 import {
   expectExact,
+  type IIncludeContext,
   plainOf,
   selectOf,
-  toolsOf,
-  type IIncludeContext,
   type TConfig,
+  toolsOf,
 } from './include-statement-harness.ts';
 
 /** A JSON-path order IGNIS builds is repeated outside the level and ranks a many level, and the rows are a plain read's. */

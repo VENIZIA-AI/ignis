@@ -3,8 +3,8 @@ import 'reflect-metadata';
 import { BaseApplication } from '#src/applications/index';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/index';
 import { EnvironmentKeys } from '#src/common/environments';
-import { ControllerTransports } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ControllerTransports } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const TEST_CONFIGS: IApplicationConfigs = {

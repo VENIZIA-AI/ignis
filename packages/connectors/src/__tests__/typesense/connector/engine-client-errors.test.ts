@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { TypesenseImportActions } from '#src/search/typesense/common/index';
+import { describe, expect, test } from 'bun:test';
 import { makeHelper } from './fake-client.ts';
 
 /** The `ApplicationError` a call rejected with; the test fails if it resolved. */

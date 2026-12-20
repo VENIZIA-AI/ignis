@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
 import { HTTP, type THTTPMethod } from '#src/common/index';
-import { NativeFetchNetworkRequest } from '#src/modules/network/index';
 // Module path, never the barrel: axios is an optional peer.
 import { AxiosNetworkRequest } from '#src/modules/network/http-request/fetcher/axios-fetcher';
+import { NativeFetchNetworkRequest } from '#src/modules/network/index';
+import { describe, expect, test } from 'bun:test';
 
 /** Method casing must always reach the wire uppercase: undici normalizes only DELETE/GET/HEAD/OPTIONS/POST/PUT, so lowercase `patch`/`query` travels verbatim and the server rejects it - Bun's fetch hides this by uppercasing everything. Echoed via a HEADER, not the body, so HEAD is covered too. */
 const METHODS = Object.values(HTTP.Methods);

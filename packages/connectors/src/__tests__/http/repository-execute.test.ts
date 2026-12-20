@@ -1,7 +1,7 @@
 import { HTTPDataSource } from '#src/http/datasource';
 import { HTTPRepository } from '#src/http/repository';
-import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { z } from 'zod';
 

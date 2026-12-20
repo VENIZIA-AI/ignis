@@ -4,8 +4,8 @@ import type {
   Consumer,
   Message,
   Offsets,
-  ProduceResult,
   Producer,
+  ProduceResult,
   SendOptions,
 } from '@platformatic/kafka';
 

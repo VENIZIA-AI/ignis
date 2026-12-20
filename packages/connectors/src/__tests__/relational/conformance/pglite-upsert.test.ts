@@ -1,21 +1,22 @@
-import type { TScopeResolution } from './scope-resolution.ts';
+import { type TTableSchemaWithId, UniqueKey } from '#src/relational/core/models/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '#src/relational/postgres/models/index';
 import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   model,
   ScopeWriteGuards,
-  type TScopeOperation,
   type TAnyDataSourceSchema,
+  type TScopeOperation,
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { index, pgTable, serial, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core';
-import { UniqueKey, type TTableSchemaWithId } from '#src/relational/core/models/index';
-import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
-import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
-import { BasePostgresEntity } from '#src/relational/postgres/models/index';
+import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 import { PGliteDefaultRepository } from './pglite-repositories.ts';
+import type { TScopeResolution } from './scope-resolution.ts';
 import type { TSameShape } from './table-shape.ts';
 import {
   defineUpsertCases,
@@ -23,7 +24,6 @@ import {
   type IUpsertRecord,
   type IUpsertRow,
 } from './upsert-cases.ts';
-import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 
 /** `upsert` on a real Postgres engine (PGlite); the cases are shared with libsql. */
 const TABLE_NAME = 'upsert_pg_item';

@@ -8,18 +8,18 @@
  * and it can recur in any of them.
  */
 
-import { PGlite } from '@electric-sql/pglite';
-import { AuthorizationDomainScopes } from '@venizia/ignis-kernel';
-import { beforeAll, afterAll, describe, expect, test } from 'bun:test';
-import type { SQL } from 'drizzle-orm';
-import { PgDialect } from 'drizzle-orm/pg-core';
-import { CustomGrantExpander } from '#src/components/auth/authorize/adapters/custom-grant-expander';
-import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/index';
-import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import type {
   ICasbinPolicySource,
   IScopedCasbinEntities,
 } from '#src/components/auth/authorize/adapters/common/index';
+import { CustomGrantExpander } from '#src/components/auth/authorize/adapters/custom-grant-expander';
+import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
+import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/index';
+import { PGlite } from '@electric-sql/pglite';
+import { AuthorizationDomainScopes } from '@venizia/ignis-kernel';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
 const dialect = new PgDialect();
 

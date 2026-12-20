@@ -6,14 +6,14 @@ import { JWKSVerifierTokenService } from '#src/components/auth/authenticate/serv
 import { JoseLoader } from '#src/components/auth/authenticate/services/jose-loader/index';
 import { JWKSURLPolicy } from '#src/components/auth/authenticate/services/jwks-url-policy/index';
 import { ServiceAssertionVerifierService } from '#src/components/auth/authenticate/services/service/verifier.service';
-import { type TValueOrPromise, DurationUnits } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticateBindingKeys,
-  JOSEStandards,
-  JWKSModes,
   type IApplicationConfigs,
   type IApplicationInfo,
   type IServiceAuthOptions,
+  JOSEStandards,
+  JWKSModes,
   type TJWTTokenServiceOptions,
 } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';

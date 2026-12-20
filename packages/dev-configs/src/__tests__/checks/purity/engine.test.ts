@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CheckCommand } from '../../../cli/check';
 import { PurityCheck, PurityManifest, PurityProbe, PurityVerdicts } from '../../../checks';
 import type { IPurityClaim, IPurityEntry } from '../../../checks';
+import { CheckCommand } from '../../../cli/check';
 
 const REPOSITORY_ROOT = join(__dirname, '../../../../../..');
 

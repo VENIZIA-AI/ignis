@@ -1,20 +1,20 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers';
 import { globSync, readFileSync } from 'node:fs';
 import { join, matchesGlob, resolve } from 'node:path';
+import type { CallExpression, Class } from 'oxc-parser';
 import {
   ArtifactStereotypes,
   ArtifactTypes,
-  ScanSkipReasons,
-  ScanSkipText,
+  type IScannedArtifact,
   type IScanOptions,
   type IScanReport,
   type IScanSkipped,
-  type IScannedArtifact,
+  ScanSkipReasons,
+  ScanSkipText,
   type TArtifactType,
 } from './common/index.ts';
-import type { CallExpression, Class } from 'oxc-parser';
 import { StereotypeReexportResolver, type TDefinedType } from './reexport.ts';
-import { SourceSyntax, type IParsedSource } from './syntax.ts';
+import { type IParsedSource, SourceSyntax } from './syntax.ts';
 
 /** Finds exported classes carrying a stereotype decorator by reading the source, never by running it. */
 export class ArtifactScanner extends BaseHelper {

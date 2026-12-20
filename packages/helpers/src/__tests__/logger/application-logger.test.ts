@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
-import winston from 'winston';
 import { getError } from '#src/modules/error/index';
 import { type ILogger } from '#src/modules/logger/index';
 import { Logger } from '#src/modules/logger/winston/index';
+import { describe, expect, test } from 'bun:test';
+import winston from 'winston';
 
 const buildCustomWinston = () => {
   return winston.createLogger({

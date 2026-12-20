@@ -1,10 +1,9 @@
 import { type BaseApplication } from '#src/applications/index';
 import { inject } from '#src/metadata/index';
 import { getError } from '@venizia/ignis-helpers/core';
-import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
+import { BaseComponent, Binding, CoreBindings, ServiceAssertion } from '@venizia/ignis-kernel';
 import type { Context, Next } from 'hono';
 import { Authentication } from '../auth/index.ts';
-import { ServiceAssertion } from '@venizia/ignis-kernel';
 import {
   APIReferenceBindingKeys,
   DocumentUITypes,

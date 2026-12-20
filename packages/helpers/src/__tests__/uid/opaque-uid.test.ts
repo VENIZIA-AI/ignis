@@ -1,11 +1,11 @@
-import { describe, expect, test } from 'bun:test';
 import {
   DEFAULT_UID_LENGTH,
   OpaqueUIDHelper,
+  type TUIDCaseForm,
   UIDAlphabets,
   UIDCaseForms,
-  type TUIDCaseForm,
 } from '#src/modules/uid/index';
+import { describe, expect, test } from 'bun:test';
 
 /** The sizes the docs quote, and the entropy every `length` recommendation is calculated from. */
 describe('UIDAlphabets', () => {

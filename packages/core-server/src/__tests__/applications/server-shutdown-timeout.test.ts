@@ -1,13 +1,13 @@
 import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
+import { GRPCBindingKeys } from '#src/components/controller/grpc/index';
 import { DurationUnits, type IDuration, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution, getError } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
-import { GRPCBindingKeys } from '#src/components/controller/grpc/index';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import { timed } from '../helpers/timed.ts';
 import { describe, expect, spyOn, test } from 'bun:test';
+import { timed } from '../helpers/timed.ts';
 
 const ms = (value: number): IDuration => {
   return { value, unit: DurationUnits.MILLISECOND };

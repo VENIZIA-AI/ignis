@@ -1,5 +1,5 @@
-import { LoggerFactory } from '#src/modules/logger/factory/index';
 import { type ILogger } from '#src/modules/logger/common/types';
+import { LoggerFactory } from '#src/modules/logger/factory/index';
 
 /** Pins a logger on a helper instance: later reads are a plain property read, not its getter. A module function, not a private static: a mixin that extends `BaseHelper` could not be emitted with a private member. */
 const pinLogger = (opts: { helper: object; logger: ILogger }): void => {

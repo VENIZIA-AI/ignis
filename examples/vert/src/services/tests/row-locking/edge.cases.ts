@@ -1,5 +1,5 @@
-import { Parser } from '@venizia/ignis-helpers';
 import { LockStrengths } from '@venizia/ignis';
+import { Parser } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------

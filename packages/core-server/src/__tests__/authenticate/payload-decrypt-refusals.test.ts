@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { SignJWT } from 'jose';
 import { JWSTokenService } from '#src/components/auth/index';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
+import { SignJWT } from 'jose';
 
 const JWT_SECRET = 'jwt-secret-that-is-long-enough-for-hs256';
 

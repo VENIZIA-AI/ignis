@@ -1,19 +1,19 @@
-import { HTTP } from '@venizia/ignis-helpers/common';
 import { Modular, Parser } from '@venizia/ignis-helpers';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import {
-  MailErrors,
+  type IAmazonSESClient,
   type IMailMessage,
   type IMailSendResult,
-  type IAmazonSESClient,
   type IMailTransport,
+  MailErrors,
   type TAmazonSESClient,
   type TAmazonSESConfig,
   type TAmazonSESModule,
 } from '../../common/index.ts';
+import { MailAttachment } from '../../message/attachment.ts';
 import { MailMessage } from '../../message/message.ts';
 import { MailMIME } from '../../message/mime.ts';
-import { MailAttachment } from '../../message/attachment.ts';
 
 /** Amazon SES transport over the HTTPS API (`@aws-sdk/client-sesv2`), sending each message as a raw MIME body. */
 export class AmazonSESTransportHelper extends BaseHelper implements IMailTransport {

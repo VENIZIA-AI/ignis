@@ -1,10 +1,10 @@
-import { dirname } from 'node:path';
 import type { Rule } from 'eslint';
+import { dirname } from 'node:path';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { FrameworkExports } from './framework-exports';
 import { ImportSupport } from './import-support';
-import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /** What makes a string a place where an HTTP method is written, read from the syntax around it. */
 class HTTPMethodSites {

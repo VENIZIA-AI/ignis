@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'bun:test';
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
-import { FakeMeilisearchClient } from './fake-client.ts';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
+import { FakeMeilisearchClient } from './fake-client.ts';
 
 const buildConnector = (opts?: {
   client?: FakeMeilisearchClient;

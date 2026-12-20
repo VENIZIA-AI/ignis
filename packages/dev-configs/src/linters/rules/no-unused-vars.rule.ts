@@ -1,9 +1,9 @@
 import type { TLintSeverity } from '../lint-types';
 import {
-  UnusedArgsModes,
-  UnusedVarsScopes,
   type TUnusedArgsMode,
   type TUnusedVarsScope,
+  UnusedArgsModes,
+  UnusedVarsScopes,
 } from './common';
 
 /** `no-unused-vars`. Unused arguments pass: an override keeps its signature. A `_name` variable is an omitted value (`{ page: _page, ...rest }`) and passes too. */

@@ -1,6 +1,6 @@
+import { SearchErrors } from '#src/search/core/common/errors';
 import { QueryOperators, type TFields } from '@venizia/ignis-filter';
 import { Echo, getError } from '@venizia/ignis-helpers/core';
-import { SearchErrors } from '#src/search/core/common/errors';
 import type { ISearchCompileCapabilities, TCompiledWhere } from './types.ts';
 import { SearchFilterOutcomes } from './types.ts';
 

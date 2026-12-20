@@ -1,13 +1,13 @@
-import type { Client } from '@libsql/client';
-import { createClient } from '@libsql/client';
-import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
 import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
 import { many, ModelFactory, one, RelationDeclaration } from '#src/relational/sqlite/models/index';
 import { DefaultSqliteRepository } from '#src/relational/sqlite/repositories/index';
+import type { Client } from '@libsql/client';
+import { createClient } from '@libsql/client';
+import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /** A `fields` selection with no `true` entry selects nothing in particular: the whole row is read. */
 const AUTHOR_TABLE = 'lite_fields_author';

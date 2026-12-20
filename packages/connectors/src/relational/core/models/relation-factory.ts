@@ -1,6 +1,6 @@
+import type { TTableSchemaWithId } from '#src/relational/core/models/common/index';
 // Deep import, not the `@/base` barrel: the barrel re-exports applications, forming the init cycle inversion mixins -> this file -> @/base -> applications -> Container.
 import { RelationTypes } from '@venizia/ignis-kernel';
-import type { TTableSchemaWithId } from '#src/relational/core/models/common/index';
 import { relations as defineRelations } from 'drizzle-orm';
 import type { Relation } from 'drizzle-orm';
 import type { TRelationConfig } from './common/index.ts';

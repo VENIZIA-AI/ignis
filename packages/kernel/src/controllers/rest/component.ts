@@ -1,12 +1,12 @@
 import type { RESTApplication } from '#src/applications/rest';
+import { BindingNamespaces } from '#src/common/bindings';
+import { BaseComponent } from '#src/components/base';
 import { ControllerTransports } from '#src/controllers/common/constants';
 import type { AbstractRESTController } from '#src/controllers/rest/abstract';
-import { BindingNamespaces } from '#src/common/bindings';
 import { BindingValueTypes, MetadataRegistry } from '#src/helpers/inversion/index';
-import { BaseComponent } from '#src/components/base';
-import type { Env, Schema } from 'hono';
-import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP, Value } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import type { Env, Schema } from 'hono';
 
 /**
  * Generic over the same Hono env/schema/base-path `RESTApplication` is: a bare `RESTApplication`

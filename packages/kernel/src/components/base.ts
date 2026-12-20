@@ -1,7 +1,7 @@
-import type { Binding } from '@venizia/ignis-inversion';
 import type { Container } from '#src/helpers/inversion/container';
 import type { IConfigurable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import type { Binding } from '@venizia/ignis-inversion';
 
 type TInitDefault = { enable: false } | { enable: true; container: Container };
 

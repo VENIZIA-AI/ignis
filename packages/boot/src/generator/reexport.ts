@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import type { CallExpression } from 'oxc-parser';
 import { ResolverFactory } from 'oxc-resolver';
 import { ArtifactStereotypes } from './common/index.ts';
-import { ExportClauseKinds, SourceSyntax, type IParsedSource } from './syntax.ts';
+import { ExportClauseKinds, type IParsedSource, SourceSyntax } from './syntax.ts';
 
 /** What `ArtifactTypes.define` stands for in a scan: its type, or why the scanner cannot read it. */
 export type TDefinedType = { type: string } | { unreadable: string };

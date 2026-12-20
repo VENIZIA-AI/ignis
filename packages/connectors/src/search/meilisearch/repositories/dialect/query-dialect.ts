@@ -1,5 +1,5 @@
-import type { TRequestFilterClause } from '@venizia/ignis-kernel';
 import { SearchErrors } from '#src/search/core/common/index';
+import { SearchDialect } from '#src/search/core/repositories/common/dialect';
 import type {
   ISearchCompileCapabilities,
   ISearchQuery,
@@ -8,9 +8,9 @@ import type {
   TTranslatableSearchInput,
 } from '#src/search/core/repositories/common/index';
 import { SearchFilterOutcomes, SearchModes } from '#src/search/core/repositories/common/index';
-import { SearchDialect } from '#src/search/core/repositories/common/dialect';
-import { Sorts, QueryOperators, type TFilter, type TWhere } from '@venizia/ignis-filter';
+import { QueryOperators, Sorts, type TFilter, type TWhere } from '@venizia/ignis-filter';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
+import type { TRequestFilterClause } from '@venizia/ignis-kernel';
 import type { IMeilisearchSearchQuery } from '../common/index.ts';
 
 /** Names the engine in every rejection, so a caller reading the error knows it is the ENGINE CHOICE that decided it, not the operator. */

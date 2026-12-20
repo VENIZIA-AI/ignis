@@ -6,9 +6,9 @@ import {
   type IApplicationInfo,
   type TValueOrPromise,
 } from '@venizia/ignis';
-import { SocketIOBindingKeys, SocketIOComponent } from '@venizia/ignis/socket-io';
 import { AppEnvs, Parser, RedisSingleHelper } from '@venizia/ignis-helpers';
 import type { TSocketIOAuthenticateFn } from '@venizia/ignis-helpers/socket-io';
+import { SocketIOBindingKeys, SocketIOComponent } from '@venizia/ignis/socket-io';
 import appInfo from '../package.json';
 
 export class Application extends BaseApplication {

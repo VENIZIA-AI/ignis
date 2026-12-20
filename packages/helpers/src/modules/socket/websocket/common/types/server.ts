@@ -1,7 +1,7 @@
 import { type IDuration } from '#src/common/constants/duration';
 import { type ISize } from '#src/common/constants/size';
-import type { WebSocketHandler } from 'bun';
 import { type IRedisHelper } from '#src/modules/redis/index';
+import type { WebSocketHandler } from 'bun';
 import { type IWebSocket, type IWebSocketData } from './client.ts';
 import {
   type TWebSocketAuthOptions,

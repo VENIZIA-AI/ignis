@@ -1,9 +1,9 @@
 import { dirname } from 'node:path';
+import { LintRule } from '../lint-rule';
+import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 import { FrameworkExports } from './framework-exports';
 import { ImportSupport } from './import-support';
-import { LintRule } from '../lint-rule';
-import type { ILintRule, TLintRuleEntry, TLintSeverity } from '../lint-types';
 
 /**
  * `@venizia/no-shadow-framework-type`. A type alias or interface written in your project under the name a `@venizia/*`

@@ -1,8 +1,3 @@
-/** The shared where grouping cases on libsql. */
-import { createClient, type Client } from '@libsql/client';
-import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { afterAll, beforeAll } from 'bun:test';
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { TRelationConfig } from '#src/relational/core/models/common/index';
 import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
@@ -12,6 +7,11 @@ import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
 } from '#src/relational/sqlite/repositories/index';
+/** The shared where grouping cases on libsql. */
+import { type Client, createClient } from '@libsql/client';
+import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { afterAll, beforeAll } from 'bun:test';
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases.ts';
 
 const GROUP_TABLE = 'where_grouping_group';

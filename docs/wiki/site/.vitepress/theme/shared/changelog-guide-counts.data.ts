@@ -1,3 +1,4 @@
+import type { TGuideCount } from './changelog-guides';
 /**
  * Shared by the three wikis (IGNIS, ARDOR, VULCAN): a byte-identical copy in each, kept in step by
  * scripts/wiki-shared in VULCAN. Edit it there, never in a copy.
@@ -6,7 +7,6 @@
  * version page can link to the upgrade guide without loading it.
  */
 import { createGuideCountsLoader } from './changelog-loader';
-import type { TGuideCount } from './changelog-guides';
 
 declare const data: TGuideCount[];
 

@@ -1,7 +1,7 @@
-import { Rejection } from '@venizia/dev-configs/testing';
-import { RelationalMigrationRunner } from '#src/relational/core/migrations/runner';
 import type { IRelationalConnection, IRelationalDriver } from '#src/relational/core/drivers/index';
 import { RelationalDialects } from '#src/relational/core/drivers/index';
+import { RelationalMigrationRunner } from '#src/relational/core/migrations/runner';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
 

@@ -1,10 +1,16 @@
 // Import order guard: see controllers/route-registration.test.ts.
 import '#src/applications/index';
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { repository } from '#src/metadata/index';
+import { AppErrorMiddleware } from '#src/middlewares/index';
 import { PGlite } from '@electric-sql/pglite';
-import { Hono } from 'hono';
-import { pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ignis-connectors/http';
+import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
+import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
+import { DefaultRelationalRepository } from '@venizia/ignis-connectors/relational';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+import { Logger } from '@venizia/ignis-helpers/winston';
 import {
   controller,
   CRUDControllerFactory,
@@ -12,15 +18,9 @@ import {
   datasource,
   model,
 } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
-import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
-import { DefaultRelationalRepository } from '@venizia/ignis-connectors/relational';
-import { HTTPDataSource, HTTPRepository } from '@venizia/ignis-connectors/http';
-import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { Logger } from '@venizia/ignis-helpers/winston';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { repository } from '#src/metadata/index';
-import { AppErrorMiddleware } from '#src/middlewares/index';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { Hono } from 'hono';
 
 /**
  * The http connector against a real IGNIS server: a generated CRUD controller over PGlite, served on

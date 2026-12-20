@@ -1,12 +1,12 @@
-import type { IDataSource } from '@venizia/ignis-kernel';
 import type { ISearchConnector } from '#src/search/core/connector/index';
+import type { ISearchDataSourceOptions } from '#src/search/core/datasources/common/index';
 import type { ISearchCollectionDefinition, TSearchSchema } from '#src/search/core/models/index';
 import { SearchQuery } from '#src/search/core/repositories/common/index';
-import type { ISearchDataSourceOptions } from '#src/search/core/datasources/common/index';
 import type { TMultiSearchEntry } from '#src/search/core/repositories/common/index';
-import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
-import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { type TClass } from '@venizia/ignis-helpers/common';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
+import type { IDataSource } from '@venizia/ignis-kernel';
+import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 import { AbstractSearchDataSource } from './abstract.ts';
 
 /** `searchCollection` is the dual-schema escape hatch: a postgres entity with a search index declares it beside its pgTable `schema`; a search-only entity puts the DSL straight in `schema`. */

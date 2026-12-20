@@ -1,8 +1,8 @@
-import { Rejection } from '@venizia/dev-configs/testing';
-import { describe, expect, test } from 'bun:test';
+import type { IRelationalDriver, TRelationalDialect } from '#src/relational/core/drivers/index';
 import { RelationalMigrationRunner } from '#src/relational/core/migrations/index';
 import type { IMigration } from '#src/relational/core/migrations/index';
-import type { IRelationalDriver, TRelationalDialect } from '#src/relational/core/drivers/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { describe, expect, test } from 'bun:test';
 
 /**
  * Records every statement in order, so the tests assert the SEQUENCE - which is the whole point of

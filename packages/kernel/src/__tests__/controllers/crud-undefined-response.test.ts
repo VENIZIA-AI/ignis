@@ -1,8 +1,8 @@
+import { BindingNamespaces } from '#src/common/bindings';
 import { CRUDControllerFactory } from '#src/controllers/factory/controller';
 import { controller, repository } from '#src/decorators/index';
-import { AbstractEntity } from '#src/models/index';
-import { BindingNamespaces } from '#src/common/bindings';
 import { BindingKey, Container } from '#src/helpers/inversion/index';
+import { AbstractEntity } from '#src/models/index';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped.ts';

@@ -1,12 +1,11 @@
-import type { TScopeResolution } from './scope-resolution.ts';
-import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
-import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
-import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
 import { UniqueKey } from '#src/relational/core/models/index';
 import {
   SoftDeletableRelationalRepository,
   type TSoftDeletableTableSchema,
 } from '#src/relational/core/repositories/soft-deletable';
+import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
+import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
+import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
 import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
@@ -16,11 +15,12 @@ import { createClient } from '@libsql/client';
 import {
   datasource,
   model,
-  type TScopeOperation,
   type TAnyDataSourceSchema,
+  type TScopeOperation,
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { TScopeResolution } from './scope-resolution.ts';
 import {
   defineSoftDeleteDataCases,
   type ISoftDeleteDataInsert,

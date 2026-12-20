@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, describe, expect, test, spyOn } from 'bun:test';
-import { CLIOutput } from '../../common/cli-output';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { SplitReport } from '../../checks/split-report';
+import { CLIOutput } from '../../common/cli-output';
 
 const tmpDirs: string[] = [];
 

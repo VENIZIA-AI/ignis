@@ -1,7 +1,7 @@
+import { AuditUserResolver } from '#src/relational/core/models/enrichers/index';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { PgIntegerBuilderInitial, PgTextBuilderInitial } from 'drizzle-orm/pg-core';
 import { integer, text } from 'drizzle-orm/pg-core';
-import { AuditUserResolver } from '#src/relational/core/models/enrichers/index';
 import type {
   TColumnDefinitions,
   TUserAuditColumnOpts,

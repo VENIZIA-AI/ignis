@@ -1,14 +1,14 @@
-import { describe, expect, test, beforeEach } from 'bun:test';
+import { BaseRESTController } from '#src/controllers/index';
 import {
   AuthenticateStrategy,
   AuthenticationStrategyRegistry,
   Container,
-  type IAuthUser,
   type IAuthenticationStrategy,
+  type IAuthUser,
   type TAuthStrategy,
   type TContext,
 } from '@venizia/ignis-kernel';
-import { BaseRESTController } from '#src/controllers/index';
+import { beforeEach, describe, expect, test } from 'bun:test';
 
 /**
  * The open strategy type, and the registry that is the only source of truth for a strategy name.

@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
-import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-import { sql } from 'drizzle-orm';
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
 import { PostgresQueryExecutor } from '#src/relational/postgres/query/executor';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { describe, expect, test } from 'bun:test';
+import { sql } from 'drizzle-orm';
+import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/pglite';
-import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
 import { EmptyPGlite } from '../../relational/fixtures/empty-pglite.ts';
 
 const usersTable = pgTable('users', {

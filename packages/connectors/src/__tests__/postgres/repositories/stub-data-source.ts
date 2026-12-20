@@ -1,6 +1,6 @@
-import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
-import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
 import type { IRelationalQueryDialect } from '#src/relational/core/query/common/index';
+import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
+import type { TRelationalConnector } from '#src/relational/postgres/drivers/index';
 
 /** A datasource that never connects: it hands a repository the connector (and, when asked, the dialect) a test gives it, and the real executor. */
 export class StubDataSource extends BasePostgresDataSource<{}> {

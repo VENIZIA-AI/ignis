@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 
+import { BindingKey } from '#src/modules/binding/common/constants';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { Container } from '../modules/container/container.ts';
 import { inject } from '../modules/metadata/injectors.ts';
@@ -8,7 +9,6 @@ import {
   AuthorService as CycleAuthorService,
   NoteService as CycleNoteService,
 } from './cycle-barrel/index.ts';
-import { BindingKey } from '#src/modules/binding/common/constants';
 
 /** `@inject({ target })` names the class; the key it resolves to is the one registration recorded on that class. */
 class NoteService {

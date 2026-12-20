@@ -1,7 +1,6 @@
-import type { TRequestFilterClause } from '@venizia/ignis-kernel';
-import type { TFilter, TWhere } from '@venizia/ignis-kernel';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { ConstClass } from '@venizia/ignis-helpers/common';
+import type { TFilter, TRequestFilterClause, TWhere } from '@venizia/ignis-kernel';
 import type { TTranslatableSearchInput } from './constants.ts';
 
 /**

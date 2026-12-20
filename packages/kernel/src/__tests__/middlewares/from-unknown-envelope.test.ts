@@ -1,9 +1,9 @@
 import { BaseAppErrorMiddleware, notFoundHandler } from '#src/middlewares/index';
 import type { ILogger, TLogLevel } from '@venizia/ignis-helpers/core';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
+import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
-import { describe, expect, test } from 'bun:test';
 
 /**
  * `ApplicationError.fromUnknown` through the real error middleware: a value that carries a valid HTTP status keeps it and its

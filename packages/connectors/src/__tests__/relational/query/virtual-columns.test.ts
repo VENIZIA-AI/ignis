@@ -1,9 +1,8 @@
+import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
+import type { TVirtualColumnType } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
-import { pgTable, text } from 'drizzle-orm/pg-core';
-import { PgDialect } from 'drizzle-orm/pg-core';
-import type { TVirtualColumnType } from '@venizia/ignis-kernel';
-import { VirtualColumns } from '#src/relational/core/query/virtual-columns';
+import { PgDialect, pgTable, text } from 'drizzle-orm/pg-core';
 
 const people = pgTable('vc_people', { first: text('first'), last: text('last') });
 

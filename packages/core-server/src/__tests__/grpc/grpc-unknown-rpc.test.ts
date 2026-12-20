@@ -1,12 +1,12 @@
 import * as connect from '@connectrpc/connect';
 import 'reflect-metadata';
+import { BaseGRPCController } from '#src/controllers/grpc/base';
+import type { IConnectRPCModule } from '#src/controllers/grpc/common/types';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { describe, test } from 'bun:test';
 import type { ConnectRouter } from '@connectrpc/connect';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { GRPC, type TGRPCMethod } from '@venizia/ignis-helpers/common';
-import { BaseGRPCController } from '#src/controllers/grpc/base';
-import type { IConnectRPCModule } from '#src/controllers/grpc/common/types';
+import { describe, test } from 'bun:test';
 
 const buildModule = (): IConnectRPCModule => {
   const router: ConnectRouter = {

@@ -1,10 +1,9 @@
 import { Defaults } from '#src/common/constants/index';
-import { Parser } from '#src/modules/parser/index';
 import { Modular } from '#src/modules/modular/index';
+import { Parser } from '#src/modules/parser/index';
 import path from 'node:path';
 import pino from 'pino';
-import { LoggerFormats, LoggerConfig } from '../common/index.ts';
-
+import { LoggerConfig, LoggerFormats } from '../common/index.ts';
 import { PinoFrequencies, type TFrequency } from './common/index.ts';
 
 /** Pure description of where pino should write, derived from env; `PinoDestination.build()` is the impure half that acts on it. */

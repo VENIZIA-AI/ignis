@@ -2,10 +2,10 @@ import 'reflect-metadata';
 
 import { ServerApplication } from '#src/applications/index';
 import type { IServerApplicationConfigs } from '#src/applications/index';
-import { CoreBindings } from '@venizia/ignis-kernel';
-import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { Modular } from '@venizia/ignis-helpers';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { CoreBindings } from '@venizia/ignis-kernel';
+import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 

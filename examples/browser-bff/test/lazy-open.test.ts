@@ -1,11 +1,11 @@
 // The Worker starts without PGlite: the datasource opens at the first request that needs the database.
 import 'reflect-metadata';
 
+import { BindingKey } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Application } from '../src/worker/application';
 import { PGliteDataSource } from '../src/worker/datasources/pglite.datasource';
 import { NoteRepository } from '../src/worker/repositories/note.repository';
-import { BindingKey } from '@venizia/ignis-kernel';
 
 const boot = async () => {
   const application = new Application({

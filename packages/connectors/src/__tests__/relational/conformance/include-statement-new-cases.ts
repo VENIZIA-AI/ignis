@@ -1,16 +1,16 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import * as drizzle from 'drizzle-orm';
 import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import * as drizzle from 'drizzle-orm';
 import {
   expectExact,
   expectRefusedUnsent,
+  type IIncludeContext,
   plainOf,
   selectOf,
-  toolsOf,
-  type IIncludeContext,
   type TConfig,
+  toolsOf,
 } from './include-statement-harness.ts';
 
 /** Output names through `connector.select`, missing rows, key lists, parsers, tags, the name check and the order. */

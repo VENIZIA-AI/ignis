@@ -1,4 +1,11 @@
 import type {
+  TRelationConfig,
+  TTableObject,
+  TTableSchemaWithId,
+} from '#src/relational/core/models/common/index';
+import type { ScopeThroughLink } from '#src/relational/core/scope/through';
+import type { TNullable } from '@venizia/ignis-helpers/common';
+import type {
   IModelAccessThroughSettings,
   IModelRegistryEntry,
   IVirtualColumn,
@@ -10,13 +17,6 @@ import type {
   TScopeOperation,
   TWhere,
 } from '@venizia/ignis-kernel';
-import type { TNullable } from '@venizia/ignis-helpers/common';
-import type {
-  TRelationConfig,
-  TTableObject,
-  TTableSchemaWithId,
-} from '#src/relational/core/models/common/index';
-import type { ScopeThroughLink } from '#src/relational/core/scope/through';
 import type { AnyColumn, SQL, SQLWrapper } from 'drizzle-orm';
 import type { RelationalUpdateBuilder } from '../update.ts';
 import type { ITransformedUpdateData } from './update.ts';

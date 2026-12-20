@@ -3,16 +3,16 @@ import type { TArtifactCondition } from '#src/helpers/inversion/common/types/art
 import { MetadataRegistry } from '#src/helpers/inversion/registry';
 import { SingletonRealm } from '#src/helpers/singleton-realm';
 import type { TClass } from '@venizia/ignis-helpers/common';
-import { Resolver } from '@venizia/ignis-inversion';
 import { ApplicationError, BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import { Resolver } from '@venizia/ignis-inversion';
 import { ArtifactGroup } from './artifact-group.ts';
+import { ArtifactIndexFields, type TArtifactIndexField } from './common/constants.ts';
 import type {
   IArtifactGroup,
   IArtifactIndex,
   IConditionalArtifactIndex,
   TArtifactIndexInput,
 } from './common/types/artifacts.ts';
-import { ArtifactIndexFields, type TArtifactIndexField } from './common/constants.ts';
 
 /** Turns a `configs.artifacts` input into the classes to register: flattens nested indexes, drops the classes whose `when` says no, orders the rest. It never touches the container - `registerArtifacts` does the binding. */
 export class ArtifactIndexHelper extends BaseHelper {

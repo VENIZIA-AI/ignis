@@ -1,7 +1,7 @@
 import { ArtifactStereotypes } from '#src/generator/common/index';
+import { StereotypeReexportResolver } from '#src/generator/reexport';
 import { ArtifactScanner } from '#src/generator/scanner';
 import { afterAll, describe, expect, spyOn, test } from 'bun:test';
-import { StereotypeReexportResolver } from '#src/generator/reexport';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';

@@ -1,11 +1,11 @@
 import {
   type BaseApplication,
   BaseService,
+  BindingKey,
   BindingNamespaces,
   CoreBindings,
   inject,
   service,
-  BindingKey,
 } from '@venizia/ignis';
 import {
   AdvancedFilterQueryTestService,

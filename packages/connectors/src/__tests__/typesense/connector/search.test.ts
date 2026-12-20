@@ -1,5 +1,5 @@
-import { describe, test, expect } from 'bun:test';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { describe, expect, test } from 'bun:test';
 import { makeHelper } from './fake-client.ts';
 
 describe('TypesenseConnector search', () => {

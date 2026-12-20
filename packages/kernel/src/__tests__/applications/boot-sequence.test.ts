@@ -1,15 +1,14 @@
-import { RESTApplication } from '#src/applications/rest';
+import { BootSequence, BootSteps } from '#src/applications/boot-sequence';
+import type { IBootSequenceStep } from '#src/applications/boot-sequence';
 import type { IApplicationConfigs, IApplicationInfo } from '#src/applications/common/index';
+import { RESTApplication } from '#src/applications/rest';
 import { BindingNamespaces } from '#src/common/bindings';
-import { BindingScopes } from '#src/helpers/inversion/index';
 import { BaseComponent } from '#src/components/index';
+import { BindingKey, BindingScopes } from '#src/helpers/inversion/index';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
-import { BootSequence, BootSteps } from '#src/applications/boot-sequence';
-import type { IBootSequenceStep } from '#src/applications/boot-sequence';
 import { RecordingLogger } from '../support/recording-logger.ts';
-import { BindingKey } from '#src/helpers/inversion/index';
 
 const buildConfigs = (): IApplicationConfigs => {
   return {

@@ -1,8 +1,7 @@
 // Import order guard: see route-registration.test.ts.
 import '#src/applications/index';
 
-import { BaseApplication } from '#src/applications/index';
-import { ServerBootSteps } from '#src/applications/index';
+import { BaseApplication, ServerBootSteps } from '#src/applications/index';
 import type { IApplicationConfigs, IArtifactIndex } from '#src/applications/index';
 import { BaseRESTController } from '#src/controllers/index';
 import { controller, get, inject, model, repository, service } from '#src/metadata/index';
@@ -18,15 +17,15 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import {
   BaseComponent,
+  BindingKey,
   BindingNamespaces,
   CoreBindings,
   type IApplicationInfo,
   OpenAPIResponse,
-  BindingKey,
 } from '@venizia/ignis-kernel';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import type { Context } from 'hono';
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 const okResponse = OpenAPIResponse.json({
   schema: z.object({ hit: z.string() }),

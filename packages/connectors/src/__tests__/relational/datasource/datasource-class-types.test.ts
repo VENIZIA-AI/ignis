@@ -1,12 +1,12 @@
-import { describe, expect, test } from 'bun:test';
-import { pgTable, text } from 'drizzle-orm/pg-core';
-import { BindingKey, datasource, model, repository, RESTApplication } from '@venizia/ignis-kernel';
-import type { IApplicationInfo, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import {
   BasePostgresDataSource,
   DefaultCRUDRepository,
   ModelFactory,
 } from '#src/relational/postgres/index';
+import { BindingKey, datasource, model, repository, RESTApplication } from '@venizia/ignis-kernel';
+import type { IApplicationInfo, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import { describe, expect, test } from 'bun:test';
+import { pgTable, text } from 'drizzle-orm/pg-core';
 import type { IFakeSettings } from '../fixtures/fake-engine.fixture.ts';
 import { FakeClient, FakeDriver } from '../fixtures/fake-engine.fixture.ts';
 import { StubDataSource } from '../fixtures/stub-datasource.fixture.ts';

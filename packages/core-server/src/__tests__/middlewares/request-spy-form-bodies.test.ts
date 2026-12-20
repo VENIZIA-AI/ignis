@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { AppErrorMiddleware } from '#src/middlewares/app-error/app-error.middleware';
+import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { LoggerFactory } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { AppErrorMiddleware } from '#src/middlewares/app-error/app-error.middleware';
-import { RequestSpyMiddleware } from '#src/middlewares/request-spy/request-spy.middleware';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 /**
  * A form body is parsed by the spy only where it is logged. Parsing it anywhere else buffers a whole

@@ -1,7 +1,7 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
+import { ConstClass } from '@venizia/ignis-helpers/common';
 import { AuthorizationRole } from '../../models/authorization-role.model.ts';
 import { CasbinRuleVariants } from './enforcer.ts';
-import { ConstClass } from '@venizia/ignis-helpers/common';
 
 /** Keys of the authorization state on the Hono context (`RULES`, `SKIP_AUTHORIZATION`, `GUARDED`, `DOMAIN`) and the binding prefix for registered enforcers (`ENFORCER`). `GUARDED` is set by every authorize middleware the request passes. */
 export class Authorization {

@@ -1,3 +1,4 @@
+import { z } from '@hono/zod-openapi';
 // Smoke test: boots the real application against a local Postgres (docker compose) and proves RLS
 // with HTTP requests. Skipped when the database is unreachable - CI does not run this
 // example's tests, so it never needs the database up. Bun awaits an async
@@ -9,9 +10,8 @@ import { AppEnvs, LoggerFactory } from '@venizia/ignis-helpers';
 import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import postgres from 'postgres';
-import { z } from '@hono/zod-openapi';
-import { mintToken } from '../token';
 import { Application } from '../application';
+import { mintToken } from '../token';
 
 const HOST = '127.0.0.1';
 

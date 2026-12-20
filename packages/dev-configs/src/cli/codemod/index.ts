@@ -1,3 +1,4 @@
+import { CLIOutput } from '../../common/cli-output';
 import { AnyAliasesCommand } from './any-aliases';
 import { AsyncContextCommand } from './async-context';
 import { AsyncStyleCommand } from './async-style';
@@ -5,18 +6,17 @@ import { BindingKeysCommand } from './binding-keys';
 import { ClassRenamesCommand } from './class-renames';
 import { ConnectorImportsCommand } from './connector-imports';
 import { ConstClassesCommand } from './const-classes';
+import { DropRedundantCastsCommand } from './drop-redundant-casts';
 import { EnvGetCommand } from './env-get';
 import { ExecutionClassCommand } from './execution-class';
 import { ExecutionScopeCommand } from './execution-scope';
 import { FunctionToArrowCommand } from './function-to-arrow';
-import { DropRedundantCastsCommand } from './drop-redundant-casts';
-import { NamespaceFunctionsCommand } from './namespace-functions';
 import { LintScriptsCommand } from './lint-scripts';
+import { NamespaceFunctionsCommand } from './namespace-functions';
 import { PublicNamesCommand } from './public-names';
 import { QuantityOptionsCommand } from './quantity-options';
 import { TypedRouteContextCommand } from './typed-route-context';
 import { ZodSchemaNamesCommand } from './zod-schema-names';
-import { CLIOutput } from '../../common/cli-output';
 
 const USAGE = [
   DropRedundantCastsCommand.USAGE,

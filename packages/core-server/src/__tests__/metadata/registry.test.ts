@@ -1,15 +1,12 @@
 // Import order guard: see controllers/route-registration.test.ts.
 import '#src/applications/index';
 
+import { controller, get, model, post, repository, unary } from '#src/metadata/index';
+import { z } from '@hono/zod-openapi';
+import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
+import { ControllerTransports, MetadataRegistry, OpenAPIResponse } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-
-import { ControllerTransports } from '@venizia/ignis-kernel';
-import { controller, get, model, post, repository, unary } from '#src/metadata/index';
-import { OpenAPIResponse } from '@venizia/ignis-kernel';
-import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
-import { z } from '@hono/zod-openapi';
 import { applyMethodDecorator } from '../controllers/fixtures.ts';
 
 const okResponse = OpenAPIResponse.json({

@@ -1,5 +1,5 @@
-import { EqeqeqModes, type TEqeqeqMode } from './common';
 import type { TLintRuleEntry, TLintSeverity } from '../lint-types';
+import { EqeqeqModes, type TEqeqeqMode } from './common';
 
 /** `eqeqeq`. `smart` still allows `== null` and comparing two literals. */
 export class EqeqeqRule {

@@ -1,11 +1,11 @@
 /** The attempt signal of a fetch call that has both a caller signal and a timeout, over a real server on loopback. */
 
-import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { DurationUnits } from '#src/common/constants/duration';
-import { Rejection } from '@venizia/dev-configs/testing';
+import type { TNullable } from '#src/common/types/index';
 import { getError } from '#src/modules/error/index';
 import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
-import type { TNullable } from '#src/common/types/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 let flakyVisits = 0;
 

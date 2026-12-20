@@ -1,9 +1,9 @@
+import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
-import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
-import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
+import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 
 /**
  * The dialect remembers parsed order entries, and one dialect instance serves every request of an

@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { MailErrorCodes, MailErrors } from '#src/components/mail/common/index';
+import { describe, expect, test } from 'bun:test';
 
 describe('MailErrors', () => {
   test('a catalog code is a literal type, so a consumer gets autocomplete on it', () => {

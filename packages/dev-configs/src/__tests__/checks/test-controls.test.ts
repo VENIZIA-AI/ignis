@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CheckCommand } from '../../cli/check';
-import { CLIOutput } from '../../common/cli-output';
 import { TestControlsCheck } from '../../checks/test-controls';
 import type { IControlEntry } from '../../checks/test-controls';
+import { CheckCommand } from '../../cli/check';
+import { CLIOutput } from '../../common/cli-output';
 
 const SCRATCH = join(__dirname, '../../../../../.agents/local/tmp');
 
