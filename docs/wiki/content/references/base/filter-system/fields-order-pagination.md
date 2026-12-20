@@ -364,9 +364,9 @@ const contentRange = DataRange.toContentRange({ range, count: data.length });
 ## Combined example
 
 ```typescript
-import { userRepository } from '#src/repositories';
+import { productRepository } from '#src/repositories';
 
-await userRepository.find({
+await productRepository.find({
   filter: {
     where: { status: 'active' },
     fields: ['id', 'name', 'price', 'createdAt'],
@@ -380,9 +380,9 @@ await userRepository.find({
 With range information:
 
 ```typescript
-import { userRepository } from '#src/repositories';
+import { productRepository } from '#src/repositories';
 
-const { data, range } = await userRepository.find({
+const { data, range } = await productRepository.find({
   filter: {
     where: { status: 'active' },
     fields: ['id', 'name', 'price', 'createdAt'],

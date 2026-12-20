@@ -412,7 +412,7 @@ const massiveFilter: TFilter<TProductSchema> = {
   limit: 20,
   skip: 0,
   include: [
-    { relation: 'category' },
+    { relation: 'brand' },
     { relation: 'reviews', scope: { where: { rating: { gte: 4 } }, order: ['createdAt DESC'], limit: 5 } },
   ],
 };
@@ -433,8 +433,7 @@ const products = await productRepository.find({ filter: massiveFilter });
 
 `'metadata.priority': { gte: 3 }` gets the numeric `CASE` cast because its operand is a number. `'metadata.isNewArrival': true` compares as text. See [Tips & Edge Cases](./tips) for the casting rule.
 
-`"Product"."metadata"` carries the table qualifier just like a plain column in a join. Examples above shorten plain columns to bare names for readability, though both plain columns and JSON paths render qualified.
-
+`"Product"."metadata"` carries the table qualifier just like a plain column in a join.
 ## See also
 
 - [Filter System Overview](./): the `filter` shape and every `where` operator family

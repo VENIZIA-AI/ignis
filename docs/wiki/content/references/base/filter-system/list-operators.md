@@ -44,8 +44,8 @@ const where = { status: { nin: ['deleted', 'archived', 'banned'] } };
 **Edge cases:**
 - Include `NULL` rows with an explicit `or` branch: `{ or: [{ status: { nin: ['deleted', 'archived'] } }, { status: { is: null } }] }`.
 - `{ nin: [] }` (empty array) matches all rows (`WHERE true`).
-- `{ nin: 'value' }` (non-array operand) falls back to `!=`.
-- `{ nin: null }` falls back to `!= NULL` (not `IS NOT NULL`) and matches no rows.
+- `{ nin: 'value' }` (non-array operand) falls back to `<>`.
+- `{ nin: null }` falls back to `<> NULL` (not `IS NOT NULL`) and matches no rows.
 
 ## inSql / ninSql (subquery)
 

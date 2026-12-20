@@ -6,7 +6,7 @@ difficulty: intermediate
 
 # Filter System
 
-Every repository read, update, and delete verb takes the same `filter` object. It selects rows (`where`), columns (`fields`), sort order (`order`), and page size or offset (`limit`, `skip`, `offset`).
+`find`, `findOne`, `findEvery` and `findById` take a `filter` object (`findById` takes an `id` and an optional `filter`); `count`, `existsWith`, `updateBy` and `deleteBy` take its `where`. The `filter` selects rows (`where`), columns (`fields`), sort order (`order`), and page size or offset (`limit`, `skip`, `offset`).
 
 The filter vocabulary ships as **`@venizia/ignis-filter`**. Applications using `@venizia/ignis` already get every export re-exported from the core package. Install `@venizia/ignis-filter` directly only when you need the filter language without the server framework, such as in a browser or a Web Worker:
 
@@ -52,7 +52,7 @@ LIMIT 20
 
 - **`TFilter` maps directly to SQL.** Each property corresponds to one clause of the generated query.
 - **`where` accepts a bare value or an operator object.** A bare value is implicit equality (`null` becomes `IS NULL`, an array becomes `IN`). An operator object uses keys from the operator families below. On a relational column, an object containing any key that is not a valid operator fails with HTTP `400` naming the key and column. On a JSON or custom-type column, an object with no operator keys is compared as a value; to compare an object that happens to contain a key such as `in` or `is`, wrap it as `{ eq: object }`.
-- **Multiple `where` keys form an implicit `AND`.** A dot-notation key (`'metadata.path'`) targets a JSON or JSONB column instead of a top-level column and supports the same filter operators on PostgreSQL and SQLite.
+- **Multiple `where` keys form an implicit `AND`.** A dot-notation key (`'metadata.path'`) targets a JSON or JSONB column instead of a top-level column and supports the same filter operators on PostgreSQL and SQLite, except the array operators, which do not work on a JSON path (see [Quick Reference](./quick-reference)).
 - **A model's `settings.query.filter` merges into every query for that model.** See [Default filter](#default-filter) below.
 
 | Filter property | SQL equivalent | Purpose |
@@ -174,7 +174,7 @@ Each operator family and filter topic has its own page:
 
 ## See also
 
-- [Repositories](../repositories/): the `find`, `count`, `updateBy`, and `deleteBy` verbs that take a `filter`
+- [Repositories](../repositories/): the `find`, `findOne`, `findEvery`, and `findById` verbs that take a `filter`, and the `count`, `existsWith`, `updateBy`, and `deleteBy` verbs that take its `where`
 - [Models](/references/base/models): `settings.query.filter` and `settings.properties.hidden`
 - [Building a CRUD API](/guides/tutorials/building-a-crud-api): filters in a complete endpoint
 - [Quick Reference Card](/references/quick-reference): all IGNIS APIs on one page
