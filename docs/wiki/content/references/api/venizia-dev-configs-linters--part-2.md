@@ -101,10 +101,10 @@ Source: `packages/dev-configs/src/linters/house/prefer-tnullable.rule.ts`
 *class*
 
 `@venizia/react-import-first`. In a file that imports React, `import React from 'react'` (or `import * as React`)
-is the first statement after the directives, and one blank line follows it. In a test file, side-effect imports
-(a DOM setup, `reflect-metadata`) may come before it. The blank line follows the last of the imports from `react` that sit
+is the first statement after the directives, and one blank line follows it. In a test file, the side-effect imports
+that open the file (a DOM setup, `reflect-metadata`) may come before it. The blank line follows the last of the imports from `react` that sit
 together from React on, as the formatter keeps them together. The fix moves the import to the top; it does nothing
-when a side-effect import in a non-test file comes first (moving React past it would change the load order), when a
+when any other side-effect import comes before React (moving React past it would change the load order), when a
 comment stands above the first statement or the React import, or when the React line is shared with a comment or a
 statement.
 
