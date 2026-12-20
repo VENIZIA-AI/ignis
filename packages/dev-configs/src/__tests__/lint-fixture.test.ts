@@ -21,6 +21,21 @@ describe('LintFixture', () => {
     }).toThrow('bun lint failed');
   });
 
+  test('a file that does not parse is an error, also when another file has a finding, and with --fix', () => {
+    const files = {
+      'src/a.ts': 'export const a = await context.req.json<{ b: number }>();\n',
+      'src/b.ts': 'export const = ;\n',
+    };
+    const rules = { '@venizia/no-typed-request-json': 'error' };
+
+    expect(() => {
+      return LintFixture.run({ files, rules });
+    }).toThrow('does not parse');
+    expect(() => {
+      return LintFixture.run({ files, rules, fix: true });
+    }).toThrow('does not parse');
+  });
+
   test('a finding is read with its rule, position and message', () => {
     const { findings } = LintFixture.run({
       files: { 'src/a.ts': 'export const a = await context.req.json<{ b: number }>();\n' },

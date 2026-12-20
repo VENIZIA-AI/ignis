@@ -27,6 +27,9 @@ const LINTERS_ENTRY = resolve(__dirname, '..', '..', '..', 'dist', 'linters', 'i
 
 const FINDING = /^(.+?):(\d+):(\d+): (error|warning) ([^:(]+)\(([^)]+)\): (.*)$/;
 
+/** A line that names a place and a severity, whatever follows: with no rule in brackets it is a file that does not parse. */
+const PATH_LINE = /^.+?:\d+:\d+: (error|warning)\b/;
+
 const MAX_FIX_PASSES = 10;
 
 /** The exit codes of `bun lint`: clean, findings, and a crash or a bad config (anything else). */
@@ -250,6 +253,14 @@ export class LintFixture {
           rule: LintFixture.ruleName({ plugin, name }),
           message: match[7] ?? '',
         });
+      }
+    }
+
+    for (const text of lines) {
+      if (PATH_LINE.test(text) && !FINDING.test(text)) {
+        throw new Error(
+          `bun lint reported a line with no rule, a file that does not parse: ${text}`,
+        );
       }
     }
 
