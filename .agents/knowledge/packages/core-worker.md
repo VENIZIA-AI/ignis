@@ -123,7 +123,7 @@ take the single-tab branch, which is the one branch the suite is not about.
 BFFFetchBridge.install({ transport: bff, basePath: '/api' });
 ```
 
-The old free function `installBFFFetch` is gone; `devz codemod namespace-functions` moves its callers.
+The old free function `installBFFFetch` is gone.
 
 Routes the page's own `fetch` into a transport for anything under `basePath`, and leaves every other
 call on the network. It returns an uninstall function, and refuses a second install rather than
