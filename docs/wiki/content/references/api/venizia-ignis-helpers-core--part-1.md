@@ -695,6 +695,8 @@ export declare class Execution {
     private static readonly MAX_TIMER_MS;
     /** `HTTP.ResultCodes.RS_5.GatewayTimeout`, written out: reading it would pull the whole status-code tree into a browser bundle. */
     private static readonly GATEWAY_TIMEOUT;
+    /** The key `Retry` marks its own timeout error with (`retry.ts`), so `Retry.isTimeout` answers true for the error of `withTimeout` too. */
+    private static readonly TIMEOUT_MARKER;
     /** True for a value with a callable `then`: a promise, or anything that is awaited like one. A type guard, so it keeps its positional `value`. */
     static isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T>;
     /**
@@ -725,7 +727,7 @@ export declare class Execution {
      * (`message` is the error text; the default names the limit). The timer is cleared on every path - the call wins,
      * the timeout wins, the call throws - so none is left behind. The call's own rejection passes through unchanged.
      * The losing call keeps running: a promise cannot be cancelled. The timeout error carries status 504 (Gateway
-     * Timeout). `timeout` must be a positive duration of at most `2_147_483_647` milliseconds (the most a timer takes: a larger
+     * Timeout) and the marker `Retry.isTimeout` reads. `timeout` must be a positive duration of at most `2_147_483_647` milliseconds (the most a timer takes: a larger
      * one fires at once), else this rejects without running `call`.
      */
     static withTimeout<T>(opts: {
@@ -1129,22 +1131,3 @@ export declare class HTTPStatus {
 ```
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
-
-## `IBuildInfo`
-
-*interface*
-
-What a build stamps about itself. Every field optional: a host that never ran the generator still
-answers, with the fields it does know.
-
-```ts
-export interface IBuildInfo {
-    service?: string;
-    version?: string;
-    commit?: string;
-    branch?: string;
-    builtAt?: string;
-}
-```
-
-Source: `packages/helpers/src/registries/build-info.registry.ts`

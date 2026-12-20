@@ -15,6 +15,8 @@ export class Execution {
   private static readonly MAX_TIMER_MS = 2_147_483_647;
   /** `HTTP.ResultCodes.RS_5.GatewayTimeout`, written out: reading it would pull the whole status-code tree into a browser bundle. */
   private static readonly GATEWAY_TIMEOUT = 504;
+  /** The key `Retry` marks its own timeout error with (`retry.ts`), so `Retry.isTimeout` answers true for the error of `withTimeout` too. */
+  private static readonly TIMEOUT_MARKER = Symbol.for('@venizia/ignis-helpers:retry-timeout');
 
   /** True for a value with a callable `then`: a promise, or anything that is awaited like one. A type guard, so it keeps its positional `value`. */
   static isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
@@ -73,7 +75,7 @@ export class Execution {
    * (`message` is the error text; the default names the limit). The timer is cleared on every path - the call wins,
    * the timeout wins, the call throws - so none is left behind. The call's own rejection passes through unchanged.
    * The losing call keeps running: a promise cannot be cancelled. The timeout error carries status 504 (Gateway
-   * Timeout). `timeout` must be a positive duration of at most `2_147_483_647` milliseconds (the most a timer takes: a larger
+   * Timeout) and the marker `Retry.isTimeout` reads. `timeout` must be a positive duration of at most `2_147_483_647` milliseconds (the most a timer takes: a larger
    * one fires at once), else this rejects without running `call`.
    */
   static async withTimeout<T>(opts: {
@@ -95,12 +97,13 @@ export class Execution {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {
-        reject(
-          getError({
-            statusCode: Execution.GATEWAY_TIMEOUT,
-            message: message ?? `[withTimeout] Timed out after ${timeoutMs}ms`,
-          }),
-        );
+        const error = getError({
+          statusCode: Execution.GATEWAY_TIMEOUT,
+          message: message ?? `[withTimeout] Timed out after ${timeoutMs}ms`,
+        });
+        Object.defineProperty(error, Execution.TIMEOUT_MARKER, { value: true });
+
+        reject(error);
       }, timeoutMs);
     });
 

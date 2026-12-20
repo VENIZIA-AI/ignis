@@ -1231,7 +1231,7 @@ export declare class OpenAPISchema {
     }): z.ZodObject<{
         id: {
             readonly string: z.ZodString;
-            readonly number: z.ZodNumber;
+            readonly number: z.ZodCoercedNumber<unknown>;
         }[T];
     }, z.core.$strip>;
     static requiredString(opts?: {
@@ -1244,7 +1244,7 @@ export declare class OpenAPISchema {
 /** The `id` path param of each id type. */
 declare const ID_SCHEMAS: {
     readonly string: z.ZodString;
-    readonly number: z.ZodNumber;
+    readonly number: z.ZodCoercedNumber<unknown>;
 };
 ```
 

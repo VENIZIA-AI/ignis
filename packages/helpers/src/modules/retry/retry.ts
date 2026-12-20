@@ -316,7 +316,7 @@ export class Retry {
     return delayOf({ attempt: opts.attempt, resolved: resolveBackoff(opts.backoff) });
   }
 
-  /** True when `error` is a per-attempt timeout raised by `run`. */
+  /** True when `error` is a timeout raised by `run` (a per-attempt timeout) or by `Execution.withTimeout`. */
   static isTimeout(error: unknown): boolean {
     return typeof error === 'object' && error !== null && TIMEOUT_MARKER in error;
   }

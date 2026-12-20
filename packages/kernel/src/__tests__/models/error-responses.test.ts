@@ -110,4 +110,18 @@ describe('OpenAPISchema.idParams', () => {
     expect(OpenAPISchema.idParams({ idType: 'string' }).safeParse({ id: 7 }).success).toBe(false);
     expect(OpenAPISchema.idParams({ idType: 'string' }).safeParse({ id: 'a' }).success).toBe(true);
   });
+
+  test('a number id accepts the string a path param always is, and refuses text that is not a number', () => {
+    const schema = OpenAPISchema.idParams({ idType: 'number' });
+
+    expect(schema.safeParse({ id: '7' })).toMatchObject({ success: true, data: { id: 7 } });
+    expect(schema.safeParse({ id: 'abc' }).success).toBe(false);
+  });
+
+  test('a blank id is read as 0, as the CRUD routes always did', () => {
+    const schema = OpenAPISchema.idParams({ idType: 'number' });
+
+    expect(schema.safeParse({ id: '' })).toMatchObject({ success: true, data: { id: 0 } });
+    expect(schema.safeParse({ id: ' ' })).toMatchObject({ success: true, data: { id: 0 } });
+  });
 });
