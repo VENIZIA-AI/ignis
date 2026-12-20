@@ -52,7 +52,7 @@ Helper methods on `BindingNamespaces`:
 
 - `isValid({ name })`: returns `true` for a non-empty string with no `.` or whitespace.
 - `isBuiltIn({ name })`: returns `true` when `name` matches one of the constants above.
-- `createNamespace({ name })`: validates and returns `name`, or throws if invalid.
+- `createNamespace({ name })`: validates and returns `name`, or throws if invalid. `'components'`, `'x-tenants'` and `'@app'` pass; `'acme.services'` (a binding is tagged by its leading segment alone, so only `acme` would become the tag), `''` and `'my services'` throw.
 - `assertArtifactNamespace({ namespace, artifact, caller })`: ensures an artifact binding has a valid leading namespace segment so boot steps can drain it by tag.
 
 ### `CoreBindings`
