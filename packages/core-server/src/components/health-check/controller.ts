@@ -1,4 +1,4 @@
-import { BaseRESTController, type TRouteContext } from '#src/controllers/index';
+import { BaseRESTController, type TContextOf } from '#src/controllers/index';
 import { api, inject } from '#src/metadata/index';
 import { z } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -144,10 +144,10 @@ export class HealthCheckController extends BaseRESTController {
     });
   }
 
-  // Method 3: Using 'decorators' to create a controller route, with an explicit type assertion for the validated request data
+  // Method 3: Using 'decorators' to create a controller route; the context is typed from the route config
   @api({ configs: RouteConfigs.PING })
-  pingPong(context: TRouteContext) {
-    const { message } = context.req.valid<{ type?: string; message: string }>('json');
+  pingPong(context: TContextOf<typeof RouteConfigs.PING>) {
+    const { message } = context.req.valid('json');
 
     // Return type is automatically validated against the response schema
     return context.json(
