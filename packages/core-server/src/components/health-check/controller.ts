@@ -144,7 +144,7 @@ export class HealthCheckController extends BaseRESTController {
     });
   }
 
-  // Method 3: Using 'decorators' to create a controller route, with an explicit type assertion for the validated request data
+  // Method 3: Using 'decorators' to create a controller route; the context is typed from the route config
   @api({ configs: RouteConfigs.PING })
   pingPong(context: TContextOf<typeof RouteConfigs.PING>) {
     const { message } = context.req.valid('json');
