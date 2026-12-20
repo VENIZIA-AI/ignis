@@ -14,6 +14,10 @@ const idOf = (message: string): string => {
     return 'typedValid';
   }
 
+  if (message.includes('not `TRouteContext`')) {
+    return 'handTyped';
+  }
+
   return message.includes('passes its context') ? 'forwarded' : 'otherRoute';
 };
 
@@ -73,6 +77,41 @@ const CODES = {
           find(context: TContextOf<(typeof Routes)['FIND']>) {}
           @del({ configs: { path: '/' } })
           remove(context: TContextOf<typeof Routes.REMOVE>) {}
+        }
+      `,
+  handTyped: `
+        class C {
+          @post({ configs: Routes.CREATE })
+          create(context: TRouteContext<Env, Body>) {}
+          @get({ configs: Routes.FIND })
+          find(opts: { context: TRouteContext }) {}
+          @put({ configs: Routes.UPDATE })
+          update({ context }: { context: TRouteContext }) {}
+        }
+      `,
+  handTypedOne: 'class C { @post({ configs: Routes.CREATE }) create(context: TRouteContext) {} }',
+  handTypedMixed: `
+        class C {
+          @get({ configs: Routes.A })
+          @get({ configs: { path: '/' } })
+          both(context: TRouteContext) {}
+          @get({ configs: { path: '/' } })
+          @get({ configs: Routes.A })
+          reversed(context: TRouteContext) {}
+        }
+      `,
+  handTypedLeftAlone: `
+        class C {
+          @post({ configs: Routes.CREATE })
+          create(context: TContextOf<typeof Routes.CREATE>) {}
+          @del({ configs: { path: '/' } })
+          remove(context: TRouteContext) {}
+          @get({ configs: Routes.A })
+          @get({ configs: Routes.B })
+          both(context: TRouteContext) {}
+          plain(context: TRouteContext) {}
+          @put({ configs: Routes.UPDATE })
+          update(context: MyContext) {}
         }
       `,
   forwarded: `
@@ -156,6 +195,28 @@ describe('typed-route-context: valid() with a type argument', () => {
 
   test('is left alone on a context that is not typed from a route, and without a type argument', () => {
     expect(ids('validLeftAlone')).toEqual([]);
+  });
+});
+
+describe('typed-route-context: a context typed by hand', () => {
+  test('a decorated method with a TRouteContext, alone or in its options, is reported', () => {
+    expect(ids('handTyped')).toEqual(['handTyped', 'handTyped', 'handTyped']);
+  });
+
+  test('the message names the config', () => {
+    const [finding] = result('handTypedOne').findings.filter((found) => {
+      return found.rule === NAME;
+    });
+
+    expect(finding?.message).toContain('TContextOf<typeof Routes.CREATE>');
+  });
+
+  test('a method with one decorated config and one inline config serves two routes and is left alone', () => {
+    expect(ids('handTypedMixed')).toEqual([]);
+  });
+
+  test('a typed context, an inline config, two routes, no decorator and an alias are left alone', () => {
+    expect(ids('handTypedLeftAlone')).toEqual([]);
   });
 });
 

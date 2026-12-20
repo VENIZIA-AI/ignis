@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { BrowserAPIPatterns, PreferFrameworkAPIRule } from '../linters/house';
 import { LintFixture } from './support/lint-fixture';
 
 /** The net under every converted house test: a lint run that goes wrong must be an error, never "no findings". */
@@ -36,15 +37,28 @@ describe('LintFixture', () => {
     }).toThrow('does not parse');
   });
 
-  test('a project file set to null is taken away, so a project can have no package.json', () => {
-    const { fixed } = LintFixture.run({
-      files: { 'src/a.ts': 'export const a = 1;\n' },
-      project: { 'package.json': null },
-      rules: { '@venizia/blank-line-between-declarations': 'error' },
-      isolated: true,
-    });
+  test('a project file set to null is taken away: a rule that reads package.json stops seeing it', () => {
+    const file = 'src/hooks/use-subject.ts';
 
-    expect(fixed['src/a.ts']).toBe('export const a = 1;\n');
+    const reported = (project: Record<string, string | null>) => {
+      const { findings } = LintFixture.run({
+        files: {
+          [file]:
+            "export const useSubject = async () => {\nconst q = window.matchMedia('print');\n};\n",
+        },
+        project,
+        rules: { [PreferFrameworkAPIRule.NAME]: 'error' },
+        isolated: true,
+      });
+
+      return (findings[file] ?? []).length;
+    };
+
+    const shipsTheHooks = JSON.stringify({ name: BrowserAPIPatterns.PACKAGE });
+
+    // In the package that ships the hooks the rule is silent; with that package.json taken away it reports.
+    expect(reported({ 'package.json': shipsTheHooks })).toBe(0);
+    expect(reported({ 'package.json': null })).toBe(1);
   });
 
   test('a finding is read with its rule, position and message', () => {
