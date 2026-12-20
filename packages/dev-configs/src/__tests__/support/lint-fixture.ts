@@ -1,3 +1,4 @@
+import { setDefaultTimeout } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -21,6 +22,9 @@ export interface ILintResult {
   /** The text of each file after `--fix`, repeated until it stops changing; the input when `fix` is off. */
   fixed: Record<string, string>;
 }
+
+/** A test that runs `bun lint` starts processes: a loaded CI machine needs more than the 5 s a test gets by default. */
+setDefaultTimeout(30_000);
 
 /** The built lint entry, which is what a project loads. */
 const LINTERS_ENTRY = resolve(__dirname, '..', '..', '..', 'dist', 'linters', 'index.js');

@@ -207,8 +207,8 @@ Codes a client branches on for a request refused before any repository ran - by 
 export declare const RequestErrors: {
     readonly BODY_MALFORMED: {
         readonly message: {
-            readonly text: "Malformed body payload";
-            readonly code: "core.request.body_malformed";
+            readonly text: 'Malformed body payload';
+            readonly code: 'core.request.body_malformed';
         };
         readonly statusCode: 400;
         readonly category: "validation";

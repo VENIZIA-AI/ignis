@@ -108,14 +108,29 @@ describe('@venizia/prefer-tnullable', () => {
       [`let x: null | A | undefined | B;`, `let x: TNullable<A | B>;`],
     ];
 
-    for (const [code, expected] of cases) {
-      const { fixed } = run({ name: NAME, code: `export {};\n${code}\n` });
+    const first = LintFixture.batch({
+      codes: cases.map(([code]) => {
+        return `export {};\n${code}\n`;
+      }),
+      rules: { [NAME]: ['error'] },
+      isolated: true,
+      fix: true,
+    });
 
-      expect(fixed).toContain(expected);
-      expect(() => {
-        return run({ name: NAME, code: fixed });
-      }).not.toThrow();
+    for (let index = 0; index < cases.length; index += 1) {
+      expect(first[index]?.fixed).toContain(cases[index]?.[1] ?? '');
     }
+
+    // The fixed text parses: the fixture throws on a file that does not.
+    expect(() => {
+      return LintFixture.batch({
+        codes: first.map((result) => {
+          return result.fixed;
+        }),
+        rules: { [NAME]: ['error'] },
+        isolated: true,
+      });
+    }).not.toThrow();
   });
 
   test('the import goes after a shebang and the directives, never before them', () => {
