@@ -115,6 +115,38 @@ IGNIS 0.5.1 makes the kernel usable from a browser app: the base classes and `Ar
 - **IGNIS no longer ships or needs a `bunfig.toml`** `no-bunfig` (`@venizia/ignis`, `@venizia/dev-configs`): test preloads live in package, example and preset `"test"` scripts via `--preload @venizia/dev-configs/testing/tmpdir-preload`.
   - The `@venizia/dev-configs/testing/tmpdir-preload` export is unchanged.
   - Existing projects that want a `bunfig.toml` keep their own; no migration step is needed.
+- **`bun fmt` puts `react` alone at the top with one blank line below it** `fmt-react-blank-line` (`@venizia/ignis`): `[fmt.sortImports]` now matches only `"react"` in its first group and adds `{ newlinesBetween = true }` directly after it.
+  - `react-dom` and `react/**` now sort with the other external packages, so the blank line sits right below `'react'`.
+  - Side-effect imports (such as `import './style.css'`) stay where they are: one above `'react'` stays above it, and one right below `'react'` gets no blank line inserted unless one is already there. A file whose only import is `'react'` gets none either. Add that line by hand once; `bun fmt` keeps it.
+  - Keep value and type imports from `'react'` in one statement (`import React, { type FC } from 'react'`); separate `import type` lines stay in the `'react'` group with no blank line between them.
+  - Reaches new projects and templates only; existing projects stay unchanged. To update an existing `.configs/formatters/fmt.toml`, replace `[fmt.sortImports]` with the expanded block below and run your `fmt` script in its own commit:
+
+  ```toml
+  [fmt.sortImports]
+  newlinesBetween = false
+  groups = [
+    "react",
+    { newlinesBetween = true },
+    [
+      "subpath",
+      "internal",
+    ],
+    [
+      "builtin",
+      "external",
+    ],
+    [
+      "parent",
+      "sibling",
+      "index",
+    ],
+    "unknown",
+  ]
+
+  [[fmt.sortImports.customGroups]]
+  groupName = "react"
+  elementNamePattern = ["react"]
+  ```
 
 ## Fixed
 - **A Kafka consumer's close() no longer waits for the driver without a limit** `kafka-consumer-close-bounded` (`@venizia/ignis-helpers`): `KafkaConsumerHelper.close()` waited for a `consume()` call still in flight while it reconnected, as long as the driver took to give up (15 s against a dead broker), whatever `shutdownTimeout` said, and `close({ isForce: true })` waited as well. A graceful `close()` now ends the stream, the consume loop and the client inside one `shutdownTimeout`, then, only if that runs out, force-closes the client for at most one more; a forced one does not wait for the loop at all and waits at most one `shutdownTimeout` for the client. The late end of that call is caught and only logged (your `onReconnectError` hook is not called for a consumer you closed), and a stream it still hands over is closed, so no unhandled rejection and no open connection is left. An error that ends the consume loop is now logged by `close()` instead of thrown from it.
