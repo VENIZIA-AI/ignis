@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { PADDING_OFF } from './padding-off';
+import type { ILintFinding } from './support/lint-fixture';
 import { LintFixture } from './support/lint-fixture';
 
 const RULE = '@venizia/no-await-new-chain';
@@ -14,7 +15,7 @@ const lint = (opts: { codes: string[]; extension?: string; fix?: boolean }) => {
   return LintFixture.batch({ ...opts, rules: { ...PADDING_OFF, curly: 'off' } });
 };
 
-const own = (findings: { rule: string }[] = []) => {
+const own = (findings: ILintFinding[] = []) => {
   return findings.filter((finding) => {
     return finding.rule === RULE;
   });

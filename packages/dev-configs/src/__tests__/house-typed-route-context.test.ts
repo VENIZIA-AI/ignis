@@ -5,7 +5,7 @@ import { LintFixture } from './support/lint-fixture';
 const NAME = TypedRouteContextRule.NAME;
 
 /** The id of the message a finding carries. */
-const idOf = (message: string) => {
+const idOf = (message: string): string => {
   if (message.startsWith('Declared as')) {
     return 'wideConfig';
   }

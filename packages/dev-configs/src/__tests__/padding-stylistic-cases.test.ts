@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
 import { LinesBetweenClassMembersRule, PaddingLineBetweenStatementsRule } from '../linters/house';
-import { FlatConfigs } from './support/flat-configs';
+import { LintFixture } from './support/lint-fixture';
 
 /**
  * The two padding rules are ports of `@stylistic/padding-line-between-statements` and
@@ -120,25 +119,31 @@ const CASES = [
   },
 ];
 
-const CONFIGS = FlatConfigs.fromOverrides([
-  {
-    files: ['**/*.{ts,tsx,mts,cts}'],
-    rules: {
-      [PaddingLineBetweenStatementsRule.NAME]: PaddingLineBetweenStatementsRule.build(),
-      [LinesBetweenClassMembersRule.NAME]: LinesBetweenClassMembersRule.build(),
-    },
+const results = LintFixture.batch({
+  codes: CASES.map((entry) => {
+    return entry.code;
+  }),
+  rules: {
+    [PaddingLineBetweenStatementsRule.NAME]: PaddingLineBetweenStatementsRule.build(),
+    [LinesBetweenClassMembersRule.NAME]: LinesBetweenClassMembersRule.build(),
   },
-]);
+  isolated: true,
+  fix: true,
+});
 
 describe('the padding rules report and fix as @stylistic does', () => {
-  for (const { name, code, lines, fixed } of CASES) {
-    test(name, () => {
-      const reported = new Linter().verify(code, CONFIGS, { filename: 'a.ts' }).map((message) => {
-        return message.line;
-      });
+  test.each(
+    CASES.map((entry, index) => {
+      return [entry.name, index] as const;
+    }),
+  )('%s', (_name, index) => {
+    const result = results[index];
 
-      expect(reported).toEqual(lines);
-      expect(new Linter().verifyAndFix(code, CONFIGS, { filename: 'a.ts' }).output).toBe(fixed);
-    });
-  }
+    expect(
+      result?.findings.map((finding) => {
+        return finding.line;
+      }),
+    ).toEqual(CASES[index]?.lines);
+    expect(result?.fixed).toBe(CASES[index]?.fixed);
+  });
 });

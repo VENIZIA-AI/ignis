@@ -1,47 +1,35 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import tseslint from 'typescript-eslint';
 import { API, ModuleKind, ModuleResolutionKind } from 'typescript/async';
 import {
-  houseEslintPlugin,
   NoParentImportRule,
   NoShadowFrameworkTypeRule,
   PreferExecutionSleepRule,
   PreferTNullableRule,
 } from '../linters/house';
 import { NoRestrictedImportsRule } from '../linters/rules';
-import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
+import { LintFixture } from './support/lint-fixture';
 
-/** One house rule on its own, so a finding or a fix is that rule's and no other's. */
-const configFor = (opts: { name: string; options?: Linter.RuleEntry }): Linter.Config[] => {
-  return [
-    {
-      files: ['**/*.ts'],
-      languageOptions: { parser: tseslint.parser as Linter.Parser },
-      plugins: { '@venizia': houseEslintPlugin },
-      rules: { [opts.name]: opts.options ?? ['error'] },
-    },
-  ];
-};
-
+/** One house rule on its own, so a finding or a fix is that rule's and no other's: what `bun lint` finds and fixes in one file. */
 const run = (opts: {
   name: string;
   code: string;
-  options?: Linter.RuleEntry;
+  options?: unknown;
   filename?: string;
-  cwd?: string;
+  project?: Record<string, string>;
 }) => {
-  const { name, code, options, filename = 'src/subject.ts', cwd } = opts;
-  const config = configFor({ name, options });
-  const linter = new Linter({ cwd });
+  const { name, code, options, filename = 'src/subject.ts', project } = opts;
+  const result = LintFixture.run({
+    files: { [filename]: code },
+    project,
+    rules: { [name]: options ?? ['error'] },
+    isolated: true,
+    fix: true,
+  });
 
-  return {
-    findings: linter.verify(code, config, { filename }),
-    fixed: linter.verifyAndFix(code, config, { filename }).output,
-  };
+  return { findings: result.findings[filename] ?? [], fixed: result.fixed[filename] ?? '' };
 };
 
 const compiler = new API({ cwd: process.cwd() });
@@ -125,15 +113,8 @@ describe('@venizia/prefer-tnullable', () => {
 
       expect(fixed).toContain(expected);
       expect(() => {
-        return new Linter().verify(fixed, configFor({ name: NAME }), { filename: 'src/a.ts' });
+        return run({ name: NAME, code: fixed });
       }).not.toThrow();
-      expect(
-        new Linter()
-          .verify(fixed, configFor({ name: NAME }), { filename: 'src/a.ts' })
-          .some((finding) => {
-            return finding.fatal;
-          }),
-      ).toBe(false);
     }
   });
 
@@ -450,29 +431,30 @@ describe('@venizia/prefer-execution-sleep', () => {
     ).toHaveLength(1);
   });
 
-  test('houseConfigs turns it on for source and off for tests', () => {
-    const code = `new Promise((resolve) => setTimeout(resolve, 1));`;
-    const source = new Linter().verify(code, houseConfigs, { filename: 'src/a.ts' });
-    const testFile = new Linter().verify(code, houseConfigs, {
-      filename: 'src/__tests__/a.test.ts',
-    });
+  test('the presets turn it on for source and off for tests', () => {
+    const code = 'new Promise((resolve) => setTimeout(resolve, 1));\n';
+    const source = 'src/a.ts';
+    const testFile = 'src/__tests__/a.test.ts';
 
-    expect(
-      source.filter((message) => {
-        return message.ruleId === NAME;
-      }),
-    ).toHaveLength(1);
-    expect(
-      testFile.filter((message) => {
-        return message.ruleId === NAME;
-      }),
-    ).toHaveLength(0);
+    for (const preset of ['base', 'react'] as const) {
+      const result = LintFixture.run({ files: { [source]: code, [testFile]: code }, preset });
+
+      const countOf = (file: string) => {
+        return (result.findings[file] ?? []).filter((finding) => {
+          return finding.rule === NAME;
+        }).length;
+      };
+
+      expect(countOf(source), preset).toBe(1);
+      expect(countOf(testFile), preset).toBe(0);
+    }
   });
 });
 
 describe('@venizia/no-parent-import', () => {
   const NAME = NoParentImportRule.NAME;
   const roots: Array<string> = [];
+  const FILE = 'src/a/b/file.ts';
 
   afterAll(() => {
     for (const root of roots) {
@@ -480,14 +462,12 @@ describe('@venizia/no-parent-import', () => {
     }
   });
 
-  /** A package on disk with (or without) the `#src/*` map, and the absolute path of a file in `src/a/b`. */
+  /** The files of a package with (or without) the `#src/*` map, and the path of a file in `src/a/b`. */
   const buildPackage = (opts: { imports?: Record<string, string> }) => {
-    const root = mkdtempSync(join(tmpdir(), 'no-parent-import-'));
-    roots.push(root);
-    mkdirSync(join(root, 'src', 'a', 'b'), { recursive: true });
-    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'p', imports: opts.imports }));
-
-    return { cwd: root, filename: join(root, 'src', 'a', 'b', 'file.ts') };
+    return {
+      project: { 'package.json': JSON.stringify({ name: 'p', imports: opts.imports }) },
+      filename: FILE,
+    };
   };
 
   test('a parent import is reported as a warning, a same-folder one is not', () => {
@@ -500,18 +480,16 @@ describe('@venizia/no-parent-import', () => {
     expect(findings).toHaveLength(3);
     expect(
       findings.every((finding) => {
-        return finding.severity === 1;
+        return finding.severity === 'warning';
       }),
     ).toBe(true);
   });
 
   test('with a #src map the import is rewritten from the map, for import and export forms', () => {
-    const { filename, cwd } = buildPackage({ imports: { '#src/*': './src/*.js' } });
     const { fixed } = run({
       name: NAME,
       options: ['warn'],
-      filename,
-      cwd,
+      ...buildPackage({ imports: { '#src/*': './src/*.js' } }),
       code: `import { a } from '../x';\nimport type { T } from '../../t/u';\nexport * from '../../z';\n`,
     });
 
@@ -520,26 +498,30 @@ describe('@venizia/no-parent-import', () => {
     );
   });
 
-  /** A package on disk whose files exist, so that every fixed import can be resolved the way a compiler and Bun resolve it. */
+  /** A package whose files exist, so that every fixed import can be resolved the way a compiler and Bun resolve it. */
   const resolvable = (opts: { imports: Record<string, string> }) => {
-    const { cwd, filename } = buildPackage({ imports: opts.imports });
-
-    const put = (path: string, content = 'export const value = 1;\n') => {
-      mkdirSync(join(cwd, 'src', path, '..'), { recursive: true });
-      writeFileSync(join(cwd, 'src', path), content);
-    };
-
-    put('x.ts');
-    put('folder/index.ts');
-    put('data.json', '{"a":1}\n');
-    writeFileSync(join(cwd, 'src', 'a', 'b', 'file.ts'), 'export {};\n');
-    writeFileSync(
-      join(cwd, 'tsconfig.json'),
-      JSON.stringify({
+    const { project, filename } = buildPackage({ imports: opts.imports });
+    const files: Record<string, string> = {
+      ...project,
+      'src/x.ts': 'export const value = 1;\n',
+      'src/folder/index.ts': 'export const value = 1;\n',
+      'src/data.json': '{"a":1}\n',
+      'src/a/b/file.ts': 'export {};\n',
+      'src/x.tsx': 'export const view = 1;\n',
+      'tsconfig.json': JSON.stringify({
         compilerOptions: { module: 'esnext', moduleResolution: 'bundler', resolveJsonModule: true },
       }),
-    );
-    put('x.tsx', 'export const view = 1;\n');
+    };
+    const cwd = mkdtempSync(join(tmpdir(), 'no-parent-import-'));
+
+    roots.push(cwd);
+
+    const entries = Object.entries(files);
+
+    for (const [path, content] of entries) {
+      mkdirSync(dirname(join(cwd, path)), { recursive: true });
+      writeFileSync(join(cwd, path), content);
+    }
 
     /** Whether TypeScript (bundler resolution) and Bun both find `specifier` from the linted file. */
     const resolves = async (specifier: string): Promise<boolean> => {
@@ -548,7 +530,10 @@ describe('@venizia/no-parent-import', () => {
         moduleResolution: ModuleResolutionKind.Bundler,
         resolveJsonModule: true,
       });
-      const { resolvedModule } = await resolver.resolveModuleName(specifier, dirname(filename));
+      const { resolvedModule } = await resolver.resolveModuleName(
+        specifier,
+        dirname(join(cwd, filename)),
+      );
 
       await resolver.dispose();
 
@@ -565,7 +550,7 @@ describe('@venizia/no-parent-import', () => {
     };
 
     const fix = (code: string) => {
-      return run({ name: NAME, options: ['warn'], filename, cwd, code });
+      return run({ name: NAME, options: ['warn'], filename, project: files, code });
     };
 
     return { fix, resolves };
@@ -618,12 +603,10 @@ describe('@venizia/no-parent-import', () => {
   });
 
   test("the preset's './src/*.js' target is a map too", () => {
-    const { filename, cwd } = buildPackage({ imports: { '#src/*': './src/*.js' } });
     const { fixed } = run({
       name: NAME,
       options: ['warn'],
-      filename,
-      cwd,
+      ...buildPackage({ imports: { '#src/*': './src/*.js' } }),
       code: `import { a } from '../x';\n`,
     });
 
@@ -631,36 +614,30 @@ describe('@venizia/no-parent-import', () => {
   });
 
   test('a folder target gets /index unless the tsconfig paths resolve folders; a file target never does', () => {
+    const sources = {
+      'src/folder/index.ts': 'export {};\n',
+      'src/leaf.ts': 'export {};\n',
+    };
     const plain = buildPackage({ imports: { '#src/*': './src/*.js' } });
     const withPaths = buildPackage({ imports: { '#src/*': './src/*.js' } });
-
-    const src = (root: string, path: string, content = 'export {};\n') => {
-      mkdirSync(join(root, 'src', path, '..'), { recursive: true });
-      writeFileSync(join(root, 'src', path), content);
-    };
-
-    for (const { cwd } of [plain, withPaths]) {
-      src(cwd, 'folder/index.ts');
-      src(cwd, 'leaf.ts');
-    }
-
-    writeFileSync(
-      join(withPaths.cwd, 'tsconfig.json'),
-      JSON.stringify({ compilerOptions: { paths: { '#src/*': ['./src/*', './src/*/index'] } } }),
-    );
-
+    const tsconfig = JSON.stringify({
+      compilerOptions: { paths: { '#src/*': ['./src/*', './src/*/index'] } },
+    });
     const code = `import { a } from '../../folder';\nimport { b } from '../../leaf';\n`;
 
-    const folderOnly = (opts: { cwd: string; filename: string }) => {
+    const folderOnly = (opts: { project: Record<string, string>; filename: string }) => {
       return run({ name: NAME, options: ['warn'], ...opts, code }).fixed;
     };
 
-    expect(folderOnly(plain)).toBe(
+    expect(folderOnly({ ...plain, project: { ...plain.project, ...sources } })).toBe(
       `import { a } from '#src/folder/index';\nimport { b } from '#src/leaf';\n`,
     );
-    expect(folderOnly(withPaths)).toBe(
-      `import { a } from '#src/folder';\nimport { b } from '#src/leaf';\n`,
-    );
+    expect(
+      folderOnly({
+        ...withPaths,
+        project: { ...withPaths.project, ...sources, 'tsconfig.json': tsconfig },
+      }),
+    ).toBe(`import { a } from '#src/folder';\nimport { b } from '#src/leaf';\n`);
   });
 
   test('without the map, or when the import leaves the mapped folder, it is reported and left alone', () => {
@@ -668,13 +645,13 @@ describe('@venizia/no-parent-import', () => {
     const mapped = buildPackage({ imports: { '#src/*': './src/*.js' } });
     const code = `import { a } from '../x';\n`;
     const leaving = `import { a } from '../../../../x';\n`;
+    const inUnmapped = run({ name: NAME, options: ['warn'], ...unmapped, code });
+    const inMapped = run({ name: NAME, options: ['warn'], ...mapped, code: leaving });
 
-    expect(run({ name: NAME, options: ['warn'], ...unmapped, code }).findings).toHaveLength(1);
-    expect(run({ name: NAME, options: ['warn'], ...unmapped, code }).fixed).toBe(code);
-    expect(run({ name: NAME, options: ['warn'], ...mapped, code: leaving }).findings).toHaveLength(
-      1,
-    );
-    expect(run({ name: NAME, options: ['warn'], ...mapped, code: leaving }).fixed).toBe(leaving);
+    expect(inUnmapped.findings).toHaveLength(1);
+    expect(inUnmapped.fixed).toBe(code);
+    expect(inMapped.findings).toHaveLength(1);
+    expect(inMapped.fixed).toBe(leaving);
   });
 
   test('a dynamic import is reported without a fix, and a package.json that does not parse never stops the run', () => {
@@ -689,36 +666,47 @@ describe('@venizia/no-parent-import', () => {
     expect(dynamic.findings).toHaveLength(1);
     expect(dynamic.fixed).toBe(`export const load = () => import('../x');\n`);
 
-    const broken = buildPackage({});
-    writeFileSync(join(broken.cwd, 'package.json'), '{ not json');
     const code = `import { a } from '../x';\n`;
-    const result = run({ name: NAME, options: ['warn'], ...broken, code });
+    const result = run({
+      name: NAME,
+      options: ['warn'],
+      filename: FILE,
+      project: { 'package.json': '{ not json' },
+      code,
+    });
 
     expect(result.findings).toHaveLength(1);
     expect(result.fixed).toBe(code);
   });
 
   test('off in both presets; one config line turns it on', () => {
-    const code = `import { a } from '../x';`;
+    const code = "import { a } from '../x';\n";
 
-    const findings = (configs: Linter.Config[], filename = 'src/b/a.ts') => {
-      return new Linter().verify(code, configs, { filename }).filter((message) => {
-        return message.ruleId === NAME || message.fatal;
+    const findingsOf = (opts: {
+      file: string;
+      preset: 'base' | 'react';
+      rules?: Record<string, unknown>;
+    }) => {
+      const result = LintFixture.run({
+        files: { [opts.file]: code },
+        rules: opts.rules,
+        preset: opts.preset,
+      });
+
+      return (result.findings[opts.file] ?? []).filter((finding) => {
+        return finding.rule === NAME;
       });
     };
 
-    const optIn: Linter.Config = {
-      files: ['**/*.{ts,tsx,mts,cts}'],
-      rules: { '@venizia/no-parent-import': 'warn' },
-    };
-
-    expect(findings(houseConfigs)).toHaveLength(0);
-    expect(findings(reactHouseConfigs, 'src/b/a.tsx')).toHaveLength(0);
+    expect(findingsOf({ file: 'src/b/a.ts', preset: 'base' })).toHaveLength(0);
+    expect(findingsOf({ file: 'src/b/a.tsx', preset: 'react' })).toHaveLength(0);
     expect(
-      findings([...houseConfigs, optIn]).map((message) => {
-        return message.severity;
-      }),
-    ).toEqual([1]);
+      findingsOf({ file: 'src/b/a.ts', preset: 'base', rules: { [NAME]: 'warn' } }).map(
+        (finding) => {
+          return finding.severity;
+        },
+      ),
+    ).toEqual(['warning']);
   });
 });
 

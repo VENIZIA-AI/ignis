@@ -110,18 +110,13 @@
   "devDependencies": {
     "@types/bun": "catalog:",
     "eslint": "catalog:",
-    "typescript": "catalog:",
-    "typescript-eslint": "catalog:"
+    "typescript": "catalog:"
   },
   "peerDependencies": {
-    "eslint": "^9.0.0 || ^10.0.0",
-    "typescript-eslint": "^8.0.0"
+    "eslint": "^9.0.0 || ^10.0.0"
   },
   "peerDependenciesMeta": {
     "eslint": {
-      "optional": true
-    },
-    "typescript-eslint": {
       "optional": true
     }
   },
