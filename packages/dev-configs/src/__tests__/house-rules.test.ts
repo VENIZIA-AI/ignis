@@ -143,10 +143,11 @@ describe('@venizia/const-class-values', () => {
 });
 
 describe('typescript/consistent-type-assertions', () => {
-  test('warns on `as X`, `as any` and `as unknown as X`', () => {
+  test('fails on `as X`, `as any` and `as unknown as X`', () => {
     expect(cast('castAs')).toHaveLength(1);
     expect(cast('castAny')).toHaveLength(1);
-    expect(cast('castUnknown')[0]?.severity).toBe('warning');
+    expect(cast('castAs')[0]?.severity).toBe('error');
+    expect(cast('castUnknown')[0]?.severity).toBe('error');
   });
 
   test('allows `as const` and `satisfies`', () => {

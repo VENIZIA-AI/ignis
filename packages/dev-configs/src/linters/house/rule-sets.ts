@@ -81,7 +81,7 @@ export class HouseRuleSet {
           [ConstClassValuesRule.NAME]: ConstClassValuesRule.build({ severity: 'warn' }),
           [ZodSchemaConventionRule.NAME]: ZodSchemaConventionRule.build(),
           [TypedRouteContextRule.NAME]: TypedRouteContextRule.build(),
-          [NO_CAST_RULE]: ['warn', { assertionStyle: 'never' }],
+          [NO_CAST_RULE]: ['error', { assertionStyle: 'never' }],
           [NoInlineAwaitRule.NAME]: NoInlineAwaitRule.build(),
           [NoReturnAwaitRule.NAME]: NoReturnAwaitRule.build(),
           [NoAwaitNewChainRule.NAME]: NoAwaitNewChainRule.build(),
