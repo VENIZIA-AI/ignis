@@ -1,7 +1,8 @@
+// What the server hands to `authenticate.fn` and `handshake.fn`: an object, checked by `authenticate.schema` when one is given.
+
 import { AbstractRedisHelper, REDIS_HELPER_BRAND } from '#src/modules/redis/index';
 import { WebSocketEvents } from '#src/modules/socket/websocket/common/index';
 import { WebSocketServerHelper } from '#src/modules/socket/websocket/index';
-// What the server hands to `authenticate.fn` and `handshake.fn`: an object, checked by `authenticate.schema` when one is given.
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { z } from 'zod';

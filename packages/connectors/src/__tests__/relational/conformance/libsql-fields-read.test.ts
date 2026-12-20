@@ -1,3 +1,5 @@
+/** The shared `fields` cases on libsql. */
+
 import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
 import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
@@ -6,7 +8,6 @@ import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
 } from '#src/relational/sqlite/repositories/index';
-/** The shared `fields` cases on libsql. */
 import { type Client, createClient } from '@libsql/client';
 import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, spyOn } from 'bun:test';

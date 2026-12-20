@@ -1,7 +1,8 @@
-import { BindingNamespaces } from '#src/common/bindings';
-import { CRUDControllerFactory } from '#src/controllers/factory/controller';
 // What a registered route publishes: the framework's own `authenticate` and `authorize` stay on the controller's side.
 // This test is the guard of that; `getRouteConfigs` builds the route from the config without them.
+
+import { BindingNamespaces } from '#src/common/bindings';
+import { CRUDControllerFactory } from '#src/controllers/factory/controller';
 import { BaseRESTController } from '#src/controllers/index';
 import type { TRouteContext } from '#src/controllers/index';
 import { controller as controllerDecorator, get, repository } from '#src/decorators/index';

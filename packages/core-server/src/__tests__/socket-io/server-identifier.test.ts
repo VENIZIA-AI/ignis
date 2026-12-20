@@ -1,7 +1,8 @@
+// `identifier` may be bound as `undefined`, which the options type allows: the helper still gets the default name.
+
 import { REDIS_HELPER_BRAND } from '@venizia/ignis-helpers';
 import { SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
 import { BindingKey } from '@venizia/ignis-inversion';
-// `identifier` may be bound as `undefined`, which the options type allows: the helper still gets the default name.
 import { describe, expect, spyOn, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { BaseApplication } from '../../applications/index.ts';

@@ -1,3 +1,5 @@
+/** The shared where grouping cases on libsql. */
+
 import type { TRelationConfig } from '#src/relational/core/models/common/index';
 import { RelationsFactory } from '#src/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
@@ -7,7 +9,6 @@ import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
 } from '#src/relational/sqlite/repositories/index';
-/** The shared where grouping cases on libsql. */
 import { type Client, createClient } from '@libsql/client';
 import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';

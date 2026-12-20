@@ -1,5 +1,6 @@
-import { HTTP } from '#src/common/constants/http';
 // Past the barrels: this module ships on the `./uuid` subpath and must not pull their surface.
+
+import { HTTP } from '#src/common/constants/http';
 import { getError } from '@venizia/ignis-inversion';
 import {
   MAX_CACHED_NAMESPACES,

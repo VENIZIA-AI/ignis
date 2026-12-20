@@ -1,3 +1,5 @@
+/** The shared subquery cases on libsql. */
+
 import { BaseSqliteDataSource } from '#src/relational/sqlite/datasources/index';
 import { LibSQLDriver } from '#src/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '#src/relational/sqlite/models/index';
@@ -5,7 +7,6 @@ import {
   DefaultSqliteRepository,
   SoftDeletableSqliteRepository,
 } from '#src/relational/sqlite/repositories/index';
-/** The shared subquery cases on libsql. */
 import { type Client, createClient } from '@libsql/client';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import {

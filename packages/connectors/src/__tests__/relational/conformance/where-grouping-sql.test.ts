@@ -1,6 +1,7 @@
+/** The condition text IGNIS writes: unchanged without SQL operands, and one bracketed comparison with them. */
+
 import { PostgresQueryDialect } from '#src/relational/postgres/query/dialect';
 import { SqliteQueryDialect } from '#src/relational/sqlite/query/dialect';
-/** The condition text IGNIS writes: unchanged without SQL operands, and one bracketed comparison with them. */
 import { describe, expect, test } from 'bun:test';
 import { type SQL, sql } from 'drizzle-orm';
 import { integer, jsonb, PgDialect, pgTable, text } from 'drizzle-orm/pg-core';

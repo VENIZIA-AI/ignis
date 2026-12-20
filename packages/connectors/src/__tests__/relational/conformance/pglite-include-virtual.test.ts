@@ -1,7 +1,8 @@
+/** The virtual column cases on a real Postgres engine (PGlite). */
+
 import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
 import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
-/** The virtual column cases on a real Postgres engine (PGlite). */
 import { customType, integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { EmptyPGlite } from '../fixtures/empty-pglite.ts';
 import { defineIncludeVirtualCases } from './include-virtual-cases.ts';

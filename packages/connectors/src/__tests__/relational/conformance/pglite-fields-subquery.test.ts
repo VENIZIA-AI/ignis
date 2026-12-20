@@ -1,7 +1,8 @@
+/** The shared subquery cases on a real Postgres engine (PGlite). */
+
 import { BasePostgresDataSource } from '#src/relational/postgres/datasources/index';
 import { PGliteDriver } from '#src/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '#src/relational/postgres/models/index';
-/** The shared subquery cases on a real Postgres engine (PGlite). */
 import type { PGlite } from '@electric-sql/pglite';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import {

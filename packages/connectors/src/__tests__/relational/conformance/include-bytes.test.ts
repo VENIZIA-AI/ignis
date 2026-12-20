@@ -1,5 +1,6 @@
-import { IncludeStatement } from '#src/relational/core/query/include-statement';
 /** Bytes of an included row decode where there is no global `Buffer`, as a browser build has none. */
+
+import { IncludeStatement } from '#src/relational/core/query/include-statement';
 import { expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
 import { customType, integer, pgTable } from 'drizzle-orm/pg-core';

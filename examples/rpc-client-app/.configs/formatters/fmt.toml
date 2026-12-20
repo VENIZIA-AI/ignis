@@ -9,4 +9,19 @@ ignorePatterns = ["src/api/schema.d.ts"]
 
 [fmt.sortImports]
 newlinesBetween = false
-groups = [["subpath", "internal"], ["builtin", "external"], ["parent", "sibling", "index"], "unknown"]
+groups = [
+  [
+    "subpath",
+    "internal",
+  ],
+  [
+    "builtin",
+    "external",
+  ],
+  [
+    "parent",
+    "sibling",
+    "index",
+  ],
+  "unknown",
+]

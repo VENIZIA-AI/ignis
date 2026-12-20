@@ -1,6 +1,7 @@
-import { getError } from '@venizia/ignis-helpers';
 // Smoke test: runs src/index.ts exactly as the quickstart page tells the reader to, on a free port,
 // and calls its two endpoints over HTTP.
+
+import { getError } from '@venizia/ignis-helpers';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import path from 'node:path';
 

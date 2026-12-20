@@ -1,3 +1,6 @@
+// End to end: boots the real application (in-memory PGlite, a free port for each server) and calls it
+// with real clients over Connect, gRPC-Web and native gRPC.
+
 import { Application } from '#src/application';
 import { ApplicationConfig } from '#src/common/application-configs';
 import { EnvKeys } from '#src/common/env-keys';
@@ -16,8 +19,6 @@ import {
 import { BindingKey, BindingNamespaces } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { AppEnvs, DurationUnits, Execution, getError, HTTP } from '@venizia/ignis-helpers';
-// End to end: boots the real application (in-memory PGlite, a free port for each server) and calls it
-// with real clients over Connect, gRPC-Web and native gRPC.
 import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 

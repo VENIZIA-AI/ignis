@@ -1,4 +1,3 @@
-import { Glob } from 'bun';
 /**
  * The changelog sidebar in `config.mts` is hand-maintained, so it drifts: nine entries went missing
  * between 2026-07-20 and 2026-08-02 with a green build every time, because an unlinked page is not a
@@ -7,6 +6,8 @@ import { Glob } from 'bun';
  * The changelog entries are not in a menu: `content/changelogs/index.md` mounts the index component,
  * which lists every dated entry from the files themselves, so an entry cannot be missed.
  */
+
+import { Glob } from 'bun';
 import { writeSync } from 'node:fs';
 
 const WIKI = new URL('..', import.meta.url).pathname;

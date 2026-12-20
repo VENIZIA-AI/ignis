@@ -7,4 +7,19 @@ flavor = "oxfmt"
 
 [fmt.sortImports]
 newlinesBetween = false
-groups = [["subpath", "internal"], ["builtin", "external"], ["parent", "sibling", "index"], "unknown"]
+groups = [
+  [
+    "subpath",
+    "internal",
+  ],
+  [
+    "builtin",
+    "external",
+  ],
+  [
+    "parent",
+    "sibling",
+    "index",
+  ],
+  "unknown",
+]

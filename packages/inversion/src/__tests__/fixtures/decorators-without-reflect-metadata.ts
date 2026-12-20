@@ -1,6 +1,7 @@
-import { BindingKey } from '#src/modules/binding/common/constants';
 // Deliberately no `import 'reflect-metadata'`, and nothing from the package entry: a split chunk
 // can evaluate these modules before the entry does.
+
+import { BindingKey } from '#src/modules/binding/common/constants';
 import { inject } from '../../modules/metadata/injectors';
 import { metadataRegistry } from '../../modules/registry';
 
