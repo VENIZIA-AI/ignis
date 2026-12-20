@@ -11,7 +11,7 @@
     "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
     "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off",
     "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
-    "test": "bun test --max-concurrency=6 --pass-with-no-tests",
+    "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload --max-concurrency=6 --pass-with-no-tests",
     "clean": "sh scripts/clean.sh",
     "generate": "openapi-typescript http://localhost:3000/api/doc/openapi.json -o ./src/api/schema.d.ts"
   },

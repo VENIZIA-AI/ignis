@@ -1,7 +1,6 @@
 import type { IConnectorDriver, IRelationalDataSource } from '#src/relational/core/index';
 import { AbstractRelationalDataSource } from '#src/relational/core/index';
 import type { IApplicationInfo, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-// ---- the example of docs/wiki/content/guides/core-concepts/persistent/raw-sql.md starts here ----
 import {
   BindingKey,
   datasource,
@@ -15,6 +14,7 @@ import {
 import { describe, expect, spyOn, test } from 'bun:test';
 import { captureRejection } from '../fixtures/fake-engine.fixture.ts';
 
+// ---- the example of docs/wiki/content/guides/core-concepts/persistent/raw-sql.md starts here ----
 /** The engine's own client: it takes SQL text and answers with rows. */
 class GizmoClient {
   constructor(readonly opts: { url: string }) {}

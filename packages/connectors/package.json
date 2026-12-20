@@ -93,7 +93,8 @@
     "access": "public"
   },
   "scripts": {
-    "force-update": "sh ../../scripts/build/force-update.sh"
+    "force-update": "sh ../../scripts/build/force-update.sh",
+    "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload --max-concurrency=6 --path-ignore-patterns='**/dist/**'"
   },
   "dependencies": {
     "@venizia/ignis-filter": "workspace:*",

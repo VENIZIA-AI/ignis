@@ -19,6 +19,8 @@ PACKAGES := dev-configs inversion filter helpers boot kernel connectors core-wor
 export TMPDIR := $(CURDIR)/.agents/local/tmp
 # Node writes its compile cache to the system temp unless told otherwise.
 export NODE_COMPILE_CACHE := $(CURDIR)/.agents/local/cache/node-compile
+# Bun's own switch for what `telemetry = false` in a bunfig.toml sets.
+export DO_NOT_TRACK := 1
 $(shell mkdir -p $(TMPDIR))
 SYSTEM_TMPDIR := $(or $(IGNIS_SYSTEM_TMPDIR),/tmp)
 

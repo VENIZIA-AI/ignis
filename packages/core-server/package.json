@@ -133,7 +133,7 @@
     "access": "public"
   },
   "scripts": {
-    "test": "bun test --max-concurrency=6 ./src",
+    "test": "bun test --preload @venizia/dev-configs/testing/tmpdir-preload --max-concurrency=6 --path-ignore-patterns='**/dist/**'",
     "force-update": "sh ../../scripts/build/force-update.sh"
   },
   "dependencies": {
