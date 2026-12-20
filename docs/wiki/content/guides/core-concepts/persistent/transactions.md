@@ -168,6 +168,43 @@ Leave an owned transaction open so `runInTransaction()` can commit it. If `execu
 
 An unrelated custom `ITransaction` implementation without the registry symbol cannot be inspected and reports the ended-before-commit error even after a successful commit.
 
+## Atomic column updates with `sql`
+
+Use Drizzle's `sql` template on `transaction.connector` inside `runInTransaction()` when the database must compute the new value itself, so two transfers at once do not overwrite each other.
+
+```typescript
+import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
+import { eq, sql } from 'drizzle-orm';
+import { integer, pgTable, text } from 'drizzle-orm/pg-core';
+
+const accountTable = pgTable('Account', {
+  id: text('id').primaryKey(),
+  balance: integer('balance').notNull(),
+});
+
+declare const accountRepository: DefaultCRUDRepository<typeof accountTable>;
+
+export async function transferFunds(opts: { fromId: string; toId: string; amount: number }) {
+  const { fromId, toId, amount } = opts;
+
+  await accountRepository.runInTransaction({
+    execute: async ({ transaction }) => {
+      await transaction.connector
+        .update(accountTable)
+        .set({ balance: sql`${accountTable.balance} - ${amount}` })
+        .where(eq(accountTable.id, fromId));
+
+      await transaction.connector
+        .update(accountTable)
+        .set({ balance: sql`${accountTable.balance} + ${amount}` })
+        .where(eq(accountTable.id, toId));
+    },
+  });
+}
+```
+
+Queries on `transaction.connector` bypass the model's default filter, `settings.access` row scope, and hidden-property exclusion.
+
 ## Transaction object
 
 `BaseRelationalDataSource.beginTransaction()` returns an `IRelationalTransaction`. Engine subclasses narrow that handle:
