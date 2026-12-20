@@ -1,148 +1,144 @@
 ---
 title: Logical Operators
-description: Combine multiple conditions with AND and OR logic
+description: Combine multiple conditions with AND, OR, and NOT logic
 difficulty: intermediate
 ---
 
 # Logical Operators
 
-Combine multiple conditions with AND and OR logic.
+Logical operators combine multiple conditions using `AND`, `OR`, and `NOT`.
 
 | Form | Where shape | SQL |
-|------|-------------|-----|
-| Implicit AND | multiple keys in one object | `AND` between each key |
+|---|---|---|
+| Implicit AND | Multiple keys in one object | `AND` between each key |
 | Explicit AND | `{ and: [...] }` | `AND` between grouped clauses |
 | OR | `{ or: [...] }` | `OR` between grouped clauses |
-| NOT | `{ field: { not: ... } }` | `NOT (...)` around the negated condition |
-
+| NOT | `{ field: { not: ... } }` | `NOT` before the negated condition |
 
 ## Implicit AND
 
-Multiple conditions in the same object combine with AND.
+Multiple keys in the same object combine with `AND`.
 
 ```typescript
-{ where: { status: 'active', role: 'admin', verified: true } }
-// SQL: WHERE "status" = 'active' AND "role" = 'admin' AND "verified" = true
+// filter.where value
+const where = { status: 'active', role: 'admin', verified: true };
+// SQL: WHERE ("status" = 'active' AND "role" = 'admin' AND "verified" = true)
 ```
-
 
 ## Explicit AND
 
 Use an `and` array to group conditions explicitly.
 
 ```typescript
-{
-  where: {
-    and: [
-      { status: 'active' },
-      { role: { in: ['admin', 'moderator'] } },
-    ]
-  }
-}
-// SQL: WHERE ("status" = 'active') AND ("role" IN ('admin', 'moderator'))
+// filter.where value
+const where = {
+  and: [
+    { status: 'active' },
+    { role: { in: ['admin', 'moderator'] } },
+  ],
+};
+// SQL: WHERE ("status" = 'active' AND "role" IN ('admin', 'moderator'))
 ```
-
 
 ## OR
 
 Use an `or` array to match any of several conditions.
 
 ```typescript
-{
-  where: {
-    or: [
-      { status: 'active' },
-      { isPublished: true },
-    ]
-  }
-}
-// SQL: WHERE ("status" = 'active') OR ("is_published" = true)
+// filter.where value
+const where = {
+  or: [
+    { status: 'active' },
+    { isPublished: true },
+  ],
+};
+// SQL: WHERE ("status" = 'active' OR "is_published" = true)
 ```
-
 
 ## NOT
 
-`not` negates whatever it wraps: a bare value negates `eq`, a nested operator object negates that operator.
+`not` negates whatever it wraps. A bare value negates `eq`, and a nested operator object negates that operator.
 
 ```typescript
-{ where: { status: { not: 'archived' } } }
-// SQL: WHERE NOT ("status" = 'archived')
+// filter.where values
+const notArchived = { status: { not: 'archived' } };
+// SQL: WHERE NOT "status" = 'archived'
 
-{ where: { views: { not: { gt: 100 } } } }
-// SQL: WHERE NOT ("views" > 100)
+const notPopular = { views: { not: { gt: 100 } } };
+// SQL: WHERE NOT "views" > 100
 ```
 
 > [!NOTE]
-> `not` is engine-neutral - `FilterBuilder.buildNotCondition` lives in the shared relational tier, so every SQL engine gets it. The dedicated negation operators below are often clearer for a single condition.
-
+> `not` is engine-neutral. `FilterBuilder.buildNotCondition` lives in the shared relational layer, so every SQL engine supports it. For a single condition, one of the dedicated negation operators below is often clearer.
 
 ## Dedicated Negation Operators
 
 | Operator | Example | SQL |
-|----------|---------|-----|
-| `ne` / `neq` | `{ status: { ne: 'deleted' } }` | `!=` |
+|---|---|---|
+| `ne` / `neq` | `{ status: { ne: 'deleted' } }` | `<>` |
 | `nin` | `{ status: { nin: ['deleted', 'banned'] } }` | `NOT IN` |
 | `nlike` | `{ email: { nlike: '%@test.com' } }` | `NOT LIKE` |
-| `nilike` | `{ email: { nilike: '%@test.com' } }` | `NOT ILIKE` |
+| `nilike` | `{ email: { nilike: '%@test.com' } }` | `NOT ILIKE` (`NOT LIKE` on SQLite) |
 | `isn` / `ne: null` | `{ verifiedAt: { isn: null } }` | `IS NOT NULL` |
 | `notBetween` | `{ score: { notBetween: [40, 60] } }` | `NOT BETWEEN` |
 
 > [!NOTE]
-> `ne`/`neq`/`nin` follow SQL three-valued logic - a row whose field is `NULL` never matches them (`NULL <> value` is UNKNOWN, not TRUE). Use `exists`/`notExists` or an explicit `{ field: null }` branch to include NULL rows.
-
+> `ne`, `neq`, and `nin` follow SQL three-valued logic. A row whose field is `NULL` never matches them because `NULL <> value` is UNKNOWN, not TRUE. Use `exists`/`notExists` or an explicit `{ field: null }` branch to include `NULL` rows.
 
 ## Nested AND/OR
 
-Combine AND and OR for multi-level logic.
+Combine `and` and `or` for multi-level logic:
 
 ```typescript
 // (status = 'active' AND verified = true) OR (role = 'admin')
-{
-  where: {
-    or: [
-      { and: [{ status: 'active' }, { verified: true }] },
-      { role: 'admin' },
-    ]
-  }
-}
+const where = {
+  or: [
+    { and: [{ status: 'active' }, { verified: true }] },
+    { role: 'admin' },
+  ],
+};
 ```
 
-A top-level key alongside `or` ANDs with it - these two filters are equivalent:
+A top-level key alongside `or` combines with it using `AND`. These two filters are equivalent:
 
 ```typescript
 // status = 'active' AND (role = 'admin' OR role = 'moderator')
-{ where: { status: 'active', or: [{ role: 'admin' }, { role: 'moderator' }] } }
+const withOr = {
+  status: 'active',
+  or: [{ role: 'admin' }, { role: 'moderator' }],
+};
 
-// Same result, using in instead
-{ where: { status: 'active', role: { in: ['admin', 'moderator'] } } }
+// Same result using `in`
+const withIn = {
+  status: 'active',
+  role: { in: ['admin', 'moderator'] },
+};
 ```
 
+### Nesting depth limit
+
+On request schemas, `WhereDepthGuard` checks `and` and `or` nesting iteratively before the recursive Zod schema parses. A flat `where` is depth `1`, and each nested `and` or `or` level increments the depth.
+
+The default ceiling is `DEFAULT_MAX_WHERE_DEPTH = 20` (configurable via `limits.whereDepth` in `QuerySchemaFactory.build`). Deeper payloads fail validation. The text `where is nested deeper than 20 levels` sits inside the nested `errors` of an `invalid_union` issue, so the HTTP `422` body shows only `Invalid input` with code `invalid_union`.
 
 ## Empty Groups
 
-An empty `and`/`or` array is not a no-op - each resolves to what the operator means with zero conditions.
+An empty `and` or `or` array resolves to its logical identity with zero conditions:
 
 ```typescript
-{ where: { and: [] } }
-// Vacuously TRUE - dropped from the query entirely, no condition added
+// Vacuously TRUE: dropped from the query with no condition added
+const emptyAnd = { and: [] };
 
-{ where: { or: [] } }
-// SQL: WHERE false - vacuously FALSE, matches nothing
+// SQL: WHERE false (vacuously FALSE: matches no rows)
+const emptyOr = { or: [] };
 ```
 
 > [!NOTE]
-> This matters for a caller-built list, e.g. `{ or: permittedOrgIds.map(id => ({ orgId: id })) }`: an empty permission list must return zero rows, so `or: []` matching nothing is the safe default.
-
+> This matters for caller-built lists such as `{ or: permittedOrgIds.map((id) => ({ orgId: id })) }`. An empty permission list must return zero rows, so `or: []` matching nothing is the safe default.
 
 ## See also
 
-- [Filter System Overview](./) - the `filter` shape and the full `where` operator table
-- [Null Operators](./null-operators) - `isn`, one of the dedicated negation operators above
-- [Comparison Operators](./comparison-operators) - `ne`/`neq`, the other dedicated negation operators
-- [Quick Reference](./quick-reference) - every operator, one line each
-
-**Files:**
-
-- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder`, `buildLogicalGroupCondition`/`buildNotCondition`
-- [`packages/connectors/src/relational/postgres/query/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/query/operators.ts) - `PostgresQueryOperators.FNS`, per-operator SQL builders
-- [`packages/filter/src/common/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/operators.ts) - `QueryOperators` constants
+- [Filter System Overview](./): the `filter` shape and full `where` operator table
+- [Null Operators](./null-operators): `isn`, one of the dedicated negation operators above
+- [Comparison Operators](./comparison-operators): `ne` and `neq`
+- [Quick Reference](./quick-reference): every operator on one page

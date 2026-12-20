@@ -157,7 +157,7 @@ export class Post extends ModelFactory.defineEntity({
 - **`one(userTable)` needs no `fields`.** `postTable` has exactly one foreign key to `userTable`, so the columns are read off it. The full rules, including two keys to one table, are in [How `one` finds its columns](/references/base/models-reference/model-factory#how-one-finds-its-columns).
 - **A `many` pairs with the `one` its `relationName` names.** A `one` relation's key is also its drizzle `relationName`, so `posts` pairs with `author`.
 - **An inverse `one` pairs with the `one` back.** `profile: one(profileTable)` on User, where the key is on `profileTable`, needs Profile to declare `user: one(userTable)`. See [Pairing the inverse side](/references/base/models-reference/model-factory#pairing-the-inverse-side).
-- **Every relation is paired once, when the datasource builds its schema.** A relation that cannot pair fails there, naming the entity and the relation, not on the first query that includes it.
+- **Every relation is paired once, when the datasource builds its schema.** Only an inverse `one()` with nothing pairing back throws there, naming the entity and the relation; any other unpaired relation logs a warning at schema build and fails on the first query that includes it. If both are present, schema build throws on the inverse `one()` before warning about the others.
 - **The thunk runs on first use, once.** That is what lets the two models live in two files without importing each other.
 
 ### The class form
