@@ -9,6 +9,369 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 4 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `ServerApplication`
+
+*class*
+
+Adds the listening server (`Bun.serve`) on top of `RESTApplication` - the only layer that touches a socket, so it is the layer that stays out of the browser-pure kernel.
+
+```ts
+export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends RESTApplication<AppEnv, AppSchema, BasePath> implements IServerApplication<AppEnv, AppSchema, BasePath> {
+    /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RESTApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
+    protected runtime: "bun" | undefined;
+    protected serverInstance?: TBunServerInstance;
+    /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
+    private readonly stopping;
+    /** The latest `start()`, and the `stop()` that runs or last ran. */
+    private startRun?;
+    private stopRun?;
+    private isStartRunning;
+    private isStopRunning;
+    /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
+    private closing?;
+    /** Widened by this layer, which is the only one that binds a socket. Assigned by the base constructor - `declare` so no field initializer runs here and overwrites it with `undefined`. */
+    protected configs: IServerApplicationConfigs;
+    /**
+     * The address resolution the kernel deliberately does not do: `host` and `port` mean nothing to a
+     * host with no socket, and resolving them there silently configured every browser Worker with
+     * `localhost:3000`. Env is the fallback, explicit config always wins.
+     */
+    constructor(opts: {
+        scope: string;
+        config: IServerApplicationConfigs;
+    });
+    private assertShutdownTimeout;
+    private readShutdownTimeout;
+    /** The longest either port waits for its requests before it cuts them: the server's, or the native gRPC port's. */
+    private readCutAfterMs;
+    /** Both routers are `OpenAPIHono` (see `createRouter`). */
+    protected server: {
+        hono: OpenAPIHono<AppEnv, AppSchema, BasePath>;
+    };
+    protected rootRouter: OpenAPIHono<AppEnv, AppSchema, BasePath>;
+    /** Always an `OpenAPIHono`, whatever else is loaded: the API reference reads `rootRouter.openAPIRegistry`. */
+    protected createRouter(opts: {
+        strict: boolean;
+    }): OpenAPIHono<AppEnv, AppSchema, BasePath>;
+    getServer(): OpenAPIHono<AppEnv, AppSchema, BasePath>;
+    getRootRouter(): OpenAPIHono<AppEnv, AppSchema, BasePath>;
+    /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `Modular`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
+    getProjectRoot(): string;
+    getProjectConfigs(): IServerApplicationConfigs;
+    getServerHost(): string;
+    getServerPort(): number;
+    getServerAddress(): string;
+    /** `configs.server` with unset keys dropped, so a missing option keeps Bun's default instead of passing `undefined`. */
+    protected getServerRuntimeOptions(): Pick<Bun.Serve.Options<undefined>, 'idleTimeout' | 'maxRequestBodySize'>;
+    /** What `start()` checks. A seam for the guard's test: the `Bun` global cannot be hidden from inside Bun. */
+    protected getRuntimeSnapshot(): IRuntimeSnapshot;
+    getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined;
+    protected startBunModule(): Promise<Bun.Server<undefined>>;
+    /** A post-start hook that has not begun when `stop()` is called does not run. */
+    registerPostStartHook(opts: {
+        identifier: string;
+        hook: () => TValueOrPromise<void>;
+    }): void;
+    /**
+     * A post-stop hook runs once, at the first `stop()` after it is registered. It must not await `stop()`: that call
+     * waits for the stop the hook is part of.
+     */
+    registerPostStopHook(opts: {
+        identifier: string;
+        hook: () => TValueOrPromise<void>;
+    }): void;
+    /**
+     * An application that was stopped does not start again: its shutdown signal is aborted, so a new one is created.
+     * The refusal comes before everything `start()` does; what an override does before `super.start()` still runs.
+     *
+     * A `stop()` called before this resolves makes it reject, after the post-stop hooks registered meanwhile ran and
+     * the datasources closed. A start hook already running goes on: what it opens after an await is its own to close.
+     */
+    start(): Promise<void>;
+    /** A step that has not begun when `stop()` is called does not run: what it would open could outlive that stop. */
+    protected runBootSequence(opts: {
+        steps: IBootSequenceStep[];
+    }): Promise<void>;
+    private runStart;
+    /**
+     * Ends a start that `stop()` interrupted: waits for that stop, stops again for what was opened and registered since,
+     * then rejects. The cause is what a stop failed with, else what the start failed with.
+     */
+    private abandonStart;
+    private assertNotStopped;
+    /**
+     * The shutdown signal aborts, the server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
+     * the datasources close - even when the server fails to, so a stopped application holds no connection. A call made
+     * while a stop runs waits for that one.
+     */
+    stop(): Promise<void>;
+    /** The stop that runs, else a new one. */
+    private stopOnce;
+    private runStop;
+    /** Set once `installShutdownSignals` ran; holds the way back, so a second call is a no-op. */
+    protected shutdownSignals?: {
+        uninstall: () => void;
+    };
+    /**
+     * Stops the application on a signal (SIGTERM and SIGINT by default), then exits the process.
+     * Opt-in: nothing is installed until you call it, usually right after `start()`.
+     *
+     * - Calls `stop()` once. A second signal while it runs is ignored.
+     * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeout`. A `start()` still
+     *   running is waited for first, so it closes what it opened.
+     * - Idempotent: calling it again returns the same uninstall function and adds no listener.
+     * - Returns an uninstall function that removes the listeners and the pending timeout.
+     */
+    installShutdownSignals(opts?: IShutdownSignalsOptions): () => void;
+    protected stopServer(): Promise<void>;
+    /** Stops taking requests. The ones in flight go on, and the time they get counts from here. */
+    private beginClosing;
+    /**
+     * When a signal forces the exit without a `timeout`: after the connections are cut, with the time one datasource
+     * gets to close. Post-stop hooks are not counted.
+     */
+    private readForcedExitMs;
+    /** Aborts the shutdown signal, once, in a root frame: its listeners run inside this call. */
+    private abortShutdownSignal;
+    /**
+     * Waits for the requests in flight until the shutdown timeout plus a grace has passed since the server began to
+     * stop, or until the post-stop hooks end if that is later, then closes their connections: a handler that never ends
+     * would hold `stop()` for ever.
+     */
+    private closeServer;
+}
+```
+
+Source: `packages/core-server/src/applications/server.ts`
+
+## `ServerBootSteps`
+
+*class*
+
+The kernel's step names plus the ones only a server runs - the full vocabulary `BaseApplication.getBootSequence()` publishes for `BootSequence.insertAfter`.
+
+```ts
+export declare class ServerBootSteps extends BootSteps {
+    static readonly PRINT_START_UP_INFO = "printStartUpInfo";
+    static readonly VALIDATE_ENVS = "validateEnvs";
+    static readonly HYDRATE_SECRETS = "hydrateSecrets";
+    static readonly WIRE_SECRET_ROTATABLES = "wireSecretRotatables";
+    static readonly VALIDATE_SCOPE_FILTER_SUPPORT = "validateScopeFilterSupport";
+}
+```
+
+Source: `packages/core-server/src/applications/boot-steps.ts`
+
+## `ServerInfoBindingKeys`
+
+*class*
+
+Container keys of the server info component.
+
+```ts
+export declare class ServerInfoBindingKeys {
+    static readonly SERVER_INFO_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<IServerInfoOptions>;
+}
+```
+
+Source: `packages/core-server/src/components/server-info/common/keys.ts`
+
+## `ServerInfoCacheControls`
+
+*class*
+
+`Cache-Control` values the server info controller sends.
+
+```ts
+export declare class ServerInfoCacheControls {
+    /** A cached server time is a wrong server time: no cache and no service worker may store the answer. */
+    static readonly NO_STORE = "no-store";
+}
+```
+
+Source: `packages/core-server/src/components/server-info/common/constants.ts`
+
+## `ServerInfoComponent`
+
+*class*
+
+Mounts the server info controller: `GET <path>/time`, public, no authentication.
+
+The rule of this component: it carries only data that is safe to publish and does not help an
+attacker. No version, runtime, pid, memory or environment - those stay in the gated
+`/health/stats`. It is separate from `HealthCheckComponent` on purpose: operators may lock
+`/health/*` away, and client features must not depend on it. `/server/info/*` is public by design.
+
+**Example**
+```typescript
+import { BaseApplication, ServerInfoComponent, type IServerInfoOptions } from '@venizia/ignis';
+
+abstract class App extends BaseApplication {
+  preConfigure(): void {
+    const options: IServerInfoOptions = { restOptions: { path: '/clock' } };
+    this.component(ServerInfoComponent, { options });
+  }
+}
+```
+
+```ts
+export declare class ServerInfoComponent extends BaseComponent<IServerInfoOptions> {
+    private application;
+    constructor(application: BaseApplication);
+    /** Options given at the call site win over anything bound earlier, as in `HealthCheckComponent`. */
+    configure(opts?: IServerInfoOptions): Promise<void>;
+    binding(): void;
+}
+```
+
+Source: `packages/core-server/src/components/server-info/component.ts`
+
+## `ServerInfoController`
+
+*class*
+
+Serves `GET <path>/time`, a PUBLIC route with no authentication.
+
+Everything this controller answers must be safe to publish and must not help an attacker: a
+clock and a time zone, nothing else. No version, runtime, pid, memory or environment - those
+belong to the gated `/health/stats`. A new route here needs that same test.
+
+```ts
+export declare class ServerInfoController extends BaseRESTController {
+    constructor();
+    binding(): TValueOrPromise<void>;
+}
+```
+
+Source: `packages/core-server/src/components/server-info/controller.ts`
+
+## `ServerInfoReporter`
+
+*class*
+
+Assembles what `GET <path>/time` answers. Reads the clock and the process time zone, nothing else.
+
+```ts
+export declare class ServerInfoReporter {
+    private static readonly MINUTES_PER_HOUR;
+    private static readonly MS_PER_SECOND;
+    private static readonly MS_PER_MINUTE;
+    private static readonly formatters;
+    private static getFormatter;
+    /** `+07:00` style text for an offset in minutes, positive east of UTC; `+00:00` for UTC itself. */
+    static formatUtcOffset(opts: {
+        minutes: number;
+    }): string;
+    /** The process time zone as the runtime resolved it (`TZ`, or the host setting). */
+    static resolveTimeZone(): string;
+    /**
+     * Every field comes from the one `now`, so `server.iso`, `server.epoch` and `utc.iso` name the
+     * same instant. The offset is read from the zone AT that instant (a DST change moves it), not
+     * from the zone's standard offset.
+     */
+    static buildTime(opts?: {
+        now?: Date;
+        timeZone?: string;
+    }): IServerTime;
+}
+```
+
+Source: `packages/core-server/src/components/server-info/reporter.ts`
+
+## `ServerInfoRESTPaths`
+
+*class*
+
+Routes of the server info controller, relative to the configured base path.
+
+```ts
+export declare class ServerInfoRESTPaths {
+    static readonly TIME = "/time";
+}
+```
+
+Source: `packages/core-server/src/components/server-info/common/rest-paths.ts`
+
+## `ServerLoggerStartup`
+
+*class*
+
+What the server does about logging at startup: an application that chose a provider (`LoggerFactory.use`) keeps it;
+one that did not gets Winston, the server's logger, when it is installed. Without Winston (an optional peer of the
+helpers) the console stays, which is the default provider everywhere. Any other failure to load Winston (a broken
+install, a version mismatch) is reported once on the console: the application must not log to the console in
+production without a word.
+
+```ts
+export declare class ServerLoggerStartup {
+    static selectDefault(): Promise<void>;
+}
+```
+
+Source: `packages/core-server/src/applications/common/logger-startup.ts`
+
+## `ServiceAssertionSignerService`
+
+*class*
+
+Mints the outgoing assertion, and publishes the public half for callees to verify against.
+
+Only a service that CALLS OUT needs this. `isEnabled()` is false when the application configured
+no keys, and the component then mounts no certs route.
+
+```ts
+export declare class ServiceAssertionSignerService extends BaseService {
+    private readonly options;
+    private readonly requestIdGenerator;
+    private privateKey?;
+    private jwks?;
+    /** `signLifetime` in the whole seconds `exp` counts, checked once at construction. */
+    private readonly lifetime;
+    constructor(options: IServiceAuthOptions);
+    isEnabled(): boolean;
+    /** `<name>_<rest path without its slash>`, so a rotated mount changes the kid rather than colliding. */
+    getKeyId(): string;
+    /**
+     * The `onRequest` hook of a fetcher that calls `audience`: before EVERY send - each retry attempt included, so the
+     * `jti` is fresh - it signs the method and the percent-encoded path of the request and sets the assertion header.
+     * `Authorization` is left alone, so the end user's token still travels on the same request.
+     *
+     * `new NativeFetcher({ name, hooks: { onRequest: signer.createRequestHook({ audience: 'pricing' }) } })`
+     */
+    createRequestHook(opts: {
+        audience: string;
+    }): NonNullable<IFetcherHooks['onRequest']>;
+    /**
+     * One assertion, bound to this exact call.
+     *
+     * `path` must be the percent-ENCODED pathname - `new URL(target).pathname`. The verifier compares
+     * against the same shape, and a decoded path here would fail every route carrying a space or a
+     * non-ASCII slug.
+     */
+    sign(opts: {
+        method: string;
+        path: string;
+        audience: string;
+    }): Promise<string>;
+    /**
+     * The document `/svc-certs` serves, built from the PUBLIC key only.
+     *
+     * `importSPKI` refuses a private PEM outright, which is what makes the private half unreachable
+     * from here by construction rather than by care. The JWK format is deliberately NOT accepted for
+     * this path: `importJWK` imports whatever it is handed, and a private JWK marked `"ext": true`
+     * round-trips its `d` straight into this document. See `JWKSIssuerTokenService.assertPublicJWK`.
+     */
+    getPublicJWKS(): Promise<{
+        keys: JWK[];
+    }>;
+    private resolvePrivateKey;
+    private readKey;
+    private assertEnabled;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authenticate/services/service/signer.service.ts`
+
 ## `ServiceAssertionVerifierService`
 
 *class*

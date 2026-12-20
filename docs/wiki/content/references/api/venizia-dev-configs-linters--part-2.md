@@ -335,7 +335,8 @@ only, so a context passed on to another file, stored, or passed further than one
 - a route config object declared as `IAuthRouteConfig` (or in a `Record` of it) instead of `satisfies`;
 - `valid<T>()` with a type argument on a context typed from its route;
 - a decorated method whose `TContextOf` names another route than its decorator;
-- a handler that passes its context straight to a method of the same class typed for another route.
+- a handler that passes its context straight to a method of the same class typed for another route;
+- a decorated method whose context is typed `TRouteContext` by hand, which does not check the body.
 
 ```ts
 export declare class TypedRouteContextRule {

@@ -107,6 +107,74 @@ describe('typed-route-context: valid() with a type argument', () => {
   });
 });
 
+describe('typed-route-context: a context typed by hand', () => {
+  test('a decorated method with a TRouteContext, alone or in its options, is reported', () => {
+    expect(
+      lint(`
+        class C {
+          @post({ configs: Routes.CREATE })
+          create(context: TRouteContext<Env, Body>) {}
+          @get({ configs: Routes.FIND })
+          find(opts: { context: TRouteContext }) {}
+          @put({ configs: Routes.UPDATE })
+          update({ context }: { context: TRouteContext }) {}
+        }
+      `),
+    ).toEqual(['handTyped', 'handTyped', 'handTyped']);
+  });
+
+  test('the message names the config', () => {
+    const [message] = new Linter({ configType: 'flat' }).verify(
+      'class C { @post({ configs: Routes.CREATE }) create(context: TRouteContext) {} }',
+      [
+        {
+          files: ['**/*.ts'],
+          languageOptions: { parser: tseslint.parser },
+          plugins: { '@venizia': houseEslintPlugin },
+          rules: { [NAME]: TypedRouteContextRule.build() },
+        },
+      ],
+      'controller.ts',
+    );
+
+    expect(message?.message).toContain('TContextOf<typeof Routes.CREATE>');
+  });
+
+  test('a method with one decorated config and one inline config serves two routes and is left alone', () => {
+    expect(
+      lint(`
+        class C {
+          @get({ configs: Routes.A })
+          @get({ configs: { path: '/' } })
+          both(context: TRouteContext) {}
+          @get({ configs: { path: '/' } })
+          @get({ configs: Routes.A })
+          reversed(context: TRouteContext) {}
+        }
+      `),
+    ).toEqual([]);
+  });
+
+  test('a typed context, an inline config, two routes, no decorator and an alias are left alone', () => {
+    expect(
+      lint(`
+        class C {
+          @post({ configs: Routes.CREATE })
+          create(context: TContextOf<typeof Routes.CREATE>) {}
+          @del({ configs: { path: '/' } })
+          remove(context: TRouteContext) {}
+          @get({ configs: Routes.A })
+          @get({ configs: Routes.B })
+          both(context: TRouteContext) {}
+          plain(context: TRouteContext) {}
+          @put({ configs: Routes.UPDATE })
+          update(context: MyContext) {}
+        }
+      `),
+    ).toEqual([]);
+  });
+});
+
 describe('typed-route-context: another route', () => {
   test('a decorated method typed from another config is reported', () => {
     expect(

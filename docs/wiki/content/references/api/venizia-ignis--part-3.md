@@ -9,6 +9,395 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 3 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `ICasbinPolicySource`
+
+*interface*
+
+Minimal source the adapters depend on - any drizzle-backed datasource satisfies it.
+
+```ts
+export interface ICasbinPolicySource {
+    /** A datasource that opens on first use opens here; one that opens at start resolves at once. */
+    ensureOpen?(): Promise<void>;
+    /** Preferred: lazily wires the driver on first read and survives pool rotation, mirroring repositories. */
+    getConnector?(): TCasbinPolicyConnector;
+    /** Back-compat: a pre-wired connector. Prefer getConnector on a real datasource. */
+    connector?: TCasbinPolicyConnector;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authorize/adapters/common/types.ts`
+
+## `IClaimsConfigSource`
+
+*interface*
+
+What a token service is configured with for claims: the required `claims`, the `verify` checks, and the removed `sign` it refuses.
+
+```ts
+export interface IClaimsConfigSource {
+    claims?: unknown;
+    /** Checked to be a plain object at construction. */
+    verify?: IJWTVerifyOptions;
+    /** Removed: refused with a message that points to `claims`. */
+    sign?: unknown;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authenticate/services/bearer/abstract.service.ts`
+
+## `IConnectAdapterResult`
+
+*interface*
+
+Result from GRPCRequestAdapter.build().
+
+```ts
+export interface IConnectAdapterResult<RouteEnv extends Env = Env> {
+    /** The RPC paths, `/package.Service/Method`, without the controller's path. */
+    paths: string[];
+    /** One route per RPC, at ConnectRPC's path (`/package.Service/Method`); mount it under the controller's path. */
+    router: Hono<RouteEnv>;
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
+
+## `IConnectNodeModule`
+
+*interface*
+
+The two functions of `@connectrpc/connect-node` the native port needs. Declared here, as methods, so an application
+without that optional peer still type-checks and the real module can be passed in.
+
+```ts
+export interface IConnectNodeModule {
+    universalRequestFromNodeRequest(request: Http2ServerRequest, response: Http2ServerResponse, parsedJSONBody: undefined, contextValues: ContextValues): UniversalServerRequest;
+    universalResponseToNodeResponse(universalResponse: UniversalServerResponse, response: Http2ServerResponse): Promise<void>;
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/native/common/types.ts`
+
+## `IGetProviderParams`
+
+*interface*
+
+Selects a registered UI provider by its type name.
+
+```ts
+export interface IGetProviderParams {
+    type: string;
+}
+```
+
+Source: `packages/core-server/src/components/api-reference/common/types.ts`
+
+## `IGRPCBindRouteOptions`
+
+*interface*
+
+Fluent binding for two-step RPC registration: bindRoute({ configs }).to({ handler }).
+
+```ts
+export interface IGRPCBindRouteOptions<RouteEnv extends Env = Env> {
+    configs: IRPCMetadata;
+    to: (opts: {
+        handler: TRPCHandler<unknown, unknown, RouteEnv>;
+    }) => IGRPCDefineRouteOptions;
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
+
+## `IGRPCController`
+
+*interface*
+
+gRPC controller interface defining RPC registration and configuration contract.
+
+```ts
+export interface IGRPCController<RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ServiceType = unknown, ConfigurableOptions extends object = {}> extends IConfigurable<ConfigurableOptions> {
+    /** The generated service descriptor, from `@controller`. */
+    service: ServiceType;
+    /** Holds one route per RPC once `configure()` ran; mounted under the controller's path. */
+    router: Hono<RouteEnv, RouteSchema, BasePath>;
+    /** The registered RPCs, keyed by the method name of the service. */
+    definitions: Record<string, IRPCRegistration<RouteEnv>>;
+    getRouter(): Hono<RouteEnv, RouteSchema, BasePath>;
+    bindRoute(opts: {
+        configs: IRPCMetadata;
+    }): IGRPCBindRouteOptions<RouteEnv>;
+    defineRoute(opts: {
+        configs: IRPCMetadata;
+        handler: TRPCHandler<unknown, unknown, RouteEnv>;
+    }): IGRPCDefineRouteOptions;
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
+
+## `IGRPCControllerOptions`
+
+*interface*
+
+Configuration options for gRPC controller instantiation.
+
+```ts
+export interface IGRPCControllerOptions {
+    /** The logger scope, usually the class name. */
+    scope: string;
+    /** Falls back to @controller decorator path if not provided. */
+    path?: string;
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
+
+## `IGRPCDefineRouteOptions`
+
+*interface*
+
+Return type from defineRoute - contains processed configs.
+
+```ts
+export interface IGRPCDefineRouteOptions {
+    configs: IRPCMetadata;
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
+
+## `IGRPCListenerOptions`
+
+*interface*
+
+What a native gRPC listener is built from.
+
+```ts
+export interface IGRPCListenerOptions {
+    options: IGRPCNativeOptions;
+    /** `/package.Service/Method` to the path the RPC is mounted at in the application. */
+    routes: Map<string, string>;
+    /** The `fetch` the HTTP server runs, so global middleware sees every call. */
+    fetch: (request: Request, env: object) => TValueOrPromise<Response>;
+    /** The idle timeout of a stream, the one of the HTTP server; `0` is none. */
+    idleTimeout: IDuration;
+    /** Renamed `idleTimeout`: the old key is refused at compile time only. */
+    idleTimeoutMs?: never;
+    /** Aborted when `stop()` runs out of time: every handler's `rpc.signal` follows it. */
+    shutdown: AbortController;
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/native/listener.helper.ts`
+
+## `IGRPCNativeAdapterOptions`
+
+*interface*
+
+What the adapter needs to answer calls of the native gRPC port too.
+
+```ts
+export interface IGRPCNativeAdapterOptions {
+    /** Aborted when the port stops: every handler's `rpc.signal` follows it. */
+    shutdownSignal: AbortSignal;
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
+
+## `IGRPCNativeAnswer`
+
+*interface*
+
+What the native writer answers a call with.
+
+```ts
+export interface IGRPCNativeAnswer {
+    call: IGRPCNativeCall;
+    handler: UniversalHandler;
+    contextValues: ContextValues;
+    /** The headers earlier middleware set, merged into the answer. */
+    headers: Headers;
+    node: IConnectNodeModule;
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/native/common/types.ts`
+
+## `IGRPCNativeCall`
+
+*interface*
+
+One native gRPC request, as `node:http2` gives it.
+
+```ts
+export interface IGRPCNativeCall {
+    request: Http2ServerRequest;
+    response: Http2ServerResponse;
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/native/common/types.ts`
+
+## `IHealthCheckOptions`
+
+*interface*
+
+Options of `HealthCheckComponent`, bound at `HealthCheckBindingKeys.HEALTH_CHECK_OPTIONS`.
+
+**Example**
+```typescript
+import { HealthCheckBindingKeys, type BaseApplication, type IHealthCheckOptions } from '@venizia/ignis';
+
+export const bindHealth = (application: BaseApplication) => {
+  application
+    .bind({ key: HealthCheckBindingKeys.HEALTH_CHECK_OPTIONS })
+    .toValue({ restOptions: { path: '/status' }, stats: { secretKey: 'change-me' } });
+};
+```
+
+```ts
+export interface IHealthCheckOptions {
+    /** Partially-filled bindings are accepted; every missing field falls back to its default. */
+    restOptions?: {
+        /**
+         * Base path the health routes mount under.
+         *
+         * @default '/health'
+         */
+        path?: string;
+    };
+    /**
+     * `GET <path>/stats`: build stamp, process and memory. The runtime and version it reports are
+     * exactly what an attacker needs to pick an exploit, so the default is CLOSED on every host that
+     * is not provably a development one.
+     */
+    stats?: {
+        /**
+         * Whether the route is mounted. Left out, it is open only when `NODE_ENV` names a development
+         * environment (`Environment.DEVELOPMENT_ENVS`); `staging`, `uat`, `production`, an unrecognised
+         * name and an unset `NODE_ENV` all keep it closed.
+         *
+         * @default true in a development environment, false otherwise
+         */
+        enable?: boolean;
+        /**
+         * When set, the route answers only for a request carrying this value in `X-Health-Key`, and a
+         * refusal is indistinguishable from an unmounted route. A blank value fails closed.
+         * Without the field the route is open to anything that can reach the port.
+         */
+        secretKey?: string;
+        /** Wins over {@link BuildInfoRegistry}; a host that stamps its own build passes it here. */
+        buildInfo?: IBuildInfo;
+    };
+}
+```
+
+Source: `packages/core-server/src/components/health-check/common/types.ts`
+
+## `IResolvedClaimsConfig`
+
+*interface*
+
+What {@link AbstractBearerTokenService.resolveClaimsConfig} answers: the validated claims and the verify options jose receives.
+
+```ts
+export interface IResolvedClaimsConfig {
+    claims: IJWTClaimsOptions;
+    verify: JWTVerifyOptions & {
+        algorithms: string[];
+    };
+}
+```
+
+Source: `packages/core-server/src/components/auth/authenticate/services/bearer/abstract.service.ts`
+
+## `IRPCRegistration`
+
+*interface*
+
+Unified registration entry: metadata + handler + pre-built middlewares stored together.
+
+```ts
+export interface IRPCRegistration<RouteEnv extends Env = Env> {
+    configs: IRPCMetadata;
+    handler: TRPCHandler<unknown, unknown, RouteEnv>;
+    /** `authenticate` first, then one per `authorize` spec. An empty list is a public RPC: it keeps the idle timeout. */
+    middlewares: TRPCMiddleware<RouteEnv>[];
+}
+```
+
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
+
+## `IRuntimeSnapshot`
+
+*interface*
+
+What the process runs on. `Bun` is the one global that tells the runtimes apart, and it cannot be hidden in a test, so the guard reads this snapshot instead.
+
+```ts
+export interface IRuntimeSnapshot {
+    /** `Bun.version`, set only under Bun. */
+    bunVersion?: string;
+    /** `process.release.name` and `process.version` of a runtime that is not Bun (`node`, `v24.14.0`). */
+    otherName?: string;
+    otherVersion?: string;
+}
+```
+
+Source: `packages/core-server/src/applications/server.ts`
+
+## `IScopedCasbinEntities`
+
+*interface*
+
+All physical mapping the ScopedCasbinAdapter needs. App provides this; framework stays decoupled.
+
+```ts
+export interface IScopedCasbinEntities {
+    policyDefinition: IScopedCasbinTable & {
+        metadata?: {
+            columnName: string;
+        };
+    };
+    /** Permission catalog (id, code, ...). */
+    permission: IScopedCasbinTable;
+    /** Principal type labels used as casbin name prefixes. */
+    principals: {
+        user: string;
+        role: string;
+    };
+    /** Domain type labels (e.g. ['Merchant', 'Organizer']). */
+    domainTypes: string[];
+    /** Soft-delete handling for both tables. */
+    softDelete?: {
+        use: false;
+    } | {
+        use: true;
+        columnName: string;
+    };
+}
+```
+
+Source: `packages/core-server/src/components/auth/authorize/adapters/common/types.ts`
+
+## `IScopedCasbinTable`
+
+*interface*
+
+Maps a logical table onto its physical name + schema.
+
+```ts
+export interface IScopedCasbinTable {
+    tableName: string;
+    schemaName?: string;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authorize/adapters/common/types.ts`
+
 ## `IServerApplication`
 
 *interface*
@@ -737,366 +1126,3 @@ export declare class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPoli
 ```
 
 Source: `packages/core-server/src/components/auth/authorize/adapters/scoped-casbin/adapter.ts`
-
-## `ServerApplication`
-
-*class*
-
-Adds the listening server (`Bun.serve`) on top of `RESTApplication` - the only layer that touches a socket, so it is the layer that stays out of the browser-pure kernel.
-
-```ts
-export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends RESTApplication<AppEnv, AppSchema, BasePath> implements IServerApplication<AppEnv, AppSchema, BasePath> {
-    /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RESTApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
-    protected runtime: "bun" | undefined;
-    protected serverInstance?: TBunServerInstance;
-    /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
-    private readonly stopping;
-    /** The latest `start()`, and the `stop()` that runs or last ran. */
-    private startRun?;
-    private stopRun?;
-    private isStartRunning;
-    private isStopRunning;
-    /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
-    private closing?;
-    /** Widened by this layer, which is the only one that binds a socket. Assigned by the base constructor - `declare` so no field initializer runs here and overwrites it with `undefined`. */
-    protected configs: IServerApplicationConfigs;
-    /**
-     * The address resolution the kernel deliberately does not do: `host` and `port` mean nothing to a
-     * host with no socket, and resolving them there silently configured every browser Worker with
-     * `localhost:3000`. Env is the fallback, explicit config always wins.
-     */
-    constructor(opts: {
-        scope: string;
-        config: IServerApplicationConfigs;
-    });
-    private assertShutdownTimeout;
-    private readShutdownTimeout;
-    /** The longest either port waits for its requests before it cuts them: the server's, or the native gRPC port's. */
-    private readCutAfterMs;
-    /** Both routers are `OpenAPIHono` (see `createRouter`). */
-    protected server: {
-        hono: OpenAPIHono<AppEnv, AppSchema, BasePath>;
-    };
-    protected rootRouter: OpenAPIHono<AppEnv, AppSchema, BasePath>;
-    /** Always an `OpenAPIHono`, whatever else is loaded: the API reference reads `rootRouter.openAPIRegistry`. */
-    protected createRouter(opts: {
-        strict: boolean;
-    }): OpenAPIHono<AppEnv, AppSchema, BasePath>;
-    getServer(): OpenAPIHono<AppEnv, AppSchema, BasePath>;
-    getRootRouter(): OpenAPIHono<AppEnv, AppSchema, BasePath>;
-    /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `Modular`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
-    getProjectRoot(): string;
-    getProjectConfigs(): IServerApplicationConfigs;
-    getServerHost(): string;
-    getServerPort(): number;
-    getServerAddress(): string;
-    /** `configs.server` with unset keys dropped, so a missing option keeps Bun's default instead of passing `undefined`. */
-    protected getServerRuntimeOptions(): Pick<Bun.Serve.Options<undefined>, 'idleTimeout' | 'maxRequestBodySize'>;
-    /** What `start()` checks. A seam for the guard's test: the `Bun` global cannot be hidden from inside Bun. */
-    protected getRuntimeSnapshot(): IRuntimeSnapshot;
-    getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined;
-    protected startBunModule(): Promise<Bun.Server<undefined>>;
-    /** A post-start hook that has not begun when `stop()` is called does not run. */
-    registerPostStartHook(opts: {
-        identifier: string;
-        hook: () => TValueOrPromise<void>;
-    }): void;
-    /**
-     * A post-stop hook runs once, at the first `stop()` after it is registered. It must not await `stop()`: that call
-     * waits for the stop the hook is part of.
-     */
-    registerPostStopHook(opts: {
-        identifier: string;
-        hook: () => TValueOrPromise<void>;
-    }): void;
-    /**
-     * An application that was stopped does not start again: its shutdown signal is aborted, so a new one is created.
-     * The refusal comes before everything `start()` does; what an override does before `super.start()` still runs.
-     *
-     * A `stop()` called before this resolves makes it reject, after the post-stop hooks registered meanwhile ran and
-     * the datasources closed. A start hook already running goes on: what it opens after an await is its own to close.
-     */
-    start(): Promise<void>;
-    /** A step that has not begun when `stop()` is called does not run: what it would open could outlive that stop. */
-    protected runBootSequence(opts: {
-        steps: IBootSequenceStep[];
-    }): Promise<void>;
-    private runStart;
-    /**
-     * Ends a start that `stop()` interrupted: waits for that stop, stops again for what was opened and registered since,
-     * then rejects. The cause is what a stop failed with, else what the start failed with.
-     */
-    private abandonStart;
-    private assertNotStopped;
-    /**
-     * The shutdown signal aborts, the server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
-     * the datasources close - even when the server fails to, so a stopped application holds no connection. A call made
-     * while a stop runs waits for that one.
-     */
-    stop(): Promise<void>;
-    /** The stop that runs, else a new one. */
-    private stopOnce;
-    private runStop;
-    /** Set once `installShutdownSignals` ran; holds the way back, so a second call is a no-op. */
-    protected shutdownSignals?: {
-        uninstall: () => void;
-    };
-    /**
-     * Stops the application on a signal (SIGTERM and SIGINT by default), then exits the process.
-     * Opt-in: nothing is installed until you call it, usually right after `start()`.
-     *
-     * - Calls `stop()` once. A second signal while it runs is ignored.
-     * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeout`. A `start()` still
-     *   running is waited for first, so it closes what it opened.
-     * - Idempotent: calling it again returns the same uninstall function and adds no listener.
-     * - Returns an uninstall function that removes the listeners and the pending timeout.
-     */
-    installShutdownSignals(opts?: IShutdownSignalsOptions): () => void;
-    protected stopServer(): Promise<void>;
-    /** Stops taking requests. The ones in flight go on, and the time they get counts from here. */
-    private beginClosing;
-    /**
-     * When a signal forces the exit without a `timeout`: after the connections are cut, with the time one datasource
-     * gets to close. Post-stop hooks are not counted.
-     */
-    private readForcedExitMs;
-    /** Aborts the shutdown signal, once, in a root frame: its listeners run inside this call. */
-    private abortShutdownSignal;
-    /**
-     * Waits for the requests in flight until the shutdown timeout plus a grace has passed since the server began to
-     * stop, or until the post-stop hooks end if that is later, then closes their connections: a handler that never ends
-     * would hold `stop()` for ever.
-     */
-    private closeServer;
-}
-```
-
-Source: `packages/core-server/src/applications/server.ts`
-
-## `ServerBootSteps`
-
-*class*
-
-The kernel's step names plus the ones only a server runs - the full vocabulary `BaseApplication.getBootSequence()` publishes for `BootSequence.insertAfter`.
-
-```ts
-export declare class ServerBootSteps extends BootSteps {
-    static readonly PRINT_START_UP_INFO = "printStartUpInfo";
-    static readonly VALIDATE_ENVS = "validateEnvs";
-    static readonly HYDRATE_SECRETS = "hydrateSecrets";
-    static readonly WIRE_SECRET_ROTATABLES = "wireSecretRotatables";
-    static readonly VALIDATE_SCOPE_FILTER_SUPPORT = "validateScopeFilterSupport";
-}
-```
-
-Source: `packages/core-server/src/applications/boot-steps.ts`
-
-## `ServerInfoBindingKeys`
-
-*class*
-
-Container keys of the server info component.
-
-```ts
-export declare class ServerInfoBindingKeys {
-    static readonly SERVER_INFO_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<IServerInfoOptions>;
-}
-```
-
-Source: `packages/core-server/src/components/server-info/common/keys.ts`
-
-## `ServerInfoCacheControls`
-
-*class*
-
-`Cache-Control` values the server info controller sends.
-
-```ts
-export declare class ServerInfoCacheControls {
-    /** A cached server time is a wrong server time: no cache and no service worker may store the answer. */
-    static readonly NO_STORE = "no-store";
-}
-```
-
-Source: `packages/core-server/src/components/server-info/common/constants.ts`
-
-## `ServerInfoComponent`
-
-*class*
-
-Mounts the server info controller: `GET <path>/time`, public, no authentication.
-
-The rule of this component: it carries only data that is safe to publish and does not help an
-attacker. No version, runtime, pid, memory or environment - those stay in the gated
-`/health/stats`. It is separate from `HealthCheckComponent` on purpose: operators may lock
-`/health/*` away, and client features must not depend on it. `/server/info/*` is public by design.
-
-**Example**
-```typescript
-import { BaseApplication, ServerInfoComponent, type IServerInfoOptions } from '@venizia/ignis';
-
-abstract class App extends BaseApplication {
-  preConfigure(): void {
-    const options: IServerInfoOptions = { restOptions: { path: '/clock' } };
-    this.component(ServerInfoComponent, { options });
-  }
-}
-```
-
-```ts
-export declare class ServerInfoComponent extends BaseComponent<IServerInfoOptions> {
-    private application;
-    constructor(application: BaseApplication);
-    /** Options given at the call site win over anything bound earlier, as in `HealthCheckComponent`. */
-    configure(opts?: IServerInfoOptions): Promise<void>;
-    binding(): void;
-}
-```
-
-Source: `packages/core-server/src/components/server-info/component.ts`
-
-## `ServerInfoController`
-
-*class*
-
-Serves `GET <path>/time`, a PUBLIC route with no authentication.
-
-Everything this controller answers must be safe to publish and must not help an attacker: a
-clock and a time zone, nothing else. No version, runtime, pid, memory or environment - those
-belong to the gated `/health/stats`. A new route here needs that same test.
-
-```ts
-export declare class ServerInfoController extends BaseRESTController {
-    constructor();
-    binding(): TValueOrPromise<void>;
-}
-```
-
-Source: `packages/core-server/src/components/server-info/controller.ts`
-
-## `ServerInfoReporter`
-
-*class*
-
-Assembles what `GET <path>/time` answers. Reads the clock and the process time zone, nothing else.
-
-```ts
-export declare class ServerInfoReporter {
-    private static readonly MINUTES_PER_HOUR;
-    private static readonly MS_PER_SECOND;
-    private static readonly MS_PER_MINUTE;
-    private static readonly formatters;
-    private static getFormatter;
-    /** `+07:00` style text for an offset in minutes, positive east of UTC; `+00:00` for UTC itself. */
-    static formatUtcOffset(opts: {
-        minutes: number;
-    }): string;
-    /** The process time zone as the runtime resolved it (`TZ`, or the host setting). */
-    static resolveTimeZone(): string;
-    /**
-     * Every field comes from the one `now`, so `server.iso`, `server.epoch` and `utc.iso` name the
-     * same instant. The offset is read from the zone AT that instant (a DST change moves it), not
-     * from the zone's standard offset.
-     */
-    static buildTime(opts?: {
-        now?: Date;
-        timeZone?: string;
-    }): IServerTime;
-}
-```
-
-Source: `packages/core-server/src/components/server-info/reporter.ts`
-
-## `ServerInfoRESTPaths`
-
-*class*
-
-Routes of the server info controller, relative to the configured base path.
-
-```ts
-export declare class ServerInfoRESTPaths {
-    static readonly TIME = "/time";
-}
-```
-
-Source: `packages/core-server/src/components/server-info/common/rest-paths.ts`
-
-## `ServerLoggerStartup`
-
-*class*
-
-What the server does about logging at startup: an application that chose a provider (`LoggerFactory.use`) keeps it;
-one that did not gets Winston, the server's logger, when it is installed. Without Winston (an optional peer of the
-helpers) the console stays, which is the default provider everywhere. Any other failure to load Winston (a broken
-install, a version mismatch) is reported once on the console: the application must not log to the console in
-production without a word.
-
-```ts
-export declare class ServerLoggerStartup {
-    static selectDefault(): Promise<void>;
-}
-```
-
-Source: `packages/core-server/src/applications/common/logger-startup.ts`
-
-## `ServiceAssertionSignerService`
-
-*class*
-
-Mints the outgoing assertion, and publishes the public half for callees to verify against.
-
-Only a service that CALLS OUT needs this. `isEnabled()` is false when the application configured
-no keys, and the component then mounts no certs route.
-
-```ts
-export declare class ServiceAssertionSignerService extends BaseService {
-    private readonly options;
-    private readonly requestIdGenerator;
-    private privateKey?;
-    private jwks?;
-    /** `signLifetime` in the whole seconds `exp` counts, checked once at construction. */
-    private readonly lifetime;
-    constructor(options: IServiceAuthOptions);
-    isEnabled(): boolean;
-    /** `<name>_<rest path without its slash>`, so a rotated mount changes the kid rather than colliding. */
-    getKeyId(): string;
-    /**
-     * The `onRequest` hook of a fetcher that calls `audience`: before EVERY send - each retry attempt included, so the
-     * `jti` is fresh - it signs the method and the percent-encoded path of the request and sets the assertion header.
-     * `Authorization` is left alone, so the end user's token still travels on the same request.
-     *
-     * `new NativeFetcher({ name, hooks: { onRequest: signer.createRequestHook({ audience: 'pricing' }) } })`
-     */
-    createRequestHook(opts: {
-        audience: string;
-    }): NonNullable<IFetcherHooks['onRequest']>;
-    /**
-     * One assertion, bound to this exact call.
-     *
-     * `path` must be the percent-ENCODED pathname - `new URL(target).pathname`. The verifier compares
-     * against the same shape, and a decoded path here would fail every route carrying a space or a
-     * non-ASCII slug.
-     */
-    sign(opts: {
-        method: string;
-        path: string;
-        audience: string;
-    }): Promise<string>;
-    /**
-     * The document `/svc-certs` serves, built from the PUBLIC key only.
-     *
-     * `importSPKI` refuses a private PEM outright, which is what makes the private half unreachable
-     * from here by construction rather than by care. The JWK format is deliberately NOT accepted for
-     * this path: `importJWK` imports whatever it is handed, and a private JWK marked `"ext": true`
-     * round-trips its `d` straight into this document. See `JWKSIssuerTokenService.assertPublicJWK`.
-     */
-    getPublicJWKS(): Promise<{
-        keys: JWK[];
-    }>;
-    private resolvePrivateKey;
-    private readKey;
-    private assertEnabled;
-}
-```
-
-Source: `packages/core-server/src/components/auth/authenticate/services/service/signer.service.ts`
