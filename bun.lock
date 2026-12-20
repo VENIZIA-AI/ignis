@@ -359,7 +359,7 @@
     },
     "packages/core-server": {
       "name": "@venizia/ignis",
-      "version": "0.5.2-0",
+      "version": "0.5.2-1",
       "dependencies": {
         "@hono/bun": "^1.0.1",
         "@venizia/ignis-connectors": "workspace:*",
@@ -449,7 +449,7 @@
     },
     "packages/dev-configs": {
       "name": "@venizia/dev-configs",
-      "version": "0.5.2-0",
+      "version": "0.5.2-1",
       "bin": {
         "devz": "./dist/cli/index.js",
       },
