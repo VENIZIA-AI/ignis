@@ -15,12 +15,13 @@ Comprehensive testing guide for IGNIS applications using Bun's built-in test run
 
 ### Configure Test Environment
 
-**`bunfig.toml`:**
-```toml
-[test]
-preload = ["./test/setup.ts"]
-coverage = true
-coverageDir = "coverage"
+**`package.json`:**
+```json
+{
+  "scripts": {
+    "test": "bun test --preload ./test/setup.ts"
+  }
+}
 ```
 
 **`test/setup.ts`:**
@@ -97,22 +98,22 @@ export class TestDatabase {
 
 ```bash
 # Run all tests
-bun test
+bun run test
 
 # Run specific test file
-bun test src/__tests__/user.service.test.ts
+bun run test src/__tests__/user.service.test.ts
 
 # Run tests whose name matches a pattern
-bun test -t "UserService"
+bun run test -t "UserService"
 
 # Watch mode
-bun test --watch
+bun run test --watch
 
 # With coverage
-bun test --coverage
+bun run test --coverage
 
 # With specific environment
-NODE_ENV=test bun test --env-file=.env.test
+NODE_ENV=test bun run test --env-file=.env.test
 ```
 
 ### One invocation per project, written down once

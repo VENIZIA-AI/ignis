@@ -347,7 +347,7 @@ Without a runner, `run` throws and `current()` is `undefined`. The framework's l
 A test that starts no `BaseApplication` has no runner and no request frame: a repository test, a shared test preload, or a bare Hono app. `ExecutionTestHarness` from `@venizia/ignis/testing` adds what is missing.
 
 ```typescript
-// test/preload.ts - listed under [test] preload in bunfig.toml
+// test/preload.ts - passed via --preload ./test/preload.ts in package.json "test"
 import { ExecutionTestHarness } from '@venizia/ignis/testing';
 
 ExecutionTestHarness.install();
