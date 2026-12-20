@@ -20,7 +20,9 @@ const BUILT = [
 });
 
 if (!BUILT) {
-  console.log('framework-api-forms: skipped, the helpers and dev-configs are not both built in this job');
+  console.log(
+    'framework-api-forms: skipped, the helpers and dev-configs are not both built in this job',
+  );
 }
 
 const proofs = BUILT ? await import('./framework-api-forms.proofs') : undefined;
