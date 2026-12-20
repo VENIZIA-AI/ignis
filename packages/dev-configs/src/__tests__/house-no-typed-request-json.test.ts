@@ -1,21 +1,21 @@
 import { describe, expect, test } from 'bun:test';
 import { LintFixture } from './support/lint-fixture';
 
-const RULE = '@venizia(no-typed-request-json)';
+const RULE = '@venizia/no-typed-request-json';
 
-const found = LintFixture.run({
+const { findings } = LintFixture.run({
   rules: { '@venizia/no-typed-request-json': 'error' },
   files: {
-    context: 'export const body = await context.req.json<{ a: number }>();\n',
-    bare: 'export const body = await req.json<Body>();\n',
-    plain: 'export const body = await context.req.json();\n',
-    valid: "export const body = context.req.valid<Body>('json');\n",
-    other: 'export const body = await response.json<Body>();\n',
+    'src/context.ts': 'export const body = await context.req.json<{ a: number }>();\n',
+    'src/bare.ts': 'export const body = await req.json<Body>();\n',
+    'src/plain.ts': 'export const body = await context.req.json();\n',
+    'src/valid.ts': "export const body = context.req.valid<Body>('json');\n",
+    'src/other.ts': 'export const body = await response.json<Body>();\n',
   },
 });
 
 const flagged = (name: string) => {
-  return (found[name] ?? []).filter((finding) => {
+  return (findings[`src/${name}.ts`] ?? []).filter((finding) => {
     return finding.rule === RULE;
   });
 };
