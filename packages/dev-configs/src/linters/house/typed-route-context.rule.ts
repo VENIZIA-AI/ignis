@@ -25,6 +25,7 @@ interface IFrame {
 /** The members of a route's AST this rule reads. */
 class RouteNodes {
   static readonly CONTEXT_TYPE = 'TContextOf';
+  static readonly HAND_TYPE = 'TRouteContext';
   static readonly CONFIG_TYPE = 'IAuthRouteConfig';
   static readonly DECORATORS: ReadonlySet<string> = new Set([
     'api',
@@ -135,12 +136,15 @@ class RouteNodes {
       : undefined;
   }
 
-  /** The `TContextOf<...>` a parameter carries, directly or as the `context` of its options, and the path it binds. */
-  static contextOf(param: unknown): { path: string; config: string | undefined } | undefined {
+  /** The type `typeName` (`TContextOf`) a parameter carries, directly or as the `context` of its options, and the path it binds. */
+  static contextOf(
+    param: unknown,
+    typeName: string = RouteNodes.CONTEXT_TYPE,
+  ): { path: string; config: string | undefined } | undefined {
     const annotation = RouteNodes.annotation(param);
 
     const read = (type: unknown, path: string | undefined) => {
-      if (path === undefined || RouteNodes.referenceName(type) !== RouteNodes.CONTEXT_TYPE) {
+      if (path === undefined || RouteNodes.referenceName(type) !== typeName) {
         return undefined;
       }
 
@@ -240,7 +244,8 @@ class RouteNodes {
  * - a route config object declared as `IAuthRouteConfig` (or in a `Record` of it) instead of `satisfies`;
  * - `valid<T>()` with a type argument on a context typed from its route;
  * - a decorated method whose `TContextOf` names another route than its decorator;
- * - a handler that passes its context straight to a method of the same class typed for another route.
+ * - a handler that passes its context straight to a method of the same class typed for another route;
+ * - a decorated method whose context is typed `TRouteContext` by hand, which does not check the body.
  */
 export class TypedRouteContextRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/typed-route-context`;
@@ -255,6 +260,8 @@ export class TypedRouteContextRule {
         typedValid:
           'This context is typed from its route: remove the type argument of `valid()`, which replaces the schema type.',
         otherRoute: 'This route is `{{expected}}`, and the context is typed from `{{actual}}`.',
+        handTyped:
+          'This route is `{{expected}}`: type its context `TContextOf<typeof {{expected}}>`, not `TRouteContext`, which does not check the body.',
         forwarded:
           'The route `{{expected}}` passes its context to `{{method}}`, which is typed from `{{actual}}`.',
       },
@@ -350,6 +357,40 @@ export class TypedRouteContextRule {
         }
       };
 
+      /** The config a decorator names for a method, for each of its route decorators. */
+      const decoratedConfigs = (node: Rule.Node): string[] => {
+        const found: string[] = [];
+        const decorators = RouteNodes.list(node, 'decorators');
+
+        for (const decorator of decorators) {
+          const call = RouteNodes.field(decorator, 'expression');
+          const name = RouteNodes.nameOf(RouteNodes.field(call, 'callee'));
+          const [options] = RouteNodes.list(call, 'arguments');
+          const config = RouteNodes.chain(RouteNodes.property(options, 'configs'));
+
+          if (name !== undefined && RouteNodes.DECORATORS.has(name) && config !== undefined) {
+            found.push(config);
+          }
+        }
+
+        return found;
+      };
+
+      /** A decorated method whose context is a `TRouteContext` written by hand. */
+      const reportHandTyped = (node: Rule.Node) => {
+        const params = RouteNodes.list(RouteNodes.field(node, 'value'), 'params');
+        const isHandTyped = params.some((param) => {
+          return RouteNodes.contextOf(param, RouteNodes.HAND_TYPE) !== undefined;
+        });
+        const configs = new Set(decoratedConfigs(node));
+        const [expected] = configs;
+
+        // A method that serves two routes has no one config to name.
+        if (isHandTyped && configs.size === 1 && expected !== undefined) {
+          context.report({ node, messageId: 'handTyped', data: { expected } });
+        }
+      };
+
       return {
         [AstNodeTypes.FUNCTION_DECLARATION]: enterFunction,
         [AstNodeTypes.FUNCTION_EXPRESSION]: enterFunction,
@@ -386,7 +427,13 @@ export class TypedRouteContextRule {
             });
           const actual = typed?.config;
 
-          if (method === undefined || actual === undefined) {
+          if (method === undefined) {
+            return;
+          }
+
+          if (actual === undefined) {
+            reportHandTyped(node);
+
             return;
           }
 
