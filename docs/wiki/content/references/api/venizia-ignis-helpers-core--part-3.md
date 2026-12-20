@@ -502,7 +502,7 @@ export declare class Retry {
         attempt: number;
         backoff?: IRetryBackoffOptions;
     }): number;
-    /** True when `error` is a per-attempt timeout raised by `run`. */
+    /** True when `error` is a timeout raised by `run` (a per-attempt timeout) or by `Execution.withTimeout`. */
     static isTimeout(error: unknown): boolean;
     /** Retries `execution` with backoff, bounded by `maxAttempts`/`maxTotal`. JS cannot cancel a running promise - `signal` only stops between attempts/sleeps, so a timed-out execution keeps running unless it honors the signal itself. */
     static run<T>(opts: {
