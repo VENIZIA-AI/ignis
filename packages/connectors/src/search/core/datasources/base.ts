@@ -5,7 +5,6 @@ import { SearchQuery } from '#src/search/core/repositories/common/index';
 import type { TMultiSearchEntry } from '#src/search/core/repositories/common/index';
 import { type TClass } from '@venizia/ignis-helpers/common';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
-import type { IDataSource } from '@venizia/ignis-kernel';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 import { AbstractSearchDataSource } from './abstract.ts';
 
@@ -97,10 +96,7 @@ export abstract class BaseSearchDataSource<
   }
 
   hasDiscoverableModels(): boolean {
-    const registry = MetadataRegistry.getInstance();
-
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
-    return registry.datasources.has({ dataSource: this.constructor as TClass<IDataSource> });
+    return this.getBoundModelClasses().length > 0;
   }
 
   /** Cross-collection, so it lives on the datasource, not a repository; the envelope is engine-specific, so the return is `unknown` and `TypesenseDataSource` narrows it. */

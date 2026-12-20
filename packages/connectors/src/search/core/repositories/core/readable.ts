@@ -164,10 +164,11 @@ export class ReadableSearchRepository<
       return this.findOneUntil<TRow<TDocument, R, F>>({ filter, options });
     }
 
+    // `retry` is handled above: without it the options are the same for `find`, whose `retry` type differs.
+    const { retry: _retry, ...rest } = options ?? {};
     const result = await this.find<R, F>({
       filter: { ...filter, limit: 1 },
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `retry` is handled above and absent here; the `retry` type of `findOne` does not unify with the one of `find`
-      options: options as TFindOptions<IExtraOptions, TRow<TDocument, R, F>>,
+      options: rest,
     });
 
     return result[0] ?? null;
