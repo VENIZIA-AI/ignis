@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import tseslint from 'typescript-eslint';
@@ -166,22 +166,80 @@ describe('FrameworkExports', () => {
     expect(FrameworkExports.of({ directory: join(installed.root, 'src') }).size).toBe(0);
   });
 
-  test('a typescript module without the parser API (the native port) is skipped, not called', () => {
-    const { root } = buildProject();
+  test('reads the names of real declaration files of ours: classes and consts are values, interfaces and aliases are types', () => {
+    const root = mkdtempSync(join(tmpdir(), 'no-shadow-real-'));
+    roots.push(root);
+    const installed = join('node_modules', '@venizia', 'real-retry');
     write({
       root,
-      path: join('node_modules', 'typescript', 'package.json'),
-      content: '{"name":"typescript","main":"index.js"}',
+      path: 'package.json',
+      content: JSON.stringify({ name: 'app', dependencies: { '@venizia/real-retry': '1.0.0' } }),
     });
     write({
       root,
-      path: join('node_modules', 'typescript', 'index.js'),
-      content: 'module.exports = {};',
+      path: join(installed, 'package.json'),
+      content: JSON.stringify({
+        name: '@venizia/real-retry',
+        exports: { '.': { types: './dist/index.d.ts' } },
+      }),
     });
 
-    expect(() => {
-      return FrameworkExports.of({ directory: join(root, 'src') });
-    }).not.toThrow();
+    for (const file of [
+      'index.d.ts',
+      'retry.d.ts',
+      'common/index.d.ts',
+      'common/constants.d.ts',
+      'common/types.d.ts',
+    ]) {
+      write({
+        root,
+        path: join(installed, 'dist', file),
+        content: readFileSync(
+          join(__dirname, 'support', 'real-dts', 'retry', `${file}.txt`),
+          'utf8',
+        ),
+      });
+    }
+
+    const names = FrameworkExports.of({ directory: join(root, 'src') });
+
+    expect([...names.keys()].sort()).toEqual([
+      'IRetryBackoffOptions',
+      'IRetryContext',
+      'TRetryBackoffStrategy',
+      'TRetryJitterMode',
+    ]);
+    expect(names.get('IRetryContext')).toBe('@venizia/real-retry');
+    expect(FrameworkExports.drainProblems()).toEqual([]);
+  });
+
+  test('a declaration file that does not parse is one problem for its package, handed out once, and the run goes on', () => {
+    const root = mkdtempSync(join(tmpdir(), 'no-shadow-broken-'));
+    roots.push(root);
+    const installed = join('node_modules', '@venizia', 'broken-types');
+    write({
+      root,
+      path: 'package.json',
+      content: JSON.stringify({ name: 'app', dependencies: { '@venizia/broken-types': '1.0.0' } }),
+    });
+    write({
+      root,
+      path: join(installed, 'package.json'),
+      content: JSON.stringify({
+        name: '@venizia/broken-types',
+        exports: { '.': { types: './dist/index.d.ts' } },
+      }),
+    });
+    write({ root, path: join(installed, 'dist', 'index.d.ts'), content: 'export type = ;\n' });
+
+    expect(FrameworkExports.of({ directory: join(root, 'src') }).size).toBe(0);
+
+    const problems = FrameworkExports.drainProblems();
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('@venizia/broken-types');
+    expect(problems[0]).toContain('index.d.ts');
+    expect(FrameworkExports.drainProblems()).toEqual([]);
   });
 
   test('a project that depends on no @venizia package, or whose package is not installed, has no names', () => {
@@ -192,6 +250,42 @@ describe('FrameworkExports', () => {
 });
 
 describe('@venizia/no-shadow-framework-type', () => {
+  test('an unreadable package is one finding for the package, not one per linted file', () => {
+    const root = mkdtempSync(join(tmpdir(), 'no-shadow-unreadable-'));
+    roots.push(root);
+    const installed = join('node_modules', '@venizia', 'unreadable-types');
+    write({
+      root,
+      path: 'package.json',
+      content: JSON.stringify({
+        name: 'app',
+        dependencies: { '@venizia/unreadable-types': '1.0.0' },
+      }),
+    });
+    write({
+      root,
+      path: join(installed, 'package.json'),
+      content: JSON.stringify({
+        name: '@venizia/unreadable-types',
+        exports: { '.': { types: './dist/index.d.ts' } },
+      }),
+    });
+    write({ root, path: join(installed, 'dist', 'index.d.ts'), content: 'export type = ;\n' });
+    const project = { root, filename: join(root, 'src', 'subject.ts') };
+    const code = `export type TMine = string;\ninterface IMine { a: 1 }\n`;
+
+    const first = lint({ project, code });
+    const second = lint({ project, code });
+
+    expect(
+      first.map((finding) => {
+        return finding.messageId;
+      }),
+    ).toEqual(['unreadable']);
+    expect(first[0]?.message).toContain('@venizia/unreadable-types');
+    expect(second).toHaveLength(0);
+  });
+
   test('a type alias or interface with a framework name is reported with the module to import it from', () => {
     const project = buildProject();
     const findings = lint({

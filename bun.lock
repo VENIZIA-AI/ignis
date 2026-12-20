@@ -454,6 +454,9 @@
       "bin": {
         "devz": "./dist/cli/index.js",
       },
+      "dependencies": {
+        "oxc-parser": "catalog:",
+      },
       "devDependencies": {
         "@types/bun": "catalog:",
         "eslint": "catalog:",

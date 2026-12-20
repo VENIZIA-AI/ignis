@@ -54,6 +54,8 @@ export class NoShadowFrameworkTypeRule {
       messages: {
         shadow:
           "`{{name}}` is a framework type, do not declare your own: `import type { {{name}} } from '{{source}}';`",
+        unreadable:
+          'This rule cannot tell which types the framework already exports: {{detail}}. It is reported once per package; fix it or turn the rule off.',
       },
     },
     create: (context) => {
@@ -100,6 +102,15 @@ export class NoShadowFrameworkTypeRule {
             }
 
             known ??= FrameworkExports.of({ directory: dirname(context.filename) });
+
+            const problems = FrameworkExports.drainProblems();
+
+            for (const detail of problems) {
+              if (AstNode.isNode(identifier)) {
+                context.report({ node: identifier, messageId: 'unreadable', data: { detail } });
+              }
+            }
+
             const source = known.get(name);
 
             if (source === undefined || ImportSupport.isImported({ context, name })) {
