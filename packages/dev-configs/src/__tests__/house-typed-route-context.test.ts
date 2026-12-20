@@ -1,79 +1,45 @@
 import { describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
-import tseslint from 'typescript-eslint';
-import { houseEslintPlugin, TypedRouteContextRule } from '../linters/house';
-import { houseConfigs, reactHouseConfigs } from './support/flat-configs';
+import { TypedRouteContextRule } from '../linters/house';
+import { LintFixture } from './support/lint-fixture';
 
 const NAME = TypedRouteContextRule.NAME;
 
-const lint = (code: string) => {
-  return new Linter({ configType: 'flat' })
-    .verify(
-      code,
-      [
-        {
-          files: ['**/*.ts'],
-          languageOptions: { parser: tseslint.parser },
-          plugins: { '@venizia': houseEslintPlugin },
-          rules: { [NAME]: TypedRouteContextRule.build() },
-        },
-      ],
-      'controller.ts',
-    )
-    .map((message) => {
-      return message.messageId ?? message.message;
-    });
+/** The id of the message a finding carries. */
+const idOf = (message: string) => {
+  if (message.startsWith('Declared as')) {
+    return 'wideConfig';
+  }
+
+  if (message.includes('remove the type argument')) {
+    return 'typedValid';
+  }
+
+  return message.includes('passes its context') ? 'forwarded' : 'otherRoute';
 };
 
-describe('typed-route-context: a config declared wide', () => {
-  test('a variable, an Omit, a Record and a class property are reported', () => {
-    expect(
-      lint(`
+const CODES = {
+  wide: `
         const a: IAuthRouteConfig = { path: '/' };
         const b: Omit<IAuthRouteConfig, 'method'> = { path: '/' };
         const c: Record<string, IAuthRouteConfig> = { d: { path: '/' } };
         class Routes { static readonly E: IAuthRouteConfig = { path: '/' }; }
         const f: Record<string, IAuthRouteConfig> = { g: { path: '/' } } as const;
-      `),
-    ).toEqual(['wideConfig', 'wideConfig', 'wideConfig', 'wideConfig', 'wideConfig']);
-  });
-
-  test('an `as` of a wide type and a Readonly one are reported once each', () => {
-    expect(
-      lint(`
+      `,
+  asWide: `
         const a = { path: '/' } as IAuthRouteConfig;
         const b = { c: { path: '/' } } as Record<string, IAuthRouteConfig>;
         const d = { e: { path: '/' } as IAuthRouteConfig };
         class Routes { static readonly F = { path: '/' } as IAuthRouteConfig; }
         const g: Readonly<Record<string, IAuthRouteConfig>> = { h: { path: '/' } };
         const i: IAuthRouteConfig = { path: '/' } as IAuthRouteConfig;
-      `),
-    ).toEqual(
-      Array.from({ length: 6 }, () => {
-        return 'wideConfig';
-      }),
-    );
-  });
-
-  test('an empty object filled later is left alone', () => {
-    expect(lint('const routes: Record<string, IAuthRouteConfig> = {};')).toEqual([]);
-  });
-
-  test('satisfies, a parameter and a value that is not an object literal are left alone', () => {
-    expect(
-      lint(`
+      `,
+  emptyObject: 'const routes: Record<string, IAuthRouteConfig> = {};',
+  satisfies: `
         const a = { path: '/' } satisfies IAuthRouteConfig;
         const b: IAuthRouteConfig = build();
         const c = (config: IAuthRouteConfig = { path: '/' }) => config;
-      `),
-    ).toEqual([]);
-  });
-});
-
-describe('typed-route-context: valid() with a type argument', () => {
-  test('is reported on an annotated context, in its options and after a destructuring', () => {
-    expect(
-      lint(`
+      `,
+  typedValid: `
         const a = (context: TContextOf<typeof A>) => context.req.valid<B>('json');
         const b = (opts: { context: TContextOf<typeof A> }) => opts.context.req.valid<B>('json');
         const c = (opts: { context: TContextOf<typeof A> }) => {
@@ -81,47 +47,25 @@ describe('typed-route-context: valid() with a type argument', () => {
           return context.req.valid<B>('json');
         };
         const d = ({ context }: { context: TContextOf<typeof A> }) => context.req.valid<B>('json');
-      `),
-    ).toEqual(['typedValid', 'typedValid', 'typedValid', 'typedValid']);
-  });
-
-  test('is reported in an unannotated defineRoute, defineJSXRoute and bindRoute handler', () => {
-    expect(
-      lint(`
+      `,
+  unannotated: `
         this.defineRoute({ configs: A, handler: (context) => context.req.valid<B>('json') });
         this.defineJSXRoute({ configs: A, handler: (c) => c.req.valid<B>('query') });
         this.bindRoute({ configs: A }).to({ handler: (context) => context.req.valid<B>('json') });
-      `),
-    ).toEqual(['typedValid', 'typedValid', 'typedValid']);
-  });
-
-  test('is left alone on a context that is not typed from a route, and without a type argument', () => {
-    expect(
-      lint(`
+      `,
+  validLeftAlone: `
         const a = (context: TRouteContext) => context.req.valid<B>('json');
         const b = (context: TContextOf<typeof A>) => context.req.valid('json');
         const c = (context: TContextOf<typeof A>) => (context: TContext) => context.req.valid<B>('json');
         other.define({ handler: (context) => context.req.valid<B>('json') });
-      `),
-    ).toEqual([]);
-  });
-});
-
-describe('typed-route-context: another route', () => {
-  test('a decorated method typed from another config is reported', () => {
-    expect(
-      lint(`
+      `,
+  otherRoute: `
         class C {
           @post({ configs: Routes.CREATE })
           create(context: TContextOf<typeof Routes.UPDATE>) {}
         }
-      `),
-    ).toEqual(['otherRoute']);
-  });
-
-  test('the same config, written dotted or indexed, and an inline config are left alone', () => {
-    expect(
-      lint(`
+      `,
+  sameRoute: `
         class C {
           @post({ configs: Routes.CREATE })
           create(context: TContextOf<typeof Routes.CREATE>) {}
@@ -130,13 +74,8 @@ describe('typed-route-context: another route', () => {
           @del({ configs: { path: '/' } })
           remove(context: TContextOf<typeof Routes.REMOVE>) {}
         }
-      `),
-    ).toEqual([]);
-  });
-
-  test('a handler forwarding to a method of another route is reported, defineRoute and bindRoute alike', () => {
-    expect(
-      lint(`
+      `,
+  forwarded: `
         class C {
           binding() {
             this.defineRoute({ configs: Routes.A, handler: (context) => this.runB({ context }) });
@@ -148,13 +87,8 @@ describe('typed-route-context: another route', () => {
           }
           private runB(opts: { context: TContextOf<typeof Routes.B> }) {}
         }
-      `),
-    ).toEqual(['forwarded', 'forwarded']);
-  });
-
-  test('a forward to the method of its own route, or to a method elsewhere, is left alone', () => {
-    expect(
-      lint(`
+      `,
+  forwardedLeftAlone: `
         class C {
           binding() {
             this.defineRoute({ configs: Routes.A, handler: (context) => this.runA({ context }) });
@@ -164,21 +98,102 @@ describe('typed-route-context: another route', () => {
           private runA(opts: { context: TContextOf<typeof Routes.A> }) {}
           private runB(request: unknown) {}
         }
-      `),
-    ).toEqual([]);
+      `,
+};
+
+const result = LintFixture.named({
+  codes: CODES,
+  rules: { [NAME]: TypedRouteContextRule.build() },
+  isolated: true,
+});
+
+const ids = (name: keyof typeof CODES) => {
+  return result(name)
+    .findings.filter((finding) => {
+      return finding.rule === NAME;
+    })
+    .map((finding) => {
+      return idOf(finding.message);
+    });
+};
+
+describe('typed-route-context: a config declared wide', () => {
+  test('a variable, an Omit, a Record and a class property are reported', () => {
+    expect(ids('wide')).toEqual([
+      'wideConfig',
+      'wideConfig',
+      'wideConfig',
+      'wideConfig',
+      'wideConfig',
+    ]);
+  });
+
+  test('an `as` of a wide type and a Readonly one are reported once each', () => {
+    expect(ids('asWide')).toEqual(
+      Array.from({ length: 6 }, () => {
+        return 'wideConfig';
+      }),
+    );
+  });
+
+  test('an empty object filled later is left alone', () => {
+    expect(ids('emptyObject')).toEqual([]);
+  });
+
+  test('satisfies, a parameter and a value that is not an object literal are left alone', () => {
+    expect(ids('satisfies')).toEqual([]);
+  });
+});
+
+describe('typed-route-context: valid() with a type argument', () => {
+  test('is reported on an annotated context, in its options and after a destructuring', () => {
+    expect(ids('typedValid')).toEqual(['typedValid', 'typedValid', 'typedValid', 'typedValid']);
+  });
+
+  test('is reported in an unannotated defineRoute, defineJSXRoute and bindRoute handler', () => {
+    expect(ids('unannotated')).toEqual(['typedValid', 'typedValid', 'typedValid']);
+  });
+
+  test('is left alone on a context that is not typed from a route, and without a type argument', () => {
+    expect(ids('validLeftAlone')).toEqual([]);
+  });
+});
+
+describe('typed-route-context: another route', () => {
+  test('a decorated method typed from another config is reported', () => {
+    expect(ids('otherRoute')).toEqual(['otherRoute']);
+  });
+
+  test('the same config, written dotted or indexed, and an inline config are left alone', () => {
+    expect(ids('sameRoute')).toEqual([]);
+  });
+
+  test('a handler forwarding to a method of another route is reported, defineRoute and bindRoute alike', () => {
+    expect(ids('forwarded')).toEqual(['forwarded', 'forwarded']);
+  });
+
+  test('a forward to the method of its own route, or to a method elsewhere, is left alone', () => {
+    expect(ids('forwardedLeftAlone')).toEqual([]);
   });
 });
 
 describe('typed-route-context: the presets', () => {
   test('both presets turn it on as an error', () => {
-    for (const preset of [houseConfigs, reactHouseConfigs]) {
-      const levels = preset
-        .map((config) => {
-          return config.rules?.[NAME];
+    for (const preset of ['base', 'react'] as const) {
+      const file = 'src/controller.ts';
+      const run = LintFixture.run({
+        files: { [file]: "const a: IAuthRouteConfig = { path: '/' };\n" },
+        preset,
+      });
+      const levels = (run.findings[file] ?? [])
+        .filter((finding) => {
+          return finding.rule === NAME;
         })
-        .filter(Boolean);
+        .map((finding) => {
+          return finding.severity;
+        });
 
-      expect(levels).toEqual([['error']]);
+      expect(levels, preset).toEqual(['error']);
     }
   });
 });
