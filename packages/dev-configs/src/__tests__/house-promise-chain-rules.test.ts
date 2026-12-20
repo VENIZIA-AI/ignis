@@ -1,7 +1,10 @@
-import { describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { Linter } from 'eslint';
-import ts from 'typescript';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import tseslint from 'typescript-eslint';
+import { API, flattenDiagnosticMessage, ModuleKind, ScriptTarget } from 'typescript/async';
 import {
   houseEslintPlugin,
   NoAwaitPromiseChainRule,
@@ -60,38 +63,52 @@ const wrap = (body: string) => {
   return `async function run() {\n  ${body}\n}`;
 };
 
+const compiler = new API({ cwd: process.cwd() });
+
+const subjects = mkdtempSync(join(tmpdir(), 'promise-chain-types-'));
+
+let subjectCount = 0;
+
+afterAll(async () => {
+  await compiler.close();
+  rmSync(subjects, { recursive: true, force: true });
+});
+
 /**
- * Type errors of `code` under strict TypeScript (`noImplicitAny`, `useUnknownInCatchVariables`), compiled in
- * memory with the compiler API. `f` returns `Promise<string>` and `g` a `Promise<number>`.
+ * Type errors of `code` under strict TypeScript (`noImplicitAny`, `useUnknownInCatchVariables`), compiled
+ * with the compiler API. `f` returns `Promise<string>` and `g` a `Promise<number>`.
  */
-const typeErrors = (code: string): string[] => {
-  const fileName = 'subject.ts';
-  const source = `declare function f(): Promise<string>;\ndeclare function g(): Promise<number>;\ndeclare const fallback: string;\nexport {};\n${code}\n`;
-  const options: ts.CompilerOptions = {
+const typeErrors = async (code: string): Promise<string[]> => {
+  subjectCount += 1;
+
+  const fileName = join(subjects, `subject-${subjectCount}.ts`);
+
+  writeFileSync(
+    fileName,
+    `declare function f(): Promise<string>;\ndeclare function g(): Promise<number>;\ndeclare const fallback: string;\nexport {};\n${code}\n`,
+  );
+
+  const program = await compiler.createProgram([fileName], {
     strict: true,
     noImplicitAny: true,
     useUnknownInCatchVariables: true,
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.ESNext,
+    target: ScriptTarget.ES2022,
+    module: ModuleKind.ESNext,
     lib: ['lib.es2022.d.ts'],
     types: [],
     noEmit: true,
     skipLibCheck: true,
-  };
-  const host = ts.createCompilerHost(options, true);
-  const readSource = host.getSourceFile.bind(host);
-
-  host.getSourceFile = (name, languageVersion, onError, shouldCreate) => {
-    return name === fileName
-      ? ts.createSourceFile(name, source, languageVersion, true)
-      : readSource(name, languageVersion, onError, shouldCreate);
-  };
-
-  const program = ts.createProgram({ rootNames: [fileName], options, host });
-
-  return ts.getPreEmitDiagnostics(program).map((diagnostic) => {
-    return `TS${diagnostic.code}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`;
   });
+
+  try {
+    const diagnostics = await program.getSemanticDiagnostics(fileName);
+
+    return diagnostics.map((diagnostic) => {
+      return `TS${diagnostic.code}: ${flattenDiagnosticMessage(diagnostic, '\n')}`;
+    });
+  } finally {
+    await program.dispose();
+  }
 };
 
 describe('@venizia/no-await-promise-chain: what is reported', () => {
@@ -361,34 +378,40 @@ describe('@venizia/no-await-promise-chain: the fixed code typechecks', () => {
     'let value = await f().catch(() => undefined);\nconst text: string | undefined = value;\nvoid text;',
   ];
 
-  test('the source compiles before the fix (the positive control)', () => {
+  test('the source compiles before the fix (the positive control)', async () => {
     for (const shape of shapes) {
-      expect(typeErrors(shape), shape).toEqual([]);
+      const errors = await typeErrors(shape);
+
+      expect(errors, shape).toEqual([]);
     }
   });
 
-  test('the output of the fixer alone compiles, and the fix was made', () => {
+  test('the output of the fixer alone compiles, and the fix was made', async () => {
     for (const shape of shapes) {
       const out = fixChainOnly(shape);
 
       expect(out, shape).toContain('try {');
-      expect(typeErrors(out), out).toEqual([]);
+      const errors = await typeErrors(out);
+
+      expect(errors, out).toEqual([]);
     }
   });
 
-  test('the output of every async-style fixer together compiles too (no-inline-await hoists the assignment)', () => {
+  test('the output of every async-style fixer together compiles too (no-inline-await hoists the assignment)', async () => {
     for (const shape of shapes) {
       const out = new Linter().verifyAndFix(shape, CONFIGS, { filename: 'src/subject.ts' }).output;
 
       expect(out, shape).toContain('const result = await');
-      expect(typeErrors(out), out).toEqual([]);
+      const errors = await typeErrors(out);
+
+      expect(errors, out).toEqual([]);
     }
   });
 
-  test('the compiler check can fail: a let without annotation read in a nested function is an implicit any', () => {
+  test('the compiler check can fail: a let without annotation read in a nested function is an implicit any', async () => {
     // An arrow created after the last assignment keeps the narrowed type (TypeScript 5.4 and later); a function
     // declaration is hoisted and does not, on every supported TypeScript version.
-    const errors = typeErrors(
+    const errors = await typeErrors(
       'let value;\ntry { value = await f(); } catch { value = null; }\nfunction read() { return value; }\nread();',
     );
 

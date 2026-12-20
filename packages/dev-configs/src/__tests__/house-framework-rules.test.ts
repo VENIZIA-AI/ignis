@@ -2,9 +2,9 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import ts from 'typescript';
+import { dirname, join } from 'node:path';
 import tseslint from 'typescript-eslint';
+import { API, ModuleKind, ModuleResolutionKind } from 'typescript/async';
 import {
   houseEslintPlugin,
   NoParentImportRule,
@@ -43,6 +43,12 @@ const run = (opts: {
     fixed: linter.verifyAndFix(code, config, { filename }).output,
   };
 };
+
+const compiler = new API({ cwd: process.cwd() });
+
+afterAll(async () => {
+  await compiler.close();
+});
 
 describe('@venizia/prefer-tnullable', () => {
   const NAME = PreferTNullableRule.NAME;
@@ -536,13 +542,15 @@ describe('@venizia/no-parent-import', () => {
     put('x.tsx', 'export const view = 1;\n');
 
     /** Whether TypeScript (bundler resolution) and Bun both find `specifier` from the linted file. */
-    const resolves = (specifier: string): boolean => {
-      const options: ts.CompilerOptions = {
-        module: ts.ModuleKind.ESNext,
-        moduleResolution: ts.ModuleResolutionKind.Bundler,
+    const resolves = async (specifier: string): Promise<boolean> => {
+      const resolver = await compiler.createModuleResolver({
+        module: ModuleKind.ESNext,
+        moduleResolution: ModuleResolutionKind.Bundler,
         resolveJsonModule: true,
-      };
-      const found = ts.resolveModuleName(specifier, filename, options, ts.sys).resolvedModule;
+      });
+      const { resolvedModule } = await resolver.resolveModuleName(specifier, dirname(filename));
+
+      await resolver.dispose();
 
       let bun = true;
 
@@ -553,7 +561,7 @@ describe('@venizia/no-parent-import', () => {
         bun = false;
       }
 
-      return found !== undefined && bun;
+      return resolvedModule !== undefined && bun;
     };
 
     const fix = (code: string) => {
@@ -574,15 +582,17 @@ describe('@venizia/no-parent-import', () => {
       `import { a } from '../../folder/index.js';\n`,
       `'#src/folder/index'`,
     ],
-  ])('with the preset map, %s resolves in TypeScript and Bun', (_name, code, expected) => {
+  ])('with the preset map, %s resolves in TypeScript and Bun', async (_name, code, expected) => {
     const { fix, resolves } = resolvable({ imports: { '#src/*': './src/*.js' } });
     const { fixed } = fix(code);
 
     expect(fixed).toContain(expected);
-    expect(resolves(expected.slice(1, -1))).toBe(true);
+    const found = await resolves(expected.slice(1, -1));
+
+    expect(found).toBe(true);
   });
 
-  test('a .json import is fixed only where the map has a #src/*.json key', () => {
+  test('a .json import is fixed only where the map has a #src/*.json key', async () => {
     const keyed = resolvable({
       imports: { '#src/*.json': './src/*.json', '#src/*': './src/*.js' },
     });
@@ -590,7 +600,9 @@ describe('@venizia/no-parent-import', () => {
     const code = `import data from '../../data.json';\n`;
 
     expect(keyed.fix(code).fixed).toContain(`'#src/data.json'`);
-    expect(keyed.resolves('#src/data.json')).toBe(true);
+    const found = await keyed.resolves('#src/data.json');
+
+    expect(found).toBe(true);
     expect(unkeyed.fix(code).fixed).toBe(code);
   });
 
