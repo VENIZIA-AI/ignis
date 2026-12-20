@@ -51,13 +51,10 @@ export class PostgresQueryExecutor implements IRelationalQueryExecutor<TRelation
       query = query.offset(offset);
     }
 
-    if (lock) {
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `$dynamic()` types its rows from the table schema, not from the caller's `R`
-      return query.for(lock.strength, lock.config) as Promise<Array<R>>;
-    }
+    const pending = lock ? query.for(lock.strength, lock.config) : query;
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `$dynamic()` types its rows from the table schema, not from the caller's `R`
-    return query as Promise<Array<R>>;
+    return pending as Promise<Array<R>>;
   }
 
   async count(opts: ICountOptions<TRelationalConnector>): Promise<number> {
