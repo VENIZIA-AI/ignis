@@ -81,7 +81,7 @@ const connect = () => {
 
 Rules for listeners:
 - The signal does not abort HTTP requests by itself. A gRPC call's `rpc.signal` aborts only at its timeout ([gRPC shutdown](/guides/core-concepts/grpc/shutdown)).
-- A WebSocket handler can send a closing message on abort; sockets still open at the cut time close with code `1001`.
+- A WebSocket handler can send a closing message on abort; sockets still open at the cut time close with code `1001`. A client of the WebSocket or Socket.IO component never gets that far: the component closes it as soon as `stop()` starts (WebSocket code `1001` with the reason `Server shutting down`, Socket.IO reason `io server disconnect`).
 - Always remove listeners you attach to the signal or to `AbortSignal.any([...])` when a request ends (`node:timers/promises` does this automatically). Otherwise the request stays in memory until the process stops.
 - A listener must not throw: IGNIS cannot catch it and Bun raises an `uncaughtException`.
 - A stopped application keeps its aborted signal and cannot start again. Worker and browser applications do not bind this signal.

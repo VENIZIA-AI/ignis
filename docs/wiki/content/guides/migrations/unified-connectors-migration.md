@@ -7,8 +7,6 @@ description: What changed in @venizia/ignis 0.0.11-0 / @venizia/ignis-helpers 0.
 
 **Target audience:** any application upgrading from `@venizia/ignis@0.0.10-x` / `@venizia/ignis-helpers@0.0.9-x`.
 
-**Verification status:** The steps below describe the breaking changes and recommended rollout order across packages. The search branch requires a live Typesense cluster for end-to-end validation.
-
 ## What changed (summary)
 
 IGNIS core was restructured around ONE engine-neutral repository family:

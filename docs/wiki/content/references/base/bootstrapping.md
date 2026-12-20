@@ -302,25 +302,8 @@ Moved to [Scanner, Build Plugins, and Build Stamp](./bootstrapping/generator#wha
 
 Moved to [Scanner, Build Plugins, and Build Stamp](./bootstrapping/generator#programmatic-api-venizia-ignis-boot-generator).
 
-## Removed
-
-The deprecated runtime boot API is fully removed - see the
-[changelog](/changelogs/2026-09-03-deprecated-boot-api-removed) for migration.
-
-| Symbol | Status |
-|---|---|
-| `BaseApplication.booter()`, `registerBooters()` | Removed |
-| `Bootstrapper`, `BaseArtifactBooter`, `BootMixin` | Removed from `@venizia/ignis-boot` |
-| `ControllerBooter`, `ServiceBooter`, `RepositoryBooter`, `DatasourceBooter` | Removed from `@venizia/ignis-boot` |
-| `discoverFiles()`, `loadClasses()`, `isClass()` | Removed from `@venizia/ignis-boot` |
-| `TMixinOpts.args` | Removed; `TMixinOpts` is `{ binding?, allowOverride?, options? }` |
-| The `ignis-artifacts` command, `ArtifactIndexGenerator`, `IGenerateOptions` | Removed from `@venizia/ignis-boot` in 0.5.1; use `AutoArtifacts` |
-| `ArtifactIndexEmitter.renderCommand`, `renderHeader` and the `command` option of `render` | Removed |
-
 ## See Also
 
 - [Registering artifacts](/guides/core-concepts/application/bootstrapping) - the how-to
 - [Stamping a build](/guides/core-concepts/application/build-info) - the build stamp how-to, with the CI wiring
 - [Application reference](/references/base/application) - registration methods and the boot sequence
-- [Changelog 2026-09-02](/changelogs/2026-09-02-decorator-artifact-registration)
-- [Changelog 2026-09-03](/changelogs/2026-09-03-deprecated-boot-api-removed) - the deprecated boot API removed
