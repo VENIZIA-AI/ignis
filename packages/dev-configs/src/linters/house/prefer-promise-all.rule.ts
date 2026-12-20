@@ -76,7 +76,18 @@ export class PreferPromiseAllRule {
       return false;
     }
 
-    if (type === AstNodeTypes.IDENTIFIER) {
+    // A type is no value: only the expression under `!`, `as`, `satisfies` and `<T>x` is read.
+    if (type.startsWith('TS')) {
+      return (
+        PreferPromiseAllRule.TYPED_EXPRESSIONS.has(type) &&
+        PreferPromiseAllRule.touchesShared({
+          sourceCode,
+          node: AstNode.readField({ node, key: 'expression' }),
+        })
+      );
+    }
+
+    if (type === AstNodeTypes.IDENTIFIER || type === AstNodeTypes.PRIVATE_IDENTIFIER) {
       const name = AstNode.readField({ node, key: 'name' });
 
       return typeof name === 'string' && SHARED_RECEIVER.test(name);
@@ -90,6 +101,13 @@ export class PreferPromiseAllRule {
       });
     });
   }
+
+  private static readonly TYPED_EXPRESSIONS = new Set<string>([
+    'TSNonNullExpression',
+    'TSAsExpression',
+    'TSSatisfiesExpression',
+    'TSTypeAssertion',
+  ]);
 
   private static readonly FUNCTIONS = new Set<string>([
     AstNodeTypes.FUNCTION_DECLARATION,

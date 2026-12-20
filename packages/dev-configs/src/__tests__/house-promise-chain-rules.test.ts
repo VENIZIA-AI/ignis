@@ -721,6 +721,36 @@ describe('@venizia/prefer-promise-all', () => {
     ).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
+  test('counts a private member and a name under `!`, `as` and `satisfies`', () => {
+    const pair = (first: string, second: string) => {
+      return `class A { #tx; async f(tx, T) { const a = await ${first}; const b = await ${second}; return [a, b]; } }`;
+    };
+
+    expect(
+      counts([
+        pair('this.#tx.select(1)', 'this.#tx.select(2)'),
+        pair('tx!.select(1)', 'tx!.select(2)'),
+        pair('(tx as T).select(1)', '(tx as T).select(2)'),
+        pair('(tx satisfies T).select(1)', '(tx satisfies T).select(2)'),
+      ]),
+    ).toEqual([0, 0, 0, 0]);
+  });
+
+  test('does not read a name in a type', () => {
+    const pair = (first: string, second: string) => {
+      return `async function f(api, id) { const a = await ${first}; const b = await ${second}; return [a, b]; }`;
+    };
+
+    expect(
+      counts([
+        pair('api.get<Transaction>({ id: 1 })', 'api.get<Transaction>({ id: 2 })'),
+        pair('api.get({ id: 1 } as Transaction)', 'api.get({ id: 2 } as Transaction)'),
+        pair('api.get({ id: 1 } satisfies Connection)', 'api.get({ id: 2 } satisfies Connection)'),
+        pair('api.get<tx>(1)', 'api.get<tx>(2)'),
+      ]),
+    ).toEqual([1, 1, 1, 1]);
+  });
+
   test('still reports two calls that do not both go through a transaction', () => {
     const pair = (first: string, second: string) => {
       return `async function f(tx, options, order) { const a = await ${first}; const b = await ${second}; return [a, b]; }`;
