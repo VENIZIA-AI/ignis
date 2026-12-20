@@ -6,13 +6,13 @@ difficulty: intermediate
 
 # Comparison Operators
 
-Compares a field against a value: equality, inequality, and ordering.
+Comparison operators test a field against a value for equality, inequality, or ordering.
 
 | Operator | SQL | Meaning |
-|----------|-----|---------|
+|---|---|---|
 | `eq` | `=` / `IS NULL` | Equal to |
-| `ne` | `!=` / `IS NOT NULL` | Not equal to |
-| `neq` | `!=` / `IS NOT NULL` | Alias for `ne` |
+| `ne` | `<>` / `IS NOT NULL` | Not equal to |
+| `neq` | `<>` / `IS NOT NULL` | Alias for `ne` |
 | `gt` | `>` | Greater than |
 | `gte` | `>=` | Greater than or equal |
 | `lt` | `<` | Less than |
@@ -21,100 +21,91 @@ Compares a field against a value: equality, inequality, and ordering.
 ## eq
 
 ```typescript
-{ where: { status: { eq: 'active' } } }
+// filter.where value
+const where = { status: { eq: 'active' } };
 // SQL: WHERE "status" = 'active'
 ```
 
-**Notice:** the bare shorthand `{ status: 'active' }` (no operator key) means the same thing.
+The bare shorthand `{ status: 'active' }` (no operator key) produces the same SQL.
 
 **Edge cases:**
 - `{ eq: null }` compiles to `IS NULL`, never `= NULL`.
 - Bare array `{ field: [1, 2, 3] }` (no operator key) compiles to `IN (1, 2, 3)`.
-- An explicit `{ eq: [1, 2, 3] }` does not become `IN` - it compares the column to an array value.
+- Explicit `{ eq: [1, 2, 3] }` does not become `IN`. It compares the column to an array value.
 - Bare empty array `{ field: [] }` matches no rows (`WHERE false`).
 
 ## ne / neq
 
 ```typescript
-{ where: { status: { ne: 'deleted' } } }
-// SQL: WHERE "status" != 'deleted'
+// filter.where value
+const where = { status: { ne: 'deleted' } };
+// SQL: WHERE "status" <> 'deleted'
 ```
 
-**Notice:** `ne` and `neq` are the same operator under two names.
+`ne` and `neq` are the same operator under two names.
 
 **Edge cases:**
 - `{ ne: null }` compiles to `IS NOT NULL`.
 - SQL three-valued logic applies: a `NULL` field never matches `{ ne: value }`, because `NULL <> value` is UNKNOWN.
-- Add an `or` branch to include NULL rows: `{ or: [{ field: { ne: value } }, { field: null }] }`.
+- Add an `or` branch to include `NULL` rows: `{ or: [{ field: { ne: value } }, { field: null }] }`.
 
 ## gt
 
 ```typescript
-{ where: { price: { gt: 100 } } }
+// filter.where value
+const where = { price: { gt: 100 } };
 // SQL: WHERE "price" > 100
 ```
 
-**Notice:** works on numbers, dates, and strings (lexicographic comparison).
+Works on numbers, dates, and strings (lexicographic comparison).
 
 **Edge cases:**
-- `{ gt: null }` compiles to `"price" > NULL`, which is never true - no rows match.
-- Use `is`/`exists` instead to check for null.
+- `{ gt: null }` binds `NULL` as the operand (`"price" > $1` with `$1` = `NULL`), which is never true and matches no rows.
+- Use `is` or `exists` to check for `NULL`.
 - Combine with other operators in the same object: `{ gte: 18, lt: 65 }`.
 
 ## gte
 
 ```typescript
-{ where: { quantity: { gte: 10 } } }
+// filter.where value
+const where = { quantity: { gte: 10 } };
 // SQL: WHERE "quantity" >= 10
 ```
 
-**Notice:** inclusive of the boundary value.
-
-**Edge cases:**
-- Same null behavior as `gt`: `{ gte: null }` matches no rows.
+Inclusive of the boundary value. `{ gte: null }` matches no rows.
 
 ## lt
 
 ```typescript
-{ where: { stock: { lt: 5 } } }
+// filter.where value
+const where = { stock: { lt: 5 } };
 // SQL: WHERE "stock" < 5
 ```
 
-**Notice:** exclusive of the boundary value.
-
-**Edge cases:**
-- Same null behavior as `gt`: `{ lt: null }` matches no rows.
+Exclusive of the boundary value. `{ lt: null }` matches no rows.
 
 ## lte
 
 ```typescript
-{ where: { rating: { lte: 3 } } }
+// filter.where value
+const where = { rating: { lte: 3 } };
 // SQL: WHERE "rating" <= 3
 ```
 
-**Notice:** inclusive of the boundary value.
-
-**Edge cases:**
-- Same null behavior as `gt`: `{ lte: null }` matches no rows.
+Inclusive of the boundary value. `{ lte: null }` matches no rows.
 
 ## SQL operands
 
-In server code, an `eq` value or an `in` item can be a Drizzle `sql` fragment.
+In server code, an operator operand (such as an `eq` value or an `in` item) can be a Drizzle `sql` fragment.
 
-Its comparison is written inside its own brackets, so an operand holding `or`, a trailing `--` comment or another operator stays one condition beside the other keys of the `where`.
+`FilterBuilder`'s `toGroupedCondition` wraps every SQL-holding comparison as ``(${condition}\n)``. The trailing newline terminates any `--` line comment inside the fragment so it cannot swallow the rest of the query, and the parentheses keep operators such as `OR` inside one condition.
 
-A plain value, a column and a parameter are written as they were.
+This grouping applies to bare values (equality and bare-array `IN`) and to all operators except `inSql` and `ninSql` (which already stand in their own parentheses). The helper `holdsSQL` recurses into arrays at any depth and ignores Drizzle `Column`, `Param`, and `Placeholder` objects, so plain values, columns, and bound parameters are emitted unchanged.
 
-A request cannot send SQL: this applies to filters your own code builds.
+Requests cannot send SQL fragments; this applies only to filters your server code builds.
 
 ## See also
 
-- [Filter System Overview](./) - the `filter` shape and the full `where` operator table
-- [Range Operators](./range-operators) - `between`/`notBetween`, and the `gte`/`lte` equivalent shown above
-- [Quick Reference](./quick-reference) - every operator, one line each
-
-**Files:**
-
-- [`packages/connectors/src/relational/postgres/query/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/query/operators.ts) - `PostgresQueryOperators.FNS`, per-operator SQL builders
-- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder`, translates `TFilter` to Drizzle/SQL
-- [`packages/filter/src/common/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/operators.ts) - `QueryOperators` constants
+- [Filter System Overview](./): the `filter` shape and full `where` operator table
+- [Range Operators](./range-operators): `between` and `notBetween` as an alternative to `gte` and `lte`
+- [Quick Reference](./quick-reference): every operator on one page

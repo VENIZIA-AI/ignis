@@ -1,25 +1,25 @@
 ---
 title: Filter System
-description: Shape a query - which rows, which fields, what order, how much
+description: Shape a query with which rows, which fields, what order, and how many results to return
 difficulty: intermediate
 ---
 
 # Filter System
 
-Every repository read, update, and delete verb takes the same `filter` object. It picks rows (`where`), columns (`fields`), order (`order`), and how many (`limit`/`skip`).
+Every repository read, update, and delete verb takes the same `filter` object. It selects rows (`where`), columns (`fields`), sort order (`order`), and page size or offset (`limit`, `skip`, `offset`).
 
-The vocabulary ships as its own package, **`@venizia/ignis-filter`**. Applications on `@venizia/ignis` already get every name here re-exported from the core barrel, so nothing changes for them. Install it directly only when you want the filter language **without** the server framework - a browser or a Web Worker - since it resolves no node builtin and no server-only dependency:
+The filter vocabulary ships as **`@venizia/ignis-filter`**. Applications using `@venizia/ignis` already get every export re-exported from the core package. Install `@venizia/ignis-filter` directly only when you need the filter language without the server framework, such as in a browser or a Web Worker:
 
 ```typescript
 import { QueryOperators, Sorts, type TFilter } from '@venizia/ignis-filter';
 import { FilterSchema, WhereSchema } from '@venizia/ignis-filter/schemas';
 ```
 
-On a server take the schemas from `@venizia/ignis` instead: the ones on that subpath carry no OpenAPI metadata, so a route built on them documents nothing.
+On a server, import the schemas from `@venizia/ignis` instead. The subpath schemas carry no OpenAPI metadata, so routes built with them do not emit OpenAPI documentation.
 
 ## In one example
 
-`where` picks rows, `fields` picks columns, `order` sorts, `limit` bounds the result:
+`where` filters rows, `fields` picks columns, `order` sorts, and `limit` bounds the result:
 
 ```typescript
 import { postRepository } from '#src/repositories';
@@ -37,32 +37,32 @@ const posts = await postRepository.find({
 });
 ```
 
-`postRepository` is a `@repository({ model: Post, dataSource })`-bound repository. `Post`'s schema comes from `#src/schemas` - see [Models](/references/base/models) and [Repositories](../repositories/).
+`postRepository` is a `@repository({ model: Post, dataSource })`-bound repository whose `Post` schema comes from `#src/schemas`. See [Models](/references/base/models) and [Repositories](../repositories/).
 
 ```sql
 -- Equivalent SQL
 SELECT "id", "title", "rating", "published_at"
 FROM "post"
 WHERE "status" = 'published' AND ("featured" = true OR "rating" >= 4.5)
-ORDER BY "rating" DESC, "published_at" DESC
+ORDER BY "rating" DESC, "published_at" DESC, "id" ASC
 LIMIT 20
 ```
 
 ## How it works
 
-- **`TFilter` maps straight to SQL.** Every property corresponds to one clause of the generated query - see the table below.
-- **`where` takes a bare value or an operator object.** A bare value is implicit equality (`null` becomes `IS NULL`, an array becomes `IN`). An operator object keys into one of the operator families. A relational column refuses an object with a key that is no operator with a `400` that names the key and the column. A JSON or custom-type column compares an object with no operator key as a value; to compare one that has a key such as `in` or `is`, write `{ eq: object }`.
-- **Multiple `where` keys are an implicit AND.** A dot-notation key (`'metadata.path'`) targets a JSON/JSONB column instead of a top-level column, and accepts the same operators. IGNIS casts the operand automatically when it's a number.
-- **A model's `settings.query.filter` merges into every query for that model** - see [Default filter](#default-filter) below.
+- **`TFilter` maps directly to SQL.** Each property corresponds to one clause of the generated query.
+- **`where` accepts a bare value or an operator object.** A bare value is implicit equality (`null` becomes `IS NULL`, an array becomes `IN`). An operator object uses keys from the operator families below. On a relational column, an object containing any key that is not a valid operator fails with HTTP `400` naming the key and column. On a JSON or custom-type column, an object with no operator keys is compared as a value; to compare an object that happens to contain a key such as `in` or `is`, wrap it as `{ eq: object }`.
+- **Multiple `where` keys form an implicit `AND`.** A dot-notation key (`'metadata.path'`) targets a JSON or JSONB column instead of a top-level column and supports the same filter operators on PostgreSQL and SQLite.
+- **A model's `settings.query.filter` merges into every query for that model.** See [Default filter](#default-filter) below.
 
 | Filter property | SQL equivalent | Purpose |
 |---|---|---|
 | `where` | `WHERE` | Filter rows by conditions |
 | `fields` | `SELECT col1, col2` | Select specific columns |
 | `order` | `ORDER BY` | Sort results |
-| `limit` | `LIMIT` | Restrict the number of results |
-| `skip` / `offset` | `OFFSET` | Skip rows for pagination (aliases - `skip` wins if both are given) |
-| `include` | Separate relational query | Eager-load related rows ([Relations & Includes](../repositories/relations)) |
+| `limit` | `LIMIT` | Limit the number of results |
+| `skip` / `offset` | `OFFSET` | Skip rows for pagination (`skip` wins if both are set) |
+| `include` | Correlated subquery in the same statement (no `JOIN`) | Eager-load related rows ([Relations & Includes](../repositories/relations)) |
 
 ### The `where` operator families
 
@@ -71,105 +71,110 @@ LIMIT 20
 | Comparison | `eq`, `ne`/`neq`, `gt`, `gte`, `lt`, `lte` | `{ age: { gte: 18, lte: 65 } }` |
 | Null / presence | `is`, `isn`, `exists`, `notExists` | `{ deletedAt: null }` or `{ verifiedAt: { exists: true } }` |
 | List | `in`/`inq`, `nin` | `{ status: { inq: ['active', 'pending'] } }` |
-| Subquery (SQL) | `inSql`, `ninSql` | `` { id: { inSql: sql`SELECT ...` } } `` - code only, never from a request |
+| Subquery (SQL) | `inSql`, `ninSql` | `` { id: { inSql: sql`SELECT ...` } } `` (server code only) |
 | Range | `between`, `notBetween` | `{ score: { between: [40, 60] } }` |
 | Pattern | `like`, `nlike`, `ilike`, `nilike`, `regexp`, `iregexp` | `{ email: { ilike: '%@company.com' } }` |
 | Logical | `and`, `or`, `not` | `{ or: [{ role: 'admin' }, { role: 'moderator' }] }` |
 | Array (PostgreSQL) | `contains`, `containedBy`, `overlaps` | `{ tags: { contains: ['typescript'] } }` |
-| JSON path | comparison, null, list, range, and pattern operators, on a `'column.path'` key | `{ 'metadata.score': { gt: 80 } }` |
+| JSON path | comparison, null, list, range, and pattern operators on `'column.path'` | `{ 'metadata.score': { gt: 80 } }` |
 
-Full operator-by-operator tables, one line each, live on the [Quick Reference](./quick-reference) page.
+See [Quick Reference](./quick-reference) for one-line lookups of every operator and dialect difference.
 
 ### Timestamp and date values
 
-A filter that arrives over HTTP is JSON, which has no `Date`. On a relational column that Drizzle maps from a `Date` (`timestamp` and `date` in Postgres, `integer({ mode: 'timestamp' })` and `integer({ mode: 'timestamp_ms' })` in SQLite), the filter builder parses the value for every operator that takes one: the bare value, `eq`, `ne`, `neq`, `gt`, `gte`, `lt`, `lte`, `is`, `isn`, each element of `in`/`inq`/`nin`, both ends of `between`/`notBetween`, and the value inside `not`, `and` and `or`.
+HTTP JSON has no `Date` type. On a relational column that Drizzle maps from a `Date` (`timestamp` and `date` in PostgreSQL, `integer({ mode: 'timestamp' })` and `integer({ mode: 'timestamp_ms' })` in SQLite), the filter builder parses values for bare equality, `eq`, `ne`, `neq`, `gt`, `gte`, `lt`, `lte`, `is`, `isn`, each element of `in`/`inq`/`nin`, non-array operands of `in`/`inq`/`nin` (except `null`), both ends of `between`/`notBetween`, and nested values inside `not`, `and`, and `or`.
 
-| Value | Read as |
+| Value | Parsed as |
 |---|---|
-| `'2026-11-07'` | midnight UTC of that date |
-| `'2026-11-07T10:30:00Z'`, `'2026-11-07T17:30:00+07:00'` | that instant. The time needs `T` and `Z` or an offset; fractional seconds are allowed |
-| `1794009600000` | epoch milliseconds, in SQLite `timestamp` (seconds) columns too |
-| a `Date` | itself |
-| `null` | `IS NULL`, as before |
+| `'2026-11-07'` | Midnight UTC of that date |
+| `'2026-11-07T10:30Z'`, `'2026-11-07T10:30:00Z'`, `'2026-11-07T17:30:00+07:00'` | That instant (`T` and `Z` or `±HH:mm` required; seconds and fractional seconds are optional) |
+| `1794009600000` | Epoch milliseconds (also on SQLite `timestamp` columns stored in seconds) |
+| `Date` instance | Itself (unless invalid) |
+| `null` | `IS NULL` (or passed through as SQL `NULL` inside a list) |
 
-Anything else is refused with a `400` that names the table, the column and these forms: a locale string (`'11/07/2026'`), a word (`'tomorrow'`), a date that does not exist (`'2026-02-31'`), a date-time with no zone (the server's time zone would decide the instant), a numeric string, `NaN`, a boolean or an object. A column with its own storage type, such as `isoTimestamp`, or a `mode: 'string'` column, takes the string as written and is not converted. A JSON path (`'metadata.at'`) reads text or numbers, not a `Date`, and is not converted.
+Anything else fails with HTTP `400` naming the table, column, and accepted forms. Refused values include locale strings (`'11/07/2026'`), words (`'tomorrow'`), invalid calendar dates (`'2026-02-31'`), date-times without a time zone, numeric strings, `NaN`, `Infinity`, `-Infinity`, invalid `Date` instances, booleans, and objects.
+
+At the type level, `TIsoTimestamp` columns also accept `Date` values in `where`. At runtime, however, `DateOperand.isColumn` only converts columns whose Drizzle `dataType` is `'date'`, so columns with a custom driver mapping (such as `isoTimestamp`) or `mode: 'string'` pass string values through unchanged. JSON paths (`'metadata.at'`) read text or numbers and are not converted.
 
 ### Fields, order, and pagination
 
-- **`fields`** selects columns - an array, or a `{ field: true }` object (inclusion-only; `false` is ignored).
-- **`order`** takes `'field ASC'` / `'field DESC'` strings, including JSON paths.
-- **`limit`**, when omitted, resolves through `query.limit ?? model settings.query.limit.default ?? 10`. An explicit value above the model's `settings.query.limit.max` (default `1000`) throws before the query runs.
-- **`skip` / `offset`** both map to SQL `OFFSET`.
+- **`fields`** selects columns as an array or an inclusion-only `{ field: true }` object (`false` is ignored).
+- **`order`** takes `'field ASC'` or `'field DESC'` strings, including JSON paths.
+- **`limit`**, when omitted, resolves to `query.limit ?? settings.query.limit.default ?? 10`. Explicit values must be non-negative integers (`0` is allowed), and values above `settings.query.limit.max` (default `1000`) throw before the query runs.
+- **`skip` and `offset`** both map to SQL `OFFSET`.
+- **Hidden columns** are guarded on request filters: `RequestFilterGuard` rejects hidden columns in request `where`, `order`, and `include[].scope` with the same HTTP `400` `Column NOT FOUND` error as unknown columns (JSON paths are checked by their root column). Direct repository calls bypass this guard.
+- **Virtual columns** are read-only and cannot be used in `where` or `order`. Referencing one throws HTTP `400` (`Virtual column '<key>' is read-only: it cannot be used in 'where'|'order'`).
 
-### Unknown keys
+### Request validation and unknown keys
 
-A filter from a request has only these keys: `where`, `fields`, `include`, `order`, `limit`, `offset` and `skip`. An `include` entry has only `relation` and `scope`. Any other key, at any depth of `include`, is a `422` with the code `unrecognized_keys`, and `details.cause` says where it is:
+`FilterSchema` validates request filter payloads before they reach the repository:
+
+- **`limit`, `offset`, and `skip`** must be non-negative integers. Negative or fractional numbers are rejected.
+- **JSON string parsing** catches syntax errors and reports them as a validation issue instead of throwing a 500 `SyntaxError`. The custom text (`filter must be valid JSON` or `where must be valid JSON`) sits inside the nested `errors` of an `invalid_union` issue, so the HTTP `422` body shows only `Invalid input` with code `invalid_union`.
+- **Empty strings** parse to `{}` for `filter` and `undefined` for `where`.
+- **Nesting depth** is checked by `WhereDepthGuard` (`DEFAULT_MAX_WHERE_DEPTH = 20`) before the recursive `where` schema parses. A flat `where` has depth `1`; each nested `and` or `or` level adds `1`. Deeper payloads fail validation. The text `where is nested deeper than 20 levels` sits inside the nested `errors` of an `invalid_union` issue, so the HTTP `422` body shows only `Invalid input` with code `invalid_union`.
+- **Strict keys** reject unknown properties at any depth. A request `filter` allows only `where`, `fields`, `include`, `order`, `limit`, `offset`, and `skip`. An `include` entry allows only `relation` and `scope` (`shouldSkipDefaultFilter` is not on the wire schema). Any other key returns HTTP `422` with code `unrecognized_keys`, and `details.cause` lists each issue's `path` (`root` when empty), `message`, and `code`, plus `expected` and `received` when Zod supplies them:
 
 ```bash
-# a misspelt "where" is refused, not ignored
+# A misspelled "where" key is refused instead of ignored
 curl -g 'http://localhost:3000/api/posts?filter={"wher":{"id":1}}'
 # 422 { "message": "Unrecognized key: \"wher\"", "normalized": { "code": "unrecognized_keys", ... } }
 ```
 
-The keys inside `where` are column names, checked when the query is built. A search filter follows the same rule and has no `include`.
+Keys inside `where` are column names checked when the query is built. Search filters follow the same strict-key rule and do not support `include`.
 
 ### Default filter
 
 - **Applies automatically.** A model's `settings.query.filter` merges into every read, update, and delete for that model.
-- **AND-composes on collision.** When the default and the caller's filter constrain the same field, IGNIS AND-composes the two conditions instead of one replacing the other.
-- **No override.** A caller's `where` can only narrow the default: when both sides constrain a field, the two AND-compose, scalars included, so a caller cannot read the rows the default hides (`deletedAt: null`, `isDeleted: false`). A caller restating the default's value changes nothing. Server code that needs those rows passes `shouldSkipDefaultFilter: true`, which is not on the wire schema. The full collision table lives on the [Default Filter](./default-filter) page.
+- **AND-composes on collision.** When both the default filter and caller filter constrain the same field, IGNIS AND-composes both conditions instead of replacing either one.
+- **No caller override.** A caller's `where` can only narrow the default, so a client cannot read rows hidden by soft-delete or visibility defaults. Server code that needs those rows passes `shouldSkipDefaultFilter: true`, which is not exposed on the wire schema. See [Default Filter](./default-filter) for the full collision table.
 
 ```typescript
-import { model, BaseEntity } from '@venizia/ignis';
+import { postRepository } from '#src/repositories';
 import { postTable } from '#src/schemas';
+import { BaseEntity, model } from '@venizia/ignis';
 
 @model({
   settings: { query: { filter: { where: { isDeleted: false } } } },
 })
-export class Post extends BaseEntity<typeof Post.schema> {
+export class Post extends BaseEntity<typeof postTable> {
   static override schema = postTable;
 }
 
 await postRepository.find({ filter: { where: { status: 'published' } } });
-// WHERE "isDeleted" = false AND "status" = 'published' - different keys, both apply
+// WHERE "isDeleted" = false AND "status" = 'published'
 
 await postRepository.find({
   filter: { where: { status: 'published' } },
   options: { shouldSkipDefaultFilter: true },
 });
-// WHERE "status" = 'published' - default filter skipped entirely
+// WHERE "status" = 'published'
 ```
 
 ## Operators
 
-Each operator family and every long-form topic has its own page:
+Each operator family and filter topic has its own page:
 
 | Page | Covers |
 |---|---|
-| [Quick Reference](./quick-reference) | Every operator, one line each - the fast lookup |
+| [Quick Reference](./quick-reference) | Every operator on one page for fast lookup |
 | [Comparison Operators](./comparison-operators) | `eq`, `ne`/`neq`, `gt`, `gte`, `lt`, `lte` |
-| [Null Operators](./null-operators) | `is`, `isn`, direct `null`, `exists`/`notExists` |
-| [List Operators](./list-operators) | `in`/`inq`, `nin`, and the subquery operators `inSql`/`ninSql` |
+| [Null Operators](./null-operators) | `is`, `isn`, bare `null`, `exists`/`notExists` |
+| [List Operators](./list-operators) | `in`/`inq`, `nin`, and subquery operators `inSql`/`ninSql` |
 | [Range Operators](./range-operators) | `between`, `notBetween` |
 | [Pattern Matching](./pattern-matching) | `like`, `nlike`, `ilike`, `nilike`, `regexp`, `iregexp` |
-| [Logical Operators](./logical-operators) | Implicit/explicit `and`, `or`, `not`, empty-group semantics |
-| [Array Operators](./array-operators) | `contains`, `containedBy`, `overlaps` (PostgreSQL array columns) |
-| [JSON Filtering](./json-filtering) | Dot-path queries into JSON/JSONB columns |
+| [Logical Operators](./logical-operators) | Implicit/explicit `and`, `or`, `not`, empty groups, nesting limit |
+| [Array Operators](./array-operators) | `contains`, `containedBy`, `overlaps` (PostgreSQL only) |
+| [JSON Filtering](./json-filtering) | Dot-path queries into JSON/JSONB columns (PostgreSQL and SQLite) |
 | [Fields, Order & Pagination](./fields-order-pagination) | `fields`, `order`, `limit`/`skip`/`offset`, `settings.query.limit.default` |
-| [Default Filter](./default-filter) | `settings.query.filter`, the collision/narrowing law, `shouldSkipDefaultFilter` |
-| [Application Usage](./application-usage) | How a filter flows controller -> service -> repository |
-| [Use Case Gallery](./use-cases) | Real-world filters with the SQL they produce |
+| [Default Filter](./default-filter) | `settings.query.filter`, collision/narrowing rules, `shouldSkipDefaultFilter` |
+| [Application Usage](./application-usage) | How a filter flows from controller to service to repository |
+| [Use Case Gallery](./use-cases) | Real-world filters with generated SQL |
 | [Tips & Edge Cases](./tips) | Performance notes and common gotchas |
 
 ## See also
 
-- [Repositories](../repositories/) - the `find`/`count`/`updateBy`/`deleteBy` verbs that take a `filter`
-- [Models](/references/base/models) - `settings.query.filter` and `settings.properties.hidden`
-- [Building a CRUD API](/guides/tutorials/building-a-crud-api) - filters in a real endpoint
-- [Quick Reference Card](/references/quick-reference.md) - all IGNIS APIs on one page
-
-**Files:**
-
-- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder`, translates `TFilter` to Drizzle/SQL
-- [`packages/filter/src/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/types.ts) - `TFilter`/`TInclusion` types
-- [`packages/filter/src/common/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/operators.ts) - `QueryOperators`/`Sorts` constants
+- [Repositories](../repositories/): the `find`, `count`, `updateBy`, and `deleteBy` verbs that take a `filter`
+- [Models](/references/base/models): `settings.query.filter` and `settings.properties.hidden`
+- [Building a CRUD API](/guides/tutorials/building-a-crud-api): filters in a complete endpoint
+- [Quick Reference Card](/references/quick-reference): all IGNIS APIs on one page
