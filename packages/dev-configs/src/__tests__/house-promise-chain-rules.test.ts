@@ -95,7 +95,9 @@ const typeErrors = async (code: string): Promise<string[]> => {
   });
 
   try {
-    const diagnostics = await program.getSemanticDiagnostics(fileName);
+    const syntactic = await program.getSyntacticDiagnostics(fileName);
+    const semantic = await program.getSemanticDiagnostics(fileName);
+    const diagnostics = [...syntactic, ...semantic];
 
     return diagnostics.map((diagnostic) => {
       return `TS${diagnostic.code}: ${flattenDiagnosticMessage(diagnostic, '\n')}`;
@@ -259,7 +261,7 @@ describe('@venizia/no-await-promise-chain: the fix', () => {
     );
   });
 
-  test('the message says the const becomes a let only when the fix is made', () => {
+  test('with this rule alone, the message says the const becomes a let only when the fix is made', () => {
     const fixableCode = wrap('const v = await f().catch(() => null);');
     const notFixableCode = wrap('await f().catch(() => null);');
     const [fixable, notFixable] = LintFixture.batch({
@@ -389,7 +391,7 @@ describe('@venizia/no-await-promise-chain: the fix', () => {
     }
   });
 
-  test('a top-level declaration of a module is fixed; an exported one is not', () => {
+  test('with this rule alone, a top-level declaration of a module is fixed; an exported one is not', () => {
     const [held, exported, used] = fixChainOnly([
       'const value = await f().catch(() => null);\nexport { value };',
       'export const value = await f().catch(() => null);',
@@ -586,13 +588,16 @@ describe('@venizia/no-silent-catch', () => {
 
     expect(result?.fixed).toContain('} catch {');
     expect(ofRule({ findings: result?.remaining ?? [], ruleId: SILENT }).length).toBe(1);
+    // The snippet's own unused variable and function style come with the full preset; any other rule left behind fails here.
+    const WRAPPER_NOISE = ['no-unused-vars', 'func-style'];
+
     expect(
       (result?.remaining ?? [])
-        .filter((finding) => {
-          return finding.rule.startsWith('@venizia/');
-        })
         .map((finding) => {
           return finding.rule;
+        })
+        .filter((rule) => {
+          return !WRAPPER_NOISE.includes(rule);
         }),
     ).toEqual([SILENT]);
   });

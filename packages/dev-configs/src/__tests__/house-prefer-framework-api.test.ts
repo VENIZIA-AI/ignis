@@ -240,7 +240,7 @@ describe('@venizia/prefer-framework-api', () => {
         directory: 'src/hooks',
         rules: { [NAME]: 'error' },
         isolated: true,
-        project: manifest ? { 'package.json': JSON.stringify(manifest) } : {},
+        project: { 'package.json': manifest ? JSON.stringify(manifest) : null },
       });
 
       return (results[0]?.findings ?? []).length;

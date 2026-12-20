@@ -36,6 +36,17 @@ describe('LintFixture', () => {
     }).toThrow('does not parse');
   });
 
+  test('a project file set to null is taken away, so a project can have no package.json', () => {
+    const { fixed } = LintFixture.run({
+      files: { 'src/a.ts': 'export const a = 1;\n' },
+      project: { 'package.json': null },
+      rules: { '@venizia/blank-line-between-declarations': 'error' },
+      isolated: true,
+    });
+
+    expect(fixed['src/a.ts']).toBe('export const a = 1;\n');
+  });
+
   test('a finding is read with its rule, position and message', () => {
     const { findings } = LintFixture.run({
       files: { 'src/a.ts': 'export const a = await context.req.json<{ b: number }>();\n' },

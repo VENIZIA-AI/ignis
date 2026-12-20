@@ -25,10 +25,11 @@ export interface ILintResult {
 /** The built lint entry, which is what a project loads. */
 const LINTERS_ENTRY = resolve(__dirname, '..', '..', '..', 'dist', 'linters', 'index.js');
 
-const FINDING = /^(.+?):(\d+):(\d+): (error|warning) ([^:(]+)\(([^)]+)\): (.*)$/;
+/** A line of `--format=unix`: `path:line:column: message [Severity/plugin(rule)]`; a file that does not parse has no rule. */
+const FINDING = /^(.+?):(\d+):(\d+): (.*) \[(Error|Warning)(?:\/([^(\]]*)\(([^)]*)\))?\]$/;
 
-/** A line that names a place and a severity, whatever follows: with no rule in brackets it is a file that does not parse. */
-const PATH_LINE = /^.+?:\d+:\d+: (error|warning)\b/;
+/** A line that names a place, whatever follows: one `FINDING` cannot read is an output the fixture does not know. */
+const PATH_LINE = /^.+?:\d+:\d+: /;
 
 const MAX_FIX_PASSES = 10;
 
@@ -48,8 +49,8 @@ export class LintFixture {
     files: Record<string, string>;
     /** Rule settings of the user, applied last, like `rules` of `BaseLintConfig.create`. */
     rules?: Record<string, unknown>;
-    /** Other files of the project, for example `package.json` or `tsconfig.json`. */
-    project?: Record<string, string>;
+    /** Other files of the project, for example `package.json` or `tsconfig.json`; `null` takes a file the fixture writes away. */
+    project?: Record<string, string | null>;
     fix?: boolean;
     /** Run only the rules in `rules`, not the house preset: for a test that compares the exact text a fixer writes. */
     isolated?: boolean;
@@ -69,7 +70,11 @@ export class LintFixture {
       const projectFiles = Object.entries(opts.project ?? {});
 
       for (const [path, text] of projectFiles) {
-        write(path, text);
+        if (text === null) {
+          rmSync(join(root, path), { force: true });
+        } else {
+          write(path, text);
+        }
       }
 
       const entry = JSON.stringify(LINTERS_ENTRY);
@@ -118,7 +123,7 @@ export class LintFixture {
   static batch(opts: {
     codes: string[];
     rules?: Record<string, unknown>;
-    project?: Record<string, string>;
+    project?: Record<string, string | null>;
     fix?: boolean;
     isolated?: boolean;
     /** The preset a project extends. @default 'base' */
@@ -158,7 +163,7 @@ export class LintFixture {
   static named(opts: {
     codes: Record<string, string>;
     rules?: Record<string, unknown>;
-    project?: Record<string, string>;
+    project?: Record<string, string | null>;
     fix?: boolean;
     isolated?: boolean;
     /** The preset a project extends. @default 'base' */
@@ -217,6 +222,8 @@ export class LintFixture {
         '--config=lint.toml',
         'lint',
         '--no-script',
+        // One fixed form, whatever the environment: without it a CI run prints another one.
+        '--format=unix',
         ...(opts.fix ? ['--fix'] : []),
         ...opts.paths,
       ],
@@ -240,26 +247,25 @@ export class LintFixture {
 
     for (const text of lines) {
       const match = FINDING.exec(text);
-      const path = match?.[1];
+      const path = match?.[1]?.replace(`${opts.root}/`, '');
 
-      if (match && path !== undefined && path in found) {
-        const plugin = match[5] ?? '';
-        const name = match[6] ?? '';
-
+      if (match && path !== undefined && path in found && match[6] !== undefined) {
         found[path]?.push({
           line: Number(match[2]),
           column: Number(match[3]),
-          severity: match[4] ?? '',
-          rule: LintFixture.ruleName({ plugin, name }),
-          message: match[7] ?? '',
+          severity: (match[5] ?? '').toLowerCase(),
+          rule: LintFixture.ruleName({ plugin: match[6], name: match[7] ?? '' }),
+          message: match[4] ?? '',
         });
       }
     }
 
     for (const text of lines) {
-      if (PATH_LINE.test(text) && !FINDING.test(text)) {
+      const match = FINDING.exec(text);
+
+      if (PATH_LINE.test(text) && (match === null || match[6] === undefined)) {
         throw new Error(
-          `bun lint reported a line with no rule, a file that does not parse: ${text}`,
+          `bun lint reported a line with no rule, a file that does not parse, or in a form the fixture cannot read: ${text}`,
         );
       }
     }

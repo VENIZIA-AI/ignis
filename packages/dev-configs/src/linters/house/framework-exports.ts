@@ -224,7 +224,7 @@ export class FrameworkExports {
 
   /** What a declaration statement declares: a name and what it is. A statement that declares nothing a module exports gives none. */
   private static declaredBy(opts: {
-    statement: Oxc.Statement;
+    statement: Oxc.Statement | Oxc.ExportDefaultDeclarationKind;
   }): Array<{ name: string; type: TDeclarationType }> {
     const { statement } = opts;
 
@@ -255,6 +255,21 @@ export class FrameworkExports {
         return [];
       }
     }
+  }
+
+  /** The declaration an `export` or `export default` statement carries, or the statement itself. */
+  private static innerOf(opts: {
+    statement: Oxc.Statement;
+  }): Oxc.Statement | Oxc.ExportDefaultDeclarationKind {
+    const { statement } = opts;
+
+    if (statement.type === 'ExportDefaultDeclaration') {
+      return statement.declaration;
+    }
+
+    return statement.type === 'ExportNamedDeclaration' && statement.declaration
+      ? statement.declaration
+      : statement;
   }
 
   /**
@@ -296,7 +311,9 @@ export class FrameworkExports {
     const locals = new Map<string, TDeclarationType>();
 
     for (const statement of statements) {
-      const declared = FrameworkExports.declaredBy({ statement });
+      const declared = FrameworkExports.declaredBy({
+        statement: FrameworkExports.innerOf({ statement }),
+      });
 
       for (const { name, type } of declared) {
         // An interface merged with a class or a namespace of the same name has a value too.
@@ -307,8 +324,13 @@ export class FrameworkExports {
     for (const statement of statements) {
       if (statement.type === 'ExportAllDeclaration') {
         FrameworkExports.addExportAll({ parser, owner, file, statement, names, seen });
-      } else if (statement.type === 'ExportNamedDeclaration' && statement.declaration) {
-        const declared = FrameworkExports.declaredBy({ statement: statement.declaration });
+      } else if (
+        statement.type === 'ExportDefaultDeclaration' ||
+        (statement.type === 'ExportNamedDeclaration' && statement.declaration)
+      ) {
+        const declared = FrameworkExports.declaredBy({
+          statement: FrameworkExports.innerOf({ statement }),
+        });
 
         for (const { name, type } of declared) {
           names.set(name, locals.get(name) ?? type);

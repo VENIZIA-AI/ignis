@@ -207,6 +207,67 @@ describe('FrameworkExports', () => {
     expect(FrameworkExports.drainProblems()).toEqual([]);
   });
 
+  test('an exported declaration is a local too: it can be renamed by an export clause and merged with an interface', () => {
+    const root = mkdtempSync(join(tmpdir(), 'no-shadow-export-'));
+    roots.push(root);
+    const installed = join('node_modules', '@venizia', 'export-forms');
+    write({
+      root,
+      path: 'package.json',
+      content: JSON.stringify({ name: 'app', dependencies: { '@venizia/export-forms': '1.0.0' } }),
+    });
+    write({
+      root,
+      path: join(installed, 'package.json'),
+      content: JSON.stringify({
+        name: '@venizia/export-forms',
+        exports: { '.': { types: './dist/index.d.ts' } },
+      }),
+    });
+    write({
+      root,
+      path: join(installed, 'dist', 'index.d.ts'),
+      content:
+        'export interface IFoo {}\nexport { IFoo as IBar };\nexport declare class Merged {}\nexport interface Merged { a: number }\n',
+    });
+
+    const names = FrameworkExports.of({ directory: join(root, 'src') });
+
+    expect(names.has('IFoo')).toBe(true);
+    expect(names.has('IBar')).toBe(true);
+    expect(names.has('Merged')).toBe(false);
+  });
+
+  test('a default export with a name is read like a named one', () => {
+    const root = mkdtempSync(join(tmpdir(), 'no-shadow-default-'));
+    roots.push(root);
+    const installed = join('node_modules', '@venizia', 'default-forms');
+    write({
+      root,
+      path: 'package.json',
+      content: JSON.stringify({ name: 'app', dependencies: { '@venizia/default-forms': '1.0.0' } }),
+    });
+    write({
+      root,
+      path: join(installed, 'package.json'),
+      content: JSON.stringify({
+        name: '@venizia/default-forms',
+        exports: { '.': { types: './dist/index.d.ts' } },
+      }),
+    });
+    write({
+      root,
+      path: join(installed, 'dist', 'index.d.ts'),
+      content:
+        'export default interface IDefaulted {}\nexport default class Held {}\nexport interface Held { a: number }\n',
+    });
+
+    const names = FrameworkExports.of({ directory: join(root, 'src') });
+
+    expect(names.has('IDefaulted')).toBe(true);
+    expect(names.has('Held')).toBe(false);
+  });
+
   test('a declaration file that does not parse is one problem for its package, handed out once, and the run goes on', () => {
     const root = mkdtempSync(join(tmpdir(), 'no-shadow-broken-'));
     roots.push(root);
