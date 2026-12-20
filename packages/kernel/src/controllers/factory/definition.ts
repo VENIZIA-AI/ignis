@@ -33,22 +33,6 @@ type TResolvedResponseSchema<C, D extends z.ZodType> = C extends {
 
 /** Builds the route configs of a CRUD controller. Every method is an unbound static, so one calls another as `RouteConfigResolver.other(...)`, never `this.other(...)`. */
 export class RouteConfigResolver {
-  /** Path params always reach the validator as strings, so a number-typed id must be coerced before `z.number()` sees it - `OpenAPISchema.idParams` alone rejects `/accounts/7`. */
-  private static idPathParamsSchema(opts: { idType: TIdSchemaType }) {
-    const { idType } = opts;
-
-    if (idType !== 'number') {
-      return OpenAPISchema.idParams({ idType });
-    }
-
-    return z.object({
-      id: z.coerce.number().openapi({
-        param: { name: 'id', in: 'path', description: 'The unique id of the resource' },
-        examples: [1, 2, 3],
-      }),
-    });
-  }
-
   /**
    * The default body of a write route: the entity schema without the keys the entity stamps, and on
    * an update without `id` - the path or `where` names the rows. Zod strips a left-out key a client
@@ -94,7 +78,7 @@ export class RouteConfigResolver {
   >(opts: { config: C; idType: TIdSchemaType }) {
     const { config, idType } = opts;
 
-    return config?.request?.params ?? RouteConfigResolver.idPathParamsSchema({ idType });
+    return config?.request?.params ?? OpenAPISchema.idParams({ idType });
   }
 
   /** Creates conditional count response schema. */

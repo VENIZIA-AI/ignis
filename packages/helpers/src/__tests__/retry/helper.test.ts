@@ -1,5 +1,6 @@
 import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
+import { Execution } from '#src/modules/execution/index';
 import type { ILogger, TLogLevel } from '#src/modules/logger/index';
 import { Retry, RetryBackoffStrategies, RetryJitterModes } from '#src/modules/retry/index';
 import type { IRetryBackoffOptions } from '#src/modules/retry/index';
@@ -982,5 +983,44 @@ describe('Retry.until', () => {
     expect(caught).toBeInstanceOf(Error);
     expect((caught as Error).message).toMatch(/backoff.schedule/);
     expect(executions).toBe(0);
+  });
+});
+
+describe('Retry.isTimeout and Execution.withTimeout', () => {
+  const caughtFrom = async (opts: { call: () => Promise<never>; timeoutMs: number }) => {
+    try {
+      const result = await Execution.withTimeout({
+        call: opts.call,
+        timeout: { value: opts.timeoutMs, unit: DurationUnits.MILLISECOND },
+      });
+
+      return result;
+    } catch (error) {
+      return error;
+    }
+  };
+
+  test('the timeout error of Execution.withTimeout is a timeout', async () => {
+    const caught = await caughtFrom({
+      call: () => {
+        return new Promise<never>(() => {});
+      },
+      timeoutMs: 5,
+    });
+
+    expect(caught instanceof Error ? caught.message : '').toContain('Timed out');
+    expect(Retry.isTimeout(caught)).toBe(true);
+  });
+
+  test('an error the call itself throws is not a timeout', async () => {
+    const caught = await caughtFrom({
+      call: () => {
+        return Promise.reject(new Error('boom'));
+      },
+      timeoutMs: 1000,
+    });
+
+    expect(caught instanceof Error ? caught.message : '').toBe('boom');
+    expect(Retry.isTimeout(caught)).toBe(false);
   });
 });
