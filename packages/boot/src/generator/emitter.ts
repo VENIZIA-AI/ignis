@@ -3,7 +3,7 @@ import { ArtifactStereotypes, ArtifactTypes, type IScannedArtifact } from './com
 
 /** Renders the generated index: deterministic text, plain static imports, no IGNIS import - the object is type-checked where `registerArtifacts` receives it. */
 export class ArtifactIndexEmitter {
-  /** Mirrors `printWidth` in the root bunfig.toml `[fmt]` table. */
+  /** Mirrors `printWidth` in `.configs/formatters/fmt.toml`. */
   static readonly PRINT_WIDTH = 100;
 
   static readonly DEFAULT_EXPORT_NAME = 'GeneratedArtifacts';

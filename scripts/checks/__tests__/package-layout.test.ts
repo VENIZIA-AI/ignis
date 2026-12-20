@@ -48,10 +48,10 @@ describe('package layout', () => {
     expect(trackedRootOf({ name })).toEqual([...REQUIRED, ...(EXTRA_ROOT[name] ?? [])].sort());
   });
 
-  test('no bunfig.toml is tracked but the root one', () => {
+  test('no bunfig.toml is tracked', () => {
     const listed = Bun.spawnSync(['git', 'ls-files', '*bunfig.toml'], { cwd: ROOT }).stdout.toString();
 
-    expect(listed.trim().split('\n')).toEqual(['bunfig.toml']);
+    expect(listed.trim()).toBe('');
   });
 
   test.each(PACKAGES)('%s publishes the shared files list', async (name) => {

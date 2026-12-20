@@ -17,7 +17,7 @@ Renders the generated index: deterministic text, plain static imports, no IGNIS 
 
 ```ts
 export declare class ArtifactIndexEmitter {
-    /** Mirrors `printWidth` in the root bunfig.toml `[fmt]` table. */
+    /** Mirrors `printWidth` in `.configs/formatters/fmt.toml`. */
     static readonly PRINT_WIDTH = 100;
     static readonly DEFAULT_EXPORT_NAME = "GeneratedArtifacts";
     /** The first line of the file. */
