@@ -6,3 +6,7 @@ singleQuote = true
 arrowParens = "always"
 flavor = "oxfmt"
 ignorePatterns = ["migration/meta/**"]
+
+[fmt.sortImports]
+newlinesBetween = false
+groups = [["subpath", "internal"], ["builtin", "external"], ["parent", "sibling", "index"], "unknown"]

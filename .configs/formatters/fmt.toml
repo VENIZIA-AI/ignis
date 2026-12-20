@@ -6,3 +6,7 @@ printWidth = 100
 singleQuote = true
 arrowParens = "always"
 flavor = "oxfmt"
+
+[fmt.sortImports]
+newlinesBetween = false
+groups = [["subpath", "internal"], ["builtin", "external"], ["parent", "sibling", "index"], "unknown"]
