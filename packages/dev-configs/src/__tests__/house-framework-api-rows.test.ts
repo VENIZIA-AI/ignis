@@ -1,40 +1,19 @@
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Linter } from 'eslint';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import tseslint from 'typescript-eslint';
+import { describe, expect, test } from 'bun:test';
 import type { IFrameworkAPIPattern } from '../linters/house';
-import { houseEslintPlugin, PreferFrameworkAPIRule } from '../linters/house';
-import { houseConfigs } from './support/flat-configs';
+import { PreferFrameworkAPIRule } from '../linters/house';
+import { LintFixture } from './support/lint-fixture';
 
 const NAME = PreferFrameworkAPIRule.NAME;
 
-const roots: Array<string> = [];
-
-afterAll(() => {
-  for (const root of roots) {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
 /** A package folder whose manifest has this name and these dependencies. */
 const project = (opts: { name?: string; dependencies?: string[] }) => {
-  const root = mkdtempSync(join(tmpdir(), 'framework-rows-'));
   const dependencies = Object.fromEntries(
     (opts.dependencies ?? []).map((entry) => {
       return [entry, '1'];
     }),
   );
 
-  roots.push(root);
-  mkdirSync(join(root, 'src'));
-  writeFileSync(
-    join(root, 'package.json'),
-    JSON.stringify({ name: opts.name ?? 'app', dependencies }),
-  );
-
-  return root;
+  return { 'package.json': JSON.stringify({ name: opts.name ?? 'app', dependencies }) };
 };
 
 const IGNIS = project({ dependencies: ['@venizia/ignis'] });
@@ -43,35 +22,55 @@ const ARDOR = project({ dependencies: ['@venizia/ardor-react'] });
 
 const BARE = project({});
 
-const lint = (
-  code: string,
-  opts: {
-    root?: string;
-    entry?: Linter.RuleEntry;
-    hooks?: boolean;
-    ignore?: string[];
-    extra?: IFrameworkAPIPattern[];
-    file?: string;
-  } = {},
-) => {
-  const { root = IGNIS, entry, file = 'src/subject.ts', ...options } = opts;
+interface ILintOptions {
+  project?: Record<string, string>;
+  entry?: unknown;
+  hooks?: boolean;
+  ignore?: string[];
+  extra?: IFrameworkAPIPattern[];
+  /** The path of the one file, for a rule that reads it; the snippets of a list go to `src/case-N.ts`. */
+  file?: string;
+}
 
-  return new Linter({ cwd: root })
-    .verify(
-      code,
-      [
-        {
-          files: ['**/*.{ts,mts,js,mjs}'],
-          languageOptions: { parser: tseslint.parser as Linter.Parser },
-          plugins: { '@venizia': houseEslintPlugin },
-          rules: { [NAME]: entry ?? PreferFrameworkAPIRule.build(options) },
-        },
-      ],
-      { filename: join(root, file) },
-    )
-    .map((message) => {
-      return message.message;
-    });
+/** The messages of the rule for each snippet, in the order of the snippets, in one lint run. */
+const lintMany = (codes: string[], opts: ILintOptions = {}) => {
+  const { project: files = IGNIS, entry, file, ...options } = opts;
+  const paths = codes.map((_code, index) => {
+    return file ?? `src/case-${index}.ts`;
+  });
+  const result = LintFixture.run({
+    files: Object.fromEntries(
+      paths.map((path, index) => {
+        return [path, codes[index] ?? ''];
+      }),
+    ),
+    project: files,
+    rules: { [NAME]: entry ?? PreferFrameworkAPIRule.build(options) },
+    isolated: true,
+  });
+
+  return paths.map((path) => {
+    return (result.findings[path] ?? [])
+      .filter((finding) => {
+        return finding.rule === NAME;
+      })
+      .map((finding) => {
+        return finding.message;
+      });
+  });
+};
+
+const lint = (code: string, opts: ILintOptions = {}) => {
+  return lintMany([code], opts)[0] ?? [];
+};
+
+/** Each snippet with its messages, for a loop of expectations. */
+const each = (codes: string[], opts: ILintOptions = {}) => {
+  const results = lintMany(codes, opts);
+
+  return codes.map((code, index) => {
+    return { code, messages: results[index] ?? [] };
+  });
 };
 
 describe('@venizia/prefer-framework-api, rows outside React', () => {
@@ -79,7 +78,7 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     "Convert and default inside the read, not around it: `AppEnvs.get(key, { defaultValue: 'localhost' })`, or for a number `AppEnvs.get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue: 3000 })` (the defaults are examples). A blank value answers the default, and `Parser.toNumber` throws for a text that is not a number: `import { Parser } from '@venizia/ignis-helpers/core';`";
 
   test('a conversion or a literal fallback around an env read names the transform form', () => {
-    for (const code of [
+    const results = each([
       "const a = Number(AppEnvs.get('APP_ENV_A'));",
       "const a = Number(AppEnvs.get('APP_ENV_A') ?? 3000);",
       "const a = Number.parseInt(AppEnvs.getRequired('APP_ENV_A'), 10);",
@@ -88,13 +87,15 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
       "const a = Parser.toInteger({ input: AppEnvs.get('APP_ENV_A') ?? 3 });",
       "const a = AppEnvs.get('APP_ENV_A') ?? 'localhost';",
       "const a = AppEnvs.get<string>('APP_ENV_A') ?? '';",
-    ]) {
-      expect({ code, messages: lint(code) }).toEqual({ code, messages: [CONVERSION_MESSAGE] });
+    ]);
+
+    for (const { code, messages } of results) {
+      expect({ code, messages }).toEqual({ code, messages: [CONVERSION_MESSAGE] });
     }
   });
 
   test('a read that converts inside, or falls back to something computed, passes', () => {
-    for (const code of [
+    const results = each([
       "const a = AppEnvs.get('APP_ENV_A', { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue: 1 });",
       "const a = AppEnvs.get('APP_ENV_A', { defaultValue: 'localhost' });",
       "const a = AppEnvs.get('APP_ENV_A') ?? AppEnvs.get('APP_ENV_B');",
@@ -102,8 +103,10 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
       "const a = Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_A') });",
       "const a = Number(cache.get('a') ?? 1);",
       "const a = format(AppEnvs.get('APP_ENV_A'));",
-    ]) {
-      expect({ code, messages: lint(code) }).toEqual({ code, messages: [] });
+    ]);
+
+    for (const { code, messages } of results) {
+      expect({ code, messages }).toEqual({ code, messages: [] });
     }
   });
 
@@ -116,34 +119,38 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
   test('an env value compared with a boolean word names Parser.toBoolean', () => {
     const message =
       "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw, name: key })), defaultValue: false })` (`defaultValue` is what the old code answered for an unset key: `false` for `=== 'true'`, `true` for `!== 'false'`), not a comparison with `'true'` or `'false'`: `import { Parser } from '@venizia/ignis-helpers/core';`";
-
-    for (const code of [
+    const reported = each([
       "const a = AppEnvs.get('APP_ENV_A') === 'true';",
       "const a = AppEnvs.get('APP_ENV_A') !== 'false';",
       "const a = 'true' == applicationEnvironment.get('APP_ENV_A');",
       "const a = AppEnvs.get<string>('APP_ENV_A') != 'false';",
-    ]) {
-      expect(lint(code)).toEqual([message]);
-    }
-
-    for (const code of [
+    ]);
+    const passed = each([
       "const a = AppEnvs.get('APP_ENV_A') === 'yearly';",
       "const a = map.get('APP_ENV_A') === 'true';",
       "const a = AppEnvs.get('APP_ENV_A') === undefined;",
       "const a = Parser.toBoolean({ input: AppEnvs.get('APP_ENV_A') });",
       "const a = AppEnvs.get('APP_ENV_A', { transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw, name: 'APP_ENV_A' })), defaultValue: false });",
-    ]) {
-      expect(lint(code)).toEqual([]);
+    ]);
+
+    for (const { messages } of reported) {
+      expect(messages).toEqual([message]);
+    }
+
+    for (const { messages } of passed) {
+      expect(messages).toEqual([]);
     }
   });
 
   test('an APP_ENV_ read of process.env is reported', () => {
-    for (const code of [
+    const results = each([
       'const a = process.env.APP_ENV_PORT;',
       "const a = process.env['APP_ENV_PORT'];",
       'const a = process.env.APP_ENV_PORT ?? 3000;',
-    ]) {
-      expect(lint(code)).toEqual([
+    ]);
+
+    for (const { messages } of results) {
+      expect(messages).toEqual([
         "Read an `APP_ENV_` name with `AppEnvs.get(key)`, not `process.env`: `import { AppEnvs } from '@venizia/ignis-helpers';`",
       ]);
     }
@@ -158,36 +165,46 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
   });
 
   test('web storage is reported on a member of it', () => {
-    for (const code of [
-      "localStorage.getItem('a');",
-      "window.localStorage.setItem('a', 'b');",
-      "const a = sessionStorage['a'];",
-      "globalThis.sessionStorage.removeItem('a');",
-    ]) {
-      expect(lint(code, { root: ARDOR })).toEqual([
+    const results = each(
+      [
+        "localStorage.getItem('a');",
+        "window.localStorage.setItem('a', 'b');",
+        "const a = sessionStorage['a'];",
+        "globalThis.sessionStorage.removeItem('a');",
+      ],
+      { project: ARDOR },
+    );
+
+    for (const { messages } of results) {
+      expect(messages).toEqual([
         "Use `BrowserStorage` (or the `useStoredState` hook), not `localStorage` / `sessionStorage`: it never throws: `import { BrowserStorage } from '@venizia/ardor-kernel';`",
       ]);
     }
   });
 
   test('a localhost URL used as a fallback is reported', () => {
-    for (const code of [
-      "const a = url ?? 'http://localhost:3000/x';",
-      "const a = url || 'https://127.0.0.1';",
-      "function f(url = 'http://localhost') { return url; }",
-      "const a = { fallback: 'http://localhost:3001/#/x' };",
-      "const a = { defaultValue: 'http://127.0.0.1:54321' };",
-      'const a = url ?? `http://localhost:${port}`;',
-      "options.url ??= 'http://localhost:3000';",
-      "url ||= 'http://127.0.0.1';",
-    ]) {
-      expect(lint(code, { root: BARE })).toEqual([
+    const results = each(
+      [
+        "const a = url ?? 'http://localhost:3000/x';",
+        "const a = url || 'https://127.0.0.1';",
+        "function f(url = 'http://localhost') { return url; }",
+        "const a = { fallback: 'http://localhost:3001/#/x' };",
+        "const a = { defaultValue: 'http://127.0.0.1:54321' };",
+        'const a = url ?? `http://localhost:${port}`;',
+        "options.url ??= 'http://localhost:3000';",
+        "url ||= 'http://127.0.0.1';",
+      ],
+      { project: BARE },
+    );
+
+    for (const { messages } of results) {
+      expect(messages).toEqual([
         "Require the value instead, a `localhost` URL as a fallback is used wherever the setting is missing: `AppEnvs.getRequired(key)` (`import { AppEnvs } from '@venizia/ignis-helpers';`) or `RuntimeConfig.getRequired({ key })` (`import { RuntimeConfig } from '@venizia/ardor-kernel';`).",
       ]);
     }
   });
 
-  test.each([
+  const SILENT: [name: string, code: string][] = [
     ['another class', 'const is = error instanceof TypeError;'],
     ['process.argv', 'const a = process.argv;'],
     ['a name without the prefix', 'const a = process.env.PORT;'],
@@ -206,8 +223,19 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     ['a bare localhost host name', "const host = name ?? 'localhost';"],
     ['a host that only starts so', "const a = url ?? 'http://localhost.example.com';"],
     ['a later part of a template', 'const a = url ?? `${base}http://localhost`;'],
-  ])('says nothing on %s', (_, code) => {
-    expect([...lint(code), ...lint(code, { root: ARDOR })]).toEqual([]);
+  ];
+  const silentCodes = SILENT.map(([, code]) => {
+    return code;
+  });
+  const silentIgnis = lintMany(silentCodes);
+  const silentArdor = lintMany(silentCodes, { project: ARDOR });
+
+  test.each(
+    SILENT.map(([name], index) => {
+      return [name, index] as const;
+    }),
+  )('says nothing on %s', (_name, index) => {
+    expect([...(silentIgnis[index] ?? []), ...(silentArdor[index] ?? [])]).toEqual([]);
   });
 
   const proxy = "const a = { target: url ?? 'http://localhost:3000' };";
@@ -219,7 +247,7 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     '.configs/builders/dev-server.ts',
     'packages/web/.configs/builders/vite/proxy.ts',
   ])('a localhost fallback in %s, a dev tool configuration, is left alone', (file) => {
-    expect(lint(proxy, { root: BARE, file })).toEqual([]);
+    expect(lint(proxy, { project: BARE, file })).toEqual([]);
   });
 
   test.each([
@@ -228,7 +256,7 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     '.configs/lints/eslint.config.mjs',
     'src/my-vite.config.ts',
   ])('a localhost fallback in %s is still reported', (file) => {
-    expect(lint(proxy, { root: BARE, file })).toHaveLength(1);
+    expect(lint(proxy, { project: BARE, file })).toHaveLength(1);
   });
 
   test('a dev tool configuration still gets the other rows', () => {
@@ -251,9 +279,9 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     const code =
       "const a = process.env.APP_ENV_PORT; const b = error instanceof ApplicationError; localStorage.getItem('a');";
 
-    expect(lint(code, { root: BARE })).toEqual([]);
-    expect(lint(code, { root: IGNIS })).toHaveLength(2);
-    expect(lint(code, { root: ARDOR })).toHaveLength(1);
+    expect(lint(code, { project: BARE })).toEqual([]);
+    expect(lint(code, { project: IGNIS })).toHaveLength(2);
+    expect(lint(code, { project: ARDOR })).toHaveLength(1);
   });
 
   test('the package that owns the API is not reported', () => {
@@ -262,8 +290,10 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
       dependencies: ['@venizia/ignis-inversion'],
     });
 
-    expect(lint('const a = process.env.APP_ENV_PORT;', { root: owner })).toEqual([]);
-    expect(lint('const a = error instanceof ApplicationError;', { root: owner })).toHaveLength(1);
+    expect(lint('const a = process.env.APP_ENV_PORT;', { project: owner })).toEqual([]);
+    expect(lint('const a = error instanceof ApplicationError;', { project: owner })).toHaveLength(
+      1,
+    );
   });
 
   test('hooks: false leaves the hook rows out and keeps these', () => {
@@ -279,8 +309,10 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
       dependencies: ['@venizia/ignis-helpers'],
     });
 
-    expect(lint('const a = error instanceof ApplicationError;', { root: inversion })).toEqual([]);
-    expect(lint('const a = process.env.APP_ENV_PORT;', { root: inversion })).toHaveLength(1);
+    expect(lint('const a = error instanceof ApplicationError;', { project: inversion })).toEqual(
+      [],
+    );
+    expect(lint('const a = process.env.APP_ENV_PORT;', { project: inversion })).toHaveLength(1);
   });
 
   test('ignore takes the id of a row', () => {
@@ -298,30 +330,56 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
   ];
 
   test('extra adds an import row: static, dynamic, not a type', () => {
-    expect(lint("import pad from 'left-pad';", { extra })).toEqual(['Use `padStart`.']);
-    expect(lint("const pad = import('left-pad');", { extra })).toEqual(['Use `padStart`.']);
-    expect(lint("import type { Pad } from 'left-pad';", { extra })).toEqual([]);
-    expect(lint("import { type Pad } from 'left-pad';", { extra })).toEqual([]);
-    expect(lint("import pad from 'right-pad';", { extra })).toEqual([]);
+    const [staticImport, dynamicImport, typeImport, inlineType, other] = lintMany(
+      [
+        "import pad from 'left-pad';",
+        "const pad = import('left-pad');",
+        "import type { Pad } from 'left-pad';",
+        "import { type Pad } from 'left-pad';",
+        "import pad from 'right-pad';",
+      ],
+      { extra },
+    );
+
+    expect(staticImport).toEqual(['Use `padStart`.']);
+    expect(dynamicImport).toEqual(['Use `padStart`.']);
+    expect(typeImport).toEqual([]);
+    expect(inlineType).toEqual([]);
+    expect(other).toEqual([]);
   });
 
   test('extra adds a selector row, next to a visitor of the same node', () => {
-    expect(lint('const a = thing.legacy;', { extra })).toEqual(['Old.']);
-    expect(lint('const a = process.env.APP_ENV_PORT;', { extra })).toHaveLength(1);
+    const [legacy, env] = lintMany(
+      ['const a = thing.legacy;', 'const a = process.env.APP_ENV_PORT;'],
+      { extra },
+    );
+
+    expect(legacy).toEqual(['Old.']);
+    expect(env).toHaveLength(1);
   });
 
-  test('houseConfigs turns the rule on, and off in tests', () => {
-    const levels = houseConfigs.flatMap((config) => {
-      const entry = config.rules?.[NAME];
+  test('the presets turn the rule on, and off in tests', () => {
+    const code = 'const a = process.env.APP_ENV_PORT;\n';
 
-      return entry === undefined ? [] : [[config.files, Array.isArray(entry) ? entry[0] : entry]];
-    });
+    for (const preset of ['base', 'react'] as const) {
+      const result = LintFixture.run({
+        files: { 'src/a.ts': code, 'src/__tests__/a.test.ts': code },
+        project: IGNIS,
+        preset,
+      });
+      const levelsOf = (file: string) => {
+        return (result.findings[file] ?? [])
+          .filter((finding) => {
+            return finding.rule === NAME;
+          })
+          .map((finding) => {
+            return finding.severity;
+          });
+      };
 
-    expect(
-      levels.map(([, level]) => {
-        return level;
-      }),
-    ).toEqual(['error', 'off']);
+      expect(levelsOf('src/a.ts'), preset).toEqual(['error']);
+      expect(levelsOf('src/__tests__/a.test.ts'), preset).toEqual([]);
+    }
   });
 });
 
@@ -393,16 +451,36 @@ describe('@venizia/prefer-framework-api, the reuse rows', () => {
     },
   ];
 
-  test.each(ROWS)('$name is reported, and its allowed form is not', ({ hit, pass, message }) => {
-    const messages = lint(hit);
+  const hits = lintMany(
+    ROWS.map((row) => {
+      return row.hit;
+    }),
+  );
+  const passes = lintMany(
+    ROWS.map((row) => {
+      return row.pass;
+    }),
+  );
+  const inOwner = lintMany(
+    ROWS.map((row) => {
+      return row.hit;
+    }),
+    { project: HELPERS },
+  );
+  const indexed = ROWS.map((row, index) => {
+    return { ...row, index };
+  });
+
+  test.each(indexed)('$name is reported, and its allowed form is not', ({ message, index }) => {
+    const messages = hits[index] ?? [];
 
     expect(messages).toHaveLength(1);
     expect(messages[0]).toStartWith(message);
-    expect(lint(pass)).toEqual([]);
+    expect(passes[index]).toEqual([]);
   });
 
-  test.each(ROWS)('$name is not reported in the package that writes the API', ({ hit }) => {
-    expect(lint(hit, { root: HELPERS })).toEqual([]);
+  test.each(indexed)('$name is not reported in the package that writes the API', ({ index }) => {
+    expect(inOwner[index]).toEqual([]);
   });
 
   test('a parse of an env read is reported once, by env-read-conversion', () => {
