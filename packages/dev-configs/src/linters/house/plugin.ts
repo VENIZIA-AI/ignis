@@ -1,4 +1,5 @@
 import type { ILintPlugin } from '../lint-types';
+import { ArrowBodyStyleRule } from './arrow-body-style.rule';
 import { BlankLineBetweenDeclarationsRule } from './blank-line-between-declarations.rule';
 import { HOUSE_PLUGIN_NAMESPACE } from './common';
 import { ConstClassValuesRule } from './const-class-values.rule';
@@ -34,6 +35,7 @@ import { ZodSchemaConventionRule } from './zod-schema-convention.rule';
 export const houseEslintPlugin: ILintPlugin = {
   meta: { name: `${HOUSE_PLUGIN_NAMESPACE}/eslint-plugin` },
   rules: {
+    'arrow-body-style': ArrowBodyStyleRule.RULE,
     'const-class-values': ConstClassValuesRule.RULE,
     'effect-cleanup-consistency': EffectCleanupConsistencyRule.RULE,
     'max-params-own': MaxParamsOwnRule.RULE,
