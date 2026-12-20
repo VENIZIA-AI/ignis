@@ -185,7 +185,7 @@ export class FrameworkAPIPatterns {
       id: 'parse-number',
       match: { type: 'selector', selector: PARSE_CONVERSIONS },
       message:
-        "Use `Parser.toInteger({ input })` or `Parser.toFloat({ input })`, which refuse a text that is not a number instead of returning `NaN`: `import { Parser } from '@venizia/ignis-helpers/core';`",
+        "Use `Parser.toNumber({ input })` for `parseFloat`, and for `parseInt` `Parser.toInteger({ input })`, which rounds (`'12.7'` is 13), or `Math.trunc(Parser.toNumber({ input }))`, which cuts (12). They refuse a text that is not a number instead of returning `NaN`: `import { Parser } from '@venizia/ignis-helpers/core';`",
       dependsOn: '@venizia/ignis',
       owner: '@venizia/ignis-helpers',
     },

@@ -347,19 +347,19 @@ describe('@venizia/prefer-framework-api, the reuse rows', () => {
       name: 'parseInt without a radix',
       hit: 'const a = parseInt(text);',
       pass: 'const a = parseInt(hex, 16);',
-      message: 'Use `Parser.toInteger({ input })`',
+      message: 'Use `Parser.toNumber({ input })`',
     },
     {
       name: 'Number.parseFloat',
       hit: 'const a = Number.parseFloat(text);',
-      pass: 'const a = Parser.toFloat({ input: text });',
-      message: 'Use `Parser.toInteger({ input })`',
+      pass: 'const a = Parser.toNumber({ input: text });',
+      message: 'Use `Parser.toNumber({ input })`',
     },
     {
       name: 'parseInt with radix 10',
       hit: 'const a = Number.parseInt(text, 10);',
       pass: 'const a = Number.parseInt(octal, 8);',
-      message: 'Use `Parser.toInteger({ input })`',
+      message: 'Use `Parser.toNumber({ input })`',
     },
     {
       name: 'fetch',
