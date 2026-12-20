@@ -40,8 +40,7 @@ export class AesEngine {
     const encrypted = await crypto.subtle.encrypt(
       AesEngine.getParams({ algorithm, iv }),
       cryptoKey,
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Web Crypto types its input as a view on an ArrayBuffer; a copy to prove it would cost every call
-      plain as TBytes,
+      AesEngine.toBytes({ bytes: plain, name: 'plain' }),
     );
     const sealed = new Uint8Array(encrypted);
 
@@ -82,8 +81,7 @@ export class AesEngine {
     const decrypted = await crypto.subtle.decrypt(
       AesEngine.getParams({ algorithm, iv }),
       cryptoKey,
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Web Crypto types its input as a view on an ArrayBuffer; a copy to prove it would cost every call
-      input as TBytes,
+      AesEngine.toBytes({ bytes: input, name: 'input' }),
     );
 
     return new Uint8Array(decrypted);
@@ -106,12 +104,28 @@ export class AesEngine {
 
     return crypto.subtle.importKey(
       'raw',
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Web Crypto types its input as a view on an ArrayBuffer; a copy to prove it would cost every call
-      key as TBytes,
+      AesEngine.toBytes({ bytes: key, name: 'key' }),
       { name: AesEngine.getName({ algorithm }) },
       false,
       [usage],
     );
+  }
+
+  /** Web Crypto takes a view on an `ArrayBuffer`, never on a `SharedArrayBuffer`: one check, no copy. */
+  private static toBytes(opts: { bytes: Uint8Array; name: string }): TBytes {
+    const { bytes, name } = opts;
+
+    if (!AesEngine.isArrayBacked(bytes)) {
+      throw getError({
+        message: `[AesEngine][toBytes] ${name} must not be backed by a SharedArrayBuffer`,
+      });
+    }
+
+    return bytes;
+  }
+
+  private static isArrayBacked(bytes: Uint8Array): bytes is TBytes {
+    return bytes.buffer instanceof ArrayBuffer;
   }
 
   private static getName(opts: { algorithm: AESAlgorithmType }): TAesCipherName {
@@ -127,8 +141,11 @@ export class AesEngine {
         throw getError({ message: '[AesEngine][getParams] The GCM IV must not be empty' });
       }
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Web Crypto types its input as a view on an ArrayBuffer; a copy to prove it would cost every call
-      return { name: 'AES-GCM', iv: iv as TBytes, tagLength: TAG_BITS };
+      return {
+        name: 'AES-GCM',
+        iv: AesEngine.toBytes({ bytes: iv, name: 'iv' }),
+        tagLength: TAG_BITS,
+      };
     }
 
     if (iv.length !== IV_BYTES) {
@@ -137,7 +154,6 @@ export class AesEngine {
       });
     }
 
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Web Crypto types its input as a view on an ArrayBuffer; a copy to prove it would cost every call
-    return { name: 'AES-CBC', iv: iv as TBytes };
+    return { name: 'AES-CBC', iv: AesEngine.toBytes({ bytes: iv, name: 'iv' }) };
   }
 }
