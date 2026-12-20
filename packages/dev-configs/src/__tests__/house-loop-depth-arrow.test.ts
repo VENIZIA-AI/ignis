@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { ArrowBodyStyleRule } from '../linters/house';
 import { LintFixture } from './support/lint-fixture';
 
 const LOOP = '@venizia/no-call-in-loop-head';
@@ -64,10 +65,10 @@ describe('max-depth and arrow-body-style in the house configs', () => {
   });
 
   test('an arrow takes a block and an explicit return, and --fix writes it', () => {
-    const [finding] = found({ name: 'arrow', ruleId: 'arrow-body-style' });
+    const [finding] = found({ name: 'arrow', ruleId: ArrowBodyStyleRule.NAME });
 
     expect(finding?.severity).toBe('error');
     expect(result('arrow').fixed).toContain('return x * 2');
-    expect(remaining({ name: 'arrow', ruleId: 'arrow-body-style' })).toEqual([]);
+    expect(remaining({ name: 'arrow', ruleId: ArrowBodyStyleRule.NAME })).toEqual([]);
   });
 });

@@ -80,5 +80,5 @@ lint:
 	@$(BUN_FMT) --check $(FMT_GLOB) $(LINT_IGNORE_FLAGS)
 
 lint-fix:
-	@$(BUN_LINT) --fix --rule=arrow-body-style:off $(LINT_IGNORE_FLAGS) .
+	@$(BUN_LINT) --fix $(LINT_IGNORE_FLAGS) .
 	@$(BUN_FMT) $(FMT_GLOB) $(LINT_IGNORE_FLAGS)

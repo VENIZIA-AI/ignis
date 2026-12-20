@@ -7,9 +7,13 @@ description: "Every export of @venizia/dev-configs/linters, from the built decla
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-62 exports, 62 with TSDoc.
+63 exports, 63 with TSDoc.
 
 The declarations are on 2 pages; each export below links to its own.
+
+## `ArrowBodyStyleRule`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#arrowbodystylerule)
 
 ## `BaseLintConfig`
 
@@ -173,7 +177,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 ## `PreferPromiseAllRule`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#preferpromiseallrule)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#preferpromiseallrule)
 
 ## `PreferSharedValueTypesRule`
 

@@ -12,8 +12,9 @@ generated:
 
 ## dev-configs
 
-### `@venizia/dev-configs` (65)
+### `@venizia/dev-configs` (66)
 
+- `ArrowBodyStyleRule` class
 - `BaseLintConfig` class
 - `BlankLineBetweenDeclarationsRule` class
 - `BrowserLintConfig` class
@@ -86,8 +87,9 @@ generated:
 - `TBunCompilerBuildOptions` type
 - `TBunCompilerCompileOptions` type
 
-### `@venizia/dev-configs/linters` (62)
+### `@venizia/dev-configs/linters` (63)
 
+- `ArrowBodyStyleRule` class
 - `BaseLintConfig` class
 - `BlankLineBetweenDeclarationsRule` class
 - `BrowserLintConfig` class
