@@ -7,7 +7,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-0 exports, 0 with TSDoc. 66 more are re-exported from other entries (listed at the end).
+0 exports, 0 with TSDoc. 67 more are re-exported from other entries (listed at the end).
 
 ## Re-exported
 
@@ -56,6 +56,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 - `PreferPromiseAllRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `PreferSharedValueTypesRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `PreferTNullableRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
+- `ReactImportFirstRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `ReactLintConfig` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `RestrictExecutionCallSitesRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `RuleSeverities` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)

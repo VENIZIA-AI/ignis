@@ -96,6 +96,30 @@ export declare class PreferTNullableRule {
 
 Source: `packages/dev-configs/src/linters/house/prefer-tnullable.rule.ts`
 
+## `ReactImportFirstRule`
+
+*class*
+
+`@venizia/react-import-first`. In a file that imports React, `import React from 'react'` (or `import * as React`)
+is the first statement after the directives, and one blank line follows it. In a test file, the side-effect imports
+that open the file (a DOM setup, `reflect-metadata`) may come before it. The blank line follows the last of the imports from `react` that sit
+together from React on, as the formatter keeps them together. The fix moves the import to the top; it does nothing
+when any other side-effect import comes before React (moving React past it would change the load order), when a
+comment stands above the first statement or the React import, or when the React line is shared with a comment or a
+statement.
+
+```ts
+export declare class ReactImportFirstRule {
+    static readonly NAME = "@venizia/react-import-first";
+    static readonly RULE: ILintRule;
+    static build(opts?: {
+        severity?: TLintSeverity;
+    }): TLintSeverity;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/react-import-first.rule.ts`
+
 ## `ReactLintConfig`
 
 *class*

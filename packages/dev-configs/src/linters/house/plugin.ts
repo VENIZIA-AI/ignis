@@ -26,6 +26,7 @@ import { PreferHTTPMethodRule } from './prefer-http-method.rule';
 import { PreferPromiseAllRule } from './prefer-promise-all.rule';
 import { PreferSharedValueTypesRule } from './prefer-shared-value-types.rule';
 import { PreferTNullableRule } from './prefer-tnullable.rule';
+import { ReactImportFirstRule } from './react-import-first.rule';
 import { RestrictExecutionCallSitesRule } from './restrict-execution-call-sites.rule';
 import { StaticExecutionReasonRule } from './static-execution-reason.rule';
 import { TypedRouteContextRule } from './typed-route-context.rule';
@@ -46,6 +47,7 @@ export const houseEslintPlugin: ILintPlugin = {
     'no-inline-await': NoInlineAwaitRule.RULE,
     'blank-line-between-declarations': BlankLineBetweenDeclarationsRule.RULE,
     'no-leaked-render': NoLeakedRenderRule.RULE,
+    'react-import-first': ReactImportFirstRule.RULE,
     'no-new-error': NoNewErrorRule.RULE,
     'no-parent-import': NoParentImportRule.RULE,
     'no-return-await': NoReturnAwaitRule.RULE,

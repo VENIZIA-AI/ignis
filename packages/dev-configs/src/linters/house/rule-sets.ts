@@ -26,6 +26,7 @@ import { PreferHTTPMethodRule } from './prefer-http-method.rule';
 import { PreferPromiseAllRule } from './prefer-promise-all.rule';
 import { PreferSharedValueTypesRule } from './prefer-shared-value-types.rule';
 import { PreferTNullableRule } from './prefer-tnullable.rule';
+import { ReactImportFirstRule } from './react-import-first.rule';
 import { StaticExecutionReasonRule } from './static-execution-reason.rule';
 import { TypedRouteContextRule } from './typed-route-context.rule';
 import { ZodSchemaConventionRule } from './zod-schema-convention.rule';
@@ -132,6 +133,7 @@ export class HouseRuleSet {
         files: SOURCE_FILES,
         rules: {
           [NoAsyncHookCallbackRule.NAME]: NoAsyncHookCallbackRule.build(),
+          [ReactImportFirstRule.NAME]: ReactImportFirstRule.build(),
           [EffectCleanupConsistencyRule.NAME]: EffectCleanupConsistencyRule.build(),
           [PreferFrameworkAPIRule.NAME]: PreferFrameworkAPIRule.build({ hooks: true }),
         },

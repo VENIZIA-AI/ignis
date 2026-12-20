@@ -22,6 +22,7 @@ export * from './no-unit-suffixed-quantity.rule';
 export * from './padding-line-between-statements.rule';
 export * from './prefer-execution-sleep.rule';
 export * from './prefer-framework-api.rule';
+export * from './react-import-first.rule';
 export * from './prefer-http-method.rule';
 export * from './prefer-promise-all.rule';
 export * from './prefer-shared-value-types.rule';

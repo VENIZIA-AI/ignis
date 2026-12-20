@@ -7,7 +7,7 @@ description: "Every export of @venizia/dev-configs/linters, from the built decla
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-63 exports, 63 with TSDoc.
+64 exports, 64 with TSDoc.
 
 The declarations are on 2 pages; each export below links to its own.
 
@@ -186,6 +186,10 @@ The declarations are on 2 pages; each export below links to its own.
 ## `PreferTNullableRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#prefertnullablerule)
+
+## `ReactImportFirstRule`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#reactimportfirstrule)
 
 ## `ReactLintConfig`
 
