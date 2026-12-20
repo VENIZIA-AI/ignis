@@ -82,7 +82,7 @@ IGNIS 0.5.1 makes the kernel usable from a browser app: the base classes and `Ar
 - **The lint script fails on a warning again** `lint-denies-warnings` (`@venizia/dev-configs`): the `lint` script of the app, lib and shared presets and the one `devz codemod lint-scripts` writes now end with `--max-warnings=0`, as `devz lint` failed on a warning. A project that ran the codemod from 0.5.1-7 or earlier adds the flag to `lint` by hand (a second run skips it); `lint:fix` stays without it.
 - **`devz codemod lint-scripts` writes the three-line lint config** `codemod-writes-lint-config` (`@venizia/dev-configs`): a package with no `.configs/linters/lint.toml` now gets one that points at `.configs/linters/oxlint.config.ts`, and that file (an import of `BaseLintConfig`, `BrowserLintConfig` or `ReactLintConfig` and `create()`) when it is missing too, in place of a `lint.toml` with a `node_modules/...` path. Files that exist are never touched; a project that already ran the codemod keeps the old path, which still works.
 - **`bun fmt` sorts imports in the app preset** `fmt-sort-imports` (`@venizia/ignis`): `.configs/formatters/fmt.toml` in the app preset and examples now includes `[fmt.sortImports]`.
-  - Order: `#src` and `@/` first, then `node:` builtins and external packages, then relative imports (no blank lines between groups).
+  - Order: `react`, `react-dom` and their subpaths first, then `#src` and `@/`, then `node:` builtins and external packages, then relative imports (no blank lines between groups). A side-effect import such as `import 'reflect-metadata'` keeps its place above them: nothing moves across it.
   - Leave one blank line between a file-header comment and the first import, or `bun fmt` treats it as that import's comment and moves it.
   - Reaches new projects created from the preset only; existing projects keep their `.configs/formatters/fmt.toml`.
   - To enable in an existing project, add the block below to `.configs/formatters/fmt.toml` and run `bun run fmt` in its own commit (delete the block and run `bun run fmt` to turn it off):
@@ -91,6 +91,7 @@ IGNIS 0.5.1 makes the kernel usable from a browser app: the base classes and `Ar
   [fmt.sortImports]
   newlinesBetween = false
   groups = [
+    "react",
     [
       "subpath",
       "internal",
@@ -106,6 +107,10 @@ IGNIS 0.5.1 makes the kernel usable from a browser app: the base classes and `Ar
     ],
     "unknown",
   ]
+
+  [[fmt.sortImports.customGroups]]
+  groupName = "react"
+  elementNamePattern = ["react", "react-dom", "react-dom/**", "react/**"]
   ```
 - **IGNIS no longer ships or needs a `bunfig.toml`** `no-bunfig` (`@venizia/ignis`, `@venizia/dev-configs`): test preloads live in package, example and preset `"test"` scripts via `--preload @venizia/dev-configs/testing/tmpdir-preload`.
   - The `@venizia/dev-configs/testing/tmpdir-preload` export is unchanged.
