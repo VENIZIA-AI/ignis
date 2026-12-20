@@ -160,10 +160,15 @@ describe('@venizia/react-import-first: siblings from react and the formatter', (
     expect(fixed.remaining).toEqual([]);
   });
 
-  test('a react import above React is not reported: the formatter keeps that order', () => {
+  test('a react import above React is reported and moved below it: React is always first', () => {
     const code = `import type { ReactNode } from 'react';\n${REACT}\n\nimport { a } from './a';\n`;
+    const result = lintFix({ path: 'src/a.tsx', code });
 
-    expect(lintFix({ path: 'src/a.tsx', code, fix: false }).findings).toEqual([]);
+    expect(result.findings).toHaveLength(1);
+    expect(result.fixed).toBe(
+      `${REACT}\nimport type { ReactNode } from 'react';\n\nimport { a } from './a';\n`,
+    );
+    expect(result.remaining).toEqual([]);
   });
 });
 
@@ -238,6 +243,11 @@ describe('@venizia/react-import-first: lint --fix and bun fmt agree', () => {
     ],
     [
       'a type import from react above React',
+      'src/a.tsx',
+      `import type { ReactNode } from 'react';\n${REACT}\nimport { a } from './a';\n\nexport const b = a;\n`,
+    ],
+    [
+      'a type import from react above React, and no blank line below',
       'src/a.tsx',
       `import type { ReactNode } from 'react';\n${REACT}\nimport { a } from './a';\n\nexport const b = a;\n`,
     ],
