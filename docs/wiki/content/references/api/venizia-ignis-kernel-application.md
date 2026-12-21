@@ -71,8 +71,8 @@ export declare abstract class ArtifactApplication extends Container {
     configuration<Base>(target: TClass<Base>, opts?: TMixinOpts<never>): Binding<Base>;
     /** The options are checked against the ones the class declares. */
     component<Base extends BaseComponent>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
-    /** A generic class or an explicit options type: the options decide the type argument. */
-    component<Base extends BaseComponent<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
+    /** A generic class or an explicit options type: the options decide the type argument. `TOptionsOf<Base>` types a callback in the literal that `Options` cannot (it is inferred from that literal). */
+    component<Base extends BaseComponent<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options & TOptionsOf<Base>>): Binding<Base>;
     /** SINGLETON like `component()`: `RESTComponent` mounts the one instance it resolves, so a second resolution must be that instance, not an unmounted twin. */
     controller<Base>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
     service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;

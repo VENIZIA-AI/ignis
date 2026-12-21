@@ -371,10 +371,10 @@ export abstract class ArtifactApplication extends Container {
     target: TClass<Base>,
     opts?: TMixinOpts<TOptionsOf<Base>>,
   ): Binding<Base>;
-  /** A generic class or an explicit options type: the options decide the type argument. */
+  /** A generic class or an explicit options type: the options decide the type argument. `TOptionsOf<Base>` types a callback in the literal that `Options` cannot (it is inferred from that literal). */
   component<Base extends BaseComponent<Options>, Options extends object = {}>(
     target: TClass<Base>,
-    opts?: TMixinOpts<Options>,
+    opts?: TMixinOpts<Options & TOptionsOf<Base>>,
   ): Binding<Base>;
   component<Base extends BaseComponent<Options>, Options extends object = {}>(
     target: TClass<Base>,
