@@ -135,7 +135,7 @@ try {
 }
 ```
 
-`rollback()` itself can throw, so it has its own `try`/`catch` and the original error is rethrown. See [Transactions](/guides/core-concepts/persistent/transactions#using-transactions) for the rollback-safe pattern, and [Transactions](/guides/core-concepts/persistent/transactions) for isolation levels and other options.
+`rollback()` itself can throw, so it has its own `try`/`catch` and the original error is rethrown. See [Transactions](/guides/core-concepts/persistent/transactions#manual-transactions) for the rollback-safe pattern, and [Transactions](/guides/core-concepts/persistent/transactions) for isolation levels and other options.
 
 `runInTransaction({ transaction?, transactionOptions?, execute })` writes the try/catch above for
 you. See [Transactions: runInTransaction](/guides/core-concepts/persistent/transactions#runintransaction).

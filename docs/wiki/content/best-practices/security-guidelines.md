@@ -319,12 +319,19 @@ config: {
       path: '/api/*',
       origin: (origin: string) => {
         const allowedDomains = ['yourdomain.com', 'yourdomain.io'];
-        try {
-          const url = new URL(origin);
-          return allowedDomains.some((domain) => url.hostname.endsWith(domain)) ? origin : null;
-        } catch {
+
+        // Refuse what is not a URL, such as the "null" origin
+        if (!URL.canParse(origin)) {
           return null;
         }
+
+        const { protocol, hostname } = new URL(origin);
+        // The domain itself or a subdomain. The dot matters: without it, evilyourdomain.com passes
+        const isAllowed = allowedDomains.some((domain) => {
+          return hostname === domain || hostname.endsWith(`.${domain}`);
+        });
+
+        return protocol === 'https:' && isAllowed ? origin : null;
       },
     },
   },
@@ -517,9 +524,9 @@ export class AuthService extends BaseService {
     const user = await this.userRepository.findByEmail(email);
 
     if (!user || !await this.verifyPassword(password, user.password)) {
-      // Log failed attempt
-      this.logger.warn('[login] Failed login attempt | email: %s | ip: %s | userAgent: %s',
-        email, ip, userAgent);
+      // Log failed attempt - the user id when there is one, never the email
+      this.logger.warn('[login] Failed login attempt | userId: %s | ip: %s | userAgent: %s',
+        user?.id ?? 'unknown', ip, userAgent);
       throw getError({ statusCode: HTTP.ResultCodes.RS_4.Unauthorized, message: 'Invalid credentials' });
     }
 

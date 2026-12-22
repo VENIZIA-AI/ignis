@@ -483,26 +483,32 @@ bun run migrate:push       # Push schema directly (development only)
 
 ### Safe Schema Changes
 
-**Adding columns (safe):**
-```typescript
-// Add with default value to avoid nulls in existing rows
-newField: text('new_field').default(''),
+During a deploy the old and the new version of the app run side by side, so a migration must work for both. Each number below is one release. Ship the next one only when every running app is on the current one.
 
-// Or allow null initially, then backfill and set notNull
-newField: text('new_field'),  // Initially nullable
+**Adding a required column:**
+```typescript
+// With a default: existing rows, and inserts of the old version, get it
+newField: text('new_field').default('').notNull(),
+
+// Without a default:
+// 1. Add it as nullable, and write it in the app
+newField: text('new_field'),
+// 2. Fill the rows that are still null, then set notNull. In release 1 the old version still inserts nulls
 ```
 
-**Renaming columns (requires care):**
-```sql
--- In custom migration SQL
-ALTER TABLE "User" RENAME COLUMN "old_name" TO "new_name";
+**Renaming a column:** never `RENAME COLUMN` in one step, because the running version still uses the old name.
+```typescript
+// 1. Add the new column. The app writes both and reads the old one
+oldName: text('old_name'),
+newName: text('new_name'),
+// 2. Copy the old data. The app reads the new one and still writes both
+// 3. Drop the old column, as below
 ```
 
-**Dropping columns (dangerous):**
+**Dropping a column:**
 ```typescript
-// 1. First, remove all code references
-// 2. Deploy code changes
-// 3. Then drop in separate migration
+// 1. Stop reading and writing it in the app. If it is required, make it nullable in this release
+// 2. Drop it
 ```
 
 ### Custom Migration SQL

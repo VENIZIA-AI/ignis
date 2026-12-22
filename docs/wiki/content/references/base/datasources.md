@@ -224,7 +224,7 @@ export async function insertUser(postgresDataSource: PostgresDataSource) {
 }
 ```
 
-- Nest `rollback()` in its own `try...catch` because it can throw itself; see [Transactions](/guides/core-concepts/persistent/transactions#using-transactions).
+- Nest `rollback()` in its own `try...catch` because it can throw itself; see [Transactions](/guides/core-concepts/persistent/transactions#manual-transactions).
 - Prefer `repository.runInTransaction()` or `repository.beginTransaction()` in application code. See [Transactions](/guides/core-concepts/persistent/transactions).
 
 ### Share one datasource across repositories

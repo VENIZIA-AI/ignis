@@ -1,89 +1,19 @@
 ---
 title: Transactions
-description: Coordinate multi-step database work atomically across repositories and services using explicit transactions or runInTransaction
+description: Save several database changes together or not at all, across repositories and services, with runInTransaction
 difficulty: intermediate
 ---
 
 # Transactions
 
-Explicit transactions let you group multiple repository and service operations into one atomic unit of work. Pass the transaction handle through the `options` parameter so every operation shares one database connection.
+A transaction groups several repository and service operations into one unit: all of them are saved, or none. Use `runInTransaction()`, and pass its `transaction` to every operation through the `options` parameter, so they all share one database connection.
 
 > [!NOTE] A SQL capability, not a Postgres-only feature
 > Real transactions belong to the relational branch. `DataSourceRoot` defines the default `getCapabilities()` (`{ transactions: false }`) and `beginTransaction()`, which throws HTTP 501 (`core.not_supported`) through `ApplicationError.throwNotSupported`. `BaseRelationalDataSource` overrides both so PostgreSQL and SQLite open real transactions, each supplying its own `BEGIN` wording. Search datasources override `getCapabilities()` to report `transactions: false` (plus their own `search` flags) and inherit the 501 `beginTransaction()` from `DataSourceRoot`. See [Connectors](/references/base/connectors) for the capabilities model.
 
-## Using transactions
-
-Start a transaction with `beginTransaction()` on a repository, pass it to each operation through `options.transaction`, and commit at the end. Wrap `rollback()` in its own `try...catch` (see the warning below).
-
-```typescript
-import type { ILogger } from '@venizia/ignis-helpers';
-import { IsolationLevels } from '@venizia/ignis-connectors/postgres';
-import type { OrderService } from '#src/services';
-import type { ProfileRepository, UserRepository } from '#src/repositories';
-import type { TProfileCreate, TUserCreate } from '#src/models';
-
-export async function registerUser(opts: {
-  userRepository: UserRepository;
-  profileRepository: ProfileRepository;
-  orderService: OrderService;
-  logger: ILogger;
-  userData: TUserCreate;
-  profileData: TProfileCreate;
-}) {
-  const { userRepository, profileRepository, orderService, logger, userData, profileData } = opts;
-
-  const tx = await userRepository.beginTransaction({
-    isolationLevel: IsolationLevels.SERIALIZABLE,
-  });
-
-  try {
-    const { data: user } = await userRepository.create({
-      data: userData,
-      options: { transaction: tx },
-    });
-
-    await profileRepository.create({
-      data: { userId: user.id, ...profileData },
-      options: { transaction: tx },
-    });
-
-    await orderService.createInitialOrder({ userId: user.id, transaction: tx });
-
-    await tx.commit();
-    return user;
-  } catch (error) {
-    try {
-      await tx.rollback();
-    } catch (rollbackError) {
-      logger.error('Rollback failed | %s', rollbackError);
-    }
-
-    throw error;
-  }
-}
-```
-
-> [!WARNING] `commit()` and `rollback()` throw on failure
-> A failed `COMMIT` throws instead of resolving, destroys the connection where the driver supports it (`pg` destroys it; `postgres-js` returns it to the pool), and sets the transaction state to `FAILED`. Calling `rollback()` is a silent no-op only when the transaction already ended in `FAILED`. Always nest `rollback()` in its own `try...catch` so a failed rollback or an already-ended handle never replaces the original error.
-
-Under `SERIALIZABLE`, any statement can fail with a serialization failure (SQLSTATE `40001`), `COMMIT` included. Run the whole unit again in a new transaction.
-
-When `COMMIT` responds with command tag `ROLLBACK`, `CommitOutcome.assertCommitted()` throws `TransactionErrors.COMMIT_ROLLED_BACK` (HTTP 500, `core.database.commit_rolled_back`), destroys the connection, and marks the transaction `FAILED`. This happens when an earlier statement failed inside the transaction and the database aborted it before commit.
-
-See [Postgres Drivers & Supabase](./postgres-drivers) for the driver destroy asymmetry between `node-postgres` and `postgres-js`.
-
-### `beginTransaction()` options
-
-| Option | Engine | Type | Default | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `isolationLevel` | Postgres | `TIsolationLevel` | `'READ COMMITTED'` | Isolation level for `BEGIN` |
-| `beginMode` | SQLite | `TSqliteBeginMode` | `'IMMEDIATE'` | Locking mode for `BEGIN` |
-
-Passing `isolationLevel` to a SQLite datasource throws HTTP 501 (`core.not_supported`) naming the valid `beginMode` values (`DEFERRED`, `IMMEDIATE`, `EXCLUSIVE`).
-
 ## runInTransaction
 
-`runInTransaction()` wraps the `try...catch` pattern once. Pass a callback and it commits on success or rolls back on failure, rethrowing the original error.
+Pass a callback to `runInTransaction()`. It begins a transaction, commits when the callback resolves, and rolls back when it throws, rethrowing the original error.
 
 ```typescript
 import type { OrderItemRepository, OrderRepository } from '#src/repositories';
@@ -121,7 +51,7 @@ export async function createOrderWithItem(opts: {
 | :--- | :--- | :--- | :--- |
 | `execute` | `({ transaction }) => Promise<R>` | required | Callback executed inside the transaction |
 | `transaction` | `TRelationalTransactionOf<DS>` | none | Existing transaction handle to join |
-| `transactionOptions` | `TRelationalTransactionOptionsOf<DS>` | none | Options used when starting an owned handle |
+| `transactionOptions` | `TRelationalTransactionOptionsOf<DS>` | none | Options used when starting an owned handle, see [`beginTransaction()` options](#begintransaction-options) |
 
 `runInTransaction()` behaves differently depending on whether you pass `transaction`:
 
@@ -205,6 +135,76 @@ export async function transferFunds(opts: { fromId: string; toId: string; amount
 
 Queries on `transaction.connector` bypass the model's default filter, `settings.access` row scope, and hidden-property exclusion.
 
+## Manual transactions
+
+Prefer [`runInTransaction()`](#runintransaction). It does everything in this section for you. Call `beginTransaction()` yourself only when one callback cannot hold the whole unit of work.
+
+Pass the handle to each operation through `options.transaction`, and commit at the end. Wrap `rollback()` in its own `try...catch` (see the warning below).
+
+```typescript
+import type { ILogger } from '@venizia/ignis-helpers';
+import { IsolationLevels } from '@venizia/ignis-connectors/postgres';
+import type { OrderService } from '#src/services';
+import type { ProfileRepository, UserRepository } from '#src/repositories';
+import type { TProfileCreate, TUserCreate } from '#src/models';
+
+export async function registerUser(opts: {
+  userRepository: UserRepository;
+  profileRepository: ProfileRepository;
+  orderService: OrderService;
+  logger: ILogger;
+  userData: TUserCreate;
+  profileData: TProfileCreate;
+}) {
+  const { userRepository, profileRepository, orderService, logger, userData, profileData } = opts;
+
+  const tx = await userRepository.beginTransaction({
+    isolationLevel: IsolationLevels.SERIALIZABLE,
+  });
+
+  try {
+    const { data: user } = await userRepository.create({
+      data: userData,
+      options: { transaction: tx },
+    });
+
+    await profileRepository.create({
+      data: { userId: user.id, ...profileData },
+      options: { transaction: tx },
+    });
+
+    await orderService.createInitialOrder({ userId: user.id, transaction: tx });
+
+    await tx.commit();
+    return user;
+  } catch (error) {
+    try {
+      await tx.rollback();
+    } catch (rollbackError) {
+      logger.error('Rollback failed | %s', rollbackError);
+    }
+
+    throw error;
+  }
+}
+```
+
+> [!WARNING] `commit()` and `rollback()` throw on failure
+> A failed `COMMIT` throws instead of resolving, destroys the connection where the driver supports it (`pg` destroys it; `postgres-js` returns it to the pool), and sets the transaction state to `FAILED`. Calling `rollback()` is a silent no-op only when the transaction already ended in `FAILED`. Always nest `rollback()` in its own `try...catch` so a failed rollback or an already-ended handle never replaces the original error.
+
+When `COMMIT` responds with command tag `ROLLBACK`, `CommitOutcome.assertCommitted()` throws `TransactionErrors.COMMIT_ROLLED_BACK` (HTTP 500, `core.database.commit_rolled_back`), destroys the connection, and marks the transaction `FAILED`. This happens when an earlier statement failed inside the transaction and the database aborted it before commit.
+
+See [Postgres Drivers & Supabase](./postgres-drivers) for the driver destroy asymmetry between `node-postgres` and `postgres-js`.
+
+### `beginTransaction()` options
+
+| Option | Engine | Type | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `isolationLevel` | Postgres | `TIsolationLevel` | `'READ COMMITTED'` | Isolation level for `BEGIN` |
+| `beginMode` | SQLite | `TSqliteBeginMode` | `'IMMEDIATE'` | Locking mode for `BEGIN` |
+
+Passing `isolationLevel` to a SQLite datasource throws HTTP 501 (`core.not_supported`) naming the valid `beginMode` values (`DEFERRED`, `IMMEDIATE`, `EXCLUSIVE`).
+
 ## Transaction object
 
 `BaseRelationalDataSource.beginTransaction()` returns an `IRelationalTransaction`. Engine subclasses narrow that handle:
@@ -229,7 +229,7 @@ Queries on `transaction.connector` bypass the model's default filter, `settings.
 - Calling `rollback()` on a `COMMITTED` or `ROLLED_BACK` transaction throws `[Transaction][rollback] Transaction already ended`.
 - Calling `rollback()` on a `FAILED` transaction is a silent no-op because the transaction is already torn down.
 
-Nest `rollback()` in its own `try...catch`; see [Using transactions](#using-transactions).
+Nest `rollback()` in its own `try...catch`; see [Manual transactions](#manual-transactions).
 
 ## Isolation levels (PostgreSQL)
 
@@ -244,6 +244,8 @@ PostgreSQL datasources validate `isolationLevel` against `IsolationLevels` befor
 A string literal (`'SERIALIZABLE'`) works too. A value typed `string` does not compile; one that reaches the database through the neutral type is refused at runtime with an error listing the three levels.
 
 `READ UNCOMMITTED` is not accepted because PostgreSQL treats it as `READ COMMITTED`.
+
+Under `SERIALIZABLE`, any statement can fail with a serialization failure (SQLSTATE `40001`), `COMMIT` included. Run the whole unit again in a new transaction.
 
 ## Service and controller patterns
 
@@ -382,7 +384,7 @@ See [Repositories Reference](/references/base/repositories/) for more repository
 ## Best practices
 
 1. **Prefer `runInTransaction()`** for owned transactions so commit, rollback, and error preservation stay in one place.
-2. **Nest manual `rollback()` calls** in their own `try...catch`; see [Using transactions](#using-transactions).
+2. **Nest manual `rollback()` calls** in their own `try...catch`; see [Manual transactions](#manual-transactions).
 3. **Keep transactions short** to avoid exhausting pool connections or holding SQLite's single writer slot.
 4. **Pass `transaction` explicitly** to every service and repository call that must participate in the atomic unit.
 

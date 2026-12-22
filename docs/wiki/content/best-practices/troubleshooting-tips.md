@@ -93,8 +93,8 @@ class UserService {
   private logger: ILogger = LoggerFactory.getLogger(['UserService']);
 
   async createUser(data: TCreateUserRequest) {
-    this.logger.for('createUser').info('Creating user: %j', data);
-    // Output: [UserService-createUser] Creating user: {...}
+    this.logger.for('createUser').info('Creating user');
+    // Output: [UserService-createUser] Creating user
 
     try {
       const user = await this.userRepository.create({ data });

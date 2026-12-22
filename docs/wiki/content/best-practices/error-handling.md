@@ -142,18 +142,19 @@ export class UserService extends BaseService {
       });
     }
 
+    // create returns { count, data }
+    const { data: user } = await this.userRepository.create({ data });
+
     // Handle external service errors
     try {
-      await this.emailService.sendWelcome(data.email);
+      await this.emailService.sendWelcome(user.email);
     } catch (error) {
-      // Log but don't fail user creation - never a silent catch
-      this.logger.error('[createUser] Failed to send welcome email | email: %s | error: %s',
-        data.email, error);
+      // Log but don't fail user creation - never a silent catch. Log the id, not the email
+      this.logger.error('[createUser] Failed to send welcome email | userId: %s | error: %s',
+        user.id, error);
     }
 
-    // create returns { count, data }
-    const created = await this.userRepository.create({ data });
-    return created.data;
+    return user;
   }
 
   async getUserOrFail(id: string): Promise<TUser> {
@@ -512,35 +513,25 @@ this.sendNotification(userId); // If this rejects, crash!
 
 ## Roll back a transaction on failure
 
-```typescript
-import { getError, HTTP } from '@venizia/ignis-helpers';
+`runInTransaction` rolls back when `execute` throws, and rethrows the original error:
 
+```typescript
 const transferFunds = async (opts: { from: string; to: string; amount: number }) => {
   const { from, to, amount } = opts;
-  const transaction = await accountRepository.beginTransaction();
 
-  try {
-    await accountRepository.debit({ id: from, amount, options: { transaction } });
-    await accountRepository.credit({ id: to, amount, options: { transaction } });
+  await accountRepository.runInTransaction({
+    execute: async ({ transaction }) => {
+      await accountRepository.debit({ id: from, amount, options: { transaction } });
+      await accountRepository.credit({ id: to, amount, options: { transaction } });
+    },
+  });
 
-    await transaction.commit();
-    return { success: true };
-  } catch (error) {
-    await transaction.rollback();
-
-    // Re-throw with context
-    throw getError({
-      statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-      message: '[transferFunds] Transaction failed',
-      cause: error,
-      extra: { from, to, amount },
-    });
-  }
+  return { success: true };
 };
 ```
 
 > [!NOTE]
-> `rollback()` throws on failure, so it belongs in the `catch` block exactly as shown here - never after a `commit()` you already awaited outside one. A rollback that follows a **failed** commit is a deliberate no-op: the transaction is already torn down, so this canonical shape stays safe.
+> A failed commit throws too, so the changes are saved only if `runInTransaction` resolves. A call that does not receive `transaction` runs outside it and is not rolled back. See [Transactions](/guides/core-concepts/persistent/transactions#runintransaction).
 
 ## Parse errors on the client
 
@@ -616,7 +607,7 @@ const createUser = async (data: TCreateUserRequest): Promise<z.infer<typeof user
 | **Repositories** | Constraint errors left to the global handler; only custom messages wrapped |
 | **Controllers** | Errors propagate to global handler |
 | **Async** | All promises have error handling |
-| **Transactions** | Always rollback on error |
+| **Transactions** | `runInTransaction` is used, and every call receives its `transaction` |
 | **Logging** | Errors logged with context |
 | **Responses** | Consistent error format returned |
 | **Security** | No sensitive data in error messages |
