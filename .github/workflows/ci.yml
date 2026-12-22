@@ -271,6 +271,12 @@ jobs:
         working-directory: examples/grpc-test
         run: bun run test
 
+      # The browser example: its Worker in Bun, and the Vite dev server that serves the Worker to a page.
+      - name: Browser BFF example tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: examples/browser-bff
+        run: bun run test
+
       # A client that is not JavaScript against the native port, in clear text and over TLS. The release is pinned by checksum.
       - name: gRPC example with grpcurl
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

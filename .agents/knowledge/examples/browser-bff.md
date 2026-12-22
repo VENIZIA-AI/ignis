@@ -70,6 +70,13 @@ the alias and the shim are gone: the enricher now reads
 [`RequestContextRegistry`](/packages/kernel.md), and this Worker installs no resolver, which the
 enricher reads as "no request context" - the state its `allowAnonymous` branch already handled.
 
+## The artifacts plugin sits in two places
+
+Vite applies `worker.plugins` to a build only; its dev server runs the top-level `plugins` for a Worker. So
+`.configs/builders/vite.config.ts` lists `IgnisArtifactsVitePlugin` in both. With `worker.plugins` alone, `server:dev`
+answered 500 for the Worker's `ignis:artifacts` import while the build and the Bun smoke test passed.
+`test/dev-server.test.ts` starts the dev server and pins it; CI runs the example's tests in "Built package checks".
+
 ## The datasource opens on first use
 
 `@datasource({ driver: PGliteDriver, open: { on: 'first-use' } })` keeps the ~16 MB WASM boot off the first screen: the Worker listens first, and the first request that needs the database runs `configure()` (PGlite, then the migrations). Concurrent first requests share that one open; a failed open is reported to all and retried by the next request. `test/lazy-open.test.ts` boots the application in-process and pins "not open after boot, opened by the first call, one open for concurrent calls". The `opfs-ahp://` and `idb://` data directories need a browser: Bun runs the example on an in-memory PGlite, so those two are exercised by hand in the browser, not by the test.

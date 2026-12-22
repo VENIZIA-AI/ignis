@@ -25,7 +25,7 @@ The note is still there after the reload. The database lives in the origin priva
 | `src/worker/models`, `repositories`, `controllers` | The `pglite-quickstart` files, with `@venizia/ignis-kernel` and `@venizia/ignis-connectors` in place of `@venizia/ignis` |
 | `src/worker/datasources/pglite.datasource.ts` | Opens PGlite on OPFS and applies the migrations, inlined by `?raw` |
 | `src/worker/application.ts` | `WorkerApplication` in place of `BaseApplication` |
-| `.configs/builders/vite.config.ts` | Adds `IgnisArtifactsVitePlugin` (from `@venizia/ignis-boot/vite`) to `worker.plugins`, which builds the decorated-class list into the Worker bundle |
+| `.configs/builders/vite.config.ts` | Adds `IgnisArtifactsVitePlugin` (from `@venizia/ignis-boot/vite`) to `plugins` for the dev server and to `worker.plugins` for the build; it gives the Worker the list of decorated classes |
 | `src/worker/index.ts` | The Worker entry: passes `AutoArtifacts` as `artifacts`, and calls `listen()` in place of `start()` |
 | `src/bff.ts` | The page side: a `SharedBFFTransport` that starts the Worker |
 | `src/main.tsx` | `BFFFetchBridge.install` routes `fetch('/api/...')` to the Worker, then renders the `ra-core` page, with its data provider bound in a `BrowserContainer` (`src/app/application.ts`) |
@@ -82,7 +82,8 @@ bun test
 ```
 
 The smoke test starts `src/worker/index.ts` in a Bun Worker with an in-memory database, then calls
-the controllers through `WorkerBFFTransport` - the same envelope the page sends.
+the controllers through `WorkerBFFTransport` - the same envelope the page sends. A second test starts
+the Vite dev server and checks that the Worker gets its list of decorated classes.
 
 ## Where the data goes
 
