@@ -21,15 +21,15 @@ versions churn on every release and would make the bundle stale for no gain.
 <!-- okf:generated:packages-table start -->
 | Package | npm name | Description |
 |---|---|---|
-| [`boot`](/packages/boot.md) | `@venizia/ignis-boot` | Artifact scanner for IGNIS applications: AutoArtifacts and the Bun and Vite build plugins find decorated classes with oxc-parser, so bun build --compile sees plain imports. |
-| [`connectors`](/packages/connectors.md) | `@venizia/ignis-connectors` | Datasource and repository connectors for the IGNIS framework: the engine-neutral relational and search tiers, plus Postgres, SQLite, PGlite, Typesense and Meilisearch behind sub-paths. |
-| [`core-server`](/packages/core-server.md) | `@venizia/ignis` | TypeScript server framework with decorator-based DI, the repository pattern and a component system, on Hono. |
-| [`core-worker`](/packages/core-worker.md) | `@venizia/ignis-worker` | Browser Web Worker host for the IGNIS framework: the request/response envelope, the transport contract, and WorkerApplication - the layer that listens on `onmessage` instead of a socket, so a RESTApplication can serve its controllers with no server anywhere. |
-| [`dev-configs`](/packages/dev-configs.md) | `@venizia/dev-configs` | Shareable development configurations for TypeScript projects: lint presets for `bun lint` (base, browser and React) with the house rules, the naming convention and the blank-line rules, and TypeScript compiler options with critical decorator support (experimentalDecorators, emitDecoratorMetadata, useDefineForClassFields). |
-| [`filter`](/packages/filter.md) | `@venizia/ignis-filter` | Engine-neutral query filter vocabulary for TypeScript: the `{ where, order, limit, offset, skip, fields, include }` shape, comparison/pattern/null/array/logical operators, and sort direction constants. |
-| [`helpers`](/packages/helpers.md) | `@venizia/ignis-helpers` | Production-ready TypeScript utility library: pluggable logging (winston or pino behind one ILogger contract), Redis single/cluster/sentinel with pub/sub, BullMQ/MQTT/Kafka message queues, MinIO/Disk/Bun-S3 object storage, AES-256/RSA/ECDH cryptography, Snowflake UID generation, cron scheduling, Socket.IO/WebSocket, TCP/TLS/UDP networking, HTTP clients, secrets/Vault, worker thread pools, and environment management. |
-| [`inversion`](/packages/inversion.md) | `@venizia/ignis-inversion` | A small, standalone Dependency Injection and Inversion of Control container for TypeScript. |
-| [`kernel`](/packages/kernel.md) | `@venizia/ignis-kernel` | Browser-pure kernel of the IGNIS framework: dependency injection, lifecycle, REST controllers, repository and datasource abstractions, and the authentication and authorization seams. |
+| [`boot`](/packages/boot.md) | `@venizia/ignis-boot` | Finds the decorated classes of an IGNIS application for you, and records the commit and time of each build. |
+| [`connectors`](/packages/connectors.md) | `@venizia/ignis-connectors` | One repository API for PostgreSQL, SQLite, Typesense, Meilisearch and other IGNIS servers. |
+| [`core-server`](/packages/core-server.md) | `@venizia/ignis` | A TypeScript server framework for Bun and Hono: controllers, services, repositories and OpenAPI from one set of schemas. |
+| [`core-worker`](/packages/core-worker.md) | `@venizia/ignis-worker` | Runs an IGNIS application inside a browser Web Worker, so a page can call its API with no server. |
+| [`dev-configs`](/packages/dev-configs.md) | `@venizia/dev-configs` | Shared lint, format and TypeScript settings for Bun projects, with the devz command and a compiler helper. |
+| [`filter`](/packages/filter.md) | `@venizia/ignis-filter` | A typed query filter that a browser can build, a server can validate and a database can run. |
+| [`helpers`](/packages/helpers.md) | `@venizia/ignis-helpers` | Logging, Redis, queues, storage, encryption, dates, IDs and networking for any Bun project. |
+| [`inversion`](/packages/inversion.md) | `@venizia/ignis-inversion` | A small dependency injection container for TypeScript that builds your classes and hands them what they need. |
+| [`kernel`](/packages/kernel.md) | `@venizia/ignis-kernel` | The core of the IGNIS framework, which runs the same controllers, services and repositories on a Bun server and in a browser. |
 <!-- okf:generated:packages-table end -->
 
 Packages build in a fixed dependency order - see [build system](/process/build-system.md):
