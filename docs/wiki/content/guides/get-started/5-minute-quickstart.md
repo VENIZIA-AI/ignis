@@ -5,15 +5,13 @@ Build a working IGNIS API in one command: monorepo layout, one controller, one r
 **Time to complete:** ~5 minutes
 
 > **Prerequisite:** [Install Bun](./setup) 1.5 or later before you start.
->
-> 0.5.1 is a prerelease, so the commands use `@next`; without it you get 0.5.0, which generates a different project.
 
 ## 1. Create the project
 
 Run the initializer:
 
 ```bash
-bun x @venizia/vulcan@next project init --preset ignis@next
+bun x @venizia/vulcan project init --preset ignis
 ```
 
 In a terminal it asks four names:
@@ -75,7 +73,6 @@ The command produces this tree, plus the files of the coding agents on your mach
 ./Makefile
 ./README.md
 ./bun.lock
-./bunfig.toml
 ./package.json
 ./services/core-api/.configs/builders/Dockerfile
 ./services/core-api/.configs/builders/compile.ts

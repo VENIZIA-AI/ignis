@@ -16,12 +16,10 @@ bun init -y
 
 ## 2. Install dependencies
 
-0.5.1 is a prerelease, so the commands use `@next`; without it you get 0.5.0, which does not have the files this page creates.
-
 ```bash
-bun add hono @hono/zod-openapi @scalar/hono-api-reference @venizia/ignis@next @venizia/ignis-helpers@next \
-  @venizia/ignis-boot@next winston winston-transport winston-daily-rotate-file
-bun add -d typescript @types/bun @venizia/dev-configs@next
+bun add hono @hono/zod-openapi @scalar/hono-api-reference @venizia/ignis @venizia/ignis-helpers \
+  @venizia/ignis-boot winston winston-transport winston-daily-rotate-file
+bun add -d typescript @types/bun @venizia/dev-configs
 ```
 
 | Package | What it does |
