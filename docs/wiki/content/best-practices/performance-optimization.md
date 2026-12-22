@@ -286,12 +286,14 @@ export const User = pgTable('User', {
   email: text('email').notNull().unique(),  // Implicit unique index
   status: text('status').notNull(),
   createdAt: timestamp('created_at').notNull(),
-}, (table) => [
-  // Composite index for common query patterns
-  index('idx_user_status_created').on(table.status, table.createdAt),
-  // Partial index for active users only. Without inlineParams() the migration holds $1
-  index('idx_active_email').on(table.email).where(eq(table.status, 'ACTIVE').inlineParams()),
-]);
+}, (table) => {
+  return [
+    // Composite index for common query patterns
+    index('idx_user_status_created').on(table.status, table.createdAt),
+    // Partial index for active users only. Without inlineParams() the migration holds $1
+    index('idx_active_email').on(table.email).where(eq(table.status, 'ACTIVE').inlineParams()),
+  ];
+});
 ```
 
 ### Avoid N+1 Queries

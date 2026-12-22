@@ -516,32 +516,34 @@ newName: text('new_name'),
 Declare an index, also a partial one, and a check in the model file. Then generate the migration. Never edit a generated file: `drizzle-kit` keeps its own record of the schema, and a change it does not know about is repeated or undone by a later migration.
 
 ```typescript
-import { inArray, eq } from 'drizzle-orm';
+import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
+import { eq, inArray } from 'drizzle-orm';
 import { check, index, pgTable, text } from 'drizzle-orm/pg-core';
 
-export class UserStatuses {
+export class UserStatuses extends ConstClass {
   static readonly ACTIVE = 'ACTIVE';
   static readonly BLOCKED = 'BLOCKED';
 }
+
+export type TUserStatus = TConstValue<typeof UserStatuses>;
 
 export const userTable = pgTable(
   'User',
   {
     id: text('id').primaryKey(),
     email: text('email').notNull(),
-    status: text('status').notNull(),
+    status: text('status').$type<TUserStatus>().notNull(),
   },
-  table => [
-    // A partial index: only the active rows
-    index('IDX_User_email_active')
-      .on(table.email)
-      .where(eq(table.status, UserStatuses.ACTIVE).inlineParams()),
+  (table) => {
+    return [
+      // A partial index: only the active rows
+      index('IDX_User_email_active')
+        .on(table.email)
+        .where(eq(table.status, UserStatuses.ACTIVE).inlineParams()),
 
-    check(
-      'CHK_User_status',
-      inArray(table.status, [UserStatuses.ACTIVE, UserStatuses.BLOCKED]).inlineParams(),
-    ),
-  ],
+      check('CHK_User_status', inArray(table.status, UserStatuses.values()).inlineParams()),
+    ];
+  },
 );
 ```
 
@@ -549,7 +551,11 @@ export const userTable = pgTable(
 bun run migrate:generate
 ```
 
-The generated file holds, after the `CREATE TABLE`:
+The generated file holds the check inside `CREATE TABLE`, and the index after it:
+
+```sql
+CONSTRAINT "CHK_User_status" CHECK ("User"."status" in ('ACTIVE', 'BLOCKED'))
+```
 
 ```sql
 CREATE INDEX "IDX_User_email_active" ON "User" USING btree ("email") WHERE "User"."status" = 'ACTIVE';
@@ -587,6 +593,7 @@ A plain `CREATE INDEX` blocks writes to the table while it builds. That is fine 
 
 - Keep the statement in a `.sql` file of its own, outside the migrations folder. A person runs it with a client that does not open a transaction, such as `psql`.
 - Do not declare this index in the model. The next generated migration would create it a second time and fail.
+- Keep a one-line comment in the model that names the index and its file, or a reader of the model does not know the index exists: `// IDX_User_email is built outside the migrator: sql/idx-user-email.sql`
 - Never add `IF NOT EXISTS`. A failed build leaves an `INVALID` index behind, and `IF NOT EXISTS` would accept it as done.
 
 ```sql
