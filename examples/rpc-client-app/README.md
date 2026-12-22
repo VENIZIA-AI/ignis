@@ -29,7 +29,8 @@ forwards `/api` to `http://localhost:3000`, so the server needs no CORS.
 
 ## Regenerate the types
 
-After a server change, with the server running:
+After a server change, with the server running. `bun run generate` needs TypeScript 5, because
+`openapi-typescript` 7.13.0 uses its JavaScript API; it fails with the TypeScript 7 of this repository.
 
 ```bash
 bun run generate   # openapi-typescript http://localhost:3000/api/doc/openapi.json

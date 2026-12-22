@@ -13,6 +13,8 @@ bun run server:dev
 # open http://localhost:5173, create a note, then reload the page
 ```
 
+![The page with a form for a new note and a list of two notes](../../docs/wiki/content/public/readme/example-browser-bff-screen.webp)
+
 The note is still there after the reload. The database lives in the origin private file system
 (OPFS), under `ignis-browser-bff/`.
 
