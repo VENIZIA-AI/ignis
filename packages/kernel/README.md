@@ -1,12 +1,13 @@
 <h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-kernel.webp" alt="@venizia/ignis-kernel - The core of IGNIS, with nothing that needs a server: it also runs in a browser."></a></h1>
 
-The browser-pure core of IGNIS: the dependency injection container, the application lifecycle, REST
-controllers, the repository and datasource contracts, and the authentication and authorization seams.
-It imports no Node builtin, so the same code runs in a Bun server and in a browser Worker.
+Write your controllers, services and repositories once, and run them on a Bun server or in a browser.
+This package is the core of the IGNIS framework: dependency injection, the application lifecycle, REST
+controllers, and the contracts for data access and sign-in. It uses nothing that exists only on a
+server.
 
-Most applications never install it directly. `@venizia/ignis` (the server) re-exports all of it, and
+Most applications never install it directly: `@venizia/ignis` (the server) re-exports all of it, and
 `@venizia/ignis-worker` (the browser host) builds on it. Install it yourself when you write code that
-must run on both hosts, or when you only need the DI decorators or the repository contract.
+must run on both, or when you only need the decorators or the repository contract.
 
 ## Install
 
@@ -49,7 +50,10 @@ class GreetingService extends BaseService {
 }
 
 class WelcomeService extends BaseService {
-  constructor(@inject({ key: GREETING_SERVICE }) private greetingService: GreetingService) {
+  constructor(
+    @inject({ key: GREETING_SERVICE })
+    private greetingService: GreetingService,
+  ) {
     super({ scope: WelcomeService.name });
   }
 
@@ -59,7 +63,9 @@ class WelcomeService extends BaseService {
 }
 
 const container = new Container({ scope: 'demo' });
-container.bind({ key: GREETING_SERVICE }).toClass(GreetingService);
+container
+  .bind({ key: GREETING_SERVICE })
+  .toClass(GreetingService);
 
 const welcomeService = container.resolve(WelcomeService);
 console.log(welcomeService.welcome()); // Hello, IGNIS
@@ -71,11 +77,9 @@ of a package path.
 
 ## Entry points
 
-| Import | What it gives | Extra peers |
-|---|---|---|
-| `@venizia/ignis-kernel` | Everything: `Container`, `AbstractApplication`, `RESTApplication`, `BaseRESTController`, `CRUDControllerFactory`, `BaseComponent`, `BaseService`, the route and artifact decorators, `AbstractRepository`, `CoreBindings`, the auth seams | `hono`, `@hono/zod-openapi` |
-| `@venizia/ignis-kernel/metadata` | How a class is marked as an artifact: `@injectable`, `@service`, `@component`, `@configuration`, `@provide`, `@model`, `@datasource`, `@repository`, `@inject`, `BindingNamespaces`, `BindingKey`, `ArtifactTypes`, `MetadataRegistry` | none |
-| `@venizia/ignis-kernel/repository` | The persistence contract without the OpenAPI layer: `AbstractRepository`, `AbstractDataSource`, `AbstractEntity`, the CRUD repository interfaces, `DEFAULT_LIMIT`, `DEFAULT_MAX_LIMIT`, the repository error codes, and the `TFilter`/`TWhere` vocabulary from `@venizia/ignis-filter` | none |
+- `@venizia/ignis-kernel`: everything, with `Container`, `AbstractApplication`, `RESTApplication`, `BaseRESTController`, `CRUDControllerFactory`, `BaseComponent`, `BaseService`, the route and artifact decorators, `AbstractRepository`, `CoreBindings`, the auth seams. Peers: `hono`, `@hono/zod-openapi`.
+- `@venizia/ignis-kernel/metadata`: How a class is marked as an artifact: `@injectable`, `@service`, `@component`, `@configuration`, `@provide`, `@model`, `@datasource`, `@repository`, `@inject`, `BindingNamespaces`, `BindingKey`, `ArtifactTypes`, `MetadataRegistry`.
+- `@venizia/ignis-kernel/repository`: The persistence contract without the OpenAPI layer: `AbstractRepository`, `AbstractDataSource`, `AbstractEntity`, the CRUD repository interfaces, `DEFAULT_LIMIT`, `DEFAULT_MAX_LIMIT`, the repository error codes, and the `TFilter`/`TWhere` vocabulary from `@venizia/ignis-filter`.
 
 `drizzle-orm`, `casbin` and `jose` are optional peers reached through type imports only. Install them
 for the connectors or components that use them, not for the kernel.

@@ -1,6 +1,8 @@
 <h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-dev-configs.webp" alt="@venizia/dev-configs - The lint, format and TypeScript settings every IGNIS package is built with."></a></h1>
 
-The lint presets, the house rules, the TypeScript settings and the compiler helper every IGNIS package is built with. Install it as a dev dependency in an application that wants the same rules.
+One set of lint rules, formatting and TypeScript settings for all your Bun projects, so no project keeps
+its own copy. It is what every IGNIS package is built with, and it also brings `devz`, a small command
+for cleaning and checking a package.
 
 ## Install
 
@@ -22,7 +24,9 @@ config = ".configs/linters/oxlint.config.ts"
 
 ```ts
 // .configs/linters/oxlint.config.ts
-import { BaseLintConfig } from '@venizia/dev-configs/linters';
+import {
+  BaseLintConfig,
+} from '@venizia/dev-configs/linters';
 
 export default BaseLintConfig.create();
 ```
@@ -49,7 +53,7 @@ flavor = "oxfmt"
 ```bash
 bun lint            # check the project
 bun run lint:fix    # fix what has a safe fix
-bun lint --staged   # the staged files: what a pre-commit hook runs
+bun lint --staged   # the staged files, for a hook
 bun fmt --check     # check the format
 bun fmt             # format
 ```
@@ -74,10 +78,9 @@ Keep the two last options of `compilerOptions`, although the preset sets them to
 
 ### Browser and React projects
 
-| Setting | Backend | Browser | React |
-| :--- | :--- | :--- | :--- |
-| `oxlint.config.ts` exports | `BaseLintConfig.create()` | `BrowserLintConfig.create()` | `ReactLintConfig.create()` |
-| `tsconfig.json` extends | `tsconfig.common.json` | `tsconfig.browser.json` | `tsconfig.react.json` |
+- **Backend**: `BaseLintConfig` and `tsconfig.common.json`, as above.
+- **Browser**: `BrowserLintConfig` and `tsconfig.browser.json`.
+- **React**: `ReactLintConfig` and `tsconfig.react.json`.
 
 ## What you get
 
@@ -91,16 +94,14 @@ Keep the two last options of `compilerOptions`, although the preset sets them to
 
 ## Entry points
 
-| Entry point | What it gives |
-| :--- | :--- |
-| `@venizia/dev-configs` | `/compilers` and `/linters`, re-exported |
-| `@venizia/dev-configs/linters` | The three presets, the rule classes and the lint types. Loads no ESLint |
-| `@venizia/dev-configs/linters/house-plugin` | The `@venizia` rules as one plugin, which `bun lint` loads |
-| `@venizia/dev-configs/compilers` | `BunCompiler` |
-| `@venizia/dev-configs/checks` | The engines behind `devz check <name>`. Runs on Bun only |
-| `@venizia/dev-configs/testing` | `Rejection`, `Spawn` and `RepoTmp`, helpers for tests under `bun:test` |
-| `@venizia/dev-configs/testing/tmpdir-preload` | A preload for `bun test` that keeps temp folders in the repository |
-| `@venizia/dev-configs/tsconfig.*.json` | `base`, `common`, `browser` and `react` |
+- `@venizia/dev-configs`: `/compilers` and `/linters`, re-exported.
+- `@venizia/dev-configs/linters`: The three presets, the rule classes and the lint types. Loads no ESLint.
+- `@venizia/dev-configs/linters/house-plugin`: The `@venizia` rules as one plugin, which `bun lint` loads.
+- `@venizia/dev-configs/compilers`: `BunCompiler`.
+- `@venizia/dev-configs/checks`: The engines behind `devz check <name>`. Runs on Bun only.
+- `@venizia/dev-configs/testing`: `Rejection`, `Spawn` and `RepoTmp`, helpers for tests under `bun:test`.
+- `@venizia/dev-configs/testing/tmpdir-preload`: A preload for `bun test` that keeps temp folders in the repository.
+- `@venizia/dev-configs/tsconfig.*.json`: `base`, `common`, `browser` and `react`.
 
 ## Where it sits
 

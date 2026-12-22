@@ -1,7 +1,7 @@
 {
   "name": "@venizia/ignis-helpers",
   "version": "0.5.2-0",
-  "description": "Production-ready TypeScript utility library: pluggable logging (winston or pino behind one ILogger contract), Redis single/cluster/sentinel with pub/sub, BullMQ/MQTT/Kafka message queues, MinIO/Disk/Bun-S3 object storage, AES-256/RSA/ECDH cryptography, Snowflake UID generation, cron scheduling, Socket.IO/WebSocket, TCP/TLS/UDP networking, HTTP clients, secrets/Vault, worker thread pools, and environment management. Sub-path imports isolate optional peer dependencies so the root barrel never forces a peer into your bundle.",
+  "description": "Logging, Redis, queues, storage, encryption, dates, IDs and networking for any Bun project.",
   "keywords": [
     "aes",
     "aes-256",

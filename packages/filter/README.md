@@ -1,8 +1,10 @@
 <h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-filter.webp" alt="@venizia/ignis-filter - One query filter language for the server and the browser."></a></h1>
 
-The query filter language of IGNIS: the `TFilter` shape, its operators, and the zod schemas that
-validate it. Install it directly when you want the language without the server framework, for
-example in a browser.
+Describe a query as a plain, typed object: which rows, in what order, how many. A browser can build it
+and send it as JSON, and a server can check it with a Zod schema before it reaches the database.
+
+It is the filter language of the IGNIS framework. Install it on its own when you want the filters
+without the server, for example in a browser.
 
 ## Install
 
@@ -19,15 +21,26 @@ A filter is a plain object. Type it against your entity, and an unknown field in
 compile error.
 
 ```typescript
-import { QueryOperators, Sorts, type TFilter } from '@venizia/ignis-filter';
+import {
+  QueryOperators,
+  Sorts,
+  type TFilter,
+} from '@venizia/ignis-filter';
 
-type TUser = { id: number; status: string; createdAt: string };
+type TUser = {
+  id: number;
+  status: string;
+  createdAt: string;
+};
 
 const filter: TFilter<TUser> = {
   where: {
     status: 'active',
     createdAt: { [QueryOperators.GTE]: '2026-01-01' },
-    or: [{ id: { [QueryOperators.IN]: [1, 2, 3] } }, { status: 'pending' }],
+    or: [
+      { id: { [QueryOperators.IN]: [1, 2, 3] } },
+      { status: 'pending' },
+    ],
   },
   order: [`createdAt ${Sorts.DESC}`],
   limit: 20,
@@ -44,10 +57,16 @@ Import the schemas from the `/schemas` entry point. `FilterSchema` and `WhereSch
 object or a JSON string.
 
 ```typescript
-import { FilterSchema, WhereSchema } from '@venizia/ignis-filter/schemas';
+import {
+  FilterSchema,
+  WhereSchema,
+} from '@venizia/ignis-filter/schemas';
 
-const filter = FilterSchema.parse('{"where":{"status":"active"},"limit":20}');
-const where = WhereSchema.safeParse('not-json'); // success: false - a validation issue, not a throw
+const filter = FilterSchema.parse(
+  '{"where":{"status":"active"},"limit":20}',
+);
+// success: false - a validation issue, not a throw
+const where = WhereSchema.safeParse('not-json');
 ```
 
 A negative or fractional `limit`, `offset` or `skip` fails validation. `include[].scope` takes a
@@ -55,33 +74,29 @@ nested filter.
 
 ## What it carries
 
-| Export                                 | What it is                                                                       |
-| :------------------------------------- | :------------------------------------------------------------------------------- |
-| `TFilter<T>`                           | `{ where, fields, include, order, limit, offset, skip }`                         |
-| `TWhere<T>`                            | Conditions keyed by the fields of `T`, with nested `and` / `or`                  |
-| `TWhereOperators<V>`, `TWhereValue<V>` | The operator object and what one field accepts                                   |
-| `TFields<T>`                           | An array of field names, or `{ field: true \| false }`                           |
-| `TInclusion`                           | `{ relation, scope? }`: a relation to load, with its own filter                  |
-| `TIsoTimestamp`                        | A branded string for ISO timestamp columns; `where` also accepts a `Date` for it |
-| `QueryOperators`                       | The operator names, plus `isValid()`                                             |
-| `Sorts`                                | `ASC` / `DESC`, plus `isValid()`                                                 |
+- `TFilter<T>`: `{ where, fields, include, order, limit, offset, skip }`.
+- `TWhere<T>`: Conditions keyed by the fields of `T`, with nested `and` / `or`.
+- `TWhereOperators<V>`, `TWhereValue<V>`: The operator object and what one field accepts.
+- `TFields<T>`: An array of field names, or `{ field: true | false }`.
+- `TInclusion`: `{ relation, scope? }`: a relation to load, with its own filter.
+- `TIsoTimestamp`: A branded string for ISO timestamp columns; `where` also accepts a `Date` for it.
+- `QueryOperators`: The operator names, plus `isValid()`.
+- `Sorts`: `ASC` / `DESC`, plus `isValid()`.
 
-| Operators      | Names                                                                                                                                                  |
-| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Comparison     | `eq`, `ne`, `neq`, `gt`, `gte`, `lt`, `lte`                                                                                                            |
-| Pattern        | `like`, `nlike`, `ilike`, `nilike`, `regexp`, `iregexp`                                                                                                |
-| Null           | `is`, `isn`                                                                                                                                            |
-| List and range | `in`, `inq`, `nin`, `between`, `notBetween`                                                                                                            |
-| Subquery       | `inSql`, `ninSql` - the operand is a Drizzle SQL object (`{ getSQL() }`) built in code, never a value from a request; the relational connectors run it |
-| Array columns  | `contains`, `containedBy`, `overlaps`                                                                                                                  |
-| Other          | `exists`, `notExists`, `not`, `and`, `or`                                                                                                              |
+The operators:
+
+- Comparison: `eq`, `ne`, `neq`, `gt`, `gte`, `lt`, `lte`.
+- Pattern: `like`, `nlike`, `ilike`, `nilike`, `regexp`, `iregexp`.
+- Null: `is`, `isn`.
+- List and range: `in`, `inq`, `nin`, `between`, `notBetween`.
+- Subquery: `inSql`, `ninSql` - the operand is a Drizzle SQL object (`{ getSQL() }`) built in code, never a value from a request; the relational connectors run it.
+- Array columns: `contains`, `containedBy`, `overlaps`.
+- Other: `exists`, `notExists`, `not`, `and`, `or`.
 
 ## Entry points
 
-| Entry point                     | What it gives                                                                                                                                        | Extra peers                  |
-| :------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------- |
-| `@venizia/ignis-filter`         | Types, `QueryOperators`, `Sorts`. Does not load zod                                                                                                  | none                         |
-| `@venizia/ignis-filter/schemas` | `FilterSchema`, `WhereSchema`, `FieldsSchema`, `InclusionSchema`, `LimitSchema`, `OffsetSchema`, `SkipSchema`, `OrderBySchema`, `QuerySchemaFactory` | none (`zod` is a dependency) |
+- `@venizia/ignis-filter`: Types, `QueryOperators`, `Sorts`. Does not load zod.
+- `@venizia/ignis-filter/schemas`: `FilterSchema`, `WhereSchema`, `FieldsSchema`, `InclusionSchema`, `LimitSchema`, `OffsetSchema`, `SkipSchema`, `OrderBySchema`, `QuerySchemaFactory`. `zod` comes as a dependency.
 
 Both ship as ES modules, with no node builtin, so they load in a browser.
 

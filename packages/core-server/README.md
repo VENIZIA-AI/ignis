@@ -1,13 +1,11 @@
 <h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-core-server.webp" alt="@venizia/ignis - The server framework: controllers, services, repositories and components on Bun."></a></h1>
 
-The IGNIS server framework for Bun (>= 1.5). Install this package to build a REST API: it brings
-the application class, controllers, repositories, the built-in components, and the Bun server
-that runs them.
+Build a REST API in TypeScript without inventing its structure yourself. `@venizia/ignis` adds to Hono,
+a small and fast web framework, what a growing API needs: controllers, services, repositories and a
+container that connects them. One Zod schema per route checks the request and writes the OpenAPI
+document, and Drizzle builds the SQL.
 
-IGNIS gives a Hono server an application model: an IoC container with binding keys, components,
-and the controller, service, repository, datasource layering. Drizzle ORM builds
-the SQL. Zod schemas, through `@hono/zod-openapi`, validate each request and generate the OpenAPI
-document.
+It runs on Bun 1.5 or newer.
 
 ## Install
 
@@ -31,7 +29,12 @@ one a component or a database driver needs (see [Entry points](#entry-points)).
 In your `tsconfig.json`, set these two flags directly in `compilerOptions`:
 
 ```json
-{ "compilerOptions": { "experimentalDecorators": true, "useDefineForClassFields": false } }
+{
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false
+  }
+}
 ```
 
 Bun ignores them when they only arrive through an `extends` of a package path, and then drops
@@ -62,7 +65,9 @@ class HelloController extends BaseRESTController {
   @get({
     configs: {
       path: '/',
-      responses: OpenAPIResponse.json({ schema: z.object({ message: z.string() }) }),
+      responses: OpenAPIResponse.json({
+        schema: z.object({ message: z.string() }),
+      }),
     },
   })
   sayHello(context: Context) {
@@ -72,7 +77,11 @@ class HelloController extends BaseRESTController {
 
 class Application extends BaseApplication {
   getAppInfo() {
-    return { name: 'hello', version: '1.0.0', description: 'The smallest IGNIS application' };
+    return {
+      name: 'hello',
+      version: '1.0.0',
+      description: 'The smallest IGNIS application',
+    };
   }
 
   staticConfigure() {}
@@ -87,7 +96,11 @@ class Application extends BaseApplication {
 
 const application = new Application({
   scope: Application.name,
-  config: { host: '0.0.0.0', port: 3000, path: { base: '/api', isStrict: false } },
+  config: {
+    host: '0.0.0.0',
+    port: 3000,
+    path: { base: '/api', isStrict: false },
+  },
 });
 
 application.init();
@@ -96,7 +109,8 @@ await application.start();
 
 ```bash
 bun run src/index.ts
-curl http://localhost:3000/api/hello   # {"message":"Hello from IGNIS"}
+curl http://localhost:3000/api/hello
+# {"message":"Hello from IGNIS"}
 ```
 
 The OpenAPI document is at `/api/doc/openapi.json` and the explorer at `/api/doc/explorer`.
@@ -115,19 +129,17 @@ Three things to notice:
 
 Register a component with `this.component(...)` in `preConfigure()`.
 
-| Component | Import from | What it adds |
-|---|---|---|
-| `APIReferenceComponent` | `@venizia/ignis` | The OpenAPI document and a Scalar or Swagger UI explorer (`@scalar/hono-api-reference` or `@hono/swagger-ui`) |
-| `HealthCheckComponent` | `@venizia/ignis` | `GET /health`, `POST /health/ping`, and `GET /health/stats` (closed outside development unless you enable it) |
-| `ServerInfoComponent` | `@venizia/ignis` | `GET /server/info/time`, a public route that carries only data safe to publish (the server clock) |
-| `AuthenticateComponent` | `@venizia/ignis` | JWT, Basic, and service-to-service authentication strategies |
-| `AuthorizeComponent` | `@venizia/ignis` | Casbin-based authorization (`casbin`) |
-| `RequestTrackerComponent` | `@venizia/ignis` | Logs each request and response - registered for you by `BaseApplication` |
-| `GRPCComponent` | `@venizia/ignis/grpc` | ConnectRPC transport for `@rpc` controllers (`@connectrpc/connect`) |
-| `MailComponent` | `@venizia/ignis/mail` | Mail through Nodemailer, Mailgun or Amazon SES, with an optional BullMQ queue |
-| `SocketIOComponent` | `@venizia/ignis/socket-io` | A Socket.IO server with the Redis adapter |
-| `WebSocketComponent` | `@venizia/ignis/websocket` | Bun's native WebSocket server |
-| `StaticAssetComponent` | `@venizia/ignis/static-asset` | Upload and download controllers over object storage, with a file-record table |
+- `APIReferenceComponent`, from `@venizia/ignis`: The OpenAPI document and a Scalar or Swagger UI explorer (`@scalar/hono-api-reference` or `@hono/swagger-ui`).
+- `HealthCheckComponent`, from `@venizia/ignis`: `GET /health`, `POST /health/ping`, and `GET /health/stats` (closed outside development unless you enable it).
+- `ServerInfoComponent`, from `@venizia/ignis`: `GET /server/info/time`, a public route that carries only data safe to publish (the server clock).
+- `AuthenticateComponent`, from `@venizia/ignis`: JWT, Basic, and service-to-service authentication strategies.
+- `AuthorizeComponent`, from `@venizia/ignis`: Casbin-based authorization (`casbin`).
+- `RequestTrackerComponent`, from `@venizia/ignis`: Logs each request and response - registered for you by `BaseApplication`.
+- `GRPCComponent`, from `@venizia/ignis/grpc`: ConnectRPC transport for `@rpc` controllers (`@connectrpc/connect`).
+- `MailComponent`, from `@venizia/ignis/mail`: Mail through Nodemailer, Mailgun or Amazon SES, with an optional BullMQ queue.
+- `SocketIOComponent`, from `@venizia/ignis/socket-io`: A Socket.IO server with the Redis adapter.
+- `WebSocketComponent`, from `@venizia/ignis/websocket`: Bun's native WebSocket server.
+- `StaticAssetComponent`, from `@venizia/ignis/static-asset`: Upload and download controllers over object storage, with a file-record table.
 
 To serve files from disk, you need no component. Call `this.static({ restPath: '/public/*', folderPath: '.' })`
 in `staticConfigure()`: the request path is resolved under `folderPath`, so `/public/logo.png` serves
@@ -138,18 +150,16 @@ in `staticConfigure()`: the request path is resolved under `folderPath`, so `/pu
 The root barrel leaves out the optional transports and engines, so a bundle only pulls in the peers
 you use.
 
-| Import | What it gives | Extra peers |
-|---|---|---|
-| `@venizia/ignis` | `BaseApplication`, the kernel in full, the root components, and the Postgres entry of `@venizia/ignis-connectors` (`/postgres`) | none |
-| `/grpc` | `GRPCComponent` (`BaseGRPCController` and `@rpc` come from the root) | none to load |
-| `/mail` | `MailComponent` | none to load |
-| `/socket-io` | `SocketIOComponent` | `socket.io`, `@socket.io/redis-adapter`, `@socket.io/redis-emitter` |
-| `/websocket` | `WebSocketComponent` | none |
-| `/static-asset` | `StaticAssetComponent` | none |
-| `/testing` | Test-only: the `@venizia/ignis-connectors/testing` doubles, the application boot helper and execution frames for a test that boots no application; never in the root barrel | none |
+- `@venizia/ignis`: `BaseApplication`, the kernel in full, the root components, and the Postgres entry of `@venizia/ignis-connectors` (`/postgres`).
+- `/grpc`: `GRPCComponent` (`BaseGRPCController` and `@rpc` come from the root).
+- `/mail`: `MailComponent`.
+- `/socket-io`: `SocketIOComponent`. Peers: `socket.io`, `@socket.io/redis-adapter`, `@socket.io/redis-emitter`.
+- `/websocket`: `WebSocketComponent`.
+- `/static-asset`: `StaticAssetComponent`.
+- `/testing`: Test-only: the `@venizia/ignis-connectors/testing` doubles, the application boot helper and execution frames for a test that boots no application; never in the root barrel.
 
-"None to load" means the entry imports cleanly; the component loads its client library (for example
-`nodemailer` or `@connectrpc/connect`) when you configure it.
+`/grpc` and `/mail` import without their client libraries. The component loads its library
+(`@connectrpc/connect`, or for example `nodemailer`) when you configure it.
 
 The root re-exports the Postgres entry of `@venizia/ignis-connectors` and nothing else of it. Every other
 connector (a Postgres driver, SQLite, PGlite, search, `/http`) is imported from
