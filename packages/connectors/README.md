@@ -1,4 +1,4 @@
-# @venizia/ignis-connectors
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-connectors.webp" alt="@venizia/ignis-connectors - One repository contract over PostgreSQL, SQLite, search engines and HTTP."></a></h1>
 
 The datasources, drivers, entity bases and repositories IGNIS uses to reach a backing engine: SQL
 through Drizzle (Postgres, PGlite, SQLite), search engines (Typesense, Meilisearch), and another
@@ -12,7 +12,14 @@ package. Install it directly when you use the connectors without the server, for
 For Postgres through `pg`:
 
 ```bash
-bun add @venizia/ignis-connectors @venizia/ignis-kernel drizzle-orm drizzle-zod hono @hono/zod-openapi pg
+bun add \
+  @venizia/ignis-connectors \
+  @venizia/ignis-kernel \
+  drizzle-orm \
+  drizzle-zod \
+  hono \
+  @hono/zod-openapi \
+  pg
 ```
 
 Every peer is optional. Each entry point needs its own set - see the table in

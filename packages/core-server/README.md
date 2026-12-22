@@ -1,4 +1,4 @@
-# @venizia/ignis
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-core-server.webp" alt="@venizia/ignis - The server framework: controllers, services, repositories and components on Bun."></a></h1>
 
 The IGNIS server framework for Bun (>= 1.5). Install this package to build a REST API: it brings
 the application class, controllers, repositories, the built-in components, and the Bun server
@@ -12,17 +12,26 @@ document.
 ## Install
 
 ```bash
-bun add @venizia/ignis hono @hono/zod-openapi @asteasolutions/zod-to-openapi drizzle-orm drizzle-zod jose
-bun add @scalar/hono-api-reference   # the API explorer UI in the example
+bun add \
+  @venizia/ignis \
+  hono \
+  @hono/zod-openapi \
+  @asteasolutions/zod-to-openapi \
+  drizzle-orm \
+  drizzle-zod \
+  jose
+
+# the API explorer UI in the example
+bun add @scalar/hono-api-reference
 ```
 
-The first line is the package and its required peers. Every other peer is optional - install the
+The first command installs the package and its required peers. Every other peer is optional - install the
 one a component or a database driver needs (see [Entry points](#entry-points)).
 
 In your `tsconfig.json`, set these two flags directly in `compilerOptions`:
 
 ```json
-{ "compilerOptions": { "experimentalDecorators": true, "emitDecoratorMetadata": true } }
+{ "compilerOptions": { "experimentalDecorators": true, "useDefineForClassFields": false } }
 ```
 
 Bun ignores them when they only arrive through an `extends` of a package path, and then drops

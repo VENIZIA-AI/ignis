@@ -1,4 +1,4 @@
-# @venizia/ignis-helpers
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-helpers.webp" alt="@venizia/ignis-helpers - Logger, Redis, queues, storage, crypto and networking for any Bun project."></a></h1>
 
 Production utilities for IGNIS and for any Bun project: a scoped logger, Redis, queues, object storage, crypto, dates, IDs, networking and worker threads. `@venizia/ignis` already depends on it; install it directly when you use the helpers on their own or need one of the sub-paths below.
 

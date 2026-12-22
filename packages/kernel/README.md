@@ -1,4 +1,4 @@
-# @venizia/ignis-kernel
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-kernel.webp" alt="@venizia/ignis-kernel - The core of IGNIS, with nothing that needs a server: it also runs in a browser."></a></h1>
 
 The browser-pure core of IGNIS: the dependency injection container, the application lifecycle, REST
 controllers, the repository and datasource contracts, and the authentication and authorization seams.
@@ -11,7 +11,10 @@ must run on both hosts, or when you only need the DI decorators or the repositor
 ## Install
 
 ```bash
-bun add @venizia/ignis-kernel hono @hono/zod-openapi
+bun add \
+  @venizia/ignis-kernel \
+  hono \
+  @hono/zod-openapi
 ```
 
 `hono` and `@hono/zod-openapi` are needed by the root entry only. The `./metadata` and
@@ -62,7 +65,7 @@ const welcomeService = container.resolve(WelcomeService);
 console.log(welcomeService.welcome()); // Hello, IGNIS
 ```
 
-`@inject` is a parameter decorator. Set `experimentalDecorators` and `emitDecoratorMetadata` in your
+`@inject` is a parameter decorator. Set `"experimentalDecorators": true` and `"useDefineForClassFields": false` in your
 own `tsconfig.json`; Bun drops parameter decorators when those flags only arrive through an `extends`
 of a package path.
 

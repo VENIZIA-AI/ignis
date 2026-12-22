@@ -1,4 +1,4 @@
-# @venizia/ignis-inversion
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-inversion.webp" alt="@venizia/ignis-inversion - A small dependency injection container you can use on its own."></a></h1>
 
 The dependency injection container under IGNIS, and the error type every IGNIS package throws. It
 depends on no other IGNIS package, so you can install it alone to get bindings by key, tags and

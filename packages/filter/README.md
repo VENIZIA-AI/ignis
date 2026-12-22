@@ -1,4 +1,4 @@
-# @venizia/ignis-filter
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-filter.webp" alt="@venizia/ignis-filter - One query filter language for the server and the browser."></a></h1>
 
 The query filter language of IGNIS: the `TFilter` shape, its operators, and the zod schemas that
 validate it. Install it directly when you want the language without the server framework, for

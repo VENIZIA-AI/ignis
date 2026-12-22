@@ -1,4 +1,4 @@
-# @venizia/ignis-boot
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-boot.webp" alt="@venizia/ignis-boot - Finds your decorated classes at build time, and stamps the build."></a></h1>
 
 Build-time tools for an IGNIS application: `@venizia/ignis-boot/auto` finds your decorated classes and registers them (a Bun plugin scans `src` at start and inlines the list in a binary), and `BuildInfoStamp` stamps the build. Install it as a devDependency of the application, or as a dependency if production runs the source unbundled.
 

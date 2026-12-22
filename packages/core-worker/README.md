@@ -1,4 +1,4 @@
-# @venizia/ignis-worker
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-core-worker.webp" alt="@venizia/ignis-worker - Runs an IGNIS application inside a browser Worker, with no server."></a></h1>
 
 Runs an IGNIS application inside a browser Web Worker. The page calls it like an HTTP API, and
 nothing crosses a network: requests travel over `postMessage`.
@@ -10,7 +10,11 @@ application uses; only the host changes.
 ## Install
 
 ```bash
-bun add @venizia/ignis-worker @venizia/ignis-kernel hono @hono/zod-openapi
+bun add \
+  @venizia/ignis-worker \
+  @venizia/ignis-kernel \
+  hono \
+  @hono/zod-openapi
 ```
 
 Add `@venizia/ignis-connectors` and a driver when the BFF needs a database, for example
