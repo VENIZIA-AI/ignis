@@ -566,13 +566,14 @@ CREATE INDEX "IDX_User_email_active" ON "User" USING btree ("email") WHERE "User
 
 ### Custom Migration SQL
 
-Some things Drizzle cannot declare, for example a trigger, a function, or an index with `INCLUDE`. Each one gets a migration file of its own. Let `drizzle-kit` create the empty file, so its record of the migrations stays complete, then write the SQL in it:
+Some things Drizzle cannot declare, for example a trigger, a function, or an index with `INCLUDE`. Each one gets a migration file of its own. Let `drizzle-kit` create the empty file, so its record of the migrations stays complete. Write the SQL in it, with a comment on top that names what Drizzle cannot declare:
 
 ```bash
 bun run migrate:generate --custom --name=configuration-modified-at-trigger
 ```
 
 ```sql
+-- Drizzle cannot declare a function or a trigger
 CREATE FUNCTION set_modified_at() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   NEW.modified_at = now();
