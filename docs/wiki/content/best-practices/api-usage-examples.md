@@ -563,17 +563,18 @@ All errors are automatically formatted:
 ### Transactions for Complex Operations
 
 ```typescript
-async processOrder(context: Context) {
-  const data = context.req.valid('json');
+@post({ configs: RouteConfigs.PROCESS_ORDER })
+async processOrder(context: TContextOf<typeof RouteConfigs.PROCESS_ORDER>) {
+  const { items, ...orderData } = context.req.valid('json');
 
   const order = await this.orderRepository.runInTransaction({
     execute: async ({ transaction }) => {
       const { data: created } = await this.orderRepository.create({
-        data: { ...data, status: 'PENDING' },
+        data: { ...orderData, status: 'PENDING' },
         options: { transaction },
       });
 
-      await this.inventoryService.decrementStock({ items: data.items, transaction });
+      await this.inventoryService.decrementStock({ items, transaction });
 
       return created;
     },

@@ -319,12 +319,19 @@ config: {
       path: '/api/*',
       origin: (origin: string) => {
         const allowedDomains = ['yourdomain.com', 'yourdomain.io'];
-        try {
-          const url = new URL(origin);
-          return allowedDomains.some((domain) => url.hostname.endsWith(domain)) ? origin : null;
-        } catch {
+
+        // Refuse what is not a URL, such as the "null" origin
+        if (!URL.canParse(origin)) {
           return null;
         }
+
+        const { protocol, hostname } = new URL(origin);
+        // The domain itself or a subdomain. The dot matters: without it, evilyourdomain.com passes
+        const isAllowed = allowedDomains.some((domain) => {
+          return hostname === domain || hostname.endsWith(`.${domain}`);
+        });
+
+        return protocol === 'https:' && isAllowed ? origin : null;
       },
     },
   },
