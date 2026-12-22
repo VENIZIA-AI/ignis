@@ -554,7 +554,7 @@ Every relational datasource implements `beginTransaction()` via `BaseRelationalD
 
 `BaseSqliteDataSource.beginTransaction()` throws HTTP 501 if `isolationLevel` is passed.
 
-For the `commit()` / `rollback()` end rules, see [Transactions: second-end rules](/guides/core-concepts/persistent/transactions#second-end-rules). `rollback()` can throw itself; see [Transactions](/guides/core-concepts/persistent/transactions#using-transactions).
+For the `commit()` / `rollback()` end rules, see [Transactions: second-end rules](/guides/core-concepts/persistent/transactions#second-end-rules). `rollback()` can throw itself; see [Transactions](/guides/core-concepts/persistent/transactions#manual-transactions).
 
 See [Transactions](/guides/core-concepts/persistent/transactions) for full usage patterns, `runInTransaction()`, `CommitOutcome.assertCommitted()`, isolation levels, and repository internals.
 

@@ -184,8 +184,8 @@ class UserService {
 
   async createUser(data: TCreateUserRequest) {
     // .for() returns a method-scoped child logger
-    this.logger.for('createUser').info('Creating user: %j', data);
-    // Output: [UserService-createUser] Creating user: {...}
+    this.logger.for('createUser').info('Creating user');
+    // Output: [UserService-createUser] Creating user
 
     try {
       const { data: user } = await this.userRepository.create({ data });

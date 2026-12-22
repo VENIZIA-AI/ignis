@@ -265,10 +265,12 @@ export class UserService extends BaseService {
       });
     }
 
-    // Log operations
-    this.logger.info('Creating user | email: %s', data.email);
+    const created = await this.userRepository.create({ data });
 
-    return this.userRepository.create({ data });
+    // Log the id, never the email or the whole payload
+    this.logger.info('User created | id: %s', created.data.id);
+
+    return created;
   }
 }
 ```

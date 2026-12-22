@@ -560,45 +560,27 @@ All errors are automatically formatted:
 }
 ```
 
-### Try-Catch for Complex Operations
+### Transactions for Complex Operations
 
 ```typescript
 async processOrder(context: Context) {
   const data = context.req.valid('json');
 
-  try {
-    const tx = await this.orderRepository.beginTransaction({
-      isolationLevel: 'READ COMMITTED',
-    });
-
-    try {
-      const order = await this.orderRepository.create({
+  const order = await this.orderRepository.runInTransaction({
+    execute: async ({ transaction }) => {
+      const { data: created } = await this.orderRepository.create({
         data: { ...data, status: 'PENDING' },
-        options: { transaction: tx },
+        options: { transaction },
       });
 
-      await this.inventoryService.decrementStock({
-        items: data.items,
-        transaction: tx,
-      });
+      await this.inventoryService.decrementStock({ items: data.items, transaction });
 
-      await tx.commit();
-      return context.json(order.data, HTTP.ResultCodes.RS_2.Created);
-    } catch (error) {
-      await tx.rollback();
-      throw error;
-    }
-  } catch (error) {
-    this.logger.error('[processOrder] Failed: %s', error);
+      return created;
+    },
+  });
 
-    if (ApplicationError.isApplicationError(error)) {
-      throw error;  // Re-throw application errors
-    }
-
-    throw getError({
-      statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-      message: 'Failed to process order',
-    });
-  }
+  return context.json(order, HTTP.ResultCodes.RS_2.Created);
 }
 ```
+
+When a call throws, the transaction rolls back and the original error reaches the global error handler. No `try`/`catch` is needed here.

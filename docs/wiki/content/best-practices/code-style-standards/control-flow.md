@@ -103,7 +103,7 @@ Use format specifiers for structured logging:
 
 ```typescript
 // %s - string, %d - number, %j - JSON object
-this.logger.info('[create] User created | ID: %s | Email: %s', user.id, user.email);
+this.logger.info('[create] User created | ID: %s | Status: %s', user.id, user.status);
 this.logger.debug('[config] Server options: %j', this.serverOptions);
 ```
 

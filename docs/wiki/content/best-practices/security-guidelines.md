@@ -517,9 +517,9 @@ export class AuthService extends BaseService {
     const user = await this.userRepository.findByEmail(email);
 
     if (!user || !await this.verifyPassword(password, user.password)) {
-      // Log failed attempt
-      this.logger.warn('[login] Failed login attempt | email: %s | ip: %s | userAgent: %s',
-        email, ip, userAgent);
+      // Log failed attempt - the user id when there is one, never the email
+      this.logger.warn('[login] Failed login attempt | userId: %s | ip: %s | userAgent: %s',
+        user?.id ?? 'unknown', ip, userAgent);
       throw getError({ statusCode: HTTP.ResultCodes.RS_4.Unauthorized, message: 'Invalid credentials' });
     }
 

@@ -176,31 +176,24 @@ docker compose up -d --scale app=4
 Use transactions to ensure atomicity across multiple database operations:
 
 ```typescript
-// Start a transaction
-const tx = await userRepository.beginTransaction({
-  isolationLevel: 'READ COMMITTED', // or 'REPEATABLE READ' | 'SERIALIZABLE'
+await userRepository.runInTransaction({
+  transactionOptions: { isolationLevel: 'READ COMMITTED' }, // or 'REPEATABLE READ' | 'SERIALIZABLE'
+  execute: async ({ transaction }) => {
+    // Pass the transaction to all operations
+    const user = await userRepository.create({
+      data: { name: 'John', email: 'john@example.com' },
+      options: { transaction },
+    });
+
+    await orderRepository.create({
+      data: { userId: user.data.id, total: 100 },
+      options: { transaction },
+    });
+  },
 });
-
-try {
-  // Pass transaction to all operations
-  const user = await userRepository.create({
-    data: { name: 'John', email: 'john@example.com' },
-    options: { transaction: tx },
-  });
-
-  await orderRepository.create({
-    data: { userId: user.data.id, total: 100 },
-    options: { transaction: tx },
-  });
-
-  // Commit if all operations succeed
-  await tx.commit();
-} catch (error) {
-  // Rollback on any failure
-  await tx.rollback();
-  throw error;
-}
 ```
+
+It commits when `execute` resolves, and rolls back when it throws. See [Transactions](/guides/core-concepts/persistent/transactions#runintransaction).
 
 **Transaction Isolation Levels:**
 
