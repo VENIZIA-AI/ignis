@@ -4,7 +4,7 @@ Avoid these common mistakes when building IGNIS applications.
 
 ## 1. Forgetting to Register Resources
 
-**Problem:** Created a Controller/Service/Repository but getting `Binding not found` errors.
+**Problem:** Created a Controller/Service/Repository but getting `Binding key: <key> is not bounded in context!` errors.
 
 **Cause:** The class is not in the artifact index. One of these is missing:
 
@@ -32,7 +32,7 @@ The class must be a named export. See [Registering artifacts](/guides/core-conce
 
 ## 2. Incorrect Injection Keys
 
-**Problem:** `Binding not found` when using `@inject`.
+**Problem:** `Binding key: <key> is not bounded in context!` when using `@inject`.
 
 **Solution:** Use `BindingKey.build()` helper:
 
@@ -101,9 +101,9 @@ The class must be a named export. See [Registering artifacts](/guides/core-conce
 
 ## 4. Missing Environment Variables
 
-**Pitfall:** The application fails to start or behaves unexpectedly because required environment variables are not defined in your `.env` file. The framework validates variables prefixed with `APP_ENV_` by default.
+**Pitfall:** The application fails to start or behaves unexpectedly because required environment variables are not defined in your `.env` file. The framework does not check them for you: by default it starts with empty `APP_ENV_` values.
 
-**Solution:** Always create a `.env` file for your local development by copying `.env.example`. Ensure all required variables, especially secrets and database connection details, are filled in.
+**Solution:** Always create a `.env` file for your local development by copying `.env.example`. Ensure all required variables, especially secrets and database connection details, are filled in. Set `ALLOW_EMPTY_ENV_VALUE=false` to refuse to start when an `APP_ENV_` variable is present but empty. A variable that is missing altogether is not reported.
 
 **Example (`.env.example`):**
 ```
@@ -154,7 +154,7 @@ await userRepository.updateBy({
   where: { lastLoginAt: { lt: new Date('2024-01-01') } },
 });
 
-// ✅ GOOD - Intentionally affect all records with force flag
+// ✅ GOOD - Intentionally run without a condition of your own
 await userRepository.updateBy({
   data: { status: 'INACTIVE' },
   where: {},
@@ -163,7 +163,7 @@ await userRepository.updateBy({
 ```
 
 > [!WARNING]
-> The `force: true` flag bypasses the safety check. Only use when you intentionally want to affect ALL records in the table.
+> The `force: true` flag bypasses the safety check. The model's default filter and row access still apply. A model with neither has ALL its records changed.
 
 ## 7. Schema Key Mismatch
 
@@ -266,7 +266,7 @@ if (response.status === HTTP.ResultCodes.RS_4.UnprocessableEntity) {
 
 **Problem:** Application fails to start with `Cannot access 'X' before initialization` or similar errors.
 
-**Cause:** Two models reference each other's schema. With a cycle, one module is still mid-evaluation when the other reads its exports, so `User.schema` is `undefined`.
+**Cause:** Two models reference each other's schema. With a cycle, one module runs before the other has created its class, so reading `User.schema` there throws a `ReferenceError`.
 
 **Solution:** `relations` accepts a resolver function. Use it - the framework calls it in `datasources.schema()`, after every model has finished loading:
 
@@ -386,7 +386,7 @@ Work that no user started, such as a cron tick, needs a system user's id in `use
 
 ## 12. Incorrect Relation Configuration
 
-**Problem:** Relations return empty arrays or `null` unexpectedly.
+**Problem:** Relations return empty arrays or `null` unexpectedly, the log warns `Cannot resolve relation`, or the application stops at boot with that message.
 
 **Cause:** Mismatch between `fields` and `references` in relation metadata (or defining them on the wrong side).
 
@@ -437,18 +437,20 @@ static override relations = (): TRelationConfig[] => [
 
 ## 13. Overwriting Data with Partial Updates
 
-**Problem:** PATCH endpoint replaces entire record instead of merging fields.
+**Problem:** A PATCH request clears fields that the client did not send.
 
-**Cause:** Using `create()` or full `update()` instead of partial update methods.
+**Cause:** The handler fills in the fields the client did not send, for example with `null`, and passes the whole object to the update.
 
-**Solution:** Use `updateById()` which only updates provided fields:
+**Solution:** Pass only the fields that were sent. `updateById()` updates those, and leaves out a field whose value is `undefined`:
 
 ```typescript
-// ❌ BAD - Overwrites all fields (if using raw insert/update)
-await db.update(users).set(data).where(eq(users.id, id));
-// If data = { name: 'New' }, email and other fields might be set to undefined
+// ❌ BAD - a field the client did not send becomes null
+await userRepository.updateById({
+  id: userId,
+  data: { name: body.name, phone: body.phone ?? null },
+});
 
-// ✅ GOOD - Repository updateById only updates provided fields
+// ✅ GOOD - only the provided fields are updated
 await userRepository.updateById({
   id: userId,
   data: { name: 'New Name' }, // Only updates 'name', leaves other fields intact
