@@ -146,9 +146,14 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [IgnisArtifactsVitePlugin.create()],
-  // For a Worker bundle: worker: { plugins: () => [IgnisArtifactsVitePlugin.create()] },
+  // Only when a Worker uses AutoArtifacts:
+  worker: {
+    plugins: () => [IgnisArtifactsVitePlugin.create()],
+  },
 });
 ```
+
+A Worker needs the plugin in both places: Vite's dev server uses `plugins` for a Worker, and `vite build` uses `worker.plugins`. With only one of them, the other mode fails to resolve the import `ignis:artifacts`.
 
 It pins the names of decorated classes so minification does not break binding keys, excludes `@venizia/ignis-boot` from `optimizeDeps`, and inlines every `ArtifactGroup` call. Restart the dev server after adding or removing a decorated class or group.
 

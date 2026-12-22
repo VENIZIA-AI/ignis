@@ -7,14 +7,17 @@ tags: [examples, browser, bff, worker, pglite, opfs]
 ---
 
 <!-- okf:generated:contents start -->
+
 **Contents**
 
 - [What it demonstrates](#what-it-demonstrates)
 - [The one workaround left, and the two that were removed](#the-one-workaround-left-and-the-two-that-were-removed)
+- [The artifacts plugin sits in two places](#the-artifacts-plugin-sits-in-two-places)
 - [The datasource opens on first use](#the-datasource-opens-on-first-use)
 - [Migrations are inlined, and the ledger is atomic](#migrations-are-inlined-and-the-ledger-is-atomic)
 - [Notable / non-obvious](#notable--non-obvious)
 - [Related](#related)
+
 <!-- okf:generated:contents end -->
 
 `browser-bff` is `examples/pglite-quickstart` moved into a browser tab. The model, repository and
@@ -69,6 +72,13 @@ because `@venizia/ignis-connectors/postgres` imported that module and its body c
 the alias and the shim are gone: the enricher now reads
 [`RequestContextRegistry`](/packages/kernel.md), and this Worker installs no resolver, which the
 enricher reads as "no request context" - the state its `allowAnonymous` branch already handled.
+
+## The artifacts plugin sits in two places
+
+Vite applies `worker.plugins` to a build only; its dev server runs the top-level `plugins` for a Worker. So
+`.configs/builders/vite.config.ts` lists `IgnisArtifactsVitePlugin` in both. With `worker.plugins` alone, `server:dev`
+answered 500 for the Worker's `ignis:artifacts` import while the build and the Bun smoke test passed.
+`test/dev-server.test.ts` starts the dev server and pins it; CI runs the example's tests in "Built package checks".
 
 ## The datasource opens on first use
 

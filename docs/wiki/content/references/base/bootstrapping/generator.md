@@ -51,7 +51,7 @@ class IgnisArtifactsVitePlugin {
 |---|---|---|
 | `root` | `src` beside Vite's `package.json` | Directory to scan |
 
-The Vite plugin excludes `@venizia/ignis-boot` from `optimizeDeps`, replaces `@venizia/ignis-boot/auto` with an eager import of `ignis:artifacts`, inlines `ArtifactGroup` calls, and pins scanned class names. It scans once at dev-server start; adding or removing a decorated class or group requires a restart.
+The Vite plugin excludes `@venizia/ignis-boot` from `optimizeDeps`, replaces `@venizia/ignis-boot/auto` with an eager import of `ignis:artifacts`, inlines `ArtifactGroup` calls, and pins scanned class names. It scans once at dev-server start; adding or removing a decorated class or group requires a restart. A Worker that uses `AutoArtifacts` needs the plugin in `plugins` (dev server) and in `worker.plugins` (build).
 
 ## What the scan registers
 
