@@ -49,4 +49,6 @@ Frontend code is held to the backend's standard: nothing in the base is relaxed,
 
 A component is named before it is wrapped: `react/display-name` is on, so write `const PanelView = ...; export const Panel = memo(PanelView);`.
 
-Generated or vendored paths go in `ignorePatterns` of `lint.toml` (see [Leave a folder or a file out](./lint#leave-a-folder-or-a-file-out)) and, for the format, of `fmt.toml`. The full tables are in the [package README](https://github.com/VENIZIA-AI/ignis/blob/main/packages/dev-configs/README.md).
+Generated or vendored paths go in `ignorePatterns` of `lint.toml` (see [Leave a folder or a file out](./lint#leave-a-folder-or-a-file-out)) and, for the format, of `fmt.toml`.
+
+Six of the accessibility rules need a person to decide, because no fix is always right: `click-events-have-key-events`, `no-static-element-interactions`, `no-noninteractive-element-interactions`, `label-has-associated-control`, `heading-has-content` and `anchor-is-valid`. `react/no-deprecated` is left out: oxlint has no port of it.

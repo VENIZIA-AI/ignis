@@ -42,10 +42,8 @@ flavor = "oxfmt"
 ## Installation
 
 ```bash
-bun add -d @venizia/dev-configs@next typescript
+bun add -d @venizia/dev-configs typescript
 ```
-
-`@next` is needed until 0.5.1 is stable: the `latest` release does not have the files and exports this page uses.
 
 | Package | Job |
 |------|-----|
