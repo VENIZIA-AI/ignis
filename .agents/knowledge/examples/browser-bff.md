@@ -7,14 +7,17 @@ tags: [examples, browser, bff, worker, pglite, opfs]
 ---
 
 <!-- okf:generated:contents start -->
+
 **Contents**
 
 - [What it demonstrates](#what-it-demonstrates)
 - [The one workaround left, and the two that were removed](#the-one-workaround-left-and-the-two-that-were-removed)
+- [The artifacts plugin sits in two places](#the-artifacts-plugin-sits-in-two-places)
 - [The datasource opens on first use](#the-datasource-opens-on-first-use)
 - [Migrations are inlined, and the ledger is atomic](#migrations-are-inlined-and-the-ledger-is-atomic)
 - [Notable / non-obvious](#notable--non-obvious)
 - [Related](#related)
+
 <!-- okf:generated:contents end -->
 
 `browser-bff` is `examples/pglite-quickstart` moved into a browser tab. The model, repository and
