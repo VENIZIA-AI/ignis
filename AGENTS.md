@@ -68,7 +68,7 @@ Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules/` (V-*, one fil
 **Before you work: run `bun node_modules/.bin/vulcan project sync` (`bun install` runs it when the `package.json` has the `prepare` script; add `--agents <list>` if you do not use Claude Code). Until it has run, no guard is active.**
 
 - V-W02-001: this project: `on-user-word` - Git writes happen only on the user's word, in this conversation.
-- Pack `venizia` (`node_modules/@venizia/vulcan/base/rules`): this project follows it - V-B02-001, V-B02-002, V-B03-004, V-C00-001, V-C00-002, V-C00-003, V-C01-001, V-C01-002, V-C02-003, V-C03-002, V-C04-001, V-C04-002, V-C04-003, V-C04-004, V-C04-005, V-C04-006, V-C05-002, V-C05-003, V-C07-001, V-C07-002, V-C08-002, V-C09-001, V-C09-004, V-C09-005, V-C09-006, V-P00-004, V-P00-005, V-P03-001, V-P03-002.
+- Pack `venizia` (`node_modules/@venizia/vulcan/base/rules`): this project follows it - V-B02-001, V-B02-002, V-B03-004, V-C00-001, V-C00-002, V-C00-003, V-C00-004, V-C01-001, V-C01-002, V-C02-003, V-C03-002, V-C04-001, V-C04-002, V-C04-003, V-C04-004, V-C04-005, V-C04-006, V-C04-007, V-C05-002, V-C05-003, V-C07-001, V-C07-002, V-C08-002, V-C09-001, V-C09-004, V-C09-005, V-C09-006, V-P00-004, V-P00-005, V-P03-001, V-P03-002.
 - V-W01-001: Never write to a database. Write the migration file, hand over.
 - V-W01-002: Never deploy or hot-apply (kubectl apply, docker compose up, restarts).
 - V-W00-001: Approval has a card. Shared writes follow four action classes, A to D.

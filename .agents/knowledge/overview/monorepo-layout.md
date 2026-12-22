@@ -76,7 +76,7 @@ Rules:
 
 - **`dependencies` / `devDependencies` use `catalog:`** for any dep the catalog owns.
 - **`peerDependencies` stay hand-authored.** They are compatibility statements for consumers and are
-  deliberately looser than the install range - dev-configs declares peer `typescript ^5 || ^6` while
+  deliberately looser than the install range - dev-configs declares peer `eslint ^9.0.0 || ^10.0.0` while
   installing the single range the catalog pins. `catalog-check` rejects `catalog:` in a peer range.
 - **A dep used by one workspace keeps its own range** - the catalog does not own it.
 - **The root has no `dependencies` block.** It once duplicated 34 entries and acted as an accidental
