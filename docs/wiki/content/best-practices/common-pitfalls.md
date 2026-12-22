@@ -294,70 +294,95 @@ export class Order extends BaseRelationalEntity<typeof Order.schema> {
 
 ## 10. Transaction Not Rolling Back
 
-**Problem:** Errors occur but database changes are still persisted.
+**Problem:** An error occurs, but some of the database changes are still saved.
 
-**Cause:** Transaction not properly wrapped in try-catch, or rollback not called on error.
+**Cause:** A call inside the transaction did not receive `options: { transaction }`. It ran outside the transaction, so a rollback does not undo it.
 
-**Solution:** Always wrap transactions in try-catch with explicit rollback:
-
-```typescript
-// ❌ BAD - No error handling
-const tx = await userRepository.beginTransaction();
-await userRepository.create({ data, options: { transaction: tx } });
-await tx.commit(); // If create fails, commit is never called but neither is rollback
-
-// ✅ GOOD - Proper transaction handling
-const tx = await userRepository.beginTransaction();
-try {
-  await userRepository.create({ data, options: { transaction: tx } });
-  await orderRepository.updateById({ id, data: other, options: { transaction: tx } });
-  await tx.commit();
-} catch (error) {
-  await tx.rollback();
-  throw error; // Re-throw to let caller handle
-}
-```
-
-This exact shape is safe even when `commit()` is what failed: a rollback on an already-torn-down transaction is a no-op, so it never replaces your original error. A failed `COMMIT` always throws - never treat a resolved `commit()` as anything but success.
-
-## 11. Fire-and-Forget Promises Losing Context
-
-**Problem:** `getCurrentUserId()` or other context-dependent functions return `null` in background tasks.
-
-**Cause:** When you fire-and-forget a promise, it runs outside the original async context where the user was authenticated.
-
-**Solution:** Pass required context data explicitly to background tasks:
+**Solution:** Use `runInTransaction`, and pass its `transaction` to every call:
 
 ```typescript
-// ❌ BAD - Context lost in fire-and-forget
-@post({ configs: RouteConfigs.CREATE_ORDER })
-async createOrder(context: TRouteContext) {
-  const data = context.req.valid<TCreateOrder>('json');
-  const order = await this.orderService.create(data);
+// ❌ BAD - the second call runs outside the transaction, so it stays saved after a rollback
+await userRepository.runInTransaction({
+  execute: async ({ transaction }) => {
+    await userRepository.create({ data, options: { transaction } });
+    await orderRepository.updateById({ id, data: other });
+  },
+});
 
-  // Fire-and-forget: sendNotification runs outside request context
-  this.notificationService.sendOrderConfirmation(order.id);
-  // Inside sendOrderConfirmation, getCurrentUserId() returns null!
-
-  return context.json(order, HTTP.ResultCodes.RS_2.Created);
-}
-
-// ✅ GOOD - Pass user ID explicitly
-@post({ configs: RouteConfigs.CREATE_ORDER })
-async createOrder(context: TRouteContext) {
-  const data = context.req.valid<TCreateOrder>('json');
-  const userId = context.get(Authentication.AUDIT_USER_ID);
-  const order = await this.orderService.create(data);
-
-  // Pass userId explicitly to background task
-  this.notificationService.sendOrderConfirmation(order.id, userId);
-
-  return context.json(order, HTTP.ResultCodes.RS_2.Created);
-}
+// ✅ GOOD - every call takes the transaction
+await userRepository.runInTransaction({
+  execute: async ({ transaction }) => {
+    await userRepository.create({ data, options: { transaction } });
+    await orderRepository.updateById({ id, data: other, options: { transaction } });
+  },
+});
 ```
 
-> [!WARNING]
-> This is especially important when using `allowAnonymous: false` in user audit columns. The enricher will throw an error if it cannot find the user context.
+Do not write `beginTransaction`, `commit` and `rollback` by hand. `runInTransaction` commits when `execute` resolves. When `execute` throws, it rolls back and rethrows the original error. A failed commit throws too, so the changes are saved only if `runInTransaction` resolves.
+
+To let a method join its caller's transaction, pass that one in: `runInTransaction({ transaction, execute })`. The caller then commits or rolls back. See [Transactions](/guides/core-concepts/persistent/transactions#runintransaction).
+
+## 11. Background Work Without a User
+
+**Problem:** A queue job, a cron tick or a consumed message writes a row, and its `createdBy` and `modifiedBy` are `null`.
+
+**Cause:** That work does not belong to a request. It starts in its own frame, which has no user until you name one. A run with `isRoot: true` drops the caller's user in the same way.
+
+A promise you start inside a request and do not await is not affected: it keeps the request and its user until it settles.
+
+**Solution:** Hand the user over with the work, and name it in `Execution.run`:
+
+```typescript
+// The producer stamps the current user on every job it adds
+new BullMQHelper<IInvoiceJob, void, IJobIdentity>({
+  queueName: 'invoices',
+  identifier: 'invoice-producer',
+  role: BullQueueRoles.QUEUE,
+  redisConnection,
+  metadata: () => {
+    const { userId } = ExecutionRunner.capture();
+
+    return { userId: userId === undefined ? undefined : String(userId) };
+  },
+});
+
+// ❌ BAD - the job has no user, so the audit columns are null
+new BullMQHelper<IInvoiceJob, void, IJobIdentity>({
+  queueName: 'invoices',
+  identifier: 'invoice-worker',
+  role: BullQueueRoles.WORKER,
+  redisConnection,
+  onWorkerData: (job) => {
+    return invoiceService.close({ id: job.data.invoiceId });
+  },
+});
+
+// ✅ GOOD - the worker names the user the producer handed over
+new BullMQHelper<IInvoiceJob, void, IJobIdentity>({
+  queueName: 'invoices',
+  identifier: 'invoice-worker',
+  role: BullQueueRoles.WORKER,
+  redisConnection,
+  onWorkerData: (job, { metadata }) => {
+    return Execution.run({
+      mode: ExecutionModes.SCOPED,
+      userId: metadata?.userId,
+      task: () => {
+        return invoiceService.close({ id: job.data.invoiceId });
+      },
+    });
+  },
+});
+```
+
+The audit columns take the `userId` of the frame, else the user that authentication put on the request. With neither, the column decides:
+
+| `allowAnonymous` | What the write does |
+| --- | --- |
+| `true` (default) | Stores `null`, with no error |
+| `false` | Throws `[getCurrentUserId] Invalid request context to identify user` |
+
+Work that no user started, such as a cron tick, needs a system user's id in `userId` when the column has `allowAnonymous: false`. See [Jobs, consumers and ticks](/guides/core-concepts/execution#jobs-consumers-and-ticks) and [Audit user](/guides/core-concepts/execution#audit-user).
 
 ## 12. Incorrect Relation Configuration
 
