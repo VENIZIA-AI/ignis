@@ -56,7 +56,7 @@ export const HOME: THomeContent = {
   install: {
     label: 'Create a project',
     lines: [
-      'bun x @venizia/vulcan@next project init --preset ignis@next',
+      'bun x @venizia/vulcan project init --preset ignis',
       'cd my-product && make dev',
     ],
   },
