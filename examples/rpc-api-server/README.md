@@ -1,11 +1,14 @@
-# RPC API server
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-rpc-api-server.webp" alt="RPC API server - JWT sign-up and sign-in, CRUD behind the token, and pages rendered with JSX."></a></h1>
 
 An IGNIS REST API with JWT sign-up and sign-in, CRUD routes that demand the token, and pages
 rendered on the server with JSX. It runs on [PGlite](https://pglite.dev), so it needs no database
 server. [`rpc-client-app`](../rpc-client-app) is the React client for it.
 
+## Run it
+
 ```bash
-bun install
+bun install && make build     # once, from the repository root
+cd examples/rpc-api-server
 APP_ENV_JWT_SECRET=$(openssl rand -hex 32) bun run server:dev
 ```
 

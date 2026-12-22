@@ -1,8 +1,6 @@
 <div align="center">
 
-<br />
-
-# <img src="https://ignis.venizia.ai/logo.svg" alt="" height="32" align="top"> IGNIS
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="docs/wiki/content/public/readme/ignis.webp" alt="IGNIS - TypeScript server framework"></a></h1>
 
 **A structured TypeScript server on Hono, with Drizzle for SQL.**
 
@@ -10,7 +8,7 @@
 [![npm](https://img.shields.io/npm/v/@venizia/ignis.svg?style=flat-square&color=cb3837&label=@venizia/ignis)](https://www.npmjs.com/package/@venizia/ignis)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3DA639.svg?style=flat-square)](LICENSE.md)
 [![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.5-f472b6.svg?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5%20%7C%206-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
 [Documentation](https://ignis.venizia.ai) &#8226;
 [Quickstart](https://ignis.venizia.ai/guides/get-started/5-minute-quickstart) &#8226;
@@ -32,7 +30,7 @@ the same schemas. It is 0.x: a patch release can carry a breaking change, labele
 
 ```bash
 bun x @venizia/vulcan project init --preset ignis   # a project with one controller, tests and API docs
-cd my-product && make dev                   # http://localhost:3000/api/hello
+cd my-product && make dev                           # http://localhost:3000/api/hello
 ```
 
 The generated `HelloController`:

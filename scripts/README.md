@@ -1,4 +1,4 @@
-# scripts/
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../docs/wiki/content/public/readme/ignis-scripts.webp" alt="IGNIS scripts - Release, check and build tooling of this repository."></a></h1>
 
 Root tooling of the IGNIS monorepo, grouped by purpose. Each group keeps its tests in its own
 `__tests__/`. `scripts/tsconfig.json` type-checks all of it (`make lint-scripts`).
@@ -37,3 +37,16 @@ The catalog check, the import-cycle list and the split report are `devz check ca
 because both need a build. `build/__tests__/` also holds the test of `packages/dev-configs` that covers
 `BunCompiler`: that package builds everything under its `src`, so its tests cannot
 live there.
+
+---
+
+<p align="center">
+  <a href="https://venizia.ai">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://venizia.ai/assets/logo-white.svg">
+      <img src="https://venizia.ai/assets/logo.svg" alt="VENIZIA" height="28">
+    </picture>
+  </a>
+  <br>
+  <sub>IGNIS is built and maintained by <a href="https://venizia.ai">VENIZIA</a>.</sub>
+</p>

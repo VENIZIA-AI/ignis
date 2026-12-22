@@ -1,11 +1,14 @@
-# Socket.IO test
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-socket-io-test.webp" alt="Socket.IO - Rooms over Redis, behind a required sign-in handshake."></a></h1>
 
 IGNIS's Socket.IO component - Redis-backed rooms behind a mandatory authentication handshake,
 running on Bun via `@socket.io/bun-engine`.
 
+## Run it
+
 ```bash
-bun install
-docker compose up -d
+bun install && make build     # once, from the repository root
+cd examples/socket-io-test
+docker compose up -d          # Redis
 bun run server:dev
 ```
 

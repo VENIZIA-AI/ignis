@@ -1,18 +1,25 @@
-# 5-minute quickstart
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-5-mins-qs.webp" alt="5-minute quickstart - One controller, one route and generated API docs."></a></h1>
 
-The IGNIS hello world: one controller, one route and generated API docs. `src/hello.controller.ts`
-is the controller from the [5-Minute Quickstart](../../docs/wiki/content/guides/get-started/5-minute-quickstart.md)
-page, word for word. The page and the `vulcan project init` preset keep it under `src/controllers/`; here
-it sits in `src/`. `src/application.ts` and `src/index.ts` belong to this example
-and differ from the preset's. `artifacts: AutoArtifacts` finds `HelloController`, so nothing
-registers it by hand.
+The IGNIS hello world: one controller, one route and generated API docs.
+
+## Run it
 
 ```bash
-bun install
+bun install && make build     # once, from the repository root
+cd examples/5-mins-qs
 bun run server:dev
 ```
 
 The app listens on `http://localhost:3000` (set `PORT` to change it).
+
+## What it shows
+
+- `src/hello.controller.ts` is the controller from the
+  [5-Minute Quickstart](../../docs/wiki/content/guides/get-started/5-minute-quickstart.md) page, word
+  for word. The page and the `vulcan project init` preset keep it under `src/controllers/`; here it
+  sits in `src/`.
+- `src/application.ts` and `src/index.ts` belong to this example and differ from the preset's.
+- `artifacts: AutoArtifacts` finds `HelloController`, so nothing registers it by hand.
 
 ## Endpoints
 

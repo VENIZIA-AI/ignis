@@ -1,12 +1,15 @@
-# Supabase
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-supabase.webp" alt="Supabase and Row Level Security - Two people call one endpoint, and PostgreSQL shows each only their own rows."></a></h1>
 
 An IGNIS API that shows [Row Level Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
 (RLS) driven by the request's user, on the `postgres-js` driver Supabase deployments use. Two people
 call the same endpoint; each sees only their own rows - Postgres decides that, not a `where` clause.
 
+## Run it
+
 ```bash
-docker compose up -d
-bun install
+bun install && make build     # once, from the repository root
+cd examples/supabase
+docker compose up -d          # Postgres
 cp .env.example .env
 bun run server:dev
 ```

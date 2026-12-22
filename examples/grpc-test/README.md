@@ -1,13 +1,13 @@
-# grpc-test
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-grpc-test.webp" alt="gRPC and Connect - One controller over Connect, gRPC-Web and native gRPC, with all four call types."></a></h1>
 
 The reference gRPC application of IGNIS. One controller serves a notes service over Connect, gRPC-Web and native gRPC,
 with all four call kinds, JWT authentication, a role policy, a row scope on the database and a graceful shutdown.
 
 ## Run it
 
-From the repository root, once: `bun install && make build`. Then, in `examples/grpc-test`:
-
 ```bash
+bun install && make build     # once, from the repository root
+cd examples/grpc-test
 cp .env.example .env
 bun run server:dev
 ```

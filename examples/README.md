@@ -1,6 +1,21 @@
-# IGNIS examples
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../docs/wiki/content/public/readme/examples.webp" alt="IGNIS examples - Runnable projects, from one route to a production reference."></a></h1>
 
 Runnable projects for IGNIS. Each folder has its own README.
+
+## Run one
+
+The examples run against the packages of this repository, so build those once first. The smallest
+example needs nothing else:
+
+```bash
+bun install && make build     # once, from the repository root
+cd examples/5-mins-qs
+bun run server:dev            # http://localhost:3000/api/hello
+```
+
+An example that needs Docker or a `.env` file says so at the top of its README.
+
+## The examples
 
 | Example | What it shows | Smoke test |
 | :--- | :--- | :--- |
@@ -16,16 +31,6 @@ Runnable projects for IGNIS. Each folder has its own README.
 | [websocket-test](websocket-test/) | The same over Bun's native WebSocket, no Socket.IO protocol | Local (docker) |
 | [vert](vert/) | The production reference: PostgreSQL CRUD, JWT/JWKS authentication, scoped Casbin authorization, transactions, relations, a generated artifact index | Local (docker) |
 | [supabase](supabase/) | The postgres-js driver with Row Level Security driven by the request's user | Local (docker) |
-
-The examples run against the local packages, so build those first:
-
-```bash
-bun install && make core boot
-cd examples/vert
-docker compose up -d               # Postgres and Redis
-cp .env.example .env
-bun run migrate:dev && bun run server:dev
-```
 
 ---
 

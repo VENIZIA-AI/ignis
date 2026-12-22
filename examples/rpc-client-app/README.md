@@ -1,13 +1,16 @@
-# RPC client app
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-rpc-client-app.webp" alt="RPC client app - A React client typed from the OpenAPI document of the server."></a></h1>
 
 A React client for the IGNIS [`rpc-api-server`](../rpc-api-server). Its hooks are typed from the
 server's OpenAPI document: `$api.useQuery("get", "/configurations")` knows the path, the body and
 the reply, and a renamed route fails the build.
 
-Start the server first (see its README), then:
+## Run it
+
+Start [`rpc-api-server`](../rpc-api-server) first, then in a second terminal:
 
 ```bash
-bun install
+bun install && make build     # once, from the repository root
+cd examples/rpc-client-app
 bun run server:dev
 ```
 
