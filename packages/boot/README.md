@@ -1,6 +1,10 @@
-# @venizia/ignis-boot
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-boot.webp" alt="@venizia/ignis-boot - Finds your decorated classes at build time, and stamps the build."></a></h1>
 
-Build-time tools for an IGNIS application: `@venizia/ignis-boot/auto` finds your decorated classes and registers them (a Bun plugin scans `src` at start and inlines the list in a binary), and `BuildInfoStamp` stamps the build. Install it as a devDependency of the application, or as a dependency if production runs the source unbundled.
+An IGNIS application has to know your controllers, services and repositories before it can use them.
+This package finds them in your source by their decorators, so you never keep that list by hand. It
+also records the commit and the build time, so a running service can say which version it is.
+
+Install it as a dev dependency, or as a dependency when production runs the source unbundled.
 
 ## Install
 
@@ -40,7 +44,9 @@ export const configs: IApplicationConfigs = {
 `bun src/index.ts` and `bun test` need nothing else. A compiled binary adds the plugin to its build, which inlines the list because a binary has no source tree to scan:
 
 ```typescript
-import { IgnisArtifactsPlugin } from '@venizia/ignis-boot/bun';
+import {
+  IgnisArtifactsPlugin,
+} from '@venizia/ignis-boot/bun';
 
 await Bun.build({
   entrypoints: ['src/index.ts'],
@@ -69,8 +75,12 @@ A running service cannot say which commit it is. `BuildInfoStamp` (from `@venizi
 
 ```typescript
 // scripts/compile.ts
-import { BunCompiler } from '@venizia/dev-configs/compilers';
-import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
+import {
+  BunCompiler,
+} from '@venizia/dev-configs/compilers';
+import {
+  BuildInfoStamp,
+} from '@venizia/ignis-boot/build-info';
 
 await BunCompiler.compile({
   entrypoint: './src/index.ts',
@@ -81,7 +91,9 @@ await BunCompiler.compile({
 
 ```typescript
 // src/index.ts
-import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
+import {
+  BuildInfoStamp,
+} from '@venizia/ignis-boot/build-info';
 
 await BuildInfoStamp.register();
 ```
@@ -90,24 +102,20 @@ await BuildInfoStamp.register();
 
 The resolver reads each field from the environment first (first non-blank key wins), then its fallback. A field nothing resolves reads `unspecified`.
 
-| Field | Environment keys, in order | Fallback |
-|---|---|---|
-| `service` | - | `package.json` `name` |
-| `version` | `APP_ENV_BUILD_VERSION`, `APP_BUILD_VERSION`, `CI_COMMIT_TAG`, `GITHUB_REF_NAME` | `package.json` `version` |
-| `commit` | `APP_ENV_BUILD_COMMIT_TAG`, `APP_BUILD_COMMIT`, `CI_COMMIT_SHA`, `GITHUB_SHA`, `COMMIT_SHA` | `git rev-parse --short=12 HEAD` |
-| `branch` | `APP_BUILD_BRANCH`, `CI_COMMIT_REF_NAME`, `GITHUB_REF_NAME`, `BRANCH_NAME` | `git rev-parse --abbrev-ref HEAD` |
-| `builtAt` | `APP_ENV_BUILD_DATE`, `APP_BUILD_DATE` | the time the stamp was resolved |
+- `service`: `package.json` `name`.
+- `version`: `APP_ENV_BUILD_VERSION`, `APP_BUILD_VERSION`, `CI_COMMIT_TAG`, `GITHUB_REF_NAME`, else `package.json` `version`.
+- `commit`: `APP_ENV_BUILD_COMMIT_TAG`, `APP_BUILD_COMMIT`, `CI_COMMIT_SHA`, `GITHUB_SHA`, `COMMIT_SHA`, else `git rev-parse --short=12 HEAD`.
+- `branch`: `APP_BUILD_BRANCH`, `CI_COMMIT_REF_NAME`, `GITHUB_REF_NAME`, `BRANCH_NAME`, else `git rev-parse --abbrev-ref HEAD`.
+- `builtAt`: `APP_ENV_BUILD_DATE`, `APP_BUILD_DATE`, else the time the stamp was resolved.
 
 ## Entry points
 
-| Subpath | What it gives |
-|---|---|
-| `@venizia/ignis-boot` | Everything from `/generator` and `/build-info` |
-| `@venizia/ignis-boot/generator` | `ArtifactScanner`, `ArtifactIndexEmitter`, `ArtifactStereotypes`, `ArtifactTypes`, `ArtifactIndexFields` |
-| `@venizia/ignis-boot/build-info` | `BuildInfoStamp`, `BuildInfoResolver`, `BuildInfoEnvironmentKeys` |
-| `@venizia/ignis-boot/bun` | `IgnisArtifactsPlugin` (a Bun plugin that serves the `ignis:artifacts` module for `Bun.build`), `AutoArtifactGroup`, `AutoArtifactsLoader`, `GroupArtifactsResolver` |
-| `@venizia/ignis-boot/auto` | Default export `AutoArtifacts`: the application's decorated classes, found by the scanner at start. Pass it in `configs.artifacts`. Importing it has a side effect, so the package marks it in `sideEffects` |
-| `@venizia/ignis-boot/vite` | `IgnisArtifactsVitePlugin`: the same `ignis:artifacts` module for Vite, and it replaces `/auto` with an eager import so a browser bundle can be tree-shaken |
+- `@venizia/ignis-boot`: everything from `/generator` and `/build-info`.
+- `@venizia/ignis-boot/generator`: `ArtifactScanner`, `ArtifactIndexEmitter`, `ArtifactStereotypes`, `ArtifactTypes`, `ArtifactIndexFields`.
+- `@venizia/ignis-boot/build-info`: `BuildInfoStamp`, `BuildInfoResolver`, `BuildInfoEnvironmentKeys`.
+- `@venizia/ignis-boot/bun`: `IgnisArtifactsPlugin` (a Bun plugin that serves the `ignis:artifacts` module for `Bun.build`), `AutoArtifactGroup`, `AutoArtifactsLoader`, `GroupArtifactsResolver`.
+- `@venizia/ignis-boot/auto`: Default export `AutoArtifacts`: the application's decorated classes, found by the scanner at start. Pass it in `configs.artifacts`. Importing it has a side effect, so the package marks it in `sideEffects`.
+- `@venizia/ignis-boot/vite`: `IgnisArtifactsVitePlugin`: the same `ignis:artifacts` module for Vite, and it replaces `/auto` with an eager import so a browser bundle can be tree-shaken.
 
 The package ships ES modules and no binary.
 

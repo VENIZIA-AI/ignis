@@ -1,7 +1,7 @@
 {
   "name": "@venizia/ignis-kernel",
   "version": "0.5.2-1",
-  "description": "Browser-pure kernel of the IGNIS framework: dependency injection, lifecycle, REST controllers, repository and datasource abstractions, and the authentication and authorization seams. No node builtin and no server-only peer, so the same kernel serves a Bun server and a browser Worker.",
+  "description": "The core of the IGNIS framework, which runs the same controllers, services and repositories on a Bun server and in a browser.",
   "keywords": [
     "authentication",
     "authorization",

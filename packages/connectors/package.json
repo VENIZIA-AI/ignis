@@ -1,7 +1,8 @@
 {
   "name": "@venizia/ignis-connectors",
   "version": "0.5.2-1",
-  "description": "Datasource and repository connectors for the IGNIS framework: the engine-neutral relational and search tiers, plus Postgres, SQLite, PGlite, Typesense and Meilisearch behind sub-paths.",
+  "description": "One repository API for PostgreSQL, SQLite, Typesense, Meilisearch and other IGNIS servers.",
+  "homepage": "https://ignis.venizia.ai",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -1,16 +1,20 @@
-# @venizia/ignis-worker
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="https://ignis.venizia.ai/readme/ignis-core-worker.webp" alt="@venizia/ignis-worker - Runs an IGNIS application inside a browser Worker, with no server."></a></h1>
 
-Runs an IGNIS application inside a browser Web Worker. The page calls it like an HTTP API, and
-nothing crosses a network: requests travel over `postMessage`.
+Run your API inside the browser, with no server. The page calls it like any HTTP API, but the requests
+go to a Web Worker over `postMessage` and never reach a network.
 
-Use it to build a Backend for Frontend (BFF) - a backend that serves one user interface and lives in
-that interface's own tab. Your controllers, services and repositories are the same classes a server
-application uses; only the host changes.
+This is a Backend for Frontend (BFF): a backend that serves one user interface, here in that
+interface's own tab. Your controllers, services and repositories are the same classes an IGNIS server
+uses; only the host changes.
 
 ## Install
 
 ```bash
-bun add @venizia/ignis-worker @venizia/ignis-kernel hono @hono/zod-openapi
+bun add \
+  @venizia/ignis-worker \
+  @venizia/ignis-kernel \
+  hono \
+  @hono/zod-openapi
 ```
 
 Add `@venizia/ignis-connectors` and a driver when the BFF needs a database, for example
@@ -23,7 +27,12 @@ Inside the Worker, extend `WorkerApplication` and call `listen()` instead of `st
 ```typescript
 // worker.ts
 import { z } from '@hono/zod-openapi';
-import { BaseRESTController, controller, get, OpenAPIResponse } from '@venizia/ignis-kernel';
+import {
+  BaseRESTController,
+  controller,
+  get,
+  OpenAPIResponse,
+} from '@venizia/ignis-kernel';
 import { WorkerApplication } from '@venizia/ignis-worker';
 import type { Context } from 'hono';
 
@@ -38,17 +47,25 @@ class NoteController extends BaseRESTController {
   @get({
     configs: {
       path: '/',
-      responses: OpenAPIResponse.json({ schema: z.array(z.object({ title: z.string() })) }),
+      responses: OpenAPIResponse.json({
+        schema: z.array(z.object({ title: z.string() })),
+      }),
     },
   })
   list(context: Context) {
-    return context.json([{ title: 'Answered inside the Worker' }]);
+    return context.json([
+      { title: 'Answered inside the Worker' },
+    ]);
   }
 }
 
 class BffApplication extends WorkerApplication {
   getAppInfo() {
-    return { name: 'bff', version: '1.0.0', description: 'A BFF in a Worker' };
+    return {
+      name: 'bff',
+      version: '1.0.0',
+      description: 'A BFF in a Worker',
+    };
   }
 
   staticConfigure() {}
@@ -62,7 +79,10 @@ class BffApplication extends WorkerApplication {
 
 const application = new BffApplication({
   scope: BffApplication.name,
-  config: { path: { base: '/api', isStrict: false }, error: { environment: 'development' } },
+  config: {
+    path: { base: '/api', isStrict: false },
+    error: { environment: 'development' },
+  },
 });
 application.init();
 await application.listen();
@@ -72,14 +92,22 @@ On the page, create a transport and send it a `Request`:
 
 ```typescript
 // page.ts
-import { SharedBFFTransport } from '@venizia/ignis-worker';
+import {
+  SharedBFFTransport,
+} from '@venizia/ignis-worker';
 
 const bff = new SharedBFFTransport({
-  createWorker: () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }),
+  createWorker: () =>
+    new Worker(new URL('./worker.ts', import.meta.url), {
+      type: 'module',
+    }),
 });
 
-const response = await bff.fetch({ request: new Request('http://ignis.internal/api/notes') });
-console.log(response.status, await response.json()); // 200 [ { title: 'Answered inside the Worker' } ]
+const response = await bff.fetch({
+  request: new Request('http://ignis.internal/api/notes'),
+});
+console.log(response.status, await response.json());
+// 200 [ { title: 'Answered inside the Worker' } ]
 ```
 
 A Worker has no `process.env`, so set `config.error.environment` yourself. `listen()` queues any
@@ -93,7 +121,10 @@ for every URL under `basePath` and leaves every other call on the network:
 ```typescript
 import { BFFFetchBridge } from '@venizia/ignis-worker';
 
-BFFFetchBridge.install({ transport: bff, basePath: '/api' });
+BFFFetchBridge.install({
+  transport: bff,
+  basePath: '/api',
+});
 
 await fetch('/api/notes'); // answered by the Worker
 ```
@@ -102,14 +133,12 @@ Install it before the code that calls `fetch` starts. It returns a function that
 
 ## What it exports
 
-| Export | What it does |
-|---|---|
-| `WorkerApplication` | A `RESTApplication` host with `listen({ scope? })` and `stop()` in place of a socket |
-| `SharedBFFTransport` | One Worker per origin. It elects one tab with the Web Locks API and forwards the other tabs' requests over a `BroadcastChannel`. Use it by default |
-| `WorkerBFFTransport` | One Worker per transport, for a BFF that holds no origin-exclusive resource |
-| `InProcessBFFTransport` | No Worker - the same envelope round trip in one thread, for tests |
-| `BFFFetchBridge` | `BFFFetchBridge.install` routes the global `fetch` into a transport |
-| `BFFEnvelope`, `BFF_SYNTHETIC_ORIGIN` | The request, response and error envelopes that cross `postMessage` |
+- `WorkerApplication`: A `RESTApplication` host with `listen({ scope? })` and `stop()` in place of a socket.
+- `SharedBFFTransport`: One Worker per origin. It elects one tab with the Web Locks API and forwards the other tabs' requests over a `BroadcastChannel`. Use it by default.
+- `WorkerBFFTransport`: One Worker per transport, for a BFF that holds no origin-exclusive resource.
+- `InProcessBFFTransport`: No Worker - the same envelope round trip in one thread, for tests.
+- `BFFFetchBridge`: `BFFFetchBridge.install` routes the global `fetch` into a transport.
+- `BFFEnvelope`, `BFF_SYNTHETIC_ORIGIN`: The request, response and error envelopes that cross `postMessage`.
 
 `SharedBFFTransport` exists because a database like PGlite in OPFS holds an exclusive per-origin
 handle. A second tab starting its own Worker could not open it.

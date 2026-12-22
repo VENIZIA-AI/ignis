@@ -1,7 +1,7 @@
 {
   "name": "@venizia/ignis-filter",
   "version": "0.5.2-0",
-  "description": "Engine-neutral query filter vocabulary for TypeScript: the `{ where, order, limit, offset, skip, fields, include }` shape, comparison/pattern/null/array/logical operators, and sort direction constants. Isomorphic by construction - no node builtins and no server-only peer, so the same filter language serves a server repository and a browser data layer.",
+  "description": "A typed query filter that a browser can build, a server can validate and a database can run.",
   "keywords": [
     "browser",
     "filter",
