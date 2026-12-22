@@ -1,11 +1,14 @@
-# SQLite quickstart
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-sqlite-quickstart.webp" alt="SQLite quickstart - The same CRUD API on SQLite, through libsql."></a></h1>
 
 An IGNIS CRUD API for notes and their comments on [SQLite](https://sqlite.org), through
 [libsql](https://github.com/tursodatabase/libsql-client-ts) - a second SQL dialect on the same
 engine-neutral repository tier Postgres uses.
 
+## Run it
+
 ```bash
-bun install
+bun install && make build     # once, from the repository root; needs Node.js too
+cd examples/sqlite-quickstart
 bun run server:dev
 ```
 

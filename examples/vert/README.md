@@ -1,29 +1,17 @@
-# vert - the IGNIS production reference
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-vert.webp" alt="Production reference - JWT, scoped permissions, transactions, row locks and relations on PostgreSQL."></a></h1>
 
 An IGNIS API on Postgres with everything a production service needs: JWT sign-in signed by your own
 key pair (JWKS), scoped Casbin RBAC cached in Redis, CRUD routes from one factory call, transactions,
 row locks, relations and file uploads.
 
-```bash
-docker compose up -d        # Postgres on 15434, Redis on 16382
-cp .env.example .env
-mkdir -p keys               # the ES256 key pair that signs tokens
-[ -f keys/private.pem ] || {
-  openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out keys/private.pem
-  openssl ec -in keys/private.pem -pubout -out keys/public.pem
-}
-bun run migrate:dev
-bun run server:dev
-```
-
-The app listens on `http://localhost:1190/v1/api`. Browse the API at
-`http://localhost:1190/v1/api/doc/explorer`.
-
 ## Run it
 
-1. Start Postgres and Redis:
+1. Build the local packages once, from the repository root (the build needs Node.js too), then start Postgres (port 15434) and
+   Redis (port 16382):
 
    ```bash
+   bun install && make build
+   cd examples/vert
    docker compose up -d
    ```
 
@@ -50,6 +38,9 @@ The app listens on `http://localhost:1190/v1/api`. Browse the API at
    bun run migrate:dev
    bun run server:dev
    ```
+
+The app listens on `http://localhost:1190/v1/api`. Browse the API at
+`http://localhost:1190/v1/api/doc/explorer`.
 
 To stop the services and drop their data, run `docker compose down -v`.
 

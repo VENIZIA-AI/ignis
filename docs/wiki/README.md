@@ -1,11 +1,11 @@
 <div align="center">
 
-# <img src="https://ignis.venizia.ai/logo.svg" alt="" height="32" align="top"> IGNIS - @venizia/ignis-docs
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="content/public/readme/ignis-wiki.webp" alt="IGNIS documentation - The source of ignis.venizia.ai: guides, references, extensions and changelogs."></a></h1>
 
 **Documentation site for the IGNIS Framework**
 
 [![License](https://img.shields.io/badge/License-MIT-3DA639.svg?style=flat-square)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
 [Online docs](https://ignis.venizia.ai) &#8226; [Quickstart](https://ignis.venizia.ai/guides/get-started/5-minute-quickstart) &#8226; [Changelog](https://ignis.venizia.ai/changelogs/)
 

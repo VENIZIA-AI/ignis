@@ -1,14 +1,19 @@
-# Browser BFF
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-browser-bff.webp" alt="Browser BFF - The same controllers inside a browser Worker, with no server."></a></h1>
 
 An IGNIS application running inside a browser Worker. The notes and comments controllers from
 [`pglite-quickstart`](../pglite-quickstart) answer from PGlite stored in the browser, and no server
 runs anywhere - the page reaches them over `postMessage`.
 
+## Run it
+
 ```bash
-bun install
+bun install && make build     # once, from the repository root; needs Node.js too
+cd examples/browser-bff
 bun run server:dev
 # open http://localhost:5173, create a note, then reload the page
 ```
+
+![The page with a form for a new note and a list of two notes](../../docs/wiki/content/public/readme/example-browser-bff-screen.webp)
 
 The note is still there after the reload. The database lives in the origin private file system
 (OPFS), under `ignis-browser-bff/`.

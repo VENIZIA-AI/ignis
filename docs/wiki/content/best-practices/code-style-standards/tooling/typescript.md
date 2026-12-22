@@ -41,13 +41,22 @@ A library that emits its build sets `outDir` and `rootDir` instead of `noEmit`, 
 > `"useDefineForClassFields": false` in `compilerOptions`. Without them `@inject` parameter decorators
 > are dropped silently, and class fields get other semantics than the `tsc` build.
 
+With the `extends` alone, Bun compiles standard decorators: `@inject` on a parameter never runs, and a method decorator such as `@provide` receives other arguments than it expects. A class field without a value is set to `undefined` in the subclass, so it hides what the base constructor stored.
+
+## `emitDecoratorMetadata` is optional
+
+IGNIS reads this metadata once, to check the constructor of a `@repository`, and skips the check when it is absent. Restate the option only if your own code reads `design:*` metadata. It has two effects to know:
+
+- Under Bun, a constructor parameter typed with an interface becomes a runtime import, and loading fails with `Export named 'X' not found`. Import such a type with `import type`; `bun check` reports the ones it finds as TS1272.
+- The lint rule `consistent-type-imports` also rewrites the import of a class that is only used as a parameter type. The metadata then holds `Function` or `Object` in place of the class. IGNIS skips both; code of yours that reads `design:paramtypes` must not take that fix.
+
 ## What the base preset sets
 
 | Option | Value | Why |
 |---|---|---|
 | `target` | `ES2025` | Modern JavaScript |
 | `experimentalDecorators` | `true` | IGNIS decorators |
-| `emitDecoratorMetadata` | `true` | Metadata reflection for DI |
+| `emitDecoratorMetadata` | `true` | Optional: IGNIS injects by the key of `@inject`, not by this metadata (see [below](#emitdecoratormetadata-is-optional)) |
 | `useDefineForClassFields` | `false` | Class fields that work with decorators |
 | `strict` | `true` | Strict type checking |
 | `strictPropertyInitialization` | `false` | A field the container injects has no initializer |

@@ -53,6 +53,16 @@ Run it from `package.json`:
 
 An invalid `target` or `BUN_TARGET` throws `[BunCompiler] "<value>" is not a compile target | expected ...`. A failed build throws `[BunCompiler] compile failed for entrypoint "<entrypoint>":` followed by one `[<level>] <message>` line per log entry.
 
+An app that starts a Bun Worker lists the worker file in `workers`. The entrypoint starts it by the path it has in the source:
+
+```typescript
+// src/index.ts: new Worker('./image-reader.worker.ts')
+await BunCompiler.compile({
+  entrypoint: './src/index.ts',
+  workers: ['./src/image-reader.worker.ts'],
+});
+```
+
 ## Five rules for compiled binaries
 
 1. **Keep `process.env.NODE_ENV` a runtime read.** `BunCompiler` passes `define: { 'process.env.NODE_ENV': 'process.env.NODE_ENV' }` so bare reads stay dynamic instead of baking `"production"` at build time (caller `define` wins). Set `ENV NODE_ENV=production` in your container or unit file so bundled dependencies do not take development branches. On the raw CLI, pass `--env=disable` or `--define process.env.NODE_ENV=process.env.NODE_ENV`. In app code, read `Environment.ambient` or `Environment.current`.

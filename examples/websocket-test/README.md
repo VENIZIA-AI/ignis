@@ -1,11 +1,14 @@
-# WebSocket test
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-websocket-test.webp" alt="WebSocket - Rooms over Redis on Bun's own WebSocket, behind a required sign-in handshake."></a></h1>
 
 IGNIS's WebSocket component - Bun-native, Redis-backed rooms behind a mandatory authentication
 handshake, with no Socket.IO protocol involved.
 
+## Run it
+
 ```bash
-bun install
-docker compose up -d
+bun install && make build     # once, from the repository root; needs Node.js too
+cd examples/websocket-test
+docker compose up -d          # Redis
 bun run server:dev
 ```
 

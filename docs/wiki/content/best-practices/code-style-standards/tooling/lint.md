@@ -1,6 +1,6 @@
 # Lint and format
 
-Check code with `bun lint` and format it with `bun fmt`; both are part of Bun 1.5 or newer. `@venizia/dev-configs@next` supplies the IGNIS presets and house rules, and the [tooling page](../tooling) lists the files and scripts that set them up.
+Check code with `bun lint` and format it with `bun fmt`; both are part of Bun 1.5 or newer. `@venizia/dev-configs` supplies the IGNIS presets and house rules, and the [tooling page](../tooling) lists the files and scripts that set them up.
 
 ## Running lint and format
 
@@ -33,6 +33,8 @@ The import resolves like any other package import, so a hoisted monorepo (one `n
 ## The rules of the base preset
 
 The base preset is the ported ESLint and typescript-eslint rules; the type-aware rules (`no-floating-promises`, `await-thenable`, `return-await`, `prefer-nullish-coalescing`, which allows `||` on a string), which run with nothing extra installed and no flag; and these, all errors: `curly: all`, `unicorn/switch-case-braces`, `func-style` (expressions, so a function that needs overloads is a static method of a class), `no-console`, `default-case`, `max-depth` 3, `@venizia/arrow-body-style`, `typescript/consistent-type-imports` (a type is imported with `import type`, which Bun needs when it runs a decorated class) and the naming convention. `typescript/no-explicit-any` is off.
+
+Three rules of the old ESLint preset are not ported: `prefer-optional-chain` (oxlint still has it in its nursery), `no-invalid-this` (`noImplicitThis` in the tsconfig preset covers it) and `n/prefer-node-protocol` (it is `unicorn/prefer-node-protocol` now).
 
 | Rule | What it reports | Fix | Off in tests |
 |---|---|---|---|
@@ -105,6 +107,18 @@ Set an option in `lint.toml` as `"@venizia/<rule>" = ["error", { option = value 
 | `restrict-execution-call-sites` | `allow` | none | Globs of the files that may call `Execution.run` without `isRoot` |
 | `restrict-execution-call-sites` | `allowRoot` | none | Globs of the files that may also open a root frame: `isRoot`, `ExecutionFrames.run`, `ExecutionFrames.root` |
 
+### What the house rules leave alone
+
+- `max-params-own`: an inline callback passed to a call or a JSX prop, a signature a declared type fixes, a constructor whose parameters are all decorated (`@inject`). The callback of a hook (`useCallback(...)`) does count.
+- `no-call-in-loop-head`: a call inside a function written in the loop head.
+- `const-class-values`: a declaration that is not exported, a union with a member that is not a string (`null` and `undefined` are ignored), the keys given to `Pick`, `Omit`, `Extract`, `Exclude` or `Record`, and the keys of a mapped type.
+- `prefer-framework-api`: an assignment to a name of `process.env` and a `delete` of it, a `parseInt` with a radix other than 10, and `localhost-url` in `vite.config.*` and `.configs/builders/**`. Most rows apply only in a package that depends on `@venizia/ignis*` (`web-storage`: `@venizia/ardor*`), and none in the package that ships the API.
+- `zod-schema-convention`: a schema the file does not prove to be zod's, such as an imported schema whose name does not end in `Schema`, `this.schema.extend(...)`, the result of a factory, or a schema held in an object.
+
+`zod-schema-convention` reads one file at a time, without types. A schema of another library (yup, mongoose) that is imported under a name ending in `Schema` and derived with `.pick` or `.omit` is therefore reported: list it in `ignore`. A number after the suffix stays with the name: `lateOrderSchema2` becomes `LateOrder2Schema`.
+
+An entry that sets options for `prefer-framework-api` replaces the preset's, so state `hooks` again: `hooks = false` leaves the browser rows out, as the backend and browser presets do; without it they are on.
+
 The `prefer-framework-api` rows. Application code: `application-error-instanceof`, `process-env`, `env-boolean-comparison`, `env-read-conversion`, `web-storage`, `localhost-url`, `promise-race-timeout`, `parse-number`, `raw-fetch`, `abort-signal-any`, `http-status-literal`. Browser code, reported only inside a component or a hook: `match-media`, `window-size`, `window-resize`, `resize-observer`, `intersection-observer`, `online-status`, `online-listener`, `document-visibility`, `visibility-listener`, `before-unload`, `clipboard-write`, `confirm`. The browser rows are on only in the React preset.
 
 ### Tests
@@ -151,7 +165,7 @@ config = ".configs/linters/oxlint.config.ts"
 ignorePatterns = ["src/components/shadcn/**", "src/registry/*.generated.ts"]
 ```
 
-`ignorePatterns` entries are paths of the project, written as they are (no `**/` in front). `bun fmt` has its own list: `ignorePatterns` in `fmt.toml`. `dist` and `node_modules` are skipped through `.gitignore`.
+`ignorePatterns` entries are paths of the project, written as they are (no `**/` in front). `bun fmt` has its own list: `ignorePatterns` in `fmt.toml`. A package built with the IGNIS `make/project.mk` can set `LINT_IGNORE` in its Makefile instead, which reaches both. `dist` and `node_modules` are skipped through `.gitignore`.
 
 ### Change the rules of one folder
 
@@ -176,22 +190,53 @@ plugins = ["./acme-plugin.mjs"]   # relative to the folder of lint.toml
 
 Your plugin is added to the house plugin, not instead of it.
 
+### Allow `||` on a number
+
+`prefer-nullish-coalescing` reports `||` on a value that can be missing, because `||` also replaces a real `0` or `false`. On a string it is allowed: `name?.trim() || 'guest'` replaces an empty text on purpose. A project where `0` falls back on purpose too says so:
+
+```toml
+[lint.rules]
+"typescript/prefer-nullish-coalescing" = ["error", { ignorePrimitives = { string = true, number = true } }]
+```
+
 ### Add to a list: `create()`
 
 A rule whose option is a list (restricted imports, restricted globals), or a list built in code, does not fit on a TOML line. Pass the list to `create()` in `.configs/linters/oxlint.config.ts`. A rule with simple options (`"max-depth" = ["error", 4]`) stays in `lint.toml`:
 
 ```typescript
 // .configs/linters/oxlint.config.ts
-import { BaseLintConfig } from '@venizia/dev-configs/linters';
+import { BaseLintConfig, NoRestrictedImportsRule } from '@venizia/dev-configs/linters';
 
 export default BaseLintConfig.create({
   jsPlugins: ['./acme-plugin.mjs'],
-  rules: { 'typescript/no-deprecated': 'error' },
+  rules: {
+    [NoRestrictedImportsRule.NAME]: NoRestrictedImportsRule.build({
+      extraPaths: [{ name: 'moment', message: 'Use TemporalHelper instead.' }],
+    }),
+  },
   overrides: [{ files: ['**/src/legacy/**'], rules: { 'acme/no-foo': 'off' } }],
 });
 ```
 
 `BrowserLintConfig.create` and `ReactLintConfig.create` take the same options.
+
+### Rule classes
+
+A rule class holds the name of a rule (`NAME`) and `build(options)`, which returns the entry with the IGNIS defaults. Use it inside `create()` to change one option and keep the others. Every `build` also takes a `severity`, `'error'` when you leave it out. Each house rule has a class too, such as `MaxParamsOwnRule`.
+
+| Class | Rule | Options of `build` (default) |
+|---|---|---|
+| `EqeqeqRule` | `eqeqeq` | `mode`: `'always'` or `'smart'` (`'smart'`) |
+| `NoUnusedVarsRule` | `no-unused-vars` | `vars` (`'all'`), `args` (`'none'`), `ignoreRestSiblings` (`false`), `varsIgnorePattern` (`'^_'`) |
+| `SwitchCaseBracesRule` | `unicorn/switch-case-braces` | `mode`: `'always'` or `'avoid'` (`'always'`) |
+| `NoRestrictedImportsRule` | `no-restricted-imports` | `extraPaths`, `extraPatterns` (none), added to the ban on the whole of `lodash` |
+| `NoRestrictedPropertiesRule` | `no-restricted-properties` | `extraProperties` (none), added to the ban on `crypto.randomUUID` |
+| `PreferNullishCoalescingRule` | `typescript/prefer-nullish-coalescing` | `ignoreConditionalTests`, `ignoreMixedLogicalExpressions`, `ignoreTernaryTests`, `ignorePrimitives` (none set) |
+| `NamingConventionRule` | `typescript/naming-convention` | `extraSelectors` (none). To let a name through, give a selector a `filter` and `format: null` |
+
+`NoUnusedVarsRule` also takes `argsIgnorePattern`, `caughtErrorsIgnorePattern` and `destructuredArrayIgnorePattern`, none of them set.
+
+The types come from the same entry: `TLintSeverity`, `TLintRuleEntry`, `ILintConfig`, `ILintOverride`, `ILintPresetOptions`, `TNamingSelector`, `IRestrictedImportPath`, `IRestrictedImportPattern` and `IRestrictedProperty`.
 
 ### Preset options and what TOML cannot say
 

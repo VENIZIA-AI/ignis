@@ -1,0 +1,150 @@
+{
+  "name": "IGNIS",
+  "logo": "docs/wiki/content/public/logo.svg",
+  "output": "docs/wiki/content/public/readme",
+  "accent": "#FF8A73",
+  "glow": [236, 111, 89],
+  "pictures": {
+    "ignis": {
+      "layout": "large",
+      "tagline": "TypeScript server framework",
+      "headline": ["Focus on business value.", "IGNIS holds the discipline."],
+      "words": ["Hono", "Drizzle", "Zod", "OpenAPI", "Bun"],
+      "sample": {
+        "title": "hello.controller.ts",
+        "lines": [
+          "{{k:@controller}}({ path: {{s:'/hello'}} })",
+          "{{k:export class}} {{f:HelloController}}",
+          "  {{k:extends}} {{f:BaseRESTController}} {",
+          "  {{k:@get}}({ configs: { path: {{s:'/'}}, {{c:…}} } })",
+          "  {{f:sayHello}}(context: {{f:TRouteContext}}) {",
+          "    {{k:return}} context.{{f:json}}({",
+          "      message: {{s:'Hello from IGNIS!'}},",
+          "    }, {{c:…}});",
+          "  }",
+          "}"
+        ]
+      }
+    },
+    "ignis-core-server": {
+      "layout": "slim",
+      "title": "@venizia/ignis",
+      "line": "The server framework: controllers, services, repositories and components on Bun."
+    },
+    "ignis-kernel": {
+      "layout": "slim",
+      "title": "@venizia/ignis-kernel",
+      "line": "The core of IGNIS, with nothing that needs a server: it also runs in a browser."
+    },
+    "ignis-connectors": {
+      "layout": "slim",
+      "title": "@venizia/ignis-connectors",
+      "line": "One repository contract over PostgreSQL, SQLite, search engines and HTTP."
+    },
+    "ignis-core-worker": {
+      "layout": "slim",
+      "title": "@venizia/ignis-worker",
+      "line": "Runs an IGNIS application inside a browser Worker, with no server."
+    },
+    "ignis-inversion": {
+      "layout": "slim",
+      "title": "@venizia/ignis-inversion",
+      "line": "A small dependency injection container you can use on its own."
+    },
+    "ignis-filter": {
+      "layout": "slim",
+      "title": "@venizia/ignis-filter",
+      "line": "One query filter language for the server and the browser."
+    },
+    "ignis-helpers": {
+      "layout": "slim",
+      "title": "@venizia/ignis-helpers",
+      "line": "Logger, Redis, queues, storage, crypto and networking for any Bun project."
+    },
+    "ignis-boot": {
+      "layout": "slim",
+      "title": "@venizia/ignis-boot",
+      "line": "Finds your decorated classes at build time, and stamps the build."
+    },
+    "ignis-dev-configs": {
+      "layout": "slim",
+      "title": "@venizia/dev-configs",
+      "line": "The lint, format and TypeScript settings every IGNIS package is built with."
+    },
+    "examples": {
+      "layout": "slim",
+      "title": "IGNIS examples",
+      "line": "Runnable projects, from one route to a production reference."
+    },
+    "example-5-mins-qs": {
+      "layout": "slim",
+      "title": "5-minute quickstart",
+      "line": "One controller, one route and generated API docs."
+    },
+    "example-pglite-quickstart": {
+      "layout": "slim",
+      "title": "PGlite quickstart",
+      "line": "A CRUD API on PostgreSQL that runs inside your process."
+    },
+    "example-sqlite-quickstart": {
+      "layout": "slim",
+      "title": "SQLite quickstart",
+      "line": "The same CRUD API on SQLite, through libsql."
+    },
+    "example-browser-bff": {
+      "layout": "slim",
+      "title": "Browser BFF",
+      "line": "The same controllers inside a browser Worker, with no server."
+    },
+    "example-grpc-test": {
+      "layout": "slim",
+      "title": "gRPC and Connect",
+      "line": "One controller over Connect, gRPC-Web and native gRPC, with all four call types."
+    },
+    "example-rpc-api-server": {
+      "layout": "slim",
+      "title": "RPC API server",
+      "line": "JWT sign-up and sign-in, CRUD behind the token, and pages rendered with JSX."
+    },
+    "example-rpc-client-app": {
+      "layout": "slim",
+      "title": "RPC client app",
+      "line": "A React client typed from the OpenAPI document of the server."
+    },
+    "example-typesense-search": {
+      "layout": "slim",
+      "title": "Typesense search",
+      "line": "A typo-tolerant search API, with no SQL database."
+    },
+    "example-socket-io-test": {
+      "layout": "slim",
+      "title": "Socket.IO",
+      "line": "Rooms over Redis, behind a required sign-in handshake."
+    },
+    "example-websocket-test": {
+      "layout": "slim",
+      "title": "WebSocket",
+      "line": "Rooms over Redis on Bun's own WebSocket, behind a required sign-in handshake."
+    },
+    "example-vert": {
+      "layout": "slim",
+      "title": "Production reference",
+      "line": "JWT, scoped permissions, transactions, row locks and relations on PostgreSQL."
+    },
+    "example-supabase": {
+      "layout": "slim",
+      "title": "Supabase and Row Level Security",
+      "line": "Two people call one endpoint, and PostgreSQL shows each only their own rows."
+    },
+    "ignis-wiki": {
+      "layout": "slim",
+      "title": "IGNIS documentation",
+      "line": "The source of ignis.venizia.ai: guides, references, extensions and changelogs."
+    },
+    "ignis-scripts": {
+      "layout": "slim",
+      "title": "IGNIS scripts",
+      "line": "Release, check and build tooling of this repository."
+    }
+  }
+}

@@ -1,12 +1,15 @@
-# Typesense search
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-typesense-search.webp" alt="Typesense search - A typo-tolerant search API, with no SQL database."></a></h1>
 
 An IGNIS search API for articles on [Typesense](https://typesense.org) - a typo-tolerant, faceted
 search engine. Reads and writes go through `SearchControllerFactory`, the search-engine counterpart
 of `CRUDControllerFactory.build`.
 
+## Run it
+
 ```bash
-docker compose up -d
-bun install
+bun install && make build     # once, from the repository root; needs Node.js too
+cd examples/typesense-search
+docker compose up -d          # Typesense
 bun run server:dev
 ```
 

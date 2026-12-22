@@ -1,13 +1,16 @@
-# RPC client app
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-rpc-client-app.webp" alt="RPC client app - A React client typed from the OpenAPI document of the server."></a></h1>
 
 A React client for the IGNIS [`rpc-api-server`](../rpc-api-server). Its hooks are typed from the
 server's OpenAPI document: `$api.useQuery("get", "/configurations")` knows the path, the body and
 the reply, and a renamed route fails the build.
 
-Start the server first (see its README), then:
+## Run it
+
+Start [`rpc-api-server`](../rpc-api-server) first, then in a second terminal:
 
 ```bash
-bun install
+bun install && make build     # once, from the repository root; needs Node.js too
+cd examples/rpc-client-app
 bun run server:dev
 ```
 
@@ -26,7 +29,8 @@ forwards `/api` to `http://localhost:3000`, so the server needs no CORS.
 
 ## Regenerate the types
 
-After a server change, with the server running:
+After a server change, with the server running. `bun run generate` needs TypeScript 5, because
+`openapi-typescript` 7.13.0 uses its JavaScript API; it fails with the TypeScript 7 of this repository.
 
 ```bash
 bun run generate   # openapi-typescript http://localhost:3000/api/doc/openapi.json

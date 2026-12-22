@@ -1,10 +1,13 @@
-# PGlite quickstart
+<h1 align="center"><a href="https://ignis.venizia.ai"><img src="../../docs/wiki/content/public/readme/example-pglite-quickstart.webp" alt="PGlite quickstart - A CRUD API on PostgreSQL that runs inside your process."></a></h1>
 
 An IGNIS CRUD API for notes and their comments on [PGlite](https://pglite.dev) - PostgreSQL compiled to
 WASM, running inside your process. No database server, no connection string.
 
+## Run it
+
 ```bash
-bun install
+bun install && make build     # once, from the repository root; needs Node.js too
+cd examples/pglite-quickstart
 bun run server:dev
 ```
 
