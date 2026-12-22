@@ -7,7 +7,7 @@ call the same endpoint; each sees only their own rows - Postgres decides that, n
 ## Run it
 
 ```bash
-bun install && make build     # once, from the repository root
+bun install && make build     # once, from the repository root; needs Node.js too
 cd examples/supabase
 docker compose up -d          # Postgres
 cp .env.example .env

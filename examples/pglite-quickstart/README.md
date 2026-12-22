@@ -6,7 +6,7 @@ WASM, running inside your process. No database server, no connection string.
 ## Run it
 
 ```bash
-bun install && make build     # once, from the repository root
+bun install && make build     # once, from the repository root; needs Node.js too
 cd examples/pglite-quickstart
 bun run server:dev
 ```

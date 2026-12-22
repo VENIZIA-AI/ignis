@@ -7,7 +7,7 @@ runs anywhere - the page reaches them over `postMessage`.
 ## Run it
 
 ```bash
-bun install && make build     # once, from the repository root
+bun install && make build     # once, from the repository root; needs Node.js too
 cd examples/browser-bff
 bun run server:dev
 # open http://localhost:5173, create a note, then reload the page

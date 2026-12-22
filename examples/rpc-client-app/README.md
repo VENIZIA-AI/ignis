@@ -9,7 +9,7 @@ the reply, and a renamed route fails the build.
 Start [`rpc-api-server`](../rpc-api-server) first, then in a second terminal:
 
 ```bash
-bun install && make build     # once, from the repository root
+bun install && make build     # once, from the repository root; needs Node.js too
 cd examples/rpc-client-app
 bun run server:dev
 ```

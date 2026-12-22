@@ -6,7 +6,7 @@ handshake, with no Socket.IO protocol involved.
 ## Run it
 
 ```bash
-bun install && make build     # once, from the repository root
+bun install && make build     # once, from the repository root; needs Node.js too
 cd examples/websocket-test
 docker compose up -d          # Redis
 bun run server:dev

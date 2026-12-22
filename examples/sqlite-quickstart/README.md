@@ -7,7 +7,7 @@ engine-neutral repository tier Postgres uses.
 ## Run it
 
 ```bash
-bun install && make build     # once, from the repository root
+bun install && make build     # once, from the repository root; needs Node.js too
 cd examples/sqlite-quickstart
 bun run server:dev
 ```

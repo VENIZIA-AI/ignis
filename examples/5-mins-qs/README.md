@@ -5,7 +5,7 @@ The IGNIS hello world: one controller, one route and generated API docs.
 ## Run it
 
 ```bash
-bun install && make build     # once, from the repository root
+bun install && make build     # once, from the repository root; needs Node.js too
 cd examples/5-mins-qs
 bun run server:dev
 ```

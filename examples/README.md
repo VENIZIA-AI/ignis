@@ -4,8 +4,9 @@ Runnable projects for IGNIS. Each folder has its own README.
 
 ## Run one
 
-The examples run against the packages of this repository, so build those once first. The smallest
-example needs nothing else:
+The examples run against the packages of this repository, so build those once first. You need
+Bun 1.5 or newer, and Node.js on your `PATH`, because the TypeScript compiler of the build runs on it.
+The smallest example needs nothing else:
 
 ```bash
 bun install && make build     # once, from the repository root

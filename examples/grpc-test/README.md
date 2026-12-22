@@ -6,7 +6,7 @@ with all four call kinds, JWT authentication, a role policy, a row scope on the 
 ## Run it
 
 ```bash
-bun install && make build     # once, from the repository root
+bun install && make build     # once, from the repository root; needs Node.js too
 cd examples/grpc-test
 cp .env.example .env
 bun run server:dev

@@ -6,7 +6,7 @@ row locks, relations and file uploads.
 
 ## Run it
 
-1. Build the local packages once, from the repository root, then start Postgres (port 15434) and
+1. Build the local packages once, from the repository root (the build needs Node.js too), then start Postgres (port 15434) and
    Redis (port 16382):
 
    ```bash
