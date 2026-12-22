@@ -151,37 +151,18 @@ import { PostgresDataSource } from '#src/datasources';
 export class MetaLinkRepository extends BaseMetaLinkRepository {}
 ```
 
-**2. Table.** IGNIS generates no migrations, and `BaseMetaLinkModel` is marked `migration: { use: false }` for tooling that reads the registry. Either export its schema from the file your `drizzle-kit` reads (`export const metaLinkTable = BaseMetaLinkModel.schema;`, as `examples/vert/src/migration-schema.ts` does) and generate the migration, or create the table by hand:
+**2. Table.** IGNIS generates no migrations, and `BaseMetaLinkModel` is marked `migration: { use: false }` for tooling that reads the registry. Export its schema from the file your `drizzle-kit` reads, as `examples/vert/src/migration-schema.ts` does, and generate the migration:
 
-```sql
-CREATE TABLE "MetaLink" (
-  id              TEXT PRIMARY KEY,
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  modified_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  bucket_name     TEXT NOT NULL,
-  object_name     TEXT NOT NULL,
-  link            TEXT NOT NULL,
-  mimetype        TEXT NOT NULL,
-  size            INTEGER NOT NULL,
-  etag            TEXT,
-  metadata        JSONB,
-  storage_type    TEXT NOT NULL,
-  is_synced       BOOLEAN NOT NULL DEFAULT false,
-  variant         TEXT,
-  sequence        INTEGER NOT NULL DEFAULT 0,
-  principal_type  TEXT,
-  principal_id    TEXT
-);
+```ts
+import { BaseMetaLinkModel } from '@venizia/ignis/static-asset';
 
-CREATE INDEX "IDX_MetaLink_bucketName" ON "MetaLink"(bucket_name);
-CREATE INDEX "IDX_MetaLink_objectName" ON "MetaLink"(object_name);
-CREATE INDEX "IDX_MetaLink_storageType" ON "MetaLink"(storage_type);
-CREATE INDEX "IDX_MetaLink_isSynced" ON "MetaLink"(is_synced);
-CREATE INDEX "IDX_MetaLink_principal_sequence" ON "MetaLink"(principal_type, principal_id, sequence);
+export const metaLinkTable = BaseMetaLinkModel.schema;
 ```
 
+The generated file creates the `MetaLink` table and its five indexes: `bucketName`, `objectName`, `storageType`, `isSynced`, and `principalType` + `principalId` + `sequence`.
+
 > [!IMPORTANT]
-> The MetaLink type contract checks the **select row** only - the columns above, on whatever table the `metaLink.repository` writes to. A column you add of your own must be nullable or carry a default: the component's default insert writes exactly the columns above, so a NOT NULL column with no default passes the type check and then fails every insert the component makes without your own `createMetaLink` hook.
+> The MetaLink type contract checks the **select row** only - the columns of `BaseMetaLinkModel`, on whatever table the `metaLink.repository` writes to. A column you add of your own must be nullable or carry a default: the component's default insert writes exactly those columns, so a NOT NULL column with no default passes the type check and then fails every insert the component makes without your own `createMetaLink` hook.
 
 **3. Register the repository and switch `metaLink` on:**
 
