@@ -476,7 +476,7 @@ bun run migrate:push       # Push schema directly (development only)
 | Practice | Description |
 |----------|-------------|
 | **One change per migration** | Keep migrations focused and reversible |
-| **Never edit applied migrations** | Create new migration instead |
+| **Never edit a generated file** | Change the model and generate the next migration |
 | **Test on staging first** | Always test migrations before production |
 | **Backup before migrate** | `pg_dump` before running in production |
 | **Use transactions** | Drizzle wraps migrations in transactions by default |
@@ -511,27 +511,116 @@ newName: text('new_name'),
 // 2. Drop it
 ```
 
-### Custom Migration SQL
+### Indexes and Checks
 
-Drizzle Kit emits plain `.sql` files. For anything it cannot infer - backfills, concurrent indexes, data reshaping - edit the generated file or add your own:
+Declare an index, also a partial one, and a check in the model file. Then generate the migration. Never edit a generated file: `drizzle-kit` keeps its own record of the schema, and a change it does not know about is repeated or undone by a later migration.
+
+```typescript
+import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
+import { eq, inArray } from 'drizzle-orm';
+import { check, index, pgTable, text } from 'drizzle-orm/pg-core';
+
+export class UserStatuses extends ConstClass {
+  static readonly ACTIVE = 'ACTIVE';
+  static readonly BLOCKED = 'BLOCKED';
+}
+
+export type TUserStatus = TConstValue<typeof UserStatuses>;
+
+export const userTable = pgTable(
+  'User',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    status: text('status').$type<TUserStatus>().notNull(),
+  },
+  (table) => {
+    return [
+      // A partial index: only the active rows
+      index('IDX_User_email_active')
+        .on(table.email)
+        .where(eq(table.status, UserStatuses.ACTIVE).inlineParams()),
+
+      check('CHK_User_status', inArray(table.status, UserStatuses.values()).inlineParams()),
+    ];
+  },
+);
+```
+
+```bash
+bun run migrate:generate
+```
+
+The generated file holds the check inside `CREATE TABLE`, and the index after it:
 
 ```sql
--- drizzle/migrations/0005_custom_migration.sql
+CONSTRAINT "CHK_User_status" CHECK ("User"."status" in ('ACTIVE', 'BLOCKED'))
+```
 
--- Backfill before enforcing the constraint
-UPDATE "User"
-SET normalized_email = LOWER(email)
-WHERE normalized_email IS NULL;
---> statement-breakpoint
-
--- CONCURRENTLY cannot run inside a transaction - keep it in its own migration
-CREATE INDEX CONCURRENTLY idx_user_email
-ON "User" (email)
-WHERE status = 'ACTIVE';
+```sql
+CREATE INDEX "IDX_User_email_active" ON "User" USING btree ("email") WHERE "User"."status" = 'ACTIVE';
 ```
 
 > [!WARNING]
-> Drizzle wraps each migration in a transaction. `CREATE INDEX CONCURRENTLY` is rejected inside one - isolate it in its own migration and apply it out of band.
+> Keep `.inlineParams()` on a condition that holds a value. Without it `drizzle-kit` writes `$1` into the migration, and the database rejects it.
+
+### Custom Migration SQL
+
+Some things Drizzle cannot declare, for example a trigger, a function, or an index with `INCLUDE`. Each one gets a migration file of its own. Let `drizzle-kit` create the empty file, so its record of the migrations stays complete. Write the SQL in it, with a comment on top that names what Drizzle cannot declare:
+
+```bash
+bun run migrate:generate --custom --name=configuration-modified-at-trigger
+```
+
+```sql
+-- Drizzle cannot declare a function or a trigger
+CREATE FUNCTION set_modified_at() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.modified_at = now();
+  RETURN NEW;
+END;
+$$;
+--> statement-breakpoint
+
+CREATE TRIGGER "TRG_Configuration_modified_at" BEFORE UPDATE ON "Configuration"
+FOR EACH ROW EXECUTE FUNCTION set_modified_at();
+```
+
+### Building an Index Without Blocking Writes
+
+A plain `CREATE INDEX` blocks writes to the table while it builds. That is fine for most tables. Use `CONCURRENTLY` only when you measured a build that blocks writes for too long, and the owner of the database agrees.
+
+`drizzle-kit migrate` runs all pending migrations in one transaction, and PostgreSQL rejects `CONCURRENTLY` inside one, also from a file of its own. So this index is built outside the migrator:
+
+- Keep the statement in a `.sql` file of its own, outside the migrations folder. A person runs it with a client that does not open a transaction, such as `psql`.
+- Do not declare this index in the model. The next generated migration would create it a second time and fail.
+- Keep a one-line comment in the model that names the index and its file, or a reader of the model does not know the index exists: `// IDX_User_email is built outside the migrator: sql/idx-user-email.sql`
+- Never add `IF NOT EXISTS`. A failed build leaves an `INVALID` index behind, and `IF NOT EXISTS` would accept it as done.
+
+```sql
+CREATE INDEX CONCURRENTLY "IDX_User_email" ON "User" (email);
+```
+
+Before a retry, find the `INVALID` index and drop it:
+
+```sql
+SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid;
+DROP INDEX CONCURRENTLY "IDX_User_email";
+```
+
+### Backfills
+
+A backfill changes rows, never the structure. It is a file of its own, not part of a migration, and it runs in the release after the one that added the column (see [Safe Schema Changes](#safe-schema-changes)). Update in batches, and repeat until no row changes:
+
+```sql
+UPDATE "User"
+SET normalized_email = lower(email)
+WHERE id IN (
+  SELECT id FROM "User" WHERE normalized_email IS NULL LIMIT 1000
+);
+```
+
+Run it with a client that commits each statement. `drizzle-kit migrate` runs all pending migrations in one transaction, so batches inside a migration would all commit, and keep their row locks, at the end.
 
 ### Migration Checklist
 
