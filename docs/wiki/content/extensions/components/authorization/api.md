@@ -325,7 +325,7 @@ Query via `MetadataRegistry.getInstance().models.authorize`: `principals({ forma
 
 ## Controller Integration
 
-REST (`AbstractRESTController.buildRouteMiddlewares()`) and gRPC (`AbstractGRPCController.buildRPCMiddlewares()`) inject `authorize` middleware after `authenticate` and before custom middleware. Both accept `authorize?: IAuthorizationSpec | IAuthorizationSpec[]` (`IAuthRouteConfig` for REST, `IRPCMetadata` for gRPC); arrays create one middleware per spec and all must pass.
+REST (`AbstractRESTController.buildRouteMiddlewares()`) and gRPC (`AbstractGRPCController.buildRPCMiddlewares()`) inject `authorize` middleware after `authenticate` and before custom middleware. Both accept `authorize?: IAuthorizationSpec | IAuthorizationSpec[]` (`IAuthRouteConfig` for REST, `IRPCMetadata` for gRPC); arrays create one middleware per spec and all must pass. An empty list, or an entry without `action` and `resource`, fails the boot.
 
 ## CRUD Factory Authorization
 
