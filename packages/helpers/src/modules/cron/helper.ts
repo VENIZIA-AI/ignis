@@ -93,7 +93,7 @@ export class CronHelper extends BaseHelper {
     }
   }
 
-  /** Async because `CronJob.stop()` resolves only once an in-flight tick finishes; fire-and-forgetting it would let the replacement job start while the old handler is still running. */
+  /** Stops the old job, then builds a new one. A tick already running is not waited for (`waitForCompletion` is not set), so it can still run beside the new job. */
   async configure(): Promise<void> {
     if (this.instance) {
       await this.instance.stop();

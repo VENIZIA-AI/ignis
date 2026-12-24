@@ -1,150 +1,135 @@
 ---
 title: Worker Thread
-description: Manage worker threads (Bun's `node:worker_threads`) with a pooled registry, lifecycle-event helpers, and two-way MessagePort communication
+description: Offload CPU-bound work to Bun worker threads with a CPU-capped pool, safe lifecycle hooks, and MessagePort buses.
 difficulty: intermediate
 ---
 
 # Worker Thread
 
-The worker-thread helper wraps Bun's `node:worker_threads`. It adds a pooled registry, lifecycle-event helpers, and a `MessagePort` bus for two-way communication between the main thread and a worker.
+**What happens when heavy CPU work freezes your entire server?** The worker-thread helpers move that work off the main event loop onto Bun's `node:worker_threads`.
 
-## In one example
+A single-threaded server is like one clerk working a crowded counter: one long calculation stalls everyone else in line until it finishes. Spawning a worker thread opens a separate desk on another CPU core, linked by `MessagePort` channels that move messages and zero-copy binary buffers between threads.
 
-The smallest real use: spawn a worker and register it in the singleton pool.
+## How the pieces connect
 
-```typescript
-import { WorkerPoolHelper, BaseWorkerHelper } from '@venizia/ignis-helpers';
-
-const pool = WorkerPoolHelper.getInstance();
-
-const worker = new BaseWorkerHelper<string>({
-  identifier: 'image-resizer',
-  path: './workers/image-resizer.js',
-  options: { workerData: { quality: 80 } },
-});
-
-pool.register({ key: 'image-resizer', worker });
+```mermaid
+flowchart LR
+    Pool["WorkerPoolHelper (main thread)"] --> Wrapper["BaseWorkerHelper (main thread)"]
+    Wrapper -->|"Worker + MessagePort"| Thread["BaseWorkerThreadHelper (worker thread)"]
+    Thread --> Bus["BaseWorkerBusHelper"]
+    Bus --> Handler["BaseWorkerMessageBusHandlerHelper"]
 ```
 
-`WorkerPoolHelper` tracks active workers so the application never spawns more threads than it has CPU cores for.
+- **Main thread:** `BaseWorkerHelper` spawns a `Worker` and binds its five lifecycle events (`online`, `exit`, `error`, `message`, `messageerror`). `WorkerPoolHelper` tracks active workers by key.
+- **Worker thread:** `BaseWorkerThreadHelper` runs inside the spawned script (throwing on the main thread) and holds named `BaseWorkerBusHelper` channels paired with `BaseWorkerMessageBusHandlerHelper`.
+- **Failure isolation:** lifecycle and port callbacks run in fresh `ExecutionFrames.listener` frames, with sync throws and async rejections caught and logged instead of crashing the thread.
 
-## How it works
+## Spawn and pool a worker
 
-- **Main thread vs worker thread.** Two class families split by side.
-  - `BaseWorkerHelper` runs on the main thread and wraps a `Worker` instance.
-  - `BaseWorkerThreadHelper` runs inside the spawned worker script. It throws `[BaseWorker] Cannot start worker in MAIN_THREAD` if you construct it on the main thread instead.
-- **Pool caps concurrency.** `WorkerPoolHelper` is a lazy singleton (`getInstance()`) that limits registrations to `os.cpus().length`. Past the limit, `register()` returns `false` and logs a warning - it never throws.
-- **Lifecycle hooks, not raw events.**
-  - `BaseWorkerHelper` binds `online`, `exit`, `error`, `message`, and `messageerror` once in its constructor. Each has a default logging behavior, overridable per instance via `eventHandlers`.
-  - A synchronous throw inside a handler is caught and logged, not left to crash the process.
-- **Two-way messaging via buses.** Inside a worker script, `BaseWorkerThreadHelper` manages named `BaseWorkerBusHelper` instances, each wrapping one `MessagePort`. A single worker can multiplex several independent channels this way, one per key.
+Register main-thread workers in `WorkerPoolHelper.getInstance()` to cap active threads at the machine's CPU core count.
 
-## Common tasks
+```ts
+import {
+  BaseWorkerHelper,
+  LoggerFactory,
+  WorkerPoolHelper,
+} from '@venizia/ignis-helpers';
 
-### Look up and message a registered worker
+interface IResizeResult {
+  assetId: string;
+  bytes: number;
+}
 
-`get()` and `has()` read the pool by key. `size()` reports how many workers are registered.
+const logger = LoggerFactory.getLogger(['ImageWorkers']);
+const pool = WorkerPoolHelper.getInstance();
+const WORKER_KEY = 'image-resizer';
 
-```typescript
-const worker = pool.get<string>({ key: 'image-resizer' });
-if (worker && pool.has({ key: 'image-resizer' })) {
-  worker.worker.postMessage('start');
+const worker = new BaseWorkerHelper<IResizeResult>({
+  identifier: WORKER_KEY,
+  path: './workers/image-resizer.ts',
+  options: { workerData: { quality: 80 } },
+  eventHandlers: {
+    onMessage: (opts) => {
+      logger.for('onMessage').info('Resized %s (%d bytes)', opts.message.assetId, opts.message.bytes);
+    },
+    onError: (opts) => {
+      logger.for('onError').error('Worker failed: %s', opts.error.message);
+    },
+    onExit: async () => {
+      // Guard against re-entrant exit from an external unregister() or deleting a replacement under the same key.
+      if (pool.get({ key: WORKER_KEY }) === worker) {
+        await pool.unregister({ key: WORKER_KEY });
+      }
+    },
+  },
+});
+
+if (pool.register({ key: WORKER_KEY, worker })) {
+  pool.get<IResizeResult>({ key: WORKER_KEY })?.worker.postMessage({ assetId: 'img-1' });
 }
 ```
 
-### Unregister and terminate a worker
+Defaults to watch:
 
-`unregister()` calls `worker.terminate()` before removing the pool entry.
+- **Silent CPU cap:** `WorkerPoolHelper.getInstance()` uses `ignoreMaxWarning: false` and refuses registrations once `pool.size()` reaches `os.cpus().length` (or when `key` exists), returning `false` and logging without throwing. Construct `new WorkerPoolHelper({ ignoreMaxWarning: true })` for an unbounded pool.
+- **Manual cleanup on exit:** exited workers stay registered until you call `await pool.unregister({ key })`. Because `unregister()` awaits `worker.terminate()` before deleting the registry entry, guard `onExit` cleanup against identity so an external `unregister()` or replacement worker never collides.
+- **No timeout or auto-restart:** omitted `eventHandlers` fall back to logging (the default `onMessage` logs at `error` level), with no built-in timeout or restart logic.
 
-```typescript
-await pool.unregister({ key: 'image-resizer' });
-```
+## Communicate inside the worker script
 
-### Override lifecycle handlers
+Inside the worker file, guard `parentPort`, instantiate `BaseWorkerThreadHelper`, and bind one or more `BaseWorkerBusHelper` channels over `parentPort` or `MessageChannel` ports.
 
-Pass `eventHandlers` to react to worker events instead of the default log lines.
-
-```typescript
-const worker = new BaseWorkerHelper<MyMessageType>({
-  identifier: 'data-processor',
-  path: './workers/data-processor.js',
-  options: { workerData: { batchSize: 100 } },
-  eventHandlers: {
-    onMessage: opts => console.log('Received:', opts.message),
-    onError: opts => console.error('Worker error:', opts.error),
-  },
-});
-```
-
-### Bind a MessagePort bus inside a worker script
-
-`BaseWorkerThreadHelper` keys buses by name so a worker can run several channels at once.
-
-```typescript
-// worker-script.js
-import { MessageChannel } from 'node:worker_threads';
+```ts
+// workers/image-resizer.ts
+import { parentPort } from 'node:worker_threads';
 import {
-  BaseWorkerThreadHelper,
   BaseWorkerBusHelper,
   BaseWorkerMessageBusHandlerHelper,
+  BaseWorkerThreadHelper,
+  getError,
 } from '@venizia/ignis-helpers';
 
-const thread = new BaseWorkerThreadHelper({ scope: 'MyWorker' });
-const { port1 } = new MessageChannel();
+interface IResizeTask {
+  assetId: string;
+}
 
-const handler = new BaseWorkerMessageBusHandlerHelper<{ task: string }>({
-  scope: 'TaskHandler',
-  onMessage: opts => console.log('Task received:', opts.message.task),
+interface IResizeResult {
+  assetId: string;
+  buffer: ArrayBuffer;
+}
+
+if (!parentPort) {
+  throw getError({ message: 'image-resizer must run inside a worker thread' });
+}
+
+const thread = new BaseWorkerThreadHelper({ scope: 'ImageResizerThread' });
+
+const handler = new BaseWorkerMessageBusHandlerHelper<IResizeTask>({
+  scope: 'ImageResizerHandler',
+  onMessage: (opts) => {
+    const buffer = new ArrayBuffer(1024);
+    const bus = thread.getWorkerBus<IResizeTask, IResizeResult>({ key: 'main' });
+
+    bus.postMessage({
+      message: { assetId: opts.message.assetId, buffer },
+      transferList: [buffer],
+    });
+  },
 });
 
-const bus = new BaseWorkerBusHelper<{ task: string }, { result: string }>({
-  scope: 'TaskBus',
-  port: port1,
+const bus = new BaseWorkerBusHelper<IResizeTask, IResizeResult>({
+  scope: 'ImageResizerBus',
+  port: parentPort,
   busHandler: handler,
 });
 
-thread.bindWorkerBus({ key: 'tasks', bus });
+thread.bindWorkerBus({ key: 'main', bus });
 ```
 
-### Send a message with a transferable object
-
-`postMessage()` takes a `transferList` for zero-copy transfer of `ArrayBuffer` and similar objects.
-
-The value may be `undefined`, but the property itself is not optional. You always pass the key.
-
-```typescript
-const buffer = new ArrayBuffer(1024);
-bus.postMessage({
-  message: { result: 'binary-data' },
-  transferList: [buffer],
-});
-
-// Nothing to transfer - still pass the key
-bus.postMessage({
-  message: { result: 'processed' },
-  transferList: undefined,
-});
-```
-
-Every constructor option, event-handler default, pre/post message hook, and error message is in the [Full reference](/extensions/helpers/worker-thread/reference).
+Pass `transferList: [buffer]` for zero-copy transfer or `transferList: undefined` for plain messages - the `transferList` key is required. `BaseWorkerBusHelper` writes directly to the port with no internal queue or backpressure cap.
 
 ## See also
 
-- [Full reference](/extensions/helpers/worker-thread/reference) - every constructor option, method signature, and troubleshooting case
-- [Queue Helper](/extensions/helpers/queue/) - message-queue processing as an alternative to worker threads
-- [Services](/guides/core-concepts/services) - running background workers within services
-- [Application](/guides/core-concepts/application/) - spawning workers during application lifecycle
-- [Worker Threads](https://nodejs.org/api/worker_threads.html) - the `node:worker_threads` API that Bun implements
-
-**Files:**
-
-- [`packages/helpers/src/modules/worker-thread/worker/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/worker/abstract.ts) - `AbstractWorkerHelper`
-- [`packages/helpers/src/modules/worker-thread/worker/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/worker/base.ts) - `BaseWorkerHelper`
-- [`packages/helpers/src/modules/worker-thread/thread/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/thread/abstract.ts) - `AbstractWorkerThreadHelper`
-- [`packages/helpers/src/modules/worker-thread/thread/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/thread/base.ts) - `BaseWorkerThreadHelper`
-- [`packages/helpers/src/modules/worker-thread/bus/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/bus/abstract.ts) - `AbstractWorkerBusHelper`
-- [`packages/helpers/src/modules/worker-thread/bus/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/bus/base.ts) - `BaseWorkerBusHelper`
-- [`packages/helpers/src/modules/worker-thread/bus/handler/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/bus/handler/abstract.ts) - `AbstractWorkerMessageBusHandlerHelper`
-- [`packages/helpers/src/modules/worker-thread/bus/handler/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/bus/handler/base.ts) - `BaseWorkerMessageBusHandlerHelper`
-- [`packages/helpers/src/modules/worker-thread/worker-pool/worker-pool.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/worker-pool/worker-pool.ts) - `WorkerPoolHelper`
-- [`packages/helpers/src/modules/worker-thread/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/common/types.ts) - `IWorker`, `IWorkerThread`, `IWorkerBus`, `IWorkerMessageBusHandler`
+- [Worker Thread Reference](/extensions/helpers/worker-thread/reference)
+- [Queue Helper](/extensions/helpers/queue/)
+- [Services](/guides/core-concepts/services)
