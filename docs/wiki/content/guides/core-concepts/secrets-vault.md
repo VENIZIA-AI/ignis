@@ -144,8 +144,8 @@ Each running replica opens, renews, and revokes its own Vault lease independentl
 - **Development environments** (`local`, `debug`, `development`, `dev`, `sit`) - logs a warning, shuts down the partially built provider, falls back to `system-envs`, and continues booting.
 - **Non-development environments** (`staging`, `uat`, `production`, or any other named environment) - throws an `ApplicationError` and aborts startup.
 
-> [!WARNING] Always set NODE_ENV explicitly in production
-> `hydrateSecrets()` currently reads `Environment.current`, which defaults to `'development'` when `NODE_ENV` is unset. Leaving `NODE_ENV` unset causes a Vault failure or empty secret bundle to fall back to `system-envs` instead of failing closed. Also note that an empty hydrate bundle aborts non-development boot only when the entry declares `keys` or a non-empty `prefix`; an entry with neither logs a warning and continues.
+> [!WARNING] An unset NODE_ENV is not development
+> A provider failure, or an empty bundle for an entry that declares `keys` or a non-empty `prefix`, aborts the boot when `NODE_ENV` is unset. Set `NODE_ENV=development` on a developer machine to get the fallback. An empty bundle for an entry with neither only logs a warning.
 
 ## See also
 

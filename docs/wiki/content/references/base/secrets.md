@@ -115,8 +115,8 @@ Legacy keys `cacheTTLSeconds` and `cacheTtlSeconds` are typed `never` and reject
 | Empty hydrate bundle with `keys` or non-empty `prefix` | Logs warning, continues | Throws `ApplicationError`, aborts boot |
 | Empty hydrate bundle with neither `keys` nor `prefix` | Logs warning, continues | Logs warning, continues |
 
-> [!WARNING] Unset NODE_ENV currently triggers the development fallback
-> `hydrateSecrets()` checks `Environment.current`, which defaults to `'development'` when `NODE_ENV` is unset. Always set `NODE_ENV` explicitly outside development so Vault errors and empty bundles fail closed.
+> [!WARNING] An unset NODE_ENV is not development
+> `hydrateSecrets()` reads `Environment.ambient`. An unset `NODE_ENV` behaves as the right column, and the error says it is unset. Set `NODE_ENV=development` on a developer machine to get the fallback.
 
 ## Renewal, backoff, and rotation machinery
 

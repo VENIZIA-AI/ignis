@@ -164,6 +164,11 @@ export abstract class BaseApplication extends ServerApplication implements IREST
     return { provider: SecretProviders.SYSTEM_ENVS };
   }
 
+  /** A failed or empty secret load continues only when `NODE_ENV` names a development environment; unset does not. */
+  private isSecretFallbackAllowed(opts: { env: string | undefined }): boolean {
+    return opts.env !== undefined && Environment.DEVELOPMENT_ENVS.has(opts.env.toLowerCase());
+  }
+
   async hydrateSecrets(): Promise<void> {
     const logger = this.logger.for(this.hydrateSecrets.name);
     const registration = await this.registerSecrets();
@@ -184,11 +189,11 @@ export abstract class BaseApplication extends ServerApplication implements IREST
         await provider.lease({ path: entry.path, key: entry.key });
       }
     } catch (error) {
-      const env = Environment.current;
+      const env = Environment.ambient;
 
-      if (!Environment.DEVELOPMENT_ENVS.has(env.toLowerCase())) {
+      if (!this.isSecretFallbackAllowed({ env })) {
         throw getError({
-          message: `[hydrateSecrets] Secret provider failed in non-development environment | env: ${env}`,
+          message: `[hydrateSecrets] Secret provider failed in non-development environment | env: ${env ?? 'NODE_ENV is unset'}`,
         });
       }
 
@@ -221,11 +226,11 @@ export abstract class BaseApplication extends ServerApplication implements IREST
     }
 
     if (emptyHydrations.length > 0) {
-      const env = Environment.current;
+      const env = Environment.ambient;
 
-      if (!Environment.DEVELOPMENT_ENVS.has(env.toLowerCase())) {
+      if (!this.isSecretFallbackAllowed({ env })) {
         throw getError({
-          message: `[hydrateSecrets] Hydrate entries resolved to an empty secret bundle in non-development environment | env: ${env} | paths: ${emptyHydrations.join(', ')}`,
+          message: `[hydrateSecrets] Hydrate entries resolved to an empty secret bundle in non-development environment | env: ${env ?? 'NODE_ENV is unset'} | paths: ${emptyHydrations.join(', ')}`,
         });
       }
 

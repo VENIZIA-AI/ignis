@@ -28,6 +28,12 @@ class FailingSecretsApp extends BaseApplication {
 const originalNodeEnv = process.env.NODE_ENV;
 
 afterEach(() => {
+  if (originalNodeEnv === undefined) {
+    delete process.env.NODE_ENV;
+
+    return;
+  }
+
   process.env.NODE_ENV = originalNodeEnv;
 });
 
@@ -54,5 +60,34 @@ describe('hydrateSecrets failure mode', () => {
       task: app.hydrateSecrets(),
       message: /non-development environment/,
     });
+  });
+
+  test('an unset NODE_ENV is not development: the boot stops and says so', async () => {
+    delete process.env.NODE_ENV;
+    const app = new FailingSecretsApp({
+      scope: 'probe',
+      config: { path: { base: '', isStrict: false } },
+    });
+
+    await Rejection.expect({
+      task: app.hydrateSecrets(),
+      message: /non-development environment.*NODE_ENV is unset/,
+    });
+  });
+
+  test('the default system-envs registration boots with NODE_ENV unset', async () => {
+    delete process.env.NODE_ENV;
+    class DefaultSecretsApp extends FailingSecretsApp {
+      override registerSecrets(): TSecretRegistration {
+        return { provider: SecretProviders.SYSTEM_ENVS };
+      }
+    }
+    const app = new DefaultSecretsApp({
+      scope: 'probe',
+      config: { path: { base: '', isStrict: false } },
+    });
+
+    const result = await app.hydrateSecrets();
+    expect(result).toBeUndefined();
   });
 });
