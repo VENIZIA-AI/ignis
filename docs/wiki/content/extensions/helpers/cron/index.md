@@ -1,116 +1,114 @@
 ---
 title: Cron
-description: Schedule recurring tasks with cron expressions, plus runtime rescheduling and job duplication
+description: Schedule recurring in-process tasks with 6-field cron expressions, isolated execution frames, runtime rescheduling, and job duplication.
 difficulty: beginner
 ---
 
 # Cron
 
-`CronHelper` wraps the `cron` package's `CronJob`. It adds scoped logging, and convenience methods for rescheduling and duplicating jobs.
+Your service needs to prune expired tokens nightly or send a digest every five minutes. **How do you run recurring jobs inside a Bun process without writing drifting `setInterval` loops by hand?**
 
-## In one example
+`CronHelper` acts like an alarm clock with a schedule card: pass a cron expression, a callback, and a timezone, and it fires on time while isolating each tick from any caller's request context. Without a scheduler wrapper, missing timezones and unhandled tick errors quietly break maintenance tasks.
+
+`CronHelper` lives on the subpath `@venizia/ignis-helpers/cron` (not `@venizia/ignis-helpers`). Install the optional `cron` peer dependency (`^4.4.0`):
+
+```bash
+bun add cron
+```
+
+## Quick start
 
 ```typescript
+import { LoggerFactory } from '@venizia/ignis-helpers';
 import { CronHelper } from '@venizia/ignis-helpers/cron';
 
+const logger = LoggerFactory.getLogger(['CleanupCron']);
+
 const job = new CronHelper({
-  cronTime: '0 */5 * * * *', // Every 5 minutes
+  cronTime: '0 */5 * * * *',
   onTick: async () => {
-    console.log('Running scheduled task');
+    logger.for('onTick').info('Running scheduled cleanup');
   },
   autoStart: true,
   tz: 'Asia/Ho_Chi_Minh',
+  errorHandler: (error) => {
+    logger.for('errorHandler').error('Tick failed | Error: %s', error);
+  },
 });
 ```
 
-`autoStart: true` starts the job immediately. Leave it `false` (the default) and call `job.start()` when you are ready.
+Defaults to watch:
+
+- **`autoStart` defaults to `false`.** Omit it and the job stays idle until you call `job.start()`.
+- **`tz` defaults to `undefined`.** Omitting `tz` reads schedules in the host server's local timezone; set an explicit IANA timezone so dev and production match.
+- **`errorHandler` defaults to `undefined`.** Pass one to catch sync throws and async rejections from `onTick`.
+- **`cron` (`^4.4.0`) expects 6-field expressions** starting with seconds (`second minute hour day-of-month month day-of-week`).
+
+> [!WARNING] A tick can run twice at the same time
+> - **Every process runs its own job.** Three replicas of your app run each tick three times. For work that must happen once, use a [BullMQ job scheduler](/extensions/helpers/queue/) or take a lock first.
+> - **A slow tick does not hold back the next one.** When `onTick` takes longer than the interval, two ticks overlap. Skip a tick yourself while the last one still runs.
 
 ## How it works
 
-- **The constructor builds the job right away.** `buildInstance()` runs inside the constructor and creates a `CronJob` via `CronJob.from(...)`. An empty `cronTime`, or a malformed cron expression, throws immediately - `getError` never lets you hold a half-built job.
-- **`start()` checks for a built job first.** If a prior `configure()` call failed, `buildInstance()` never produced a `CronJob`. `start()` then logs `Invalid cron instance to start cronjob!` at **error** level and returns - it does not throw. `stop()` does the same. Neither logs at warning, so an alert rule on `error` catches a job that silently never ran.
-- **`stop()` is `async` on purpose.** The underlying `CronJob.stop()` resolves only once an in-flight tick finishes. Awaiting it stops a replacement job from starting while the old handler still runs.
-- **`modifyCronTime()` reschedules in place.** It builds a new `CronTime`, calls `instance.setTime(...)`, and updates the stored `cronTime`. The same `CronJob` keeps running - it just fires on the new schedule.
-- **`duplicate()` clones configuration, not state.** The new instance shares `onTick`, `onCompleted`, `autoStart`, `tz`, and `errorHandler`, with a different `cronTime`. Stopping or modifying one instance never touches the other.
-- **`instance` is the raw `CronJob`.** Reach it for anything the wrapper skips - `isActive`, `lastDate()`, `fireOnTick()`. It comes from the [`cron`](https://github.com/kelektiv/node-cron) package, an optional peer dependency (`^4.3.3`).
+- **Immediate validation.** The constructor builds `CronJob` right away and throws `ApplicationError` on empty (`[CronHelper][configure] Invalid cronTime...`) or invalid expressions (`Invalid cron expression`).
+- **Isolated execution frames.** `CronHelper` wraps `onTick`, function `onCompleted`, and `errorHandler` in `ExecutionFrames.root()` / `ExecutionFrames.listener()`, so ticks never inherit the caller's request or system rights. A shell command string passed to `onCompleted` runs through `cron` directly without a frame wrapper.
+- **Stopping does not wait.** `stop()` and `configure()` prevent the next tick, but a tick that already runs goes on, also after `await job.stop()`. Before you close a database on shutdown, wait for that work yourself. If `instance` is unset, `start()` and `stop()` log at `error` level without throwing.
 
-**`ICronHelperOptions`**
+## Reschedule and duplicate
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `cronTime` | `string` | -- (required) | Cron pattern defining when the job runs, e.g. `'0 */1 * * * *'` |
-| `onTick` | `() => void \| Promise<void>` | -- (required) | Runs on every trigger |
-| `onCompleted` | `CronOnCompleteCommand \| null` | `undefined` | Runs when the job is stopped via `stop()` |
-| `autoStart` | `boolean` | `false` | Starts the job immediately after construction |
-| `tz` | `string` | `undefined` | IANA timezone, e.g. `'Asia/Ho_Chi_Minh'`. Uses server timezone if omitted |
-| `errorHandler` | `(error: unknown) => void \| null` | `undefined` | Runs if `onTick` throws |
-
-## Common tasks
-
-### Start a job manually
-
-Leave `autoStart` unset (`false`) and call `start()` once dependencies are ready.
+`modifyCronTime()` validates the new expression with the job's `tz` (throwing `ApplicationError` and keeping the current schedule if invalid) and swaps it in place. `duplicate()` clones options onto an independent job with a new `cronTime`.
 
 ```typescript
-const job = new CronHelper({
-  cronTime: '0 0 * * * *', // Every hour
-  onTick: () => runHourlyTask(),
-});
+import { LoggerFactory } from '@venizia/ignis-helpers';
+import { CronHelper } from '@venizia/ignis-helpers/cron';
 
-job.start();
-```
+const logger = LoggerFactory.getLogger(['ReportCron']);
 
-### Reschedule at runtime
-
-`modifyCronTime()` swaps the cron pattern without recreating the job. Set `shouldFireOnTick: true` to fire once immediately after the change. That fire is fire-and-forget - errors are logged, not thrown.
-
-```typescript
-job.modifyCronTime({ cronTime: '0 */10 * * * *', shouldFireOnTick: true });
-```
-
-### Duplicate a job onto a new schedule
-
-Reuse the same `onTick` logic on a second cron pattern.
-
-```typescript
 const dailyJob = new CronHelper({
-  cronTime: '0 0 0 * * *', // Daily at midnight
-  onTick: async () => generateReport(),
-  tz: 'Asia/Ho_Chi_Minh',
+  cronTime: '0 0 0 * * *',
+  onTick: async () => {
+    logger.for('onTick').info('Generating report');
+  },
+  tz: 'UTC',
 });
+
+dailyJob.modifyCronTime({ cronTime: '0 */10 * * * *', shouldFireOnTick: true });
 
 const hourlyJob = dailyJob.duplicate({ cronTime: '0 0 * * * *' });
 hourlyJob.start();
 ```
 
-### Handle tick errors without crashing the process
+`shouldFireOnTick: true` triggers one immediate tick via `Execution.fireAndForget` (errors are logged, not thrown).
 
-Pass `errorHandler` so a throwing `onTick` does not take down the job silently.
+> [!WARNING] Duplicate inherits autoStart
+> `duplicate()` copies `autoStart`, so duplicating an `autoStart: true` job starts the clone immediately. Stopping or rescheduling one job never affects the other.
 
-```typescript
-const job = new CronHelper({
-  cronTime: '0 */1 * * * *',
-  onTick: async () => riskyTask(),
-  errorHandler: error => logger.for('cron').error('Tick failed: %s', error),
-});
-```
+## Reference
 
-### Reach the underlying `CronJob`
+### `ICronHelperOptions`
 
-```typescript
-console.log(job.instance.isActive); // true
-job.instance.stop();
-```
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `cronTime` | `string` | required | 6-field cron pattern (for example `'0 */5 * * * *'`) |
+| `onTick` | `() => TValueOrPromise<void>` | required | Callback invoked on each tick |
+| `onCompleted` | `CronOnCompleteCommand \| null` | `undefined` | Function or command run when stopped via `stop()` |
+| `autoStart` | `boolean` | `false` | Starts the job on construction |
+| `tz` | `string` | `undefined` | IANA timezone (host timezone when omitted) |
+| `errorHandler` | `(error: unknown) => void \| null` | `undefined` | Handles sync throws and async rejections from `onTick` |
+
+### `CronHelper` members
+
+| Member | Signature | Behavior |
+|---|---|---|
+| `CronHelper.newInstance` | `(opts: ICronHelperOptions): CronHelper` | Static alias for `new CronHelper(opts)` |
+| `instance` | `CronJob` | Raw `cron` `CronJob` (`isActive`, `lastDate()`, `fireOnTick()`) |
+| `start` / `stop` | `(): void` / `(): Promise<void>` | Starts the job / stops future ticks, without waiting for a running one |
+| `configure` | `(): Promise<void>` | Calls `stop()`, then rebuilds `instance` |
+| `modifyCronTime` | `(opts: { cronTime: string; shouldFireOnTick?: boolean }): void` | Validates and updates schedule in place (`shouldFireOnTick`: `false`) |
+| `duplicate` | `(opts: { cronTime: string }): CronHelper` | Returns an independent `CronHelper` with cloned options |
 
 ## See also
 
-- [Services](/guides/core-concepts/services) - scheduling jobs inside services
-- [Application](/guides/core-concepts/application/) - scheduling on application startup
-- [Helpers Overview](/extensions/helpers/) - all available helpers
-- [Queue Helper](/extensions/helpers/queue/) - message queue processing
-- [Cron Expression Guide](https://crontab.guru/) - interactive cron syntax reference
-
-**Files:**
-
-- [`packages/helpers/src/modules/cron/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/cron/helper.ts) - `CronHelper` class
-- [`packages/helpers/src/modules/cron/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/cron/index.ts) - module barrel
+- [Run Background Work](/guides/scenarios/run-background-work) - choosing between cron jobs, queues, and worker threads
+- [Queue Helper](/extensions/helpers/queue/) - durable distributed jobs with retries via BullMQ
+- [Services](/guides/core-concepts/services) - wiring scheduled jobs inside application services

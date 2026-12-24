@@ -1,158 +1,152 @@
 ---
 title: Queue
-description: Redis-backed job processing with BullMQ, a single-process in-memory queue, and MQTT pub/sub - three queueing backends behind one helper family
+description: Offload slow work across processes with BullMQ, sequence in-process tasks with SequentialQueueHelper, or exchange pub/sub messages over MQTT.
 difficulty: intermediate
 ---
 
 # Queue
 
-The Queue helpers move work between processes. Pick a backend: BullMQ for durable jobs, an in-memory queue for single-process sequencing, or MQTT for lightweight pub/sub.
+**How do you hand off slow work or broadcast events without making callers wait?** IGNIS ships three queue helpers matched to different durability and delivery needs.
 
-## In one example
+Picture a kitchen pass: the front counter pins order tickets to the rail and greets the next guest while cooks pull tickets at their own pace - or, for one cook working alone, a single tray worked front to back. Without a queue, HTTP handlers block on emails, webhooks, and batch jobs, and traffic spikes overload the process.
 
-Create a Redis-backed producer and worker with `BullMQHelper`.
+## Pick a backend
 
-```typescript
-import { BullQueueRoles, RedisSingleHelper } from '@venizia/ignis-helpers';
+| Backend | Class | Import path | Peer dependency | Use when |
+|---|---|---|---|---|
+| BullMQ | `BullMQHelper` | `@venizia/ignis-helpers/bullmq` | `bullmq` (`^6.4.0`), `ioredis` (`^6.0.0`) | Jobs must survive restarts or run across workers |
+| In-memory | `SequentialQueueHelper` | `@venizia/ignis-helpers` | None | One-at-a-time work in one process, no persistence |
+| MQTT | `MQTTClientHelper` | `@venizia/ignis-helpers/mqtt` | `mqtt` (`^5.16.1`) | Lightweight pub/sub for devices and real-time events |
+
+Only `SequentialQueueHelper` ships from the root export so optional peers stay off your base install. For high-throughput event streaming, see [Kafka Helpers](/extensions/helpers/kafka/).
+
+## Durable jobs with BullMQ
+
+Each `BullMQHelper` holds one `role` (`BullQueueRoles.QUEUE` or `BullQueueRoles.WORKER`), fixed at construction. Use `producer.add(...)` to stamp jobs with `metadata`, or `producer.queue.add(...)` for unstamped calls.
+
+```ts
+import {
+  BullQueueRoles,
+  LoggerFactory,
+  RedisDefaults,
+  RedisSingleHelper,
+} from '@venizia/ignis-helpers';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
 
-const redis = new RedisSingleHelper({ name: 'queue-redis', host: 'localhost', port: 6379, password: 'secret' });
+interface IEmailJob {
+  email: string;
+  template: string;
+}
 
-const producer = BullMQHelper.newInstance({
+const logger = LoggerFactory.getLogger(['EmailQueue']);
+
+const redis = new RedisSingleHelper({
+  name: 'queue-redis',
+  host: 'localhost',
+  port: 6379,
+  maxRetry: RedisDefaults.RETRY_FOREVER,
+});
+
+const producer = BullMQHelper.newInstance<IEmailJob, { status: string }>({
   queueName: 'email-queue',
   identifier: 'email-producer',
   role: BullQueueRoles.QUEUE,
   redisConnection: redis,
 });
 
-await producer.queue.add('send-welcome', { email: 'user@example.com', template: 'welcome' });
-
-const worker = BullMQHelper.newInstance({
-  queueName: 'email-queue',
-  identifier: 'email-worker',
-  role: BullQueueRoles.WORKER,
-  redisConnection: redis,
-  onWorkerData: async job => {
-    console.log(`Processing ${job.id}:`, job.data);
-    return { status: 'sent' };
-  },
-});
-```
-
-`RedisSingleHelper` sets `maxRetriesPerRequest: null` automatically, so it works with BullMQ out of the box - no extra Redis configuration needed for this example.
-
-## How it works
-
-- **Three backends, one family.** Only `SequentialQueueHelper` ships from the root package. `BullMQHelper` and `MQTTClientHelper` sit behind sub-paths, which keeps their peer dependencies off the base install. A fourth backend, Kafka, is documented separately - see [Kafka Helpers](/extensions/helpers/kafka/).
-
-| Backend | Class | Import from | Peer dependency | Reach for it when |
-|---------|-------|-------------|------------------|--------------------|
-| BullMQ | `BullMQHelper` | `@venizia/ignis-helpers/bullmq` | `bullmq` | Jobs must survive a process restart or run across multiple workers |
-| In-memory | `SequentialQueueHelper` | `@venizia/ignis-helpers` | none | Sequential, single-process work that does not need persistence |
-| MQTT | `MQTTClientHelper` | `@venizia/ignis-helpers/mqtt` | `mqtt` | Pub/sub for IoT and lightweight real-time events, not job processing |
-
-- **`BullMQHelper` takes one `role` per instance, fixed at construction.**
-
-| `role` | Property | Use |
-|---|---|---|
-| `'queue'` | `.queue` (BullMQ `Queue`) | Producers call `.add()` |
-| `'worker'` | `.worker` (BullMQ `Worker`) | Driven by your `onWorkerData` callback |
-
-- **One Redis helper backs any number of queues and workers.** Each queue and each worker gets its own duplicate of your Redis helper's client (BullMQ also opens a blocking connection for a worker), and `close()` quits them, so closing leaves no connection behind. A duplicate connects by itself, whether or not the shared client is ready yet.
-- **`SequentialQueueHelper` runs one element at a time**, in a `WAITING -> PROCESSING -> WAITING` loop driven by `onMessage`. Two calls change that loop:
-
-| Call | Effect |
-|---|---|
-| `lock()` | Pauses processing at `LOCKED`. Elements still enqueue; nothing processes until `unlock()`. |
-| `settle()` / `close()` | Drains the queue, then moves to the terminal `SETTLED` state. |
-
-Each element is handled in the async context it was enqueued in: a handler that reads an `AsyncLocalStorage` store of yours sees the one of the caller that enqueued that element. The [execution frame](/references/utilities/promise#frames) is not the caller's: the element runs scoped, with the user and values captured at enqueue, without the request or system rights. An element pushed straight into `storage` is handled in the context the queue was built in.
-
-Full option tables, the complete state machine, and `HfQueueHelper` (the low-level FIFO primitive underneath) are in the [Full reference](/extensions/helpers/queue/reference).
-
-## Common tasks
-
-### Enqueue a job from a producer
-
-```typescript
-await producer.queue.add('send-reset', { email: 'user@example.com', token: 'abc123' });
-```
-
-Jobs default to `removeOnComplete: true, removeOnFail: true` - BullMQ does not retain job records after they finish.
-
-### Process jobs with a worker
-
-`numberOfWorker` sets concurrency. `onWorkerDataFail` receives the job (possibly `undefined`) and the error.
-
-```typescript
-const worker = BullMQHelper.newInstance({
+const worker = BullMQHelper.newInstance<IEmailJob, { status: string }>({
   queueName: 'email-queue',
   identifier: 'email-worker',
   role: BullQueueRoles.WORKER,
   redisConnection: redis,
   numberOfWorker: 3,
-  onWorkerData: async job => {
-    await sendEmail(job.data.email);
+  onWorkerData: async (job) => {
+    logger.for('emailWorker').info('Sending %s to %s', job.data.template, job.data.email);
     return { status: 'sent' };
   },
   onWorkerDataFail: async (job, error) => {
-    console.error(`Job ${job?.id} failed:`, error.message);
+    logger.for('emailWorker').error('Job %s failed: %s', job?.id, error.message);
   },
 });
+
+await producer.add({
+  name: 'send-welcome',
+  data: { email: 'user@example.com', template: 'welcome' },
+});
 ```
+
+Defaults that matter in production:
+
+- **A failed job is gone.** BullMQ runs a job once unless you set `attempts`, and the helper sets `removeOnComplete: true` and `removeOnFail: true`, so nothing is left to retry or look at. For work you cannot lose, set `queueOptions.defaultJobOptions`, for example `{ attempts: 5, removeOnFail: false }`.
+- **Concurrency and lock time:** workers default to `numberOfWorker: 1` and a 90-minute `lockDuration` (`BullMQDefaults.LOCK_DURATION`).
+- **Clean frames and cleanup:** worker processors and listeners start in a fresh execution frame (no caller request or system rights). Call `await worker.close()` and `await producer.close()` on shutdown to quit duplicate Redis connections.
 
 ### The Redis connection requirement
 
-Pass an `IRedisHelper` instance, not a raw ioredis client. `BullMQHelper` gives BullMQ `redisConnection.duplicateClient()`, and quits it in `close()`.
+Pass an `IRedisHelper` instance (`RedisSingleHelper`, `RedisSentinelHelper`, or `RedisClusterHelper`), never a raw ioredis client. One helper backs any number of queues and workers: `BullMQHelper` duplicates it via `duplicateClient()` and quits every duplicate in `close()`.
 
-> [!IMPORTANT]
-> BullMQ never reconnects a client that ioredis gave up on, and a worker on it moves no job again. Back BullMQ with a Redis helper whose `maxRetry` is `-1` (forever). `BullMQHelper` logs an error when its connection ends for good.
+> [!IMPORTANT] Set maxRetry to RETRY_FOREVER for BullMQ
+> Redis helpers default to `maxRetry: 5`. BullMQ never reconnects a client after ioredis gives up, leaving the worker idle permanently. Set `maxRetry: RedisDefaults.RETRY_FOREVER` (`-1`) on any Redis helper backing BullMQ; `BullMQHelper` logs an error if a duplicate connection ends.
 
-| Redis helper | Sets `maxRetriesPerRequest: null`? |
-|--------------|-------------------------------------|
-| `RedisSingleHelper` | Automatically |
-| `RedisSentinelHelper` | Automatically |
-| `RedisClusterHelper` | Automatically, also when you pass your own `clusterOptions.redisOptions`; set the key yourself to change it |
+All three Redis helpers set `maxRetriesPerRequest: null` automatically (merged into `clusterOptions.redisOptions` on Cluster), and `BullMQHelper` wraps cluster queue names in `{...}` hash tags automatically.
 
-### In-memory queue for single-process sequencing
+## Single-process sequencing
 
-```typescript
-import { SequentialQueueHelper } from '@venizia/ignis-helpers';
+`SequentialQueueHelper` runs one item at a time in memory. Use `lock()` to pause processing while accepting items, `unlock({ shouldProcessNextElement: true })` to resume, and `settle()` to reject new items (it drains the active backlog only while `PROCESSING`; if `LOCKED` or `WAITING` with `autoDispatch: false`, it transitions straight to `SETTLED` without draining).
 
-const queue = new SequentialQueueHelper<{ task: string }>({
-  identifier: 'task-processor',
-  onMessage: async ({ queueElement }) => {
-    await performTask(queueElement.payload);
+```ts
+import { LoggerFactory, SequentialQueueHelper } from '@venizia/ignis-helpers';
+
+interface IResizeTask {
+  assetId: string;
+  width: number;
+}
+
+const logger = LoggerFactory.getLogger(['ResizeQueue']);
+
+const queue = new SequentialQueueHelper<IResizeTask>({
+  identifier: 'resize-tasks',
+  onMessage: async (opts) => {
+    logger.for('onMessage').info('Resizing %s to %dpx', opts.queueElement.payload.assetId, opts.queueElement.payload.width);
   },
 });
 
-await queue.enqueue({ task: 'resize-image' });
+await queue.enqueue({ assetId: 'asset-1', width: 800 });
 ```
 
-### MQTT publish and subscribe
+Defaults to watch: `storage` is unbounded in memory and lost on restart; a throwing `onMessage` is logged and its item is dropped (no built-in retries); and falsy payloads (`0`, `''`, `false`, `null`, `undefined`) are silently ignored by `enqueue()`. Each item runs in the caller's `AsyncLocalStorage` snapshot with a scoped execution frame (user and values kept, without request or system rights); items pushed straight into `storage` run in the construction context with no identity.
 
-```typescript
+## Lightweight pub/sub with MQTT
+
+`MQTTClientHelper` connects on construction and forwards messages to `onMessage`. Pass credentials in `options` (or percent-encode `user` and `password` with `encodeURIComponent` when building a URL); IGNIS redacts URL credentials and option secrets before logging.
+
+```ts
+import { AppEnvs, Execution, LoggerFactory } from '@venizia/ignis-helpers';
 import { MQTTClientHelper } from '@venizia/ignis-helpers/mqtt';
+
+const logger = LoggerFactory.getLogger(['SensorMqtt']);
 
 const client = new MQTTClientHelper({
   identifier: 'sensor-client',
   url: 'mqtt://localhost:1883',
-  options: {},
-  onConnect: () => client.subscribe({ topics: ['sensors/temperature'] }),
-  onMessage: ({ topic, message }) => console.log(topic, message.toString()),
+  options: { username: 'sensor', password: AppEnvs.getRequired('APP_ENV_MQTT_PASSWORD') },
+  onConnect: () => {
+    Execution.fireAndForget({
+      logger,
+      scope: 'subscribe',
+      execution: client.subscribe({ topics: ['sensors/temperature'] }),
+    });
+  },
+  onMessage: (opts) => {
+    logger.for('onMessage').info('Topic %s: %s', opts.topic, opts.message.toString());
+  },
 });
-
-await client.publish({ topic: 'sensors/temperature', message: '23.5' });
 ```
+
+Call `await client.close()` on shutdown; otherwise the MQTT client and its reconnect timer stay active indefinitely.
 
 ## See also
 
-- [Full reference](/extensions/helpers/queue/reference) - every option table, method signature, and the in-memory state machine in full
-- [Redis Helper](/extensions/helpers/redis/) - `BullMQHelper`'s connection backend
-- [Kafka Helpers](/extensions/helpers/kafka/) - the fourth queueing backend, documented separately
-
-**Files:**
-
-- [`packages/helpers/src/modules/queue/bullmq/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/bullmq/helper.ts) - `BullMQHelper`
-- [`packages/helpers/src/modules/queue/internal/sequential/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/internal/sequential/helper.ts) - `SequentialQueueHelper`
-- [`packages/helpers/src/modules/queue/mqtt/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/mqtt/helper.ts) - `MQTTClientHelper`
+- [Queue Reference](/extensions/helpers/queue/reference)
+- [Redis Helper](/extensions/helpers/redis/)
+- [Kafka Helpers](/extensions/helpers/kafka/)
