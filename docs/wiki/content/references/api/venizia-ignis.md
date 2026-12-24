@@ -673,7 +673,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `ECDHAlgorithmType` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `Echo` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `EmojiFaviconMiddleware` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
-- `EntityId` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `EntityId` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `Environment` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `EnvironmentNames` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ErrorLogLevels` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)

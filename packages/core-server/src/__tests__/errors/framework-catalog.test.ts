@@ -53,6 +53,7 @@ const PINNED = [
   'core.static_asset.upload_metadata_invalid',
   'core.static_asset.upload_not_validated',
   'core.repository.entity_not_found',
+  'core.repository.id.validate.not_scalar',
   'core.request.body_malformed',
   'core.request.body_too_large',
   'core.request.nothing_to_update',

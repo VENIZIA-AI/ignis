@@ -465,3 +465,63 @@ describe('CRUDControllerFactory.build - bulk where in the query or the body', ()
     expect(calls).toEqual([]);
   });
 });
+
+describe('CRUDControllerFactory.build - an id a custom schema turns into an object', () => {
+  test('the scoped read refuses it with a 400 and reads nothing', async () => {
+    const reads: unknown[] = [];
+    const reading = Object.assign(
+      fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+      {
+        findOne: async (opts: unknown) => {
+          reads.push(opts);
+
+          return null;
+        },
+      },
+    );
+
+    const ScopedCRUDController = CRUDControllerFactory.build({
+      repository: CRUDFactoryAccountRepository,
+      routes: {
+        findById: {
+          request: {
+            params: z.object({
+              id: z.string().transform((value) => {
+                return JSON.parse(value);
+              }),
+            }),
+          },
+        },
+      },
+    });
+
+    @controller({ path: '/accounts' })
+    class ScopedController extends ScopedCRUDController {
+      override async getBaseWhere() {
+        return { email: 'x@y.z' };
+      }
+    }
+
+    const restController = new ScopedController(reading);
+    await restController.configure();
+
+    const id = encodeURIComponent(JSON.stringify({ inq: [1, 2] }));
+    // The bare router has no application error handler, so the status is read off the thrown error.
+    const errors: Error[] = [];
+    const router = restController.getRouter();
+    router.onError((error, context) => {
+      errors.push(error);
+
+      return context.body(null, HTTP.ResultCodes.RS_5.InternalServerError);
+    });
+    await router.request(`/${id}`);
+
+    expect(errors).toEqual([
+      expect.objectContaining({
+        statusCode: 400,
+        normalized: expect.objectContaining({ code: 'core.repository.id.validate.not_scalar' }),
+      }),
+    ]);
+    expect(reads).toEqual([]);
+  });
+});

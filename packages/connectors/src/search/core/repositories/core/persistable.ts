@@ -6,7 +6,7 @@ import { SearchFilterOutcomes } from '#src/search/core/repositories/common/index
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IdType, IExtraOptions, TCount, TWhere } from '@venizia/ignis-kernel';
-import { RepositoryOperationScopes } from '@venizia/ignis-kernel/repository';
+import { EntityId, RepositoryOperationScopes } from '@venizia/ignis-kernel/repository';
 import { ReadableSearchRepository } from './readable.ts';
 
 /** Write-tier search-repository - creates/updates through the connector, dialect-translating `where` clauses. */
@@ -113,6 +113,7 @@ export class PersistableSearchRepository<
     this.assertNoLock(opts.options);
 
     const { id, data, options } = opts;
+    EntityId.assertScalar({ id, operationName: 'updateById' });
 
     if (this.defaultWhere && !options?.shouldSkipDefaultFilter) {
       const found = await this.findById({ id, options });
@@ -194,6 +195,7 @@ export class PersistableSearchRepository<
     this.assertNoLock(opts.options);
 
     const { id, options } = opts;
+    EntityId.assertScalar({ id, operationName: 'deleteById' });
     let found: TNullable<TDocument> = null;
 
     if (this.defaultWhere && !options?.shouldSkipDefaultFilter) {

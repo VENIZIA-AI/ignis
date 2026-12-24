@@ -440,7 +440,7 @@ export declare class PersistableRelationalRepository<EntitySchema extends TTable
     protected checkedUpdateData<Data extends object>(opts: {
         data: Data;
     }): Data;
-    /** Guards id-based operations against a null/undefined id */
+    /** Guards id-based operations against a null/undefined id, and against any type but string, number and bigint */
     protected validateId(opts: {
         id: unknown;
         operationName: string;

@@ -21,7 +21,7 @@ import type {
   TRow,
   TWhere,
 } from '@venizia/ignis-kernel';
-import { DataRange, DEFAULT_LIMIT } from '@venizia/ignis-kernel/repository';
+import { DataRange, DEFAULT_LIMIT, EntityId } from '@venizia/ignis-kernel/repository';
 import { SearchBaseRepository } from './base.ts';
 
 /** The match-everything term. `build()` already seeds `query` with it, so a filter-only listing reaches the engine as `q: '*'` - naming fields for a term that ignores fields would mean nothing. */
@@ -187,6 +187,7 @@ export class ReadableSearchRepository<
     options?: TFindOneOptions<IExtraOptions, TRow<TDocument, R, F>>;
   }): Promise<TNullable<TRow<TDocument, R, F>>> {
     const { id, filter, options } = opts;
+    EntityId.assertScalar({ id, operationName: 'findById' });
 
     return this.findOne<R, F>({ filter: { ...filter, where: { id } }, options });
   }
