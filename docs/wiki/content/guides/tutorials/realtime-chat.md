@@ -663,9 +663,9 @@ export class ChatService extends BaseService {
           content: data.content,
         });
 
-        // Send to receiver
+        // Send to receiver: the room the application joins each of their sockets to
         this.socketIOHelper.send({
-          destination: data.receiverId,
+          destination: `user:${data.receiverId}`,
           payload: { topic: 'dm:new', data: message },
         });
 
@@ -977,6 +977,9 @@ import {
 } from '@venizia/ignis-helpers/socket-io';
 import { ChatService } from './services/chat.service';
 
+// Your own session lookup: the user of a token, or null.
+declare function findSessionUser(opts: { token?: string }): Promise<{ id: string } | null>;
+
 export const appConfigs: IApplicationConfigs = {
   host: process.env.HOST ?? '0.0.0.0',
   port: +(process.env.PORT ?? 3000),
@@ -1051,7 +1054,7 @@ export class ChatApp extends BaseApplication {
 
     // 3. Client connected handler - called AFTER successful authentication
     //    This is where you register custom event handlers on each socket
-    const clientConnectedFn: TSocketIOClientConnectedFn = ({ socket }) => {
+    const clientConnectedFn: TSocketIOClientConnectedFn = async ({ socket }) => {
       const chatService = this.get({
         key: BindingKey.build<ChatService>({
           namespace: BindingNamespaces.SERVICE,
@@ -1060,6 +1063,18 @@ export class ChatApp extends BaseApplication {
       });
 
       chatService.registerClientHandlers({ socket });
+
+      // A socket joins no room of its user on its own, so a message to a user id reaches nobody.
+      // Look the user up from the same token that authenticateFn accepted.
+      const user = await findSessionUser({
+        token:
+          socket.handshake.headers.authorization?.replace('Bearer ', '') ??
+          socket.handshake.auth?.token,
+      });
+
+      if (user) {
+        await socket.join(`user:${user.id}`);
+      }
     };
 
     this.bind({

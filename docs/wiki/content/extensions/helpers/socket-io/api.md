@@ -1,475 +1,186 @@
 ---
 title: Socket.IO - Full Reference
-description: Complete reference for SocketIOServerHelper and SocketIOClientHelper - every option, method signature, type, constant, and error case
+description: Complete API reference for SocketIOServerHelper, SocketIOClientHelper, constants, client states, types, and errors.
 difficulty: intermediate
 ---
 
 # Socket.IO - Full Reference
 
-Exhaustive reference for `SocketIOServerHelper` and `SocketIOClientHelper`. For a readable introduction and the common tasks, start with the [Socket.IO overview](/extensions/helpers/socket-io/).
+API reference for `SocketIOServerHelper` and `SocketIOClientHelper`. For setup walkthroughs and runnable examples, see the [Socket.IO overview](./).
 
-**Files:**
+## Exports and peers
 
-- [`packages/helpers/src/modules/socket/socket-io/server/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/socket/socket-io/server/helper.ts) - `SocketIOServerHelper`
-- [`packages/helpers/src/modules/socket/socket-io/client/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/socket/socket-io/client/helper.ts) - `SocketIOClientHelper`
-- [`packages/helpers/src/modules/socket/socket-io/common/types/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/socket/socket-io/common/types) - option and callback types
-- [`packages/helpers/src/modules/socket/socket-io/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/socket/socket-io/common/constants.ts) - `SocketIOConstants`, `SocketIOClientStates`
-- [`packages/helpers/src/modules/socket/socket-io/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/socket/socket-io/index.ts) - barrel export (`@venizia/ignis-helpers/socket-io`)
+| Entrypoint | Exports | Notes |
+|---|---|---|
+| `@venizia/ignis-helpers/socket-io` | `SocketIOServerHelper`, `SocketIOClientHelper`, `SocketIOConstants`, `SocketIOClientStates`, and all server/client/hook types | Server and Bun/CLI entry; loads `socket.io-client` lazily via `Modular.loadSync` if `module` is omitted |
+| `@venizia/ignis-helpers/socket-io/client` | `SocketIOClientHelper`, `SocketIOConstants`, `SocketIOClientStates`, `ISocketIOClientOptions`, `IOptions`, `TSocketIOEventHandler` | Browser-safe entry (zero Node dependencies); `module` is required |
 
-## Find what you need
+Optional peer dependencies (Bun `>=1.5`):
 
-| You want to | Go to |
+- **Server:** `socket.io` (`^4.8.4`), `@socket.io/redis-adapter` (`^8.3.0`), `@socket.io/redis-emitter` (`^5.1.0`), `ioredis` (`^6.0.0`), `@socket.io/bun-engine` (`^0.1.2`).
+- **Client:** `socket.io-client` (`^4.8.4`).
+
+## Server API (`SocketIOServerHelper`)
+
+Extends `BaseHelper`. Manages a `socket.io` `Server` over a Redis adapter and emitter with mandatory authentication, room validation, and heartbeat pings.
+
+### Server constructor options (`TSocketIOServerOptions`)
+
+`TSocketIOServerOptions` is an alias of `ISocketIOServerBunOptions` (extends `ISocketIOServerBaseOptions`).
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `identifier` | `string` | required | Instance identifier and logger scope |
+| `runtime` | `typeof RuntimeModules.BUN` | required | Must be `RuntimeModules.BUN` (`'bun'`) |
+| `engine` | `TSocketIOBunEngine` (`object`) | required | `@socket.io/bun-engine` `Server` instance |
+| `serverOptions` | `Partial<ServerOptions>` | required | Socket.IO server options object (pass `{}` if unused) |
+| `redisConnection` | `IRedisHelper` | required | Parent Redis helper (`RedisSingleHelper`, `RedisClusterHelper`, or `RedisSentinelHelper`); duplicated into 3 clients, never consumed directly |
+| `authenticateFn` | `TSocketIOAuthenticateFn` | required | Validates a client handshake; resolves `true` to accept |
+| `validateRoomFn` | `TSocketIOValidateRoomFn` | `undefined` | Returns allowed rooms for `join` requests; when omitted, all custom joins are rejected |
+| `clientConnectedFn` | `TSocketIOClientConnectedFn` | `undefined` | Hook invoked after authentication succeeds; sync throws and async rejections are caught and logged |
+| `defaultRooms` | `string[]` | `['io-default', 'io-notification']` | Rooms joined automatically after authentication (in addition to `io-authenticated`) |
+| `authenticateTimeout` | `IDuration` | `{ value: 10, unit: DurationUnits.SECOND }` | Deadline to emit `authenticate` before disconnect; validated by `DurationMultipliers.requireMilliseconds()` |
+| `pingInterval` | `IDuration` | `{ value: 30, unit: DurationUnits.SECOND }` | Server keep-alive `ping` interval after authentication; validated by `DurationMultipliers.requireMilliseconds()` |
+
+The constructor validates `runtime` and `engine`, validates `authenticateTimeout` and `pingInterval`, and calls `redisConnection.duplicateClient()` three times (`redisPub`, `redisSub`, `redisEmitter`). It does not start the IO server; await `configure()` before calling `on()` or `send()`.
+
+### Server methods
+
+| Method | Signature | Behavior |
+|---|---|---|
+| `configure()` | `(): Promise<void>` | Attaches `error` listeners to all 3 Redis duplicates, connects lazy (`wait`) clients, waits up to 30 seconds for all 3 to reach `ready`, binds `IOServer` to `engine`, attaches `@socket.io/redis-adapter` and `@socket.io/redis-emitter`, and listens on `'connection'` |
+| `getIOServer()` | `(): IOServer` | Returns the underlying `socket.io` `Server` |
+| `getEngine()` | `(): TSocketIOBunEngine \| undefined` | Returns the `@socket.io/bun-engine` instance |
+| `getClients()` | `(opts?: { id?: string }): ISocketIOClient \| Map<string, ISocketIOClient> \| undefined` | Returns the full `Map` when `id` is omitted, or the matching entry (or `undefined`) when `id` is given |
+| `on()` | `<Args extends unknown[] = unknown[], Return = void>(opts: { topic: string; handler: (...args: Args) => TValueOrPromise<Return> }): void` | Registers a framed (`ExecutionFrames.listener`) handler on `IOServer`; throws if `topic` is empty, `handler` is falsy, or `configure()` has not run |
+| `off()` | `<Args extends unknown[]>(opts: { topic: string; handler: (...args: Args) => unknown }): void` | Removes the most recently bound listener for `(topic, handler)`; no-op if not found |
+| `onClientConnect()` | `(opts: { socket: IOSocket }): void` | Registers a new socket as `UNAUTHORIZED`, arms `authenticateTimeout`, and binds `'disconnect'` and `'authenticate'`; no-op if `socket` is falsy or already tracked |
+| `onClientAuthenticated()` | `(opts: { socket: IOSocket }): void` | Sets `AUTHENTICATED`, clears `authenticateTimeout`, sends an immediate ping (`doIgnoreAuth: true`), joins `ROOM_AUTHENTICATED` plus `defaultRooms`, binds `'join'` and `'leave'`, starts `pingInterval`, emits `'authenticated'` (`{ id, time }`), and invokes `clientConnectedFn` |
+| `ping()` | `(opts: { socket: IOSocket; doIgnoreAuth: boolean }): void` | Emits `'ping'` (`{ time }`); disconnects unauthenticated sockets when `doIgnoreAuth` is `false`; no-op if `socket` or client entry is missing |
+| `disconnect()` | `(opts: { socket: IOSocket }): void` | Clears `interval` and `authenticateTimeout`, deletes the client entry, and calls `socket.disconnect()`; no-op if `socket` is falsy |
+| `send()` | `(opts: { destination?: string; payload: { topic: string; data: unknown }; doLog?: boolean; callback?: () => void }): void` | Emits compressed (`emitter.compress(true)`) messages via the Redis emitter |
+| `shutdown()` | `(): Promise<void>` | Idempotent; clears timers and disconnects all tracked clients, closes `IOServer` if initialized, and quits all 3 Redis clients in `finally` (a failed shutdown caches and returns the same rejection on later calls) |
+
+#### `send()` parameters and behavior
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `destination` | `string` | `undefined` | Socket ID or room name; when omitted or empty, emits to `SocketIOConstants.ROOM_AUTHENTICATED` (`'io-authenticated'`), never to unauthenticated sockets |
+| `payload.topic` | `string` | required | Event name |
+| `payload.data` | `unknown` | required | Event payload; falsy values (`undefined`, `null`, `0`, `false`, `''`) cause `send()` to return silently without emitting |
+| `doLog` | `boolean` | `false` | Logs destination, topic, and payload at `info` level |
+| `callback` | `() => void` | `undefined` | Scheduled via `setImmediate` inside `ExecutionFrames.listener` after the emit call returns (does not wait for client delivery) |
+
+Calling `send()` before `configure()` logs an error and returns without throwing.
+
+### Redis 3-client architecture
+
+The server duplicates `redisConnection` into three independent `TRedisClient` (`Redis | Cluster`) connections:
+
+| Duplicate | Role |
 |---|---|
-| See the full server and client call sequence | [Architecture](#architecture) |
-| Look up a server method (`send()`, `on()`, `getClients()`, ...) | [Server API](#server-api) |
-| Look up a client method (`emit()`, `subscribe()`, `joinRooms()`, ...) | [Client API](#client-api) |
-| Follow the auth handshake step by step | [Authentication Protocol](#authentication-protocol) |
-| Understand the three Redis connections | [Redis Adapter](#redis-adapter) |
-| Look up a type, option, or callback signature | [Types Reference](#types-reference) |
-| Look up an event name, room default, or client state | [Constants](#constants) |
-| Match an error message to its cause | [Common Errors](#common-errors) |
+| `redisPub` | `@socket.io/redis-adapter` publisher |
+| `redisSub` | `@socket.io/redis-adapter` subscriber (subscribe mode cannot run regular commands) |
+| `redisEmitter` | `@socket.io/redis-emitter` sender used by `send()` |
 
-## Architecture
+Create the parent Redis helper with `autoConnect: false`. Duplicates inherit `lazyConnect` and are connected together by `RedisConnection.ensureConnecting()` during `configure()`, which then awaits `RedisConnection.waitForReady()` (30-second timeout per client) on all three.
 
-```
-SocketIOServerHelper (extends BaseHelper)
-  |
-  |-- constructor(opts)
-  |     |-- setRuntime(opts)                  # validates `engine`
-  |     +-- initRedisClients(opts.redisConnection)
-  |           |-- redisPub = duplicateClient()
-  |           |-- redisSub = duplicateClient()
-  |           +-- redisEmitter = duplicateClient()
-  |
-  |-- configure()  [async]
-  |     |-- RedisConnection.ensureConnecting({ clients: [redisPub, redisSub, redisEmitter], scope })
-  |     |-- await Promise.all(RedisConnection.waitForReady x3)   # 30s timeout per client
-  |     |-- initIOServer()                     # new IOServer(server, serverOptions) | new IOServer() + io.bind(engine)
-  |     |-- io.adapter(createAdapter(redisPub, redisSub))
-  |     |-- emitter = new Emitter(redisEmitter)
-  |     +-- io.on('connection', socket => onClientConnect({ socket }))
-  |
-  |-- onClientConnect({ socket })
-  |     |-- Create ISocketIOClient entry (state: UNAUTHORIZED)
-  |     |-- Start authenticateTimeout timer
-  |     |-- Register 'disconnect' handler
-  |     +-- registerAuthHandler({ socket, handshake, clientId })
-  |           +-- socket.on('authenticate', ...)
-  |                 |-- state -> AUTHENTICATING
-  |                 |-- authenticateFn(handshake)
-  |                 |-- true  -> onClientAuthenticated({ socket })
-  |                 +-- false or throw -> emit 'unauthenticated', disconnect
-  |
-  |-- onClientAuthenticated({ socket })
-  |     |-- state -> AUTHENTICATED, clear authenticateTimeout
-  |     |-- ping({ socket, doIgnoreAuth: true })       # immediate first ping
-  |     |-- Join all defaultRooms
-  |     |-- registerRoomHandlers({ socket, clientId })  # 'join' / 'leave'
-  |     |-- interval = setInterval(ping, pingInterval)
-  |     |-- send 'authenticated' to socket.id
-  |     +-- QueueHook.invoke(clientConnectedFn)
-  |
-  |-- send({ destination?, payload, doLog?, callback? })
-  |     +-- emitter.compress(true).to(destination)?.emit(topic, data)
-  |
-  +-- shutdown()  [async]
-        |-- Disconnect all tracked clients (clears their timers)
-        |-- close()                            # io.close()
-        +-- Promise.all([redisPub.quit(), redisSub.quit(), redisEmitter.quit()])
+## Client API (`SocketIOClientHelper`)
 
+Extends `BaseHelper`. Wraps `socket.io-client` with authentication state tracking, error-safe subscriptions, and room helpers.
 
-SocketIOClientHelper (extends BaseHelper)
-  |
-  |-- constructor -> configure()
-  |     |-- client = io(host, options)
-  |     |-- Register 'connect'          -> onConnected
-  |     |-- Register 'disconnect'       -> state UNAUTHORIZED, onDisconnected
-  |     |-- Register 'connect_error'    -> onError
-  |     |-- Register 'authenticated'    -> state AUTHENTICATED, onAuthenticated
-  |     |-- Register 'unauthenticated'  -> state UNAUTHORIZED, onUnauthenticated
-  |     +-- Register 'ping'             -> debug log
-  |
-  |-- authenticate()  -> state AUTHENTICATING, client.emit('authenticate')
-  |-- subscribe({ event, handler, ignoreDuplicate? })   # wraps handler, tracked in wrappedHandlers
-  |-- emit({ topic, data, doLog?, callback? })
-  |-- joinRooms({ rooms })  -> client.emit('join', { rooms })
-  |-- leaveRooms({ rooms }) -> client.emit('leave', { rooms })
-  |
-  +-- shutdown()
-        |-- client.removeAllListeners()
-        |-- disconnect() if connected
-        +-- state -> UNAUTHORIZED
+### Client constructor options (`ISocketIOClientOptions`)
+
+The constructor calls `configure()` immediately, opening the connection unless disabled in `options`.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `identifier` | `string` | required | Client identifier and logger scope |
+| `host` | `string` | required | Server URL (for example `'http://localhost:3000'`) |
+| `options` | `IOptions` | required | Extends `socket.io-client` `SocketOptions` with required `path: string` and `extraHeaders: Record<string, string>` |
+| `module` | `typeof import('socket.io-client')` | loaded via `Modular.loadSync` on main entry; required on `/client` entry | Pass `{ io }` (or `* as socketIo`) for browser bundles and `bun build --compile` binaries |
+| `onConnected` | `() => TValueOrPromise<void>` | `undefined` | Fired on client `'connect'` |
+| `onDisconnected` | `(reason: string) => TValueOrPromise<void>` | `undefined` | Fired on `'disconnect'` after state resets to `unauthorized` |
+| `onError` | `(error: Error) => TValueOrPromise<void>` | `undefined` | Fired on `'connect_error'` |
+| `onAuthenticated` | `() => TValueOrPromise<void>` | `undefined` | Fired on `'authenticated'` after state becomes `authenticated` |
+| `onUnauthenticated` | `(message: string) => TValueOrPromise<void>` | `undefined` | Fired on `'unauthenticated'` after state resets to `unauthorized` |
+
+All lifecycle callbacks run inside `Promise.resolve(...).catch(...)` so callback rejections are logged and never crash the client. Note that `socket.io-client` emits `'connect'` on the client while `socket.io` emits `'connection'` (`SocketIOConstants.EVENT_CONNECT`) on the server.
+
+### Client methods
+
+| Method | Signature | Behavior |
+|---|---|---|
+| `configure()` | `(): void` | Resolves `socket.io-client`, calls `io(host, options)`, and binds internal handlers (`connect`, `disconnect`, `connect_error`, `authenticated`, `unauthenticated`, `ping`); no-op if already configured |
+| `getState()` | `(): TSocketIOClientState` | Returns `'unauthorized'`, `'authenticating'`, or `'authenticated'` |
+| `getSocketClient()` | `(): Socket` | Returns the raw `socket.io-client` `Socket` |
+| `authenticate()` | `(): void` | Sets state to `authenticating` and emits `'authenticate'`; no-op with warning if disconnected or not `unauthorized` |
+| `subscribe()` | `<T = unknown>(opts: { event: string; handler: TSocketIOEventHandler<T>; ignoreDuplicate?: boolean }): void` | Wraps `handler` in sync `try/catch` + `Promise.resolve().catch()` and binds it; `ignoreDuplicate` defaults to `true` (skips if `socket.hasListeners(event)` is true) |
+| `subscribeMany()` | `(opts: { events: Record<string, TSocketIOEventHandler>; ignoreDuplicate?: boolean }): void` | Calls `subscribe()` for each entry in `events` |
+| `unsubscribe()` | `(opts: { event: string; handler?: TSocketIOEventHandler }): void` | Removes the matching wrapped handler when `handler` is provided, or all listeners for `event` when omitted; no-op if no listeners exist |
+| `unsubscribeMany()` | `(opts: { events: string[] }): void` | Calls `unsubscribe()` for each event name |
+| `connect()` | `(): void` | Calls `socket.connect()`; no-op if not configured |
+| `disconnect()` | `(): void` | Calls `socket.disconnect()` without removing listeners; no-op if not configured |
+| `emit()` | `<T = unknown>(opts: { topic: string; data: T; doLog?: boolean; callback?: () => void }): void` | Emits `topic` with `data`, optionally schedules `callback` via `setImmediate`, and logs when `doLog` is `true` (default `false`); throws `400` if disconnected or `topic` is empty |
+| `joinRooms()` | `(opts: { rooms: string[] }): void` | Emits `'join'` with `{ rooms }`; no-op with warning if disconnected |
+| `leaveRooms()` | `(opts: { rooms: string[] }): void` | Emits `'leave'` with `{ rooms }` (not validated server-side); no-op with warning if disconnected |
+| `shutdown()` | `(): void` | Calls `removeAllListeners()`, disconnects if connected, clears tracked wrappers, and resets state to `unauthorized` |
+
+## Authentication protocol and client states
+
+```mermaid
+flowchart TD
+    Connect["Client connects"] --> Unauth["State: unauthorized - start authenticateTimeout 10s"]
+    Unauth -->|"Client emits authenticate"| AuthIng["State: authenticating - run authenticateFn"]
+    Unauth -->|"Timeout elapses"| Drop["Disconnect socket"]
+    AuthIng -->|"Resolves true"| AuthEd["State: authenticated - join io-authenticated and defaultRooms, start pingInterval 30s, emit authenticated"]
+    AuthIng -->|"Resolves false or throws"| Reject["Reset to unauthorized, emit unauthenticated on socket, disconnect"]
+    AuthIng -->|"Timeout elapses while pending"| Drop
 ```
 
-## Server API
+- Re-emitting `'authenticate'` while `authenticating` or `authenticated` logs a warning and is ignored.
+- On rejection, the server emits `'unauthenticated'` directly on the client socket (not through Redis) before calling `disconnect()`, so the client receives the notice before the connection closes:
+  - `authenticateFn` resolved `false`: `"Invalid token to authenticate! Please login again!"`
+  - `authenticateFn` threw or rejected: `"Failed to authenticate connection! Please login again!"`
+- Both `'join'` and `'leave'` payloads are validated by `SocketRoomPayload.toRoomList()`; non-object payloads or non-string entries are ignored.
 
-### `SocketIOServerHelper`
+### `SocketIOClientStates`
 
-Extends `BaseHelper`. Manages a `socket.io` server with a Redis adapter, authentication, room management, and heartbeat pings.
+Extends `ConstClass` (`SocketIOClientStates.isValid(input)` narrows a string to `TSocketIOClientState`).
 
-#### `constructor(opts: TSocketIOServerOptions)`
+| Constant | Value | Meaning |
+|---|---|---|
+| `UNAUTHORIZED` | `'unauthorized'` | Connected, awaiting `authenticate` |
+| `AUTHENTICATING` | `'authenticating'` | `authenticateFn` is running |
+| `AUTHENTICATED` | `'authenticated'` | Authenticated; allowed to exchange events and join rooms |
 
-Validates the `engine` field. Duplicates the provided `redisConnection` into three independent clients (`redisPub`, `redisSub`, `redisEmitter`). Does **not** start the IO server - call `configure()` to complete initialization.
+## Constants (`SocketIOConstants`)
 
-**Throws:**
+| Constant | Value | Description |
+|---|---|---|
+| `EVENT_PING` | `'ping'` | Server keep-alive ping event |
+| `EVENT_CONNECT` | `'connection'` | Server-side connection event |
+| `EVENT_DISCONNECT` | `'disconnect'` | Disconnect event (server and client) |
+| `EVENT_JOIN` | `'join'` | Client room join request |
+| `EVENT_LEAVE` | `'leave'` | Client room leave request |
+| `EVENT_AUTHENTICATE` | `'authenticate'` | Client authentication request |
+| `EVENT_AUTHENTICATED` | `'authenticated'` | Server authentication success response |
+| `EVENT_UNAUTHENTICATE` | `'unauthenticated'` | Server authentication failure response |
+| `ROOM_AUTHENTICATED` | `'io-authenticated'` | Always joined by authenticated clients; target of broadcasts when `send()` omits `destination` |
+| `ROOM_DEFAULT` | `'io-default'` | Default room joined after authentication |
+| `ROOM_NOTIFICATION` | `'io-notification'` | Default notification room joined after authentication |
 
-| Message | Condition |
-|---------|-----------|
-| `[SocketIOServerHelper] Invalid @socket.io/bun-engine instance for Bun runtime!` | `runtime: 'bun'` and `engine` is falsy |
-| `[SocketIOServerHelper] Unsupported runtime!` | `runtime` is not `'bun'` |
-| `Invalid redis connection to config socket.io adapter!` | `redisConnection` is falsy |
-
-#### `configure(): Promise<void>`
-
-1. Registers `error` listeners on all three duplicated Redis clients (logged, not thrown)
-2. Kicks off `connect()` on any client still in `'wait'` status
-3. `await Promise.all([RedisConnection.waitForReady({ client: redisPub }), RedisConnection.waitForReady({ client: redisSub }), RedisConnection.waitForReady({ client: redisEmitter })])`
-4. Creates the `IOServer` - `new IOServer()` followed by `io.bind(engine)`
-5. Attaches the Redis adapter via `@socket.io/redis-adapter`
-6. Creates the Redis emitter via `@socket.io/redis-emitter`
-7. Registers the `'connection'` handler
-
-Must be called before `on()`, `send()`, or any server operation.
-
-> [!NOTE]
-> `RedisConnection.waitForReady` rejects after **30 seconds** if a client never reaches `ready` (or immediately on that client's `error` event). A broken Redis connection fails `configure()` instead of hanging boot indefinitely.
-
-#### `getIOServer(): IOServer`
-
-Returns the underlying `socket.io` `Server` instance for direct access.
+## Types
 
 ```typescript
-const io = socketServer.getIOServer();
-io.of('/admin').on('connection', socket => {
-  /* ... */
-});
-```
-
-#### `getEngine(): TSocketIOBunEngine | undefined`
-
-Returns the Bun engine instance.
-
-#### `getClients(opts?: { id?: string }): ISocketIOClient | Map<string, ISocketIOClient> | undefined`
-
-Without `id`, returns the full `Map<string, ISocketIOClient>`. With `{ id }`, returns that client's entry or `undefined`.
-
-```typescript
-const clients = socketServer.getClients();
-if (clients instanceof Map) {
-  console.log(`${clients.size} connected`);
-}
-
-const client = socketServer.getClients({ id: 'socket-id' });
-if (client && !(client instanceof Map)) {
-  console.log(client.id, client.state);
-}
-```
-
-#### `on<HandlerArgsType extends unknown[] = unknown[], HandlerReturnType = void>(opts: { topic: string; handler: (...args: HandlerArgsType) => TValueOrPromise<HandlerReturnType> }): void`
-
-Registers an event handler directly on the IO server instance (`io.on(topic, handler)`).
-
-```typescript
-socketServer.on({
-  topic: 'custom-event',
-  handler: (data: { userId: string }) => console.log('received:', data),
-});
-```
-
-**Throws:**
-
-| Message | Condition |
-|---------|-----------|
-| `[on] Invalid topic to start binding handler` | `topic` is empty/falsy |
-| `[on] Invalid event handler \| topic: {topic}` | `handler` is missing |
-| `[on] IOServer is not initialized yet!` | called before `configure()` completes |
-
-#### `onClientConnect(opts: { socket: IOSocket }): void`
-
-Handles a new socket connection. Invoked automatically by the `'connection'` event, but can also be called manually.
-
-1. Creates an `ISocketIOClient` entry with state `UNAUTHORIZED`
-2. Starts the `authenticateTimeout` timer
-3. Registers `'disconnect'` and `'authenticate'` handlers on the socket
-
-No-op if `socket` is falsy or the client ID already exists in the registry.
-
-#### `onClientAuthenticated(opts: { socket: IOSocket }): void`
-
-Runs after successful authentication. Can also be called manually to authenticate a client programmatically.
-
-1. Sets state to `AUTHENTICATED`
-2. Clears and unsets the `authenticateTimeout` timer
-3. Sends an immediate ping (`doIgnoreAuth: true`)
-4. Joins all `defaultRooms`
-5. Registers room handlers (`'join'`, `'leave'`)
-6. Starts the periodic ping `interval`
-7. Emits `'authenticated'` to the client with `{ id, time }`
-8. Invokes `clientConnectedFn` - errors are caught and logged, never surfaced to the caller
-
-If the client entry no longer exists (disconnected mid-flow), logs and calls `disconnect({ socket })` instead.
-
-#### `ping(opts: { socket: IOSocket; doIgnoreAuth: boolean }): void`
-
-Emits `'ping'` to the client with `{ time: ISO string }`.
-
-- If `doIgnoreAuth` is `false` and the client is not `AUTHENTICATED`, the client is disconnected instead of pinged
-- No-op if the socket or the tracked client is not found
-
-#### `disconnect(opts: { socket: IOSocket }): void`
-
-1. Clears the ping `interval` timer
-2. Clears the `authenticateTimeout` timer
-3. Removes the client from the registry
-4. Calls `socket.disconnect()`
-
-No-op if `socket` is falsy.
-
-#### `send(opts: { destination?: string; payload: { topic: string; data: unknown }; doLog?: boolean; callback?: () => void }): void`
-
-Emits through the Redis emitter with compression enabled (`emitter.compress(true)`), reaching clients on **any** server instance.
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `destination` | `string \| undefined` | Socket ID or room name. Omit to broadcast to all clients |
-| `payload.topic` | `string` | Event name |
-| `payload.data` | `any` | Event payload |
-| `doLog` | `boolean` | Logs the message details. Default: `false` |
-| `callback` | `() => void` | Invoked via `setImmediate` after the emit call returns |
-
-No-op if `payload`, `payload.topic`, or `payload.data` is falsy. Logs an error and returns if called before `configure()` (the Redis emitter does not exist yet).
-
-```typescript
-socketServer.send({
-  destination: 'some-room',
-  payload: { topic: 'update', data: { value: 42 } },
-  callback: () => console.log('queued'),
-});
-```
-
-#### `shutdown(): Promise<void>`
-
-1. Disconnects every tracked client, clearing its `interval` and `authenticateTimeout`
-2. Clears the `clients` map
-3. Closes the IO server (no-op if `configure()` never ran)
-4. `await Promise.all([redisPub.quit(), redisSub.quit(), redisEmitter.quit()])` - runs even if closing the IO server rejects, so the three Redis sockets never leak
-
-## Client API
-
-### `SocketIOClientHelper`
-
-Extends `BaseHelper`. Manages a `socket.io-client` connection with authentication, event subscriptions, and room operations.
-
-#### `constructor(opts: ISocketIOClientOptions)`
-
-Stores the callbacks and calls `configure()` internally. The client starts connecting immediately.
-
-#### `configure(): void`
-
-Creates the `socket.io-client` connection (`io(host, options)`) and registers the internal lifecycle handlers below. Called automatically by the constructor. A second call is a no-op if a client instance already exists.
-
-`socket.io-client` is loaded here, through `Modular.loadSync`, not when the subpath is imported. A server that only uses `SocketIOServerHelper` never needs the client package installed. A `bun build --compile` binary has no `node_modules` for that lookup: pass the module as the `module` option.
-
-#### Browser entry: `@venizia/ignis-helpers/socket-io/client`
-
-The same helper with nothing node in its graph (the browser-purity gate claims it), for an app that bundles for a browser. It never looks for `socket.io-client` on disk: you pass it in as `module`, and omitting it throws a 500 naming the option.
-
-```typescript
-import * as socketIo from 'socket.io-client';
-import { SocketIOClientHelper } from '@venizia/ignis-helpers/socket-io/client';
-
-const client = new SocketIOClientHelper({
-  identifier: 'app-socket',
-  host: 'https://api.example.com',
-  options: { path: '/io', extraHeaders: {} },
-  module: socketIo,
-});
-```
-
-The entry also exports `SocketIOConstants`, `SocketIOClientStates` and the option types. The `@venizia/ignis-helpers/socket-io` entry keeps the same class name and API: it extends this one and finds `socket.io-client` itself when `module` is omitted. The server helper is only on that main entry.
-
-| Event | Behavior |
-|-------|----------|
-| `'connect'` | Invokes `onConnected` |
-| `'disconnect'` | State -> `UNAUTHORIZED`, invokes `onDisconnected(reason)` |
-| `'connect_error'` | Invokes `onError(error)` |
-| `'authenticated'` | State -> `AUTHENTICATED`, invokes `onAuthenticated` |
-| `'unauthenticated'` | State -> `UNAUTHORIZED`, invokes `onUnauthenticated(message)` |
-| `'ping'` | Logs a debug message only |
-
-Every callback invocation is wrapped so a rejected promise is caught and logged, never thrown.
-
-#### `getState(): TSocketIOClientState`
-
-Returns `'unauthorized'`, `'authenticating'`, or `'authenticated'`.
-
-```typescript
-if (client.getState() === 'authenticated') {
-  client.emit({ topic: 'message', data: { text: 'hello' } });
-}
-```
-
-#### `getSocketClient(): Socket`
-
-Returns the underlying `socket.io-client` `Socket` instance.
-
-```typescript
-const rawSocket = client.getSocketClient();
-rawSocket.io.opts.reconnection = false;
-```
-
-#### `authenticate(): void`
-
-Emits `'authenticate'` to the server to start the handshake.
-
-- No-op if the client is not connected
-- No-op if the current state is not `'unauthorized'`
-- Sets state to `AUTHENTICATING` before emitting
-
-```typescript
-const client = new SocketIOClientHelper({
-  // ...
-  onConnected: () => client.authenticate(),
-});
-```
-
-#### `subscribe<T>(opts: { event: string; handler: TSocketIOEventHandler<T>; ignoreDuplicate?: boolean }): void`
-
-Registers a handler on the client socket. The handler is wrapped with error handling that catches both sync throws and async rejections. That wrapper is tracked in an internal `wrappedHandlers` map, so `unsubscribe()` can find and remove it.
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `event` | `string` | - | Event name to listen for |
-| `handler` | `TSocketIOEventHandler<T>` | - | Callback receiving the event data |
-| `ignoreDuplicate` | `boolean` | `true` | Skip registration if a handler already exists for this event |
-
-#### `subscribeMany(opts: { events: Record<string, TSocketIOEventHandler>; ignoreDuplicate?: boolean }): void`
-
-Calls `subscribe()` for each entry in `events`.
-
-```typescript
-client.subscribeMany({
-  events: {
-    'user-joined': data => console.log('joined:', data),
-    'user-left': data => console.log('left:', data),
-  },
-});
-```
-
-#### `unsubscribe(opts: { event: string; handler?: TSocketIOEventHandler }): void`
-
-- With `handler`, removes only that specific handler (looked up in `wrappedHandlers`). No-op if that handler was not registered through this helper
-- Without `handler`, removes **all** handlers for the event
-- No-op if the event has no listeners
-
-#### `unsubscribeMany(opts: { events: string[] }): void`
-
-Calls `unsubscribe()` for each event, removing all handlers for each.
-
-#### `connect(): void`
-
-Manually reconnects the client socket. No-op if the client instance does not exist (i.e. `configure()` never ran).
-
-#### `disconnect(): void`
-
-Manually disconnects the client socket without removing listeners or resetting state. No-op if the client instance does not exist.
-
-> [!TIP]
-> Use `shutdown()` for a full cleanup that also removes listeners and resets the authentication state.
-
-#### `emit<T>(opts: { topic: string; data: T; doLog?: boolean; callback?: () => void }): void`
-
-Emits an event to the server.
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `topic` | `string` | - | Event name |
-| `data` | `T` | - | Event payload |
-| `doLog` | `boolean` | `false` | Logs the emission details |
-| `callback` | `() => void` | `undefined` | Invoked via `setImmediate` after the emit call |
-
-**Throws** (both status `400`):
-
-| Message | Condition |
-|---------|-----------|
-| `Invalid socket client state to emit` | the client is not connected |
-| `Topic is required to emit` | `topic` is empty/falsy |
-
-#### `joinRooms(opts: { rooms: string[] }): void`
-
-Emits `'join'` with `{ rooms }`. The server validates the request through its `validateRoomFn`. Logs a warning and no-ops if the client is not connected.
-
-#### `leaveRooms(opts: { rooms: string[] }): void`
-
-Emits `'leave'` with `{ rooms }`. Logs a warning and no-ops if the client is not connected.
-
-> [!NOTE]
-> Unlike `joinRooms()`, leave requests are **not** validated server-side. The client can request to leave any room name, including ones it never joined. `socket.leave()` on a room the socket isn't in is a no-op.
-
-#### `shutdown(): void`
-
-1. Removes all event listeners (`removeAllListeners()`)
-2. Disconnects if currently connected
-3. Resets state to `UNAUTHORIZED`
-
-## Authentication Protocol
-
-```
-Client connects (transport only)
-  |
-  v
-Server creates client entry (state: UNAUTHORIZED)
-  |-- Starts authenticateTimeout timer (default: 10s)
-  |-- Registers 'disconnect' handler
-  |
-Client emits 'authenticate'
-  |
-  v
-State -> AUTHENTICATING
-Server calls authenticateFn(handshake)
-  |
-  +-- Resolves true:
-  |     |-- State -> AUTHENTICATED, authenticateTimeout cleared
-  |     |-- Immediate ping, join defaultRooms, start ping interval
-  |     |-- Emit 'authenticated' { id, time } to client
-  |     +-- Invoke clientConnectedFn (errors caught and logged)
-  |
-  +-- Resolves false:
-  |     |-- State -> UNAUTHORIZED
-  |     |-- Emit 'unauthenticated' { message: 'Invalid token to authenticate! Please login again!', time }
-  |     +-- Disconnect (right after the emit on the client's own socket)
-  |
-  +-- Throws / rejects:
-  |     |-- State -> UNAUTHORIZED
-  |     |-- Emit 'unauthenticated' { message: 'Failed to authenticate connection! Please login again!', time }
-  |     +-- Disconnect (right after the emit on the client's own socket), error logged
-  |
-  +-- authenticateTimeout elapses first:
-        +-- Disconnect - including a client whose authenticateFn is still pending;
-            its eventual resolution finds the client already removed and is a no-op
-```
-
-A client that re-emits `'authenticate'` while already `AUTHENTICATING` or `AUTHENTICATED` is ignored (logged as a warning, `authenticateFn` is not called again).
-
-## Redis Adapter
-
-The server uses `@socket.io/redis-adapter` and `@socket.io/redis-emitter` for horizontal scaling. Three Redis connections are created by duplicating the provided `redisConnection`:
-
-| Client | Purpose |
-|--------|---------|
-| `redisPub` | Publishes adapter messages (room membership, cross-instance socket.io internals) |
-| `redisSub` | Subscribes to adapter messages |
-| `redisEmitter` | Powers `send()` for cross-instance message delivery |
-
-- **Created in the constructor, connected in `configure()`.** `initRedisClients` calls `duplicateClient()` three times while the helper is being built. `configure()` then attaches the error listeners and awaits all three, before the IO server starts.
-- **Lazy connect handled explicitly.** Duplicated clients inherit `lazyConnect` but never dial on their own. If the parent `redisConnection` uses `lazyConnect` (`autoConnect: false`), `configure()` kicks each duplicated client into `connect()` explicitly.
-
-## Types Reference
-
-### `IHandshake`
-
-```typescript
-interface IHandshake {
+import type { IncomingHttpHeaders } from 'node:http';
+import type { ParsedUrlQuery } from 'node:querystring';
+import type { Socket as IOSocket } from 'socket.io';
+import type { SocketOptions } from 'socket.io-client';
+import type { TConstValue, TValueOrPromise } from '@venizia/ignis-helpers';
+import type { SocketIOClientStates } from '@venizia/ignis-helpers/socket-io';
+
+export interface IHandshake {
   headers: IncomingHttpHeaders;
   time: string;
   address: string;
@@ -480,158 +191,64 @@ interface IHandshake {
   query: ParsedUrlQuery;
   auth: { [key: string]: unknown };
 }
-```
 
-### `ISocketIOClient`
+export type TSocketIOClientState = TConstValue<typeof SocketIOClientStates>;
 
-```typescript
-interface ISocketIOClient {
+export interface ISocketIOClient {
   id: string;
   socket: IOSocket;
   state: TSocketIOClientState;
-  interval?: NodeJS.Timeout;           // Ping interval timer, set after authentication
-  authenticateTimeout?: NodeJS.Timeout; // Cleared (set to undefined) after authentication
+  interval?: NodeJS.Timeout;
+  authenticateTimeout?: NodeJS.Timeout;
 }
-```
 
-### `TSocketIOClientState`
-
-```typescript
-type TSocketIOClientState = TConstValue<typeof SocketIOClientStates>; // 'unauthorized' | 'authenticating' | 'authenticated'
-```
-
-### `TSocketIOAuthenticateFn`
-
-```typescript
-type TSocketIOAuthenticateFn = (args: IHandshake) => TValueOrPromise<boolean>;
-```
-
-### `TSocketIOValidateRoomFn`
-
-```typescript
-type TSocketIOValidateRoomFn = (opts: { socket: IOSocket; rooms: string[] }) => TValueOrPromise<string[]>;
-```
-
-### `TSocketIOClientConnectedFn`
-
-```typescript
-type TSocketIOClientConnectedFn = (opts: { socket: IOSocket }) => TValueOrPromise<void>;
-```
-
-### `TSocketIOEventHandler<T>`
-
-```typescript
-type TSocketIOEventHandler<T = unknown> = (data: T) => TValueOrPromise<void>;
-```
-
-### `IOptions`
-
-Client connection options. Extends `SocketOptions` from `socket.io-client`; `path` and `extraHeaders` are required by the type.
-
-```typescript
-interface IOptions extends SocketOptions {
+export interface IOptions extends SocketOptions {
   path: string;
   extraHeaders: Record<string, string>;
 }
+
+export type TSocketIOEventHandler<T = unknown> = (data: T) => TValueOrPromise<void>;
+export type TSocketIOAuthenticateFn = (args: IHandshake) => TValueOrPromise<boolean>;
+export type TSocketIOValidateRoomFn = (opts: {
+  socket: IOSocket;
+  rooms: string[];
+}) => TValueOrPromise<string[]>;
+export type TSocketIOClientConnectedFn = (opts: { socket: IOSocket }) => TValueOrPromise<void>;
 ```
 
-### `ISocketIOClientOptions`
+## Errors and silent failures
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `identifier` | `string` | - | Unique identifier for this client (used as logger scope) |
-| `host` | `string` | - | Server URL to connect to (e.g. `'http://localhost:3000'`) |
-| `options` | `IOptions` | - | Socket.IO client options |
-| `module` | `typeof import('socket.io-client')` | loaded by name | `socket.io-client` itself, for a compiled binary. Omitted, it is loaded on `configure()` |
-| `onConnected` | `() => TValueOrPromise<void>` | `undefined` | Called when the transport connection is established |
-| `onDisconnected` | `(reason: string) => TValueOrPromise<void>` | `undefined` | Called on disconnect; state resets to `'unauthorized'` first |
-| `onError` | `(error: Error) => TValueOrPromise<void>` | `undefined` | Called on `'connect_error'` |
-| `onAuthenticated` | `() => TValueOrPromise<void>` | `undefined` | Called when the server confirms authentication |
-| `onUnauthenticated` | `(message: string) => TValueOrPromise<void>` | `undefined` | Called when the server rejects authentication |
+### Thrown errors
 
-### `TSocketIOServerOptions`
+| Source | Status | Message | Cause and fix |
+|---|---|---|---|
+| `SocketIOServerHelper` constructor | `500` | `[SocketIOServerHelper] Invalid @socket.io/bun-engine instance for Bun runtime!` | `runtime` is `'bun'` and `engine` is falsy; pass a `BunEngine` instance |
+| `SocketIOServerHelper` constructor | `500` | `[SocketIOServerHelper] Unsupported runtime!` | `runtime` is not `RuntimeModules.BUN`; IGNIS runs on Bun only |
+| `SocketIOServerHelper` constructor | `500` | `Invalid redis connection to config socket.io adapter!` | `redisConnection` is missing or falsy; pass an `IRedisHelper` |
+| `SocketIOServerHelper` constructor | `400` | `[DurationMultipliers.requireMilliseconds] <name> must be ...` | `authenticateTimeout` or `pingInterval` is not a valid non-negative `IDuration` |
+| `SocketIOServerHelper.configure()` | `500` | `Redis client did not become ready within 30000ms (status: <status>)` | One of the 3 Redis duplicates never reached `ready`; verify Redis host, port, credentials, and `autoConnect: false` |
+| `SocketIOServerHelper.configure()` | `500` | `[DANGER] Invalid @socket.io/bun-engine instance to init Socket.io server!` | `bunEngine` missing at configure time |
+| `SocketIOServerHelper.configure()` | `500` | `[configure] Unsupported runtime: <runtime>` | Unknown runtime at configure time |
+| `SocketIOServerHelper.on()` | `400` | `[on] Invalid topic to start binding handler` | `topic` is empty |
+| `SocketIOServerHelper.on()` | `400` | `[on] Invalid event handler \| topic: <topic>` | `handler` is falsy |
+| `SocketIOServerHelper.on()` | `400` | `[on] IOServer is not initialized yet!` | Called before `await configure()` completed |
+| `SocketIOClientHelper` (`/client` entry) | `500` | `[SocketIOClientHelper][<id>] option 'module' is required: pass { io } from 'socket.io-client'` | Browser entry instantiated without `module` |
+| `SocketIOClientHelper` (main entry) | `400` | `[Modular.loadSync] socket.io-client is required...` | `socket.io-client` is not installed (or not passed via `module` in a compiled binary) |
+| `SocketIOClientHelper.emit()` | `400` | `Invalid socket client state to emit` | Socket is not connected; wait for `onConnected` or check `getSocketClient().connected` |
+| `SocketIOClientHelper.emit()` | `400` | `Topic is required to emit` | `topic` is empty |
 
-The only variant is Bun.
+### Silent failures and no-ops
 
-```typescript
-type TSocketIOServerOptions = ISocketIOServerBunOptions;
-
-interface ISocketIOServerBaseOptions {
-  identifier: string;
-  serverOptions: Partial<ServerOptions>;   // socket.io ServerOptions - required by the type, pass {} if unused
-  redisConnection: IRedisHelper;
-  defaultRooms?: string[];                 // Default: ['io-default', 'io-notification']
-  authenticateTimeout?: number;            // Default: 10000 (10s)
-  pingInterval?: number;                   // Default: 30000 (30s)
-
-  authenticateFn: TSocketIOAuthenticateFn;
-  validateRoomFn?: TSocketIOValidateRoomFn;
-  clientConnectedFn?: TSocketIOClientConnectedFn;
-}
-
-interface ISocketIOServerBunOptions extends ISocketIOServerBaseOptions {
-  runtime: 'bun';
-  engine: TSocketIOBunEngine; // a @socket.io/bun-engine Server instance; `TSocketIOBunEngine` is `object`, the engine being an optional peer
-}
-```
-
-> [!WARNING]
-> If no `validateRoomFn` is provided, **all** custom room join requests are rejected with a warning log. Clients still get `defaultRooms` automatically.
-
-## Constants
-
-### `SocketIOConstants`
-
-| Constant | Value | Description |
-|----------|-------|-------------|
-| `EVENT_PING` | `'ping'` | Heartbeat event emitted by the server at `pingInterval` |
-| `EVENT_CONNECT` | `'connection'` | Server-side connection event |
-| `EVENT_DISCONNECT` | `'disconnect'` | Disconnect event (server and client) |
-| `EVENT_JOIN` | `'join'` | Room join request event |
-| `EVENT_LEAVE` | `'leave'` | Room leave request event |
-| `EVENT_AUTHENTICATE` | `'authenticate'` | Client -> server authentication request |
-| `EVENT_AUTHENTICATED` | `'authenticated'` | Server -> client authentication success |
-| `EVENT_UNAUTHENTICATE` | `'unauthenticated'` | Server -> client authentication failure |
-| `ROOM_DEFAULT` | `'io-default'` | Default room name |
-| `ROOM_NOTIFICATION` | `'io-notification'` | Default notification room name |
-
-### `SocketIOClientStates`
-
-| Constant | Value | Description |
-|----------|-------|-------------|
-| `UNAUTHORIZED` | `'unauthorized'` | Initial state; not yet authenticated |
-| `AUTHENTICATING` | `'authenticating'` | Authentication in progress |
-| `AUTHENTICATED` | `'authenticated'` | Successfully authenticated |
-
-`SocketIOClientStates.isValid(input: string): input is TConstValue<typeof SocketIOClientStates>` - checks membership against `values()`.
-
-```typescript
-SocketIOClientStates.isValid('authenticated'); // true
-SocketIOClientStates.isValid('invalid');       // false
-```
-
-### Internal defaults
-
-| Constant | Value | Description |
-|----------|-------|-------------|
-| `CLIENT_AUTHENTICATE_TIMEOUT` | `10_000` (10s) | Default `authenticateTimeout` |
-| `CLIENT_PING_INTERVAL` | `30_000` (30s) | Default `pingInterval` |
-
-## Common Errors
-
-| Error | Cause | Fix |
-|-------|-------|-----|
-| `[SocketIOServerHelper] Invalid @socket.io/bun-engine instance for Bun runtime!` | `engine` missing/falsy with `runtime: 'bun'` | Pass a valid `@socket.io/bun-engine` `Server` instance |
-| `[SocketIOServerHelper] Unsupported runtime!` | `runtime` is not `'bun'` | Use `RuntimeModules.BUN` |
-| `Invalid redis connection to config socket.io adapter!` | `redisConnection` missing, `null`, or `undefined` | Pass a valid `IRedisHelper` (e.g. `RedisSingleHelper`, `RedisClusterHelper`) |
-| `[on] Invalid topic to start binding handler` | Empty/falsy `topic` passed to `on()` | Provide a non-empty string topic |
-| `[on] IOServer is not initialized yet!` | `on()` called before `configure()` completed | `await configure()` before registering handlers |
-| `Invalid socket client state to emit` (client) | `emit()` called while not connected | Check `getState()` / connection status, or emit inside `onConnected` |
-| `Topic is required to emit` (client) | `emit()` called with an empty/falsy `topic` | Provide a non-empty string topic |
+- **`send()` with falsy `payload`, `topic`, or `data`:** returns silently without emitting or logging (this includes `0`, `false`, and `''` as `data`; wrap primitive values in an object).
+- **`send()` before `configure()`:** logs an error and drops the message without throwing.
+- **Custom `join` without `validateRoomFn`:** logs a warning and rejects the join; no error event is emitted to the client.
+- **Malformed `join` / `leave` payload:** non-array `rooms` or non-string entries are filtered out and ignored.
+- **`authenticate()` while disconnected or already authenticating/authenticated:** logs a warning and does nothing.
+- **`subscribe()` with `ignoreDuplicate: true` (default):** if any listener already exists for `event`, logs an info message and skips adding the new handler.
+- **`joinRooms()` / `leaveRooms()` while disconnected:** logs a warning and does nothing.
 
 ## See also
 
-- [Socket.IO overview](/extensions/helpers/socket-io/) - getting started, constructor options, and common tasks
-- [Socket.IO Component](/extensions/components/socket-io/) - DI-managed lifecycle wrapper around this helper
-- [WebSocket Helper](../websocket/) - Bun-native alternative with no `socket.io` dependency
-- [Redis Helper](/extensions/helpers/redis/reference) - `duplicateClient()` and the topology classes used as `redisConnection`
+- [Socket.IO Helper Overview](./) - standalone server and client examples
+- [Socket.IO Component](/extensions/components/socket-io/) - DI-managed lifecycle wrapper for IGNIS apps
+- [Component Error Reference](/extensions/components/socket-io/errors) - component binding errors and troubleshooting

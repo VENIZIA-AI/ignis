@@ -1,114 +1,55 @@
 ---
 title: Socket.IO Component - Error Reference
-description: Error conditions, failure messages, and troubleshooting for the Socket.IO component, server helper, and client helper
+description: Error messages and troubleshooting for SocketIOComponent setup, bindings, and Bun runtime integration.
 difficulty: intermediate
 ---
 
 # Error Reference
 
-Every error condition the Socket.IO component and its two helpers can raise, plus fixes for the ones you'll actually hit.
+Errors thrown by `SocketIOComponent` and fixes for common integration issues. For `SocketIOServerHelper` and `SocketIOClientHelper` errors and silent drops, see [Helper errors and silent failures](/extensions/helpers/socket-io/api#errors-and-silent-failures).
 
-## Error conditions
+## Component errors
 
-### Component errors
-
-| Method | Condition | Error message |
-|---|---|---|
-| `binding()` | `application` is falsy | `"[binding] Invalid application to bind SocketIOComponent"` |
-| `resolveBindings()` | `REDIS_CONNECTION` fails `AbstractRedisHelper.isRedisHelper()` | `"Invalid instance of redisConnection..."` |
-| `resolveBindings()` | `AUTHENTICATE_HANDLER` is falsy | `"[DANGER][SocketIOComponent] Invalid authenticateFn to setup io socket server!"` |
-
-### Server helper errors
-
-| Method | Condition | Error message |
-|---|---|---|
-| `setRuntime()` | Bun runtime, `engine` missing | `"[SocketIOServerHelper] Invalid @socket.io/bun-engine instance for Bun runtime!"` |
-| `setRuntime()` | Unknown runtime | `"[SocketIOServerHelper] Unsupported runtime!"` |
-| `initRedisClients()` | `redisConnection` is falsy | `"Invalid redis connection to config socket.io adapter!"` |
-| `initIOServer()` | Bun, `engine` missing at configure time | `"[DANGER] Invalid @socket.io/bun-engine instance to init Socket.io server!"` |
-| `initIOServer()` | Unknown runtime at configure time | `"[configure] Unsupported runtime: <runtime>"` |
-| `on()` | `topic` is empty | `"[on] Invalid topic to start binding handler"` |
-| `on()` | `handler` is falsy | `"[on] Invalid event handler \| topic: <topic>"` |
-| `on()` | IO server not initialized | `"[on] IOServer is not initialized yet!"` |
-
-### Client helper errors
-
-| Method | Condition | statusCode | Error message |
+| Method | Status | Condition | Error message |
 |---|---|---|---|
-| `emit()` | Socket not connected | `400` | `"Invalid socket client state to emit"` |
-| `emit()` | `topic` is falsy | `400` | `"Topic is required to emit"` |
-
-### Server authentication errors (sent to the client)
-
-| Condition | Event | Message |
-|---|---|---|
-| `authenticateFn` returned `false` | `unauthenticated` | `"Invalid token to authenticate! Please login again!"` |
-| `authenticateFn` threw an error | `unauthenticated` | `"Failed to authenticate connection! Please login again!"` |
+| `binding()` | `500` | `application` is falsy | `[binding] Invalid application to bind SocketIOComponent` |
+| `resolveBindings()` | `400` | `REDIS_CONNECTION` fails `AbstractRedisHelper.isRedisHelper()` | `[SocketIOComponent][resolveBindings] Invalid instance of redisConnection \| Please init connection with RedisSingleHelper (single), RedisClusterHelper (cluster), or RedisSentinelHelper (sentinel)!` |
+| `resolveBindings()` | `400` | `AUTHENTICATE_HANDLER` is falsy | `[DANGER][SocketIOComponent] Invalid authenticateFn to setup io socket server!` |
 
 ## Troubleshooting
 
-### "SocketIO not initialized"
+### SocketIO instance is undefined during service construction
 
-- **Cause:** You used `SocketIOServerHelper` before the server started - typically during DI construction.
-- **Fix:** Use the lazy getter pattern from [Usage & Examples](./usage#inject-the-helper-in-a-service-or-controller). Never `@inject` `SOCKET_IO_INSTANCE` in a constructor - it doesn't exist yet at that point.
+- **Cause:** A service or controller used `@inject({ key: SocketIOBindingKeys.SOCKET_IO_INSTANCE })` in its constructor. `SOCKET_IO_INSTANCE` is bound inside the post-start hook after `start()` runs.
+- **Fix:** Inject `CoreBindings.APPLICATION_INSTANCE` and resolve `SOCKET_IO_INSTANCE` lazily inside a getter. See [Inject the helper in a service or controller](./usage#inject-the-helper-in-a-service-or-controller).
 
-### "Invalid instance of redisConnection"
+### Invalid instance of redisConnection
 
-- **Cause:** The value bound to `REDIS_CONNECTION` isn't a Redis helper (it fails `AbstractRedisHelper.isRedisHelper`) - not a `RedisSingleHelper`, `RedisClusterHelper`, or `RedisSentinelHelper`.
-- **Fix:** Bind one of the concrete topology helpers, never a raw `ioredis` client.
+- **Cause:** A raw `ioredis` client or `null` was bound to `SocketIOBindingKeys.REDIS_CONNECTION`.
+- **Fix:** Bind a `RedisSingleHelper`, `RedisClusterHelper`, or `RedisSentinelHelper` instance with `autoConnect: false`.
 
-```typescript
-import { SocketIOBindingKeys } from '@venizia/ignis/socket-io';
+### Cannot find module @socket.io/bun-engine
 
-// Correct - single instance
-this.bind({ key: SocketIOBindingKeys.REDIS_CONNECTION })
-  .toValue(new RedisSingleHelper({ name: 'socket-io', host, port, password }));
+- **Cause:** The optional peer dependency `@socket.io/bun-engine` is not installed.
+- **Fix:** Run `bun add @socket.io/bun-engine`.
 
-// Correct - cluster mode
-this.bind({ key: SocketIOBindingKeys.REDIS_CONNECTION })
-  .toValue(new RedisClusterHelper({ name: 'socket-io', nodes, password }));
+### Clients connect but receive no events and disconnect after 10 seconds
 
-// Wrong - raw ioredis client, not a Redis helper
-this.bind({ key: SocketIOBindingKeys.REDIS_CONNECTION }).toValue(new Redis(6379));
-```
+- **Cause:** The client connected at the transport level but never emitted `authenticate` within `authenticateTimeout` (10 seconds by default).
+- **Fix:** Emit `authenticate` inside the client's `connect` handler (or call `client.authenticate()` inside `SocketIOClientHelper`'s `onConnected` callback) and wait for the `authenticated` event before expecting room broadcasts.
 
-### "Cannot find module '@socket.io/bun-engine'"
+### Room join requests are rejected
 
-- **Cause:** Running on Bun without the optional peer dependency installed.
-- **Fix:** `bun add @socket.io/bun-engine`
+- **Cause:** `SocketIOBindingKeys.VALIDATE_ROOM_HANDLER` is not bound, or the handler returned an empty array. All custom room joins are denied when no handler is bound.
+- **Fix:** Bind a `VALIDATE_ROOM_HANDLER` that verifies permissions and returns the allowed room names.
 
-### Socket.IO connects but events aren't received
+### CORS methods or credentials stop working after setting cors.origin
 
-- **Cause:** The client never emitted `authenticate`. Unauthenticated clients are disconnected after the timeout (default: 10 seconds).
-- **Fix:** Emit `authenticate` right after connecting.
-
-```typescript
-socket.on('connect', () => {
-  socket.emit('authenticate');
-});
-
-socket.on('authenticated', data => {
-  // Now ready to send/receive events
-});
-```
-
-### "Invalid socket client state to emit"
-
-- **Cause:** You called `emit()` on `SocketIOClientHelper` while the socket wasn't connected.
-- **Fix:** Confirm the socket is connected before emitting. Check `client.getSocketClient().connected`, or wait for the `onConnected` callback.
-
-### Client disconnects immediately after connecting
-
-- **Cause:** The authentication timeout expired (default: 10 seconds) before the client emitted `authenticate`.
-- **Fix:** Emit `authenticate` immediately on connect, or raise `authenticateTimeout` in the server helper options.
-
-### Room join requests are silently rejected
-
-- **Cause:** No `validateRoomFn` is bound. Every join is rejected by design when it's missing - security-by-default.
-- **Fix:** Bind a `VALIDATE_ROOM_HANDLER` that returns the list of allowed rooms.
+- **Cause:** `SERVER_OPTIONS` is shallow-merged with `DEFAULT_SERVER_OPTIONS`, so passing `{ cors: { origin: ['https://myapp.example.com'] } }` replaces the default `cors` object.
+- **Fix:** Specify `methods` and `credentials` alongside `origin` in `SERVER_OPTIONS.cors`.
 
 ## See also
 
-- [Overview](./) - quick start, imports, common configuration tasks
-- [Usage & Examples](./usage) - full setup steps, server-side usage, client helper, advanced patterns
-- [Full Reference](./api) - architecture, configuration reference, method signatures, internals, types
+- [Overview](./) - minimal setup and core concepts
+- [Component Reference](./api) - binding keys and default options
+- [Helper errors and silent failures](/extensions/helpers/socket-io/api#errors-and-silent-failures) - server and client helper errors
