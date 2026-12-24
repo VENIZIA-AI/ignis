@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis-kernel",
-  "version": "0.5.2-1",
+  "version": "0.5.2-2",
   "description": "The core of the IGNIS framework, which runs the same controllers, services and repositories on a Bun server and in a browser.",
   "keywords": [
     "authentication",
