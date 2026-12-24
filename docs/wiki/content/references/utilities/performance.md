@@ -1,14 +1,12 @@
 ---
 title: Timing
-description: A logging wrapper that measures how long a task takes, and a monotonic clock in seconds
+description: Logging wrapper that measures task duration, and a monotonic clock in seconds
 difficulty: beginner
 ---
 
 # Timing
 
-`Timing` measures and logs how long a task takes using `performance.now()` (millisecond resolution). `BaseApplication` uses `Timing.measure` during startup to time component, controller, and datasource registration.
-
-## Quick Example
+`Timing` uses `performance.now()` (millisecond resolution). Import it from `@venizia/ignis-helpers` or `@venizia/ignis-helpers/core` (browser-pure).
 
 ```typescript
 import { Timing } from '@venizia/ignis-helpers';
@@ -21,44 +19,38 @@ await Timing.measure({
     // ... register components
   },
 });
+// [registerComponents] START | Register application components ...
+// [registerComponents] DONE | Register application components | Took: 12.3456 (ms)
 ```
-
-Logged output:
-
-```text
-[registerComponents] START | Register application components ...
-[registerComponents] DONE | Register application components | Took: 12.3456 (ms)
-```
-
-Import `Timing` from `@venizia/ignis-helpers` or `@venizia/ignis-helpers/core` (browser-pure).
 
 ## Methods
 
-| Method | Signature | Default | Description |
+| Method | Signature | Default | Behavior |
 | --- | --- | --- | --- |
-| `Timing.measure` | `measure<R>(opts): Promise<R>` | required | Runs `task` and logs `START` and `DONE` with elapsed milliseconds. |
-| `Timing.seconds` | `seconds(): number` | none | Reads `performance.now() / 1000` rounded to nine decimals. Starts at `0` in each worker thread. |
+| `Timing.measure` | `measure<R>(opts): Promise<R>` | required | Runs `task` and logs `START` and `DONE` with elapsed ms. |
+| `Timing.seconds` | `seconds(): number` | none | Reads `performance.now() / 1000` rounded to 9 decimals. Starts at `0` in each worker thread. |
 
 ## `Timing.measure` Options
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `scope` | `string` | required | Prefix label logged in `[%s]`. |
-| `task` | `() => TValueOrPromise<R>` | required | Sync or async function to measure; `R` is inferred from `task`. |
-| `logger` | `ILogger` | `console` | Logger whose `level` method receives the log lines. |
-| `level` | `string` | `'debug'` | Method name looked up dynamically on `logger` via `Reflect.get(logger, level)`. |
-| `description` | `string` | `'Executing'` | Human-readable label shown in `START` and `DONE` lines. |
-| `args` | `unknown` | `undefined` | Optional context logged with `%j` on both `START` and `DONE` lines. |
+| `task` | `() => TValueOrPromise<R>` | required | Sync or async function to measure; `R` is inferred. |
+| `logger` | `ILogger` | `console` | Logger whose `level` method receives the lines. |
+| `level` | `string` | `'debug'` | Method resolved via `Reflect.get(logger, level)`. |
+| `description` | `string` | `'Executing'` | Label shown in `START` and `DONE` lines. |
+| `args` | `unknown` | `undefined` | Context logged with `%j` on `START` and `DONE`. |
 
-## Behavior and Limits
+## Edge Cases
 
-- **Always logs `DONE`:** The elapsed time is logged in a `finally` block, so `DONE` is written even when `task()` throws or rejects. The return value or error passes through unchanged.
-- **Preserves `this` on the logger:** The method resolved via `Reflect.get(logger, level)` is invoked with `method.call(logger, ...)`.
-- **Truthy check on `args`:** `if (args)` decides whether to include `| Args: %j`. Falsy values (`0`, `''`, `false`) omit `Args`.
-- **Not a calendar clock:** `Timing.seconds()` uses `performance.now()`, which is monotonic for measuring intervals and cannot represent wall-clock dates.
+- **Silent by default with an IGNIS logger:** With default `level: 'debug'`, an IGNIS `ILogger` (such as `this.logger`) logs nothing unless `DEBUG` is enabled or `LoggerFactory.use({ level })` opens debug. Omitting `logger` falls back to raw `console`, whose `console.debug` is not gated by `LoggerDebugGate`.
+- **Always logs `DONE`:** Runs in a `finally` block even when `task()` throws or rejects; the return value or error passes through unchanged.
+- **Preserves `this`:** Invokes the resolved log method with `method.call(logger, ...)`.
+- **Truthy check on `args`:** `0`, `''`, and `false` omit `| Args: %j`.
+- **Not a calendar clock:** `Timing.seconds()` is monotonic for intervals only, not wall-clock dates.
 
-## See Also
+## See also
 
 - [Utilities Overview](/references/utilities/) - All utility classes, including `Execution.sleep()`.
 - [Duration](./duration.md) - `IDuration` units and conversions.
-- [Logger](/extensions/helpers/logger/) - The `ILogger` contract accepted by `Timing.measure`.
+- [Logger](/extensions/helpers/logger/) - The `ILogger` contract.

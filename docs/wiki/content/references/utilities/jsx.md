@@ -6,59 +6,34 @@ difficulty: beginner
 
 # JSX/HTML Utility
 
-IGNIS renders HTML pages server-side with Hono's built-in JSX support, and documents those routes for OpenAPI with `OpenAPIResponse.htmlContent()` and `OpenAPIResponse.html()`.
+IGNIS renders HTML server-side with Hono's built-in JSX runtime. No separate renderer middleware is registered; handlers return `context.html(<Component />)`.
 
-## Quick Example
+## Setup
 
-```tsx
-import type { IControllerOptions } from '@venizia/ignis';
-import { BaseRESTController, controller, OpenAPIResponse } from '@venizia/ignis';
-import { HTTP } from '@venizia/ignis-helpers';
+Set Hono as the JSX import source in `tsconfig.json`:
 
-@controller({ path: '/' })
-export class ViewController extends BaseRESTController {
-  constructor(opts: IControllerOptions) {
-    super({ ...opts, scope: ViewController.name, path: '/' });
-  }
-
-  override binding() {
-    this.defineJSXRoute({
-      configs: {
-        path: '/',
-        method: 'get',
-        responses: {
-          [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.htmlContent({ description: 'Home page HTML' }),
-        },
-      },
-      handler: (context) => {
-        return context.html(<h1>Welcome to IGNIS</h1>);
-      },
-    });
+```json
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "hono/jsx"
   }
 }
 ```
 
-No separate JSX renderer is registered: the handler builds a JSX tree and passes it to Hono's `context.html()`.
+Import `Child`, `FC`, and `PropsWithChildren` from `@venizia/ignis-helpers`, not `@venizia/ignis-helpers/common`. The `/common` subpath excludes `hono/jsx` because `hono` is an optional peer whose JSX intrinsics pull in DOM types.
 
-## How It Works
-
-- **Hono JSX renders to HTML:** A handler returns `context.html(<Component />)`. Hono's built-in JSX runtime serializes the tree to an HTML string.
-- **`defineJSXRoute` adds an HTML default:** It merges `OpenAPIResponse.html({ description: 'HTML page' })` underneath your `responses`. Passing your own `200` entry overrides the default description. See [Route Definitions](/references/base/controllers/route-definitions#definejsxroute-opts).
-- **`OpenAPIResponse.htmlContent()` and `OpenAPIResponse.html()` document `text/html`:** `htmlContent()` builds one OpenAPI content object; `html()` wraps it into a `200` response plus JSON `4XX` and `5XX` error responses (`ErrorSchema`).
-- **`tsconfig.json` setup:** Compiling `.tsx` files with Hono JSX requires `"jsx": "react-jsx"` and `"jsxImportSource": "hono/jsx"`.
-
-## Common Tasks
-
-### Build a Reusable Layout
-
-Import `FC` and `PropsWithChildren` (and `Child`) from `@venizia/ignis-helpers` root barrel (not `/common`, which stays free of `hono/jsx` types):
+## Example
 
 ```tsx
+import type { TValueOrPromise } from '@venizia/ignis';
+import { BaseRESTController, controller, OpenAPIResponse } from '@venizia/ignis';
 import type { FC, PropsWithChildren } from '@venizia/ignis-helpers';
+import { HTTP } from '@venizia/ignis-helpers';
 
-export const MainLayout: FC<PropsWithChildren<{ title: string }>> = ({ title, children }) => {
+const MainLayout: FC<PropsWithChildren<{ title: string }>> = ({ title, children }) => {
   return (
-    <html>
+    <html lang="en">
       <head>
         <title>{title}</title>
       </head>
@@ -66,66 +41,44 @@ export const MainLayout: FC<PropsWithChildren<{ title: string }>> = ({ title, ch
     </html>
   );
 };
-```
 
-### Pass Props to a Page Component
+@controller({ path: '/' })
+export class ViewController extends BaseRESTController {
+  constructor() {
+    super({ scope: ViewController.name });
+  }
 
-```tsx
-import type { FC } from '@venizia/ignis-helpers';
-
-interface HomePageProps {
-  timestamp?: string;
+  override binding(): TValueOrPromise<void> {
+    this.defineJSXRoute({
+      configs: {
+        path: '/',
+        method: HTTP.Methods.GET,
+        responses: {
+          [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.htmlContent({
+            description: 'Home page HTML',
+          }),
+        },
+      },
+      handler: (context) => {
+        return context.html(
+          <MainLayout title="Home">
+            <h1>Welcome to IGNIS</h1>
+          </MainLayout>,
+        );
+      },
+    });
+  }
 }
-
-export const HomePage: FC<HomePageProps> = ({ timestamp }) => {
-  return (
-    <MainLayout title="Home">
-      <h1>Welcome</h1>
-      {timestamp && <p>Rendered at {timestamp}</p>}
-    </MainLayout>
-  );
-};
 ```
 
-### Render Trusted Raw HTML
+JSX routes accept the same `authenticate` and `authorize` options as JSON routes. `defineJSXRoute` merges `OpenAPIResponse.html({ description: 'HTML page' })` underneath your `responses`, so a `200` entry you declare overrides the default.
 
-Use `dangerouslySetInnerHTML` only for HTML you already trust (such as a stored email template or sanitized markdown output). Never pass unsanitized user input.
+`OpenAPIResponse.htmlContent()` describes one `text/html` response. `OpenAPIResponse.html()` returns the whole map: `200` as `text/html`, plus JSON `4XX` and `5XX` entries. Both take `{ description, required? }`; see [Schema Utility](./schema.md#openapiresponse). With `defineRoute` instead of `defineJSXRoute`, only the `responses` you pass are used.
 
-```tsx
-<div dangerouslySetInnerHTML={{ __html: template.html }} />
-```
+> [!WARNING] XSS risk with raw HTML
+> `dangerouslySetInnerHTML` bypasses Hono JSX's automatic HTML escaping. Pass only trusted HTML (such as a stored template or sanitized output), never unsanitized user input.
 
-### Override the Response Description
+## See also
 
-```tsx
-responses: {
-  [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.htmlContent({ description: 'Dashboard HTML page' }),
-},
-```
-
-### Guard a Page with Authentication
-
-JSX routes accept the same `authenticate` and `authorize` options as JSON routes:
-
-```tsx
-this.defineJSXRoute({
-  configs: {
-    path: '/admin',
-    method: 'get',
-    authenticate: { strategies: ['jwt'] },
-    responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.htmlContent({ description: 'Admin dashboard' }),
-    },
-  },
-  handler: (context) => {
-    return context.html(<AdminDashboard />);
-  },
-});
-```
-
-## See Also
-
-- [JSX/HTML Full Reference](/references/utilities/jsx-reference) - Signatures, options tables, component patterns, and JSON comparison.
-- [Schema Utility](./schema.md) - JSON counterparts (`OpenAPIResponse.jsonContent`, `OpenAPIResponse.json`).
-- [Route Definitions](/references/base/controllers/route-definitions#definejsxroute-opts) - `defineJSXRoute` mechanics and auth configuration.
-- [Hono JSX Documentation](https://hono.dev/docs/guides/jsx) - External framework guide.
+- [Schema Utility](./schema.md) - JSON OpenAPI response builders.
+- [Route Definitions](/references/base/controllers/route-definitions#definejsxroute-opts) - Full `defineJSXRoute` mechanics.

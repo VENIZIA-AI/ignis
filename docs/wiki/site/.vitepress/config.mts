@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type DefaultTheme } from 'vitepress';
@@ -158,18 +158,8 @@ const coreApiSidebar: DefaultTheme.SidebarItem[] = [
         collapsed: false,
         items: [
           { text: 'Overview', link: '/references/base/filter-system/' },
-          { text: '⚡ Quick Reference', link: '/references/base/filter-system/quick-reference' },
-          {
-            text: 'Comparison Operators',
-            link: '/references/base/filter-system/comparison-operators',
-          },
-          { text: 'Null Operators', link: '/references/base/filter-system/null-operators' },
-          { text: 'List Operators', link: '/references/base/filter-system/list-operators' },
-          { text: 'Range Operators', link: '/references/base/filter-system/range-operators' },
-          { text: 'Pattern Matching', link: '/references/base/filter-system/pattern-matching' },
-          { text: 'Logical Operators', link: '/references/base/filter-system/logical-operators' },
+          { text: 'Operators', link: '/references/base/filter-system/operators' },
           { text: 'JSON Filtering', link: '/references/base/filter-system/json-filtering' },
-          { text: 'Array Operators', link: '/references/base/filter-system/array-operators' },
           {
             text: 'Fields, Order & Pagination',
             link: '/references/base/filter-system/fields-order-pagination',
@@ -189,14 +179,7 @@ const coreApiSidebar: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Overview', link: '/references/utilities/' },
       { text: 'Duration', link: '/references/utilities/duration' },
-      {
-        text: 'JSX',
-        collapsed: true,
-        items: [
-          { text: 'Overview', link: '/references/utilities/jsx' },
-          { text: 'Full Reference', link: '/references/utilities/jsx-reference' },
-        ],
-      },
+      { text: 'JSX', link: '/references/utilities/jsx' },
       { text: 'Module', link: '/references/utilities/module' },
       { text: 'Parse', link: '/references/utilities/parse' },
       { text: 'Performance', link: '/references/utilities/performance' },
@@ -204,14 +187,7 @@ const coreApiSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Request', link: '/references/utilities/request' },
       { text: 'Retry', link: '/references/utilities/retry' },
       { text: 'Schema', link: '/references/utilities/schema' },
-      {
-        text: 'Statuses',
-        collapsed: true,
-        items: [
-          { text: 'Overview', link: '/references/utilities/statuses' },
-          { text: 'Full Reference', link: '/references/utilities/statuses-reference' },
-        ],
-      },
+      { text: 'Statuses', link: '/references/utilities/statuses' },
     ],
   },
 ];
@@ -407,7 +383,6 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Full Reference', link: '/extensions/helpers/redis/reference' },
         ],
       },
-      { text: 'Secrets & Vault', link: '/extensions/helpers/secrets/' },
       {
         text: 'Socket.IO',
         collapsed: true,
@@ -460,6 +435,40 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
   },
 ];
 
+/** Removed pages, by the file their old address served, to the page that holds the content now. */
+const REDIRECTS: Record<string, string> = {
+  '/references/base/filter-system/array-operators.html':
+    '/references/base/filter-system/operators#array-operators-postgresql-only',
+  '/references/base/filter-system/comparison-operators.html':
+    '/references/base/filter-system/operators#comparison-operators',
+  '/references/base/filter-system/list-operators.html':
+    '/references/base/filter-system/operators#list-operators',
+  '/references/base/filter-system/logical-operators.html':
+    '/references/base/filter-system/operators#logical-operators',
+  '/references/base/filter-system/null-operators.html':
+    '/references/base/filter-system/operators#null-operators',
+  '/references/base/filter-system/pattern-matching.html':
+    '/references/base/filter-system/operators#pattern-matching-operators',
+  '/references/base/filter-system/range-operators.html':
+    '/references/base/filter-system/operators#range-operators',
+  '/references/base/filter-system/quick-reference.html': '/references/base/filter-system/operators',
+  '/extensions/helpers/secrets/index.html': '/guides/core-concepts/secrets-vault',
+  '/references/utilities/statuses-reference.html': '/references/utilities/statuses',
+  '/references/utilities/jsx-reference.html': '/references/utilities/jsx',
+};
+
+/** Writes a page at each removed address that sends the reader on; GitHub Pages has no server redirects. */
+const writeRedirects = (opts: { outDir: string }) => {
+  for (const [from, to] of Object.entries(REDIRECTS)) {
+    const file = join(opts.outDir, from);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(
+      file,
+      `<!doctype html><meta charset="utf-8"><title>Page moved</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${to}"><a href="${to}">This page moved</a>\n`,
+    );
+  }
+};
+
 // https://vitepress.dev/reference/site-config
 const config = defineConfig({
   base: '/',
@@ -479,9 +488,15 @@ const config = defineConfig({
   srcDir: '../content',
   outDir: './.vitepress/dist',
   srcExclude: ['**/template/**'],
+  // Published changelog pages keep their links to removed pages; `REDIRECTS` serves them.
+  ignoreDeadLinks: Object.keys(REDIRECTS).map((path) => {
+    return path.replace(/(\/index)?\.html$/, '');
+  }),
   title: 'IGNIS',
   // The changelog feed (RSS 2.0) is written next to the pages; the changelog has no sidebar, its index is the way in.
   buildEnd: async (siteConfig) => {
+    writeRedirects({ outDir: siteConfig.outDir });
+
     await writeChangelogFeed({
       outDir: siteConfig.outDir,
       site: {

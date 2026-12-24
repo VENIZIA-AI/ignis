@@ -1,28 +1,12 @@
 ---
 title: Environment Variables Reference
-description: "Complete reference of environment variables read by IGNIS and common application conventions."
+description: "Environment variables IGNIS actually reads, surprising defaults, read timing, validation quirks, and security warnings."
 difficulty: beginner
 ---
 
 # Environment Variables Reference
 
-Complete reference of environment variables read by IGNIS, plus common application conventions, grouped by category with defaults and required status.
-
-## Overview
-
-IGNIS uses the `APP_ENV_` prefix for framework environment variables to avoid conflicts with system variables such as `PATH` or `HOME`.
-
-```bash
-# IGNIS variable
-APP_ENV_POSTGRES_HOST=localhost
-
-# Unprefixed system variable (might conflict)
-POSTGRES_HOST=localhost
-```
-
-### Accessing Environment Variables
-
-Read prefixed values through `AppEnvs`. See the [Environment helper](/extensions/helpers/env/) for `get`, `getRequired`, `merge`, and transform options.
+IGNIS prefixes framework variables with `APP_ENV_` to avoid collisions with system variables such as `PATH` or `HOME`. Read them through `AppEnvs` from `@venizia/ignis-helpers` rather than `process.env`, so values stay in sync after vault hydration.
 
 ```typescript
 import { EnvironmentKeys } from '@venizia/ignis';
@@ -32,94 +16,43 @@ const host = AppEnvs.get('APP_ENV_POSTGRES_HOST');
 const sameHost = AppEnvs.get(EnvironmentKeys.APP_ENV_POSTGRES_HOST);
 ```
 
-## Quick Start Template
+See the [Environment helper](/extensions/helpers/env/) for `get`, `getRequired`, `merge`, and transform options.
 
-Copy the starter template in [Complete `.env.example`](#complete-env-example) to `.env` in your project root.
+## Variables IGNIS reads directly
 
-> [!IMPORTANT]
-> Add `.env` to your `.gitignore` to avoid committing secrets.
+Everything not listed here (`APP_ENV_POSTGRES_*`, `APP_ENV_JWT_*`, `APP_ENV_APPLICATION_SECRET`, `APP_ENV_APPLICATION_ROLES`, `APP_ENV_SERVER_BASE_PATH`, `APP_ENV_MINIO_*`, `APP_ENV_MAIL_*`) is a **naming convention only**. Setting those variables changes nothing in IGNIS unless your own code reads them.
 
-## Application Variables
+| Variable | Default | Read timing and surprises |
+| --- | --- | --- |
+| `APP_ENV_APPLICATION_NAME` | `'APP'` | Read once at module load for logger prefix and Pino log filenames. The startup banner prints `'PNT'` when unset. |
+| `APP_ENV_APPLICATION_TIMEZONE` | `'UTC'` | Printed in the startup banner only. Date operations ignore it; pass `tz` to `TemporalHelper`. |
+| `APP_ENV_SERVER_HOST` | `'localhost'` | Fallback host (see priority order below). |
+| `APP_ENV_SERVER_PORT` | `3000` | Fallback port (`0` to `65535`; `0` requests an ephemeral OS port). |
+| `HOST` | _(unset)_ | Unprefixed; overrides `APP_ENV_SERVER_HOST`. Not stored in `AppEnvs`. |
+| `PORT` | _(unset)_ | Unprefixed; overrides `APP_ENV_SERVER_PORT`. Not stored in `AppEnvs`. |
+| `APP_ENV_AUTO_PROVISION_COLLECTION` | `false` | Creates missing search collections on first use. Parsed with [`Parser.toBoolean`](/references/utilities/parse); non-boolean values stop boot. Constructor `autoProvision` overrides it. |
+| `DEBUG` | _(unset)_ | Namespace pattern or any non-false-word value. First evaluation is cached for the process; later env changes do nothing unless `LoggerFactory.use({ level })` overrides it. |
+| `NODE_ENV` | _(unset)_ | Security-sensitive code reads `Environment.ambient` and fails closed when unset (see [Debug and security behavior](#debug-and-security-behavior)). |
+| `RUN_MODE` | _(unset)_ | Printed in the startup banner only. |
+| `APPLICATION_ENV_PREFIX` | `'APP_ENV'` | Unprefixed bootstrap var. Read once when `@venizia/ignis-helpers` loads; blank falls back to `'APP_ENV'`. Not in `AppEnvs`. |
+| `ALLOW_EMPTY_ENV_VALUE` | _(unset, allows empty)_ | Unprefixed bootstrap var. Set a false word to reject empty `APP_ENV_*` values at boot (see [Validation](#validation)). Not in `AppEnvs`. |
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `APP_ENV_APPLICATION_NAME` | No | `APP` | App name for logger prefix and banner |
-| `APP_ENV_APPLICATION_TIMEZONE` | No | `UTC` | Printed in the startup banner only |
-| `APP_ENV_APPLICATION_ROLES` | No | _(unset)_ | Convention for comma-separated roles |
-
-`APP_ENV_APPLICATION_NAME` defaults to `'APP'` in `Defaults.APPLICATION_NAME` (used for the logger prefix and Pino log filenames), while the startup banner prints `'PNT'` when unset.
-
-`APP_ENV_APPLICATION_TIMEZONE` is not read by date operations. Pass `tz` to [`TemporalHelper`](/extensions/helpers/temporal/) to control time zones.
-
-### Example
-
-```bash
-APP_ENV_APPLICATION_NAME=ignis-backend
-APP_ENV_APPLICATION_TIMEZONE=UTC
-APP_ENV_APPLICATION_ROLES=api,worker
-```
-
-## Server Variables
-
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `APP_ENV_SERVER_HOST` | No | `localhost` | Server bind address |
-| `APP_ENV_SERVER_PORT` | No | `3000` | Server port (`0` to `65535`; `0` is ephemeral) |
-| `APP_ENV_SERVER_BASE_PATH` | No | _(unset)_ | Convention only (not read by IGNIS) |
-| `HOST` | No | _(unset)_ | Overrides `APP_ENV_SERVER_HOST` |
-| `PORT` | No | _(unset)_ | Overrides `APP_ENV_SERVER_PORT` |
-
-### Example
-
-```bash
-# Development
-APP_ENV_SERVER_HOST=localhost
-APP_ENV_SERVER_PORT=3000
-APP_ENV_SERVER_BASE_PATH=/api
-
-# Production
-APP_ENV_SERVER_HOST=0.0.0.0
-APP_ENV_SERVER_PORT=8080
-APP_ENV_SERVER_BASE_PATH=/v1/api
-```
-
-### Priority Order
+### Host and port priority
 
 Host and port resolution checks candidates in this order:
 
-1. Explicit `host` or `port` passed to the application constructor.
-2. `HOST` or `PORT` from `process.env` (cloud platform convention).
+1. Explicit `host` or `port` in the application constructor `config`.
+2. `HOST` or `PORT` from `process.env`.
 3. `APP_ENV_SERVER_HOST` or `APP_ENV_SERVER_PORT` from `process.env`.
-4. Defaults (`localhost` and `3000`).
+4. Defaults (`'localhost'` and `3000`).
 
-For `port`, IGNIS skips blank and invalid candidates and picks the first integer from `0` to `65535`. Because `0` is valid, it requests an ephemeral OS port. Neither `HOST` nor `PORT` uses the `APP_ENV` prefix, so `AppEnvs` does not store them.
+For `port`, IGNIS skips blank and invalid candidates (such as `PORT=abc` or Docker's `PORT=tcp://...`) and picks the first integer from `0` to `65535`. Because `0` is valid, it requests an ephemeral OS port rather than falling through.
 
-## Database Variables (PostgreSQL)
+## Convention variables with security requirements
 
-These are `EnvironmentKeys` conventions for your own application code. IGNIS does not read them directly.
+### PostgreSQL (`APP_ENV_POSTGRES_*`)
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `APP_ENV_POSTGRES_HOST` | Yes* | `localhost` | Database host |
-| `APP_ENV_POSTGRES_PORT` | No | `5432` | Database port |
-| `APP_ENV_POSTGRES_USERNAME` | Yes* | `postgres` | Database username |
-| `APP_ENV_POSTGRES_PASSWORD` | Yes* | _(unset)_ | Database password |
-| `APP_ENV_POSTGRES_DATABASE` | Yes* | _(unset)_ | Database name |
-
-\*Required by convention when wiring a PostgreSQL DataSource.
-
-### Example
-
-```bash
-# Local development
-APP_ENV_POSTGRES_HOST=localhost
-APP_ENV_POSTGRES_PORT=5432
-APP_ENV_POSTGRES_USERNAME=postgres
-APP_ENV_POSTGRES_PASSWORD=password
-APP_ENV_POSTGRES_DATABASE=my_app_dev
-```
-
-### DataSource Configuration
+Wire these into your DataSource manually. Percent-encode `user` and `password` whenever building a connection URL:
 
 ```typescript
 import { datasource } from '@venizia/ignis';
@@ -150,9 +83,9 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
           },
           defaultValue: 5432,
         }),
-        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE', { defaultValue: 'mydb' }),
+        database: AppEnvs.getRequired('APP_ENV_POSTGRES_DATABASE'),
         user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME', { defaultValue: 'postgres' }),
-        password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
+        password: AppEnvs.getRequired('APP_ENV_POSTGRES_PASSWORD'),
       },
     });
   }
@@ -163,318 +96,93 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
 
   override getConnectionString(): TValueOrPromise<string> {
     const { host, port, user, password, database } = this.settings;
+    const encodedUser = encodeURIComponent(user);
+    const encodedPassword = encodeURIComponent(password);
 
-    return `postgresql://${user}:${password}@${host}:${port}/${database}`;
+    return `postgresql://${encodedUser}:${encodedPassword}@${host}:${port}/${database}`;
   }
 }
 ```
 
-> [!NOTE]
-> `BaseDataSource` from `@venizia/ignis-connectors/postgres` is an alias for `BasePostgresDataSource`. Both names refer to the same class on that subpath.
+`BaseDataSource` from `@venizia/ignis-connectors/postgres` is an alias for `BasePostgresDataSource`.
 
-## Authentication Variables
+### Authentication (`APP_ENV_JWT_SECRET`, `APP_ENV_APPLICATION_SECRET`)
 
-These are `EnvironmentKeys` conventions for your own application code. `AuthenticateComponent` receives its options programmatically and never reads these variables directly.
+`AuthenticateComponent` never reads these variables directly. Pass them through the `jwtOptions` binding.
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `APP_ENV_APPLICATION_SECRET` | Yes* | _(unset)_ | AES passphrase for JWT payload encryption |
-| `APP_ENV_JWT_SECRET` | Yes* | _(unset)_ | HMAC secret for signing JWT tokens |
-| `APP_ENV_JWT_EXPIRES_IN` | No | _(unset)_ | Token expiration in seconds (e.g. `86400`) |
+- **Missing, placeholder, or short `jwtSecret` stops boot.** `AuthenticateComponent` throws if `jwtSecret` is missing, equals `'unknown_secret'`, or is shorter than 32 UTF-8 bytes (`openssl rand -base64 48`).
+- **`APP_ENV_APPLICATION_SECRET` has no minimum length.** When set, it enables AES payload encryption (default cipher: `aes-256-cbc`).
 
-\*Required by convention when configuring JWS authentication.
+## Logging variables
 
-### Security Requirements
+| Variable | Default | Surprise |
+| --- | --- | --- |
+| `APP_ENV_LOGGER_FOLDER_PATH` | _(unset)_ | File logging is off when unset. |
+| `APP_ENV_LOGGER_FORMAT` | `'text'` (Winston) / `'json'` (Pino) | Defaults differ by provider. |
+| `APP_ENV_LOGGER_LEVEL` | `'debug'` | Floor (`emerg`, `error`, `warn`, `info`, `debug`). `ConsoleLogger` ignores it; Winston and Pino honor it. |
+| `APP_ENV_LOGGER_INSPECT_DEPTH` | `5` | Non-negative integer for `%s`. |
+| `APP_ENV_LOGGER_DO_REDACT` | `true` | Only literal `false` disables secret redaction. |
+| `APP_ENV_LOGGER_MAX_STRING_LENGTH` | `2048` | `0` disables truncation. |
+| `APP_ENV_LOGGER_COLOR` | _(unset)_ | Accepts `Parser.toBoolean` words; unrecognized value reads as unset. Non-dev `NODE_ENV` forces color off. |
+| `NO_COLOR` | _(unset)_ | Any non-empty value disables console color. |
+| `APP_ENV_LOGGER_FILE_FREQUENCY` | `'1h'` | Rotation frequency. |
+| `APP_ENV_LOGGER_FILE_MAX_SIZE` | `'100m'` | Max size per file before rotation. |
+| `APP_ENV_LOGGER_FILE_MAX_FILES` | `'5d'` | `<n>d` retention, or file count for Pino. |
+| `APP_ENV_LOGGER_FILE_DATE_PATTERN` | `'YYYYMMDD_HH'` | Winston only. |
+| `APP_ENV_LOGGER_DGRAM_HOST` | _(unset)_ | UDP transport host (Winston only). |
+| `APP_ENV_LOGGER_DGRAM_PORT` | _(unset)_ | Must be `1` to `65535`; invalid value throws. |
+| `APP_ENV_LOGGER_DGRAM_LABEL` | _(unset)_ | Winston only. |
+| `APP_ENV_LOGGER_DGRAM_LEVELS` | _(unset)_ | Comma-separated levels (Winston only). |
+| `APP_ENV_EXTRA_LOG_ENVS` | _(unset)_ | Extra `NODE_ENV` names allowed to emit `debug`. |
 
-- **Not read directly.** Pass secrets through the `jwtOptions` binding (`jwtSecret`, `applicationSecret`, `getTokenExpiresFn`).
-- **Missing, placeholder, or short `jwtSecret` stops boot.** `AuthenticateComponent` throws if `jwtSecret` is missing, equals `'unknown_secret'`, or is shorter than 32 UTF-8 bytes.
-- **`APP_ENV_APPLICATION_SECRET` is optional and has no minimum length.** When provided, it enables AES payload encryption (default cipher: `aes-256-cbc`).
+See [Logger debug and environment variables](/extensions/helpers/logger/reference/debug-and-env) and [Redaction](/extensions/helpers/redaction/) for provider differences and masking rules.
 
-### Generate Strong Secrets
+## Debug and security behavior
 
-```bash
-openssl rand -base64 32  # 44 UTF-8 bytes (satisfies >= 32-byte minimum)
-openssl rand -base64 48  # Matches the JWSTokenService error hint
-```
-
-### Example
-
-```bash
-# Generate values with: openssl rand -base64 48 (see above)
-APP_ENV_APPLICATION_SECRET=
-APP_ENV_JWT_SECRET=
-APP_ENV_JWT_EXPIRES_IN=86400
-```
-
-### Common Expiration Values
-
-| Value | Duration |
-| --- | --- |
-| `3600` | 1 hour |
-| `86400` | 24 hours (1 day) |
-| `604800` | 7 days |
-| `2592000` | 30 days |
-
-## Logging Variables
-
-For provider differences, read timing, and color rules, see [Logger debug and environment variables](/extensions/helpers/logger/reference/debug-and-env); for secret masking and string truncation, see [Redaction](/extensions/helpers/redaction/).
-
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `APP_ENV_LOGGER_FOLDER_PATH` | No | _(unset)_ | File log directory; file logging is OFF if unset |
-| `APP_ENV_LOGGER_FORMAT` | No | `text` (Winston) / `json` (Pino) | Log output format (`text` or `json`) |
-| `APP_ENV_LOGGER_LEVEL` | No | `debug` | Floor: `emerg`, `error`, `warn`, `info`, `debug`; Winston and Pino only (`ConsoleLogger` ignores it) |
-| `APP_ENV_LOGGER_INSPECT_DEPTH` | No | `5` | Object inspect depth for `%s` (non-negative int) |
-| `APP_ENV_LOGGER_DO_REDACT` | No | `true` | Secret redaction; only literal `false` disables it |
-| `APP_ENV_LOGGER_MAX_STRING_LENGTH` | No | `2048` | Max string length in log args (`0` disables cap) |
-| `APP_ENV_LOGGER_COLOR` | No | _(unset)_ | ANSI color boolean word; unrecognized = unset |
-| `NO_COLOR` | No | _(unset)_ | Any non-empty value disables console color |
-| `APP_ENV_LOGGER_FILE_FREQUENCY` | No | `1h` | Log file rotation frequency |
-| `APP_ENV_LOGGER_FILE_MAX_SIZE` | No | `100m` | Max size per log file before rotation |
-| `APP_ENV_LOGGER_FILE_MAX_FILES` | No | `5d` | Log retention (`<n>d` or count for Pino) |
-| `APP_ENV_LOGGER_FILE_DATE_PATTERN` | No | `YYYYMMDD_HH` | Rotated file date pattern (Winston only) |
-| `APP_ENV_LOGGER_DGRAM_HOST` | No | _(unset)_ | UDP log transport host (Winston only) |
-| `APP_ENV_LOGGER_DGRAM_PORT` | No | _(unset)_ | UDP port (`1` to `65535`; invalid throws) |
-| `APP_ENV_LOGGER_DGRAM_LABEL` | No | _(unset)_ | Label for UDP logs (Winston only) |
-| `APP_ENV_LOGGER_DGRAM_LEVELS` | No | _(unset)_ | Comma-separated UDP levels (Winston only) |
-| `APP_ENV_EXTRA_LOG_ENVS` | No | _(unset)_ | Extra `NODE_ENV` names allowed to log `debug` |
-
-### Example
-
-```bash
-# File logging
-APP_ENV_LOGGER_FOLDER_PATH=./app_data/logs
-
-# UDP logging (Winston)
-APP_ENV_LOGGER_DGRAM_HOST=127.0.0.1
-APP_ENV_LOGGER_DGRAM_PORT=5000
-APP_ENV_LOGGER_DGRAM_LABEL=my-app
-APP_ENV_LOGGER_DGRAM_LEVELS=error,warn,info
-```
-
-## Storage Variables (MinIO/S3)
-
-> [!NOTE]
-> These are application-level conventions, not variables read by IGNIS. `BunS3Helper` and the StaticAsset component receive their configuration programmatically.
-
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `APP_ENV_MINIO_HOST` | Yes* | _(unset)_ | MinIO/S3 endpoint |
-| `APP_ENV_MINIO_API_PORT` | No | `9000` | MinIO API port |
-| `APP_ENV_MINIO_ACCESS_KEY` | Yes* | _(unset)_ | Access key |
-| `APP_ENV_MINIO_SECRET_KEY` | Yes* | _(unset)_ | Secret key |
-| `APP_ENV_MINIO_USE_SSL` | No | `false` | Enable SSL |
-
-\*Required by application convention when wiring MinIO-backed storage.
-
-### Example
-
-```bash
-# Local MinIO
-APP_ENV_MINIO_HOST=localhost
-APP_ENV_MINIO_API_PORT=9000
-APP_ENV_MINIO_ACCESS_KEY=minioadmin
-APP_ENV_MINIO_SECRET_KEY=minioadmin
-APP_ENV_MINIO_USE_SSL=false
-```
-
-## Mail Variables
-
-> [!NOTE]
-> These are application-level conventions, not variables read by IGNIS. The Mail component transporter receives its SMTP/OAuth2 configuration programmatically.
-
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `APP_ENV_MAIL_HOST` | Yes* | _(unset)_ | SMTP host (e.g. `smtp.gmail.com`) |
-| `APP_ENV_MAIL_PORT` | No | _(unset)_ | SMTP port (e.g. `465`) |
-| `APP_ENV_MAIL_SECURE` | No | _(unset)_ | Use TLS |
-| `APP_ENV_MAIL_USER` | Yes* | _(unset)_ | SMTP username or email |
-| `APP_ENV_MAIL_CLIENT_ID` | Yes* | _(unset)_ | OAuth2 client ID |
-| `APP_ENV_MAIL_CLIENT_SECRET` | Yes* | _(unset)_ | OAuth2 client secret |
-| `APP_ENV_MAIL_REFRESH_TOKEN` | Yes* | _(unset)_ | OAuth2 refresh token |
-
-\*Required by application convention when wiring the Mail component with OAuth2.
-
-### Example (Gmail with OAuth2)
-
-```bash
-APP_ENV_MAIL_HOST=smtp.gmail.com
-APP_ENV_MAIL_PORT=465
-APP_ENV_MAIL_SECURE=true
-APP_ENV_MAIL_USER=your-email@gmail.com
-APP_ENV_MAIL_CLIENT_ID=your-oauth2-client-id
-APP_ENV_MAIL_CLIENT_SECRET=your-oauth2-client-secret
-APP_ENV_MAIL_REFRESH_TOKEN=your-oauth2-refresh-token
-```
-
-## DataSource Variables
-
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `APP_ENV_AUTO_PROVISION_COLLECTION` | No | `false` | Creates missing search collections on first use |
-
-`APP_ENV_AUTO_PROVISION_COLLECTION` is parsed with [`Parser.toBoolean`](/references/utilities/parse). A non-boolean value stops boot. Passing `autoProvision` to the search datasource constructor overrides it.
-
-## Debug Variables
-
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `DEBUG` | No | _(unset)_ | Enables `debug` log lines (namespace or truthy value) |
-| `NODE_ENV` | No | `development` (fallback) | Deployment environment name |
-| `ALLOW_EMPTY_ENV_VALUE` | No | _(unset, allows empty)_ | Set a false word to reject empty `APP_ENV_*` values |
-| `RUN_MODE` | No | _(unset)_ | Printed in startup banner only |
-
-- **`DEBUG`:** Accepts namespace patterns shared with other libraries (such as `app:*`). Only a blank value or a false word (`false`, `0`, `no`, `off`, `n`, `disabled`) keeps `debug` lines off. Debug logging also requires `NODE_ENV` to be unset, in the recognized set, or listed in `APP_ENV_EXTRA_LOG_ENVS`. The first evaluation is cached for the process; later env changes have no effect unless `LoggerFactory.use({ level })` overrides it. See [Debug logging behavior](/extensions/helpers/logger/reference/debug-and-env#debug-logging-behavior).
-- **`NODE_ENV`:** Recognized names (`COMMON_ENVS`), development names (`DEVELOPMENT_ENVS`), and `Environment.current` vs `Environment.ambient` are documented in the [Environment helper](/extensions/helpers/env/).
-- **Fail-closed security behavior.** Error sanitization (`AppErrorMiddleware`) and request body logging (`RequestSpyMiddleware`) read `Environment.ambient` and fail closed: unset, unrecognized, and non-development names stay sanitized.
-- **`ALLOW_EMPTY_ENV_VALUE`:** Parsed with [`Parser.toBoolean`](/references/utilities/parse). A non-boolean value stops boot. See [Validation](#validation).
-- **`RUN_MODE`:** Read it in your own code if you want to distinguish a migration run from a server run.
-
-### Example
-
-```bash
-# Development (`dev` behaves the same as `development`)
-NODE_ENV=dev
-DEBUG=true
-
-# Production
-NODE_ENV=production
-```
+- **`DEBUG`:** Only blank or a false word (`false`, `0`, `no`, `off`, `n`, `disabled`) keeps `debug` off. `debug` lines also require `NODE_ENV` to be unset, in the recognized set, or listed in `APP_ENV_EXTRA_LOG_ENVS`.
+- **Fail-closed sanitization:** `AppErrorMiddleware` and `RequestSpyMiddleware` read `Environment.ambient`. Unset, unrecognized, and non-development `NODE_ENV` values stay sanitized.
 
 ## Secrets & Vault
 
-IGNIS can load `APP_ENV_*` variables from a vault (HashiCorp Vault, an encrypted `.env.vault`, or plain `process.env`) and hydrate them at boot.
+`hydrateSecrets()` runs after `preConfigure()` and before `registerDataSources()`, overwriting `process.env` and merging into `AppEnvs`.
 
-- **Hydration is transparent.** Code reading `AppEnvs.get` or `process.env` works unchanged.
-- **Timing.** Hydration runs after `preConfigure()` and before `registerDataSources()`, so hydrated values such as `APP_ENV_POSTGRES_PASSWORD` are ready before datasources configure.
-- **Precedence.** Hydrated keys overwrite existing `process.env` entries and merge into `AppEnvs`.
+> [!WARNING] An unset NODE_ENV stops boot when secrets fail
+> `hydrateSecrets()` checks `Environment.ambient`. Only explicit development names (`local`, `debug`, `development`, `dev`, `sit`) log a warning and fall back to `system-envs` when the provider fails, or continue when an entry with `keys` or a non-empty `prefix` resolves to nothing. When `NODE_ENV` is unset or names any other environment, boot aborts and shuts down the failed provider first so its timers and leases do not keep the process alive.
 
-> [!NOTE]
-> Failure policy: if the provider fails, or if a hydrate entry declaring explicit `keys` or a non-empty `prefix` resolves to an empty bundle, development environments (`local`, `debug`, `development`, `dev`, `sit`) log a warning and continue (falling back to `system-envs` on provider failure). Every other environment stops boot.
+See the [Secrets & Vault guide](/guides/core-concepts/secrets-vault) for provider setup and helper APIs, and the [Secrets & Vault reference](/references/base/secrets) for boot lifecycle and option tables.
 
-See the [Secrets helper](/extensions/helpers/secrets/) for provider APIs, the [Secrets & Vault guide](/guides/core-concepts/secrets-vault) for setup (`registerSecrets()` examples), and the [Secrets & Vault reference](/references/base/secrets) for boot hydration and lease rotation.
+## Environment-specific files
 
-## Environment-Specific Files
+On Bun 1.5.0, Bun loads files from the project root in this order (highest priority first):
 
-Bun automatically loads `.env` files from the project root:
-
-```text
-project/
-├── .env                 # Base defaults
-├── .env.local           # Local overrides (gitignored; ignored when NODE_ENV=test)
-├── .env.development     # Loaded when NODE_ENV is unset, dev, development, or staging
-├── .env.production      # Loaded when NODE_ENV=production
-├── .env.test            # Loaded when NODE_ENV=test
-└── .env.example         # Template for team (committed)
-```
-
-### Loading Priority
-
-Bun does not load `.env.{NODE_ENV}` arbitrarily (`.env.dev` and `.env.staging` are never read automatically). On Bun 1.5.0:
-
-1. `.env.local` (highest priority, gitignored; not read when `NODE_ENV=test`).
+1. `.env.local` (ignored when `NODE_ENV=test`).
 2. Mode-specific file:
    - `NODE_ENV` unset, `dev`, `development`, or `staging` loads `.env.development`.
    - `NODE_ENV=production` loads `.env.production`.
    - `NODE_ENV=test` loads `.env.test`.
-3. `.env` (base defaults).
+3. `.env`.
 
-A staging server with no `.env.local` silently loads `.env.development`. Supply staging values from the host environment or pass `bun --env-file=<file>` explicitly.
+Bun never auto-loads `.env.dev` or `.env.staging`. A staging server without `.env.local` silently loads `.env.development`; pass `bun --env-file=<file>` or inject host env vars instead.
 
-## Custom Environment Prefix
+## Custom environment prefix
 
-Customize the prefix from `APP_ENV` via `APPLICATION_ENV_PREFIX`. It is read once when `@venizia/ignis-helpers` loads, so set it in the shell before any framework import:
-
-```bash
-APPLICATION_ENV_PREFIX=MY_APP
-MY_APP_POSTGRES_HOST=localhost
-```
+Set `APPLICATION_ENV_PREFIX` in the shell **before any framework import**, because `@venizia/ignis-helpers` reads it once at load time. A blank value falls back to `'APP_ENV'` instead of capturing all of `process.env`.
 
 ## Validation
 
-Empty values are **allowed by default**. At startup, `validateEnvs` reads `ALLOW_EMPTY_ENV_VALUE` from `process.env`. When it is unset, blank, or a true word, the check is skipped and the startup log prints `Empty values: ALLOWED (default)`.
+Empty values are **allowed by default**. At boot, `validateEnvs()` reads `ALLOW_EMPTY_ENV_VALUE` from `process.env` and parses it with [`Parser.toBoolean`](/references/utilities/parse):
 
-### Turn the check on
-
-```bash
-ALLOW_EMPTY_ENV_VALUE=false
-```
-
-`ALLOW_EMPTY_ENV_VALUE` is parsed with [`Parser.toBoolean`](/references/utilities/parse):
-
-- False words (`false`, `0`, `no`, `off`, `n`, `disabled`) enable the check.
+- False words (`false`, `0`, `no`, `off`, `n`, `disabled`) turn rejection on.
 - True words (`true`, `1`, `yes`, `on`, `y`, `enabled`), blank, or unset keep empty values allowed.
 - Any other value throws and stops boot.
 
-With the check on, IGNIS iterates every prefixed key stored in `AppEnvs` and throws on the first empty value (`''` or `undefined`). Whitespace-only values are not treated as empty by `Value.isEmpty`. Absent variables are never rejected here; component-level checks validate required values such as `jwtSecret`.
+When rejection is on, IGNIS checks every prefixed key stored in `AppEnvs` and throws on the first `''` or `undefined`. Whitespace-only values are not treated as empty by `Value.isEmpty`. Absent keys are never rejected here.
 
-> [!WARNING]
-> Setting `ALLOW_EMPTY_ENV_VALUE=true` keeps the default permissive behavior. To reject empty values, set `false` or another false word.
-
-`APPLICATION_ENV_PREFIX` and `ALLOW_EMPTY_ENV_VALUE` carry no `APP_ENV` prefix, so they are read straight from `process.env` and never appear in `AppEnvs` or `EnvironmentKeys`.
-
-## Security Best Practices
-
-1. **Never commit `.env` files.** Add them to `.gitignore`.
-2. **Use strong secrets.** Generate keys with `openssl rand -base64 48`.
-3. **Rotate secrets regularly.** Prioritize `APP_ENV_JWT_SECRET` and database passwords.
-4. **Use separate values per environment.** Do not reuse development secrets in production.
-5. **Use a secret manager in production.** Prefer HashiCorp Vault or an encrypted vault backend.
-
-## Complete .env.example
-
-```bash
-# IGNIS ENVIRONMENT VARIABLES
-# Copy this file to .env and fill in values
-
-# APPLICATION
-APP_ENV_APPLICATION_NAME=my-app
-APP_ENV_APPLICATION_TIMEZONE=UTC
-
-# SERVER
-APP_ENV_SERVER_HOST=0.0.0.0
-APP_ENV_SERVER_PORT=3000
-APP_ENV_SERVER_BASE_PATH=/api
-
-# DATABASE
-APP_ENV_POSTGRES_HOST=localhost
-APP_ENV_POSTGRES_PORT=5432
-APP_ENV_POSTGRES_USERNAME=postgres
-APP_ENV_POSTGRES_PASSWORD=
-APP_ENV_POSTGRES_DATABASE=
-
-# AUTHENTICATION (convention for auth component)
-APP_ENV_APPLICATION_SECRET=
-APP_ENV_JWT_SECRET=
-APP_ENV_JWT_EXPIRES_IN=86400
-
-# LOGGING
-APP_ENV_LOGGER_FOLDER_PATH=./logs
-
-# STORAGE (optional convention: MinIO/S3)
-# APP_ENV_MINIO_HOST=localhost
-# APP_ENV_MINIO_API_PORT=9000
-# APP_ENV_MINIO_ACCESS_KEY=
-# APP_ENV_MINIO_SECRET_KEY=
-# APP_ENV_MINIO_USE_SSL=false
-
-# MAIL (optional convention)
-# APP_ENV_MAIL_HOST=smtp.gmail.com
-# APP_ENV_MAIL_PORT=465
-# APP_ENV_MAIL_USER=
-# APP_ENV_MAIL_CLIENT_ID=
-# APP_ENV_MAIL_CLIENT_SECRET=
-# APP_ENV_MAIL_REFRESH_TOKEN=
-```
+> [!WARNING] Setting true keeps the default permissive behavior
+> Set `ALLOW_EMPTY_ENV_VALUE=false` (or another false word) to reject empty values. Add `.env` to `.gitignore` and use a secret manager in production.
 
 ## See also
 
-- [Configuration Reference](./): `EnvironmentKeys` constants and overview
-- [Environment Helper](/extensions/helpers/env/): `AppEnvs` and `Environment` API reference
-- [Secrets Helper](/extensions/helpers/secrets/): `ISecretHelper` and provider APIs
-- [Secrets & Vault Guide](/guides/core-concepts/secrets-vault): setup walkthrough for vault-backed secrets
-- [Secrets & Vault Reference](/references/base/secrets): boot hydration and lease rotation API
-- [DataSources Guide](/guides/core-concepts/persistent/datasources): wiring `APP_ENV_POSTGRES_*` into a DataSource
-- [Logger Debug & Environment Variables](/extensions/helpers/logger/reference/debug-and-env): `DEBUG` gate, color rules, read timing, and `APP_ENV_LOGGER_*` behavior
-- [Redaction](/extensions/helpers/redaction/): secret masking (`APP_ENV_LOGGER_DO_REDACT`) and string truncation (`APP_ENV_LOGGER_MAX_STRING_LENGTH`)
-- [Logger Reference](/extensions/helpers/logger/reference): transports, formatting, and provider reference
+- [Configuration Reference](./) - `EnvironmentKeys` split (read vs convention)
+- [Secrets & Vault Guide](/guides/core-concepts/secrets-vault) - Vault setup and helper usage
+- [Secrets & Vault Reference](/references/base/secrets) - Boot hydration and option tables

@@ -5,7 +5,7 @@ description: Complete reference documentation for the IGNIS framework
 
 # API Reference
 
-Complete reference documentation for the IGNIS framework. Find API docs, type definitions, and usage examples for every class, component, and utility in the framework.
+Find API docs, type definitions, and usage examples for every class, component, and utility in IGNIS.
 
 <div class="guide-cards">
 
@@ -111,11 +111,11 @@ Complete reference documentation for the IGNIS framework. Find API docs, type de
 </div>
 
 > [!TIP] Looking for tutorials?
-> Check out the [Getting Started Guide](/guides/) for step-by-step tutorials and the [Core Concepts](/guides/core-concepts/application/) for architectural explanations.
+> Start with the [Getting Started Guide](/guides/) or [Core Concepts](/guides/core-concepts/application/).
 
-## Quick Examples
+## Quick example
 
-Define a REST controller:
+Define a REST controller. This route omits `authenticate`, so anyone can call it without signing in:
 
 ```typescript
 import { z } from '@hono/zod-openapi';
@@ -126,7 +126,7 @@ import { HTTP } from '@venizia/ignis-helpers';
 const UserRoutes = {
   GET_BY_ID: {
     path: '/{id}',
-    method: 'get',
+    method: HTTP.Methods.GET,
     request: { params: z.object({ id: z.string() }) },
     responses: OpenAPIResponse.json({
       schema: z.object({ id: z.string() }),
@@ -151,67 +151,11 @@ class UserController extends BaseRESTController {
 }
 ```
 
-Query with a repository:
+> [!WARNING] Import Container from @venizia/ignis
+> Always import `Container` from `@venizia/ignis` (or `@venizia/ignis-kernel`), not `@venizia/ignis-inversion`. The IGNIS subclass binds `MetadataRegistry.getInstance()`, so metadata from `@inject`, `@service`, and `@controller` resolves properly.
 
-```typescript
-const users = await userRepository.find({
-  filter: {
-    where: { isActive: true },
-    order: ['createdAt DESC'],
-    limit: 10,
-  },
-});
-```
+## See also
 
-Schedule a job:
-
-```typescript
-import { CronHelper } from '@venizia/ignis-helpers/cron';
-
-CronHelper.newInstance({
-  cronTime: '0 * * * *',
-  onTick: async () => {
-    await cleanupExpiredSessions();
-  },
-}).start();
-```
-
-## Common Imports
-
-```typescript
-// Core framework (includes the IGNIS DI Container)
-import {
-  BaseApplication,
-  BaseRESTController,
-  BaseGRPCController,
-  BaseService,
-  Container,
-  controller,
-  get,
-  post,
-  put,
-  del,
-  rpc,
-  unary,
-  serverStream,
-  inject,
-} from '@venizia/ignis';
-import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
-
-// Helpers
-import {
-  LoggerFactory,
-  RedisSingleHelper,
-  SequentialQueueHelper,
-} from '@venizia/ignis-helpers';
-```
-
-> [!WARNING] Import `Container` from `@venizia/ignis`
-> Always import `Container` from `@venizia/ignis` (or `@venizia/ignis-kernel`), not `@venizia/ignis-inversion`. The IGNIS `Container` subclass binds `MetadataRegistry.getInstance()`, so metadata written by `@inject`, `@service`, and `@controller` is read back correctly.
-
-## See Also
-
-- [Getting Started](/guides/) - New to IGNIS? Start here.
-- [Core Concepts](/guides/core-concepts/application/) - Deep dive into architecture.
-- [Best Practices](/best-practices/) - Production patterns.
-- [Changelogs](/changelogs/) - Version history.
+- [Quick Reference](./quick-reference) - Core patterns, surprises, and defaults on one page
+- [Getting Started](/guides/) - Step-by-step tutorials
+- [Best Practices](/best-practices/) - Production patterns
