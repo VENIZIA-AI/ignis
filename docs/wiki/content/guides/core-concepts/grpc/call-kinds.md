@@ -20,6 +20,13 @@ Declare only the `{ request, context, rpc }` fields you read. Boot fails if a me
 
 Returning a non-iterable from `@serverStream` or `@bidiStream` fails with `internal`; throwing after yielding ends the stream with that [gRPC code](/guides/core-concepts/grpc/errors). Streams cap each message at `limits.maxMessageSize` (5 MiB default), not total message count, so bound memory yourself. Bidi needs the [native gRPC port](/guides/core-concepts/grpc/ports#turn-on-the-native-grpc-port).
 
+This controller extends the service of [Build a gRPC service](/guides/core-concepts/grpc/build-a-service). Add two RPCs to its `.proto` and generate again:
+
+```protobuf
+rpc Collect(stream SayHelloRequest) returns (SayHelloResponse);
+rpc Chat(stream SayHelloRequest) returns (stream SayHelloResponse);
+```
+
 ```typescript
 import { create } from '@bufbuild/protobuf';
 import type { HandlerContext } from '@connectrpc/connect';
