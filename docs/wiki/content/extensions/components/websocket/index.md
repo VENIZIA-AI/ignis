@@ -1,131 +1,89 @@
 ---
 title: WebSocket Component
-description: Wires WebSocketServerHelper into the running Bun server, with Redis Pub/Sub scaling and post-connection authentication
+description: Wire a Bun-native WebSocket server with post-connection authentication and Redis Pub/Sub scaling into an IGNIS application.
 difficulty: intermediate
 ---
 
 # WebSocket Component
 
-`WebSocketComponent` registers a Bun-native WebSocket server on your application by creating and binding a [`WebSocketServerHelper`](/extensions/helpers/websocket/) once the HTTP server is listening.
+**How do you add real-time WebSockets to an IGNIS app without wiring Bun's server upgrade hooks and Redis fan-out by hand?** `WebSocketComponent` creates and binds a [`WebSocketServerHelper`](/extensions/helpers/websocket/) once your HTTP server is listening, then routes upgrade traffic to it automatically.
 
-> [!IMPORTANT]
-> IGNIS runs on Bun >= 1.5 only. `start()` throws on any other runtime.
+Picture a reception desk at a building entrance. Visitors walk in through the WebSocket door, present credentials with an `authenticate` message, and enter only the rooms they are cleared for. Without this component, you have to hook into Bun's `fetch` handler, reload the server post-start, and coordinate Redis shutdown yourself.
 
-## In one example
+> [!IMPORTANT] Runtime and dependency requirements
+> IGNIS requires Bun >= 1.5 (`ServerApplication.start()` throws on any other runtime). Install the optional `ioredis` (`^6.0.0`) peer dependency for the required Redis connection.
+
+`WebSocketComponent` and `WebSocketBindingKeys` are exported only from `@venizia/ignis/websocket`, never from the `@venizia/ignis` root barrel.
+
+## Minimal setup
+
+Bind a Redis helper (`REDIS_CONNECTION`) and an authentication callback (`AUTHENTICATE_HANDLER`) in `preConfigure()`, then register `WebSocketComponent`. Binding `AUTH_SCHEMA` validates incoming auth data before your callback runs.
 
 ```typescript
-import { BaseApplication } from '@venizia/ignis';
-import { WebSocketComponent, WebSocketBindingKeys } from '@venizia/ignis/websocket';
-import { RedisSingleHelper, TWebSocketAuthenticateFn, TValueOrPromise } from '@venizia/ignis-helpers';
+// src/application.ts
+import { z } from '@hono/zod-openapi';
+import { BaseApplication, type TValueOrPromise } from '@venizia/ignis';
+import {
+  AppEnvs,
+  RedisSingleHelper,
+  type TWebSocketAuthenticateFn,
+} from '@venizia/ignis-helpers';
+import { WebSocketBindingKeys, WebSocketComponent } from '@venizia/ignis/websocket';
+
+const AuthPayloadSchema = z.object({
+  token: z.string().min(1),
+});
+
+async function verifySessionToken(opts: { token: string }): Promise<{ id: string } | null> {
+  // Put your JWT or session lookup here. Until then every token is refused.
+  return null;
+}
 
 export class Application extends BaseApplication {
   preConfigure(): TValueOrPromise<void> {
-    // 1. Redis connection (required, used for cross-instance Pub/Sub)
     this.bind({ key: WebSocketBindingKeys.REDIS_CONNECTION }).toValue(
-      new RedisSingleHelper({ name: 'websocket-redis', host: 'localhost', port: 6379, autoConnect: false }),
+      new RedisSingleHelper({
+        name: 'websocket-redis',
+        host: AppEnvs.getRequired('APP_ENV_REDIS_HOST'),
+        password: AppEnvs.getRequired('APP_ENV_REDIS_PASSWORD'),
+        autoConnect: false,
+      }),
     );
 
-    // 2. Authenticate handler (required, decides accept/reject per client)
-    const authenticateFn: TWebSocketAuthenticateFn = async data => {
+    this.bind({ key: WebSocketBindingKeys.AUTH_SCHEMA }).toValue(AuthPayloadSchema);
+
+    const authenticateFn: TWebSocketAuthenticateFn = async (data) => {
       if (typeof data.token !== 'string') {
         return null;
       }
 
-      const user = await verifyJWT(data.token);
+      const user = await verifySessionToken({ token: data.token });
       return user ? { userId: user.id } : null;
     };
     this.bind({ key: WebSocketBindingKeys.AUTHENTICATE_HANDLER }).toValue(authenticateFn);
 
-    // 3. Register (binding() validates the two bindings above and defers the rest)
     this.component(WebSocketComponent);
   }
 }
 ```
 
-`WebSocketComponent` and `WebSocketBindingKeys` come from the `@venizia/ignis/websocket` subpath. They are **not** exported from the `@venizia/ignis` root barrel. Helper types (`TWebSocketAuthenticateFn`, `WebSocketServerHelper`, `WebSocketEmitter`, `WebSocketDefaults`, ...) come from `@venizia/ignis-helpers`.
+Defaults and open edges to watch:
 
-## How it works
+- **Upgrades accept any origin and skip HTTP middleware.** Any caller can upgrade at `/ws`; access control runs post-connect in `AUTHENTICATE_HANDLER`. Clients that do not authenticate within `authTimeout` (5 s) close with code `4001`.
+- **`AUTH_SCHEMA` is optional.** Omitting it passes the raw JSON object (`Record<string, unknown>`) to `AUTHENTICATE_HANDLER`. Non-object auth payloads always fail with code `4003`.
+- **All client room joins are rejected by default.** Without `VALIDATE_ROOM_HANDLER`, every `{ event: 'join' }` request is silently rejected.
+- **Encryption is off by default (`requireEncryption: false`).** Enabling it requires `HANDSHAKE_HANDLER`; missing it is not checked at boot and closes every client with code `4004` at runtime.
+- **Default limits and timeouts.** Bun `maxPayloadSize` is 128 KB and `idleTimeout` is 60 s; app `heartbeatInterval` is 30 s and `heartbeatTimeout` is 90 s (closes with `4002`).
+- **`WEBSOCKET_INSTANCE` is bound after startup.** Resolve it lazily inside services and controllers; never `@inject` it in a constructor.
 
-- **Two-phase startup solves a timing problem.** `binding()` runs during `initialize()`, before any Bun server exists. It validates bindings and registers a post-start hook. The actual `WebSocketServerHelper` is only constructed once `executePostStartHooks()` runs, after `Bun.serve()` has produced a live server instance.
-- **Two bindings gate startup.** `REDIS_CONNECTION` and `AUTHENTICATE_HANDLER` are both required. `REDIS_CONNECTION` must be a Redis helper (it passes `AbstractRedisHelper.isRedisHelper`). `binding()` throws synchronously if either is missing or the wrong type - before the post-start hook is even registered.
-- **The runtime is checked first.** `start()` throws `IGNIS requires Bun >= 1.5` on any other runtime, so a misconfigured app fails at startup, not on first connection.
-- **The instance appears only after start.** The post-start hook binds the configured helper to `WebSocketBindingKeys.WEBSOCKET_INSTANCE`. It does not exist during DI construction. Inject it lazily from a service or controller, never via `@inject` in a constructor.
-- **A custom `fetch` handler splits traffic.** After the post-start hook runs, `server.reload()` swaps in a new handler. It routes WebSocket upgrade requests - `GET <path>` with an `Upgrade: websocket` header - to Bun's native handler.
-  - Everything else goes to the existing Hono server, unchanged.
+## How startup and shutdown connect
 
-## Common tasks
-
-### Customize the server path, rooms, and heartbeat
-
-Bind a partial options object to `SERVER_OPTIONS` before registering the component. Unset fields fall back to `WebSocketDefaults`.
-
-```typescript
-this.bind({ key: WebSocketBindingKeys.SERVER_OPTIONS }).toValue({
-  path: '/realtime',
-  defaultRooms: ['general', 'announcements'],
-  heartbeatInterval: { value: 20, unit: DurationUnits.SECOND },
-  heartbeatTimeout: { value: 60, unit: DurationUnits.SECOND },
-});
-```
-
-### Add optional lifecycle callbacks
-
-`VALIDATE_ROOM_HANDLER`, `CLIENT_CONNECTED_HANDLER`, `CLIENT_DISCONNECTED_HANDLER`, and `MESSAGE_HANDLER` are all optional bindings.
-
-```typescript
-this.bind({ key: WebSocketBindingKeys.VALIDATE_ROOM_HANDLER }).toValue(
-  ({ rooms }: { rooms: string[] }) => rooms.filter(room => room.startsWith('public-')),
-);
-```
-
-> [!WARNING]
-> Without `VALIDATE_ROOM_HANDLER` bound, **every** client `join` request is rejected.
-
-### Inject the running instance in a service
-
-`WEBSOCKET_INSTANCE` is bound after the server starts, so resolve it lazily rather than through the constructor.
-
-```typescript
-private get ws(): WebSocketServerHelper {
-  return this.application.get<WebSocketServerHelper>({
-    key: WebSocketBindingKeys.WEBSOCKET_INSTANCE,
-  });
-}
-```
-
-### Send from a process with no WebSocket server
-
-Background workers, cron jobs, and other microservices use the standalone `WebSocketEmitter` - it uses the same Redis connection with no local server required.
-
-```typescript
-import { WebSocketEmitter } from '@venizia/ignis-helpers';
-
-const emitter = new WebSocketEmitter({ redisConnection: redisHelper });
-await emitter.configure();
-await emitter.toRoom({ room: 'dashboard-viewers', event: 'data:update', data: { cpu: 42 } });
-```
-
-### Require encrypted sessions
-
-Set `requireEncryption: true` and bind a `HANDSHAKE_HANDLER`. It becomes required the moment encryption is turned on.
-
-```typescript
-this.bind({ key: WebSocketBindingKeys.SERVER_OPTIONS }).toValue({ requireEncryption: true });
-this.bind({ key: WebSocketBindingKeys.HANDSHAKE_HANDLER }).toValue(handshakeFn);
-```
+- **Two-phase boot.** `binding()` validates `REDIS_CONNECTION` and `AUTHENTICATE_HANDLER` during `initialize()`, then registers the `websocket-initialize` post-start hook.
+- **Live server reload.** After `Bun.serve()` starts, the post-start hook configures `WebSocketServerHelper`, binds `WEBSOCKET_INSTANCE`, and calls `server.reload()` to route upgrade requests on `path` to Bun's WebSocket handler while forwarding all other traffic to Hono.
+- **Automatic shutdown.** A `websocket-shutdown` post-stop hook closes sockets with code `1001` and quits Redis during `stop()`.
 
 ## See also
 
-- [Usage & Examples](./usage) - injecting the helper, `WebSocketEmitter`, wire protocol, client tracking, delivery strategy
-- [Full Reference](./api) - lifecycle diagram, binding keys, configuration options, `WebSocketEmitter` API, internals
-- [Error Reference](./errors) - error conditions and troubleshooting
-- [WebSocketServerHelper](/extensions/helpers/websocket/) - the helper this component wires in
-- [Socket.IO Component](../socket-io/) - the Socket.IO alternative
-- [Bun WebSocket Documentation](https://bun.sh/docs/api/websockets) - official Bun WebSocket API reference
-
-**Files:**
-
-- [`packages/core-server/src/components/websocket/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/websocket/component.ts) - `WebSocketComponent`
-- [`packages/core-server/src/components/websocket/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/websocket/common/keys.ts) - `WebSocketBindingKeys`
-- [`packages/core-server/src/components/websocket/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/websocket/common/types.ts) - `IServerOptions`, `DEFAULT_SERVER_OPTIONS`
-- [`packages/core-server/src/components/websocket/handlers/bun.handler.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/websocket/handlers/bun.handler.ts) - `WebSocketBunHandler`
+- [Usage & Examples](./usage) - lazy service injection, `WebSocketEmitter`, client flow, and encryption
+- [Reference](./api) - binding keys, `IServerOptions`, boot lifecycle, and upgrade routing
+- [Errors](./errors) - startup errors, close codes, silent drops, and troubleshooting

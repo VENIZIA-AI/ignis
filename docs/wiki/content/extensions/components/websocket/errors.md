@@ -1,126 +1,62 @@
 ---
-title: WebSocket Component - Error Reference
-description: Error conditions, close codes, and troubleshooting for the WebSocket component
+title: WebSocket Errors
+description: Startup errors, protocol error events, WebSocket close codes, silent drops, and troubleshooting for WebSocketComponent and WebSocketServerHelper.
 difficulty: intermediate
 ---
 
-# Error Reference
+# WebSocket Errors
 
-Every error condition the WebSocket component and helper can raise, plus fixes for the ones you'll actually hit.
+Reference for every error, close code, and silent drop across `WebSocketComponent`, `WebSocketServerHelper`, and `WebSocketEmitter`. `getError()` defaults to status `400` unless noted.
 
-## Error conditions
+## Startup and configuration errors
 
-| Error Message / Close Code | Trigger | Event Type |
-|---------------------------|---------|------------|
-| `"Invalid message format"` | Client sent non-JSON data | `error` event |
-| `"Already authenticated"` | Client sent `authenticate` while state was not `UNAUTHORIZED` | `error` event |
-| `"Not authenticated"` | Client sent a non-`authenticate`, non-`heartbeat` event while unauthenticated | `error` event |
-| `"Authentication failed"` | The data is not an object, `AUTH_SCHEMA` refused it, or `authenticate.fn` returned `null`/`false` | `error` event + close `4003` |
-| `"Authentication error"` | `authenticate.fn` threw | `error` event + close `4003` |
-| `"Encryption handshake failed"` | `handshake.fn` returned `null`/`false` | `error` event + close `4004` |
-| Close `4004` (no error event) | `requireEncryption: true` but no `handshake.fn` configured | close `4004` only |
-| Close `4001` | Auth timeout - no `authenticate` sent within `authTimeout` | close `4001` only |
-| Close `4001` | Auth in-progress timeout - `authenticate.fn`/`handshake.fn` slower than `authTimeout * 3` | close `4001` only |
-| Close `4002` | Heartbeat timeout - no messages within `heartbeatTimeout` | close `4002` only |
-| Close `1001` | Server shutdown (`wsHelper.shutdown()`) | close `1001` only |
-| `"Invalid redis connection!"` | Constructor: `redisConnection` is falsy | thrown `Error` (startup) |
-| `"WebSocket upgrade failed"` | `server.upgrade()` returned `false` | HTTP `500` response |
+| Message | Status | Source | Fix |
+|---|---|---|---|
+| `IGNIS requires Bun >= 1.5 (running on <runtime>)` | 400 | `ServerApplication.start()` | Run on Bun >= 1.5 |
+| `[binding] Invalid application to bind WebSocketComponent` | 500 | `WebSocketComponent.binding()` | Pass a valid application instance |
+| `[WebSocketComponent][resolveBindings] Invalid instance of redisConnection \| Please init connection with RedisSingleHelper (single), RedisClusterHelper (cluster), or RedisSentinelHelper (sentinel)!` | 400 | `WebSocketComponent` | Bind a concrete Redis helper, not a raw `ioredis` client |
+| `[WebSocketComponent] Invalid authenticateFn to setup WebSocket server!` | 400 | `WebSocketComponent` | Bind a function to `WebSocketBindingKeys.AUTHENTICATE_HANDLER` |
+| `[WebSocketComponent] Bun server instance not available!` | 400 | `WebSocketComponent` | Ensure `start()` creates the Bun server before post-start hooks run |
+| `[WebSocketServerHelper] Invalid redis connection!` | 500 | `WebSocketServerHelper` | Pass a valid `IRedisHelper` in `redisConnection` |
+| `[WebSocketEmitter] Invalid redis connection!` | 500 | `WebSocketEmitter` | Pass a valid `IRedisHelper` in `redisConnection` |
+| `Redis client did not become ready within <ms>ms (status: <status>)` | 500 | `configure()` | Verify Redis reachability, topology, and credentials (30 s timeout) |
+| `[DurationMultipliers.requireMilliseconds] <name> must be ...` | 400 | Constructor / `getBunWebSocketHandler()` | Pass a non-negative `IDuration` for `authTimeout`, `heartbeatInterval`, `heartbeatTimeout`, or `serverOptions.idleTimeout` |
+| `[SizeMultipliers.requireBytes] <name> must be ...` | 400 | `getBunWebSocketHandler()` | Pass a non-negative `ISize` for `serverOptions.maxPayloadSize` or `serverOptions.backpressureLimit` |
+| `WebSocket upgrade failed` | 500 (HTTP) | `WebSocketBunHandler` | `server.upgrade()` returned `false` |
 
-### Component-level errors
+## Protocol error events and close codes
 
-| Method | Condition | Error Message |
-|--------|-----------|---------------|
-| `binding()` | `application` is falsy | `"[binding] Invalid application to bind WebSocketComponent"` |
-| `resolveBindings()` | `REDIS_CONNECTION` fails `AbstractRedisHelper.isRedisHelper()` | `"[WebSocketComponent][resolveBindings] Invalid instance of redisConnection ..."` |
-| `resolveBindings()` | `AUTHENTICATE_HANDLER` is falsy | `"[WebSocketComponent] Invalid authenticateFn to setup WebSocket server!"` |
-| `registerBunHook()` | Bun server instance not available | `"[WebSocketComponent] Bun server instance not available!"` |
+| Event or close code | Trigger | Socket action |
+|---|---|---|
+| `error`: `"Invalid message format"` | Non-JSON frame | Stays open |
+| `error`: `"Already authenticated"` | `authenticate` received when state is not `unauthorized` | Stays open |
+| `error`: `"Not authenticated"` | Any event other than `authenticate` or `heartbeat` before authentication completes | Stays open |
+| `error`: `"Authentication failed"` | Auth `data` is not a plain object, `authenticate.schema` rejected it, or `authenticate.fn` returned `null`/`false` | Closes `4003` (`Authentication failed`) |
+| `error`: `"Authentication error"` | `authenticate.fn` or `handshake.fn` threw or rejected | Closes `4003` (`Authentication failed`) |
+| `error`: `"Encryption handshake failed"` | `handshake.fn` returned `null`/`false` | Closes `4004` (`Encryption required`) |
+| Close `4004` (`Encryption required`) | `requireEncryption: true` with no `handshake.fn` | Closes `4004` (no `error` event) |
+| Close `4001` (`Authentication timeout`) | No `authenticate` within `authTimeout`, or auth/handshake past `authTimeout * 3` | Closes `4001` (no `error` event) |
+| Close `4002` (`Heartbeat timeout`) | Authenticated client silent past `heartbeatTimeout` | Closes `4002` (no `error` event) |
+| Close `1001` (`Server shutting down`) | `wsHelper.shutdown()` | Closes `1001` (no `error` event) |
+
+## Silent drops and non-throwing failures
+
+- **Non-object JSON or missing `event`.** Valid JSON that is not a plain object (`null`, array, primitive) or lacks a non-empty string `event` is logged and dropped with no `error` event.
+- **Rejected room joins.** Client `{ event: 'join' }` is silently rejected and logged (socket stays open) when every room fails sanitization (must be a non-empty string `<= 256` chars without a `ws:` prefix), `validateRoomFn` is unbound, `validateRoomFn` returns `[]`, or `validateRoomFn` throws.
+- **Invalid room leaves.** `{ event: 'leave' }` ignores rooms not in `client.rooms`.
+- **Unbound `messageHandler`.** Events other than `authenticate`, `heartbeat`, `join`, and `leave` are logged at `debug` and dropped.
+- **Hook and transformer exceptions.** Throws or rejections in `clientConnectedFn`, `clientDisconnectedFn`, `messageHandler`, and `outboundTransformer` are caught and logged; a failing transformer drops that message.
+- **Invalid `send()` arguments.** Falsy `payload`, empty `topic`, or `data === undefined` returns silently.
 
 ## Troubleshooting
 
-### "WebSocket not initialized"
-
-- **Cause:** `WebSocketServerHelper` was accessed before the server started - for example during DI construction.
-- **Fix:** Use the lazy getter pattern from [Usage & Examples](./usage). Never `@inject` `WEBSOCKET_INSTANCE` in a constructor - it does not exist yet at that point.
-
-### "Invalid instance of redisConnection"
-
-- **Cause:** The value bound to `REDIS_CONNECTION` is not a Redis helper (it fails `AbstractRedisHelper.isRedisHelper`). It is not a `RedisSingleHelper`, `RedisClusterHelper`, or `RedisSentinelHelper`.
-- **Fix:** Bind one of the concrete topology helpers, not a raw `ioredis` client.
-
-```typescript
-import { WebSocketBindingKeys } from '@venizia/ignis/websocket';
-
-// Correct
-this.bind({ key: WebSocketBindingKeys.REDIS_CONNECTION })
-  .toValue(new RedisSingleHelper({ name: 'websocket', host, port, password }));
-
-// Wrong: raw ioredis client, not a Redis helper
-this.bind({ key: WebSocketBindingKeys.REDIS_CONNECTION }).toValue(new Redis(6379));
-```
-
-### "Invalid authenticateFn to setup WebSocket server!"
-
-- **Cause:** No function bound to `AUTHENTICATE_HANDLER`, or it was bound as `null`.
-- **Fix:** Bind a valid authentication function before registering the component.
-
-```typescript
-import { WebSocketBindingKeys } from '@venizia/ignis/websocket';
-
-this.bind<TWebSocketAuthenticateFn>({ key: WebSocketBindingKeys.AUTHENTICATE_HANDLER }).toValue(
-  async data => {
-    if (typeof data.token !== 'string') {
-      return null;
-    }
-
-    const user = await verifyJWT(data.token);
-    return user ? { userId: user.id } : null;
-  },
-);
-```
-
-### "Bun server instance not available!"
-
-- **Cause:** The post-start hook ran but could not obtain the Bun server instance - typically the server failed to start.
-- **Fix:** Check server startup logs. Confirm `start()` completes successfully before post-start hooks run.
-
-### WebSocket connects but no messages arrive
-
-- **Cause:** The client never sent `{ event: 'authenticate', data: { ... } }`. Unauthenticated clients are disconnected after `authTimeout` (5s default) and receive only `error` events.
-- **Fix:** Authenticate immediately after the connection opens.
-
-```javascript
-const ws = new WebSocket('wss://example.com/ws');
-
-ws.onopen = () => {
-  ws.send(JSON.stringify({ event: 'authenticate', data: { type: 'Bearer', token: 'your-jwt-token' } }));
-};
-
-ws.onmessage = event => {
-  const msg = JSON.parse(event.data);
-  if (msg.event === 'connected') {
-    console.log('Authenticated! Client ID:', msg.data.id);
-  }
-};
-```
-
-### Client disconnected with code 4002
-
-- **Cause:** No message (including `heartbeat`) arrived within `heartbeatTimeout` (90s default).
-- **Fix:** Send a heartbeat on an interval shorter than the timeout.
-
-```javascript
-setInterval(() => {
-  if (ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ event: 'heartbeat' }));
-  }
-}, 30000);
-```
+- **`"WebSocket not initialized"` in a service:** Never `@inject` `WEBSOCKET_INSTANCE` in a constructor; use the lazy getter in [Usage & Examples](./usage#inject-the-helper-lazily-in-a-service).
+- **Immediate disconnect with code `4001`:** The server sends nothing after upgrade. Send `{ event: 'authenticate', data: { ... } }` inside `onopen`, or raise `authTimeout` on `WebSocketServerHelper`.
+- **Disconnect after 90 s with code `4002`:** Bun transport pings (`sendPings: true`) do not refresh app `lastActivity`. Send `{ event: 'heartbeat' }` faster than `heartbeatTimeout`.
+- **`send()` delivers locally only:** Await `configure()` before serving traffic, match your Redis helper to your Redis topology, and allow `SUBSCRIBE`/`PSUBSCRIBE` in Redis ACLs.
 
 ## See also
 
-- [Overview](./) - quick start, imports, common configuration tasks
-- [Usage & Examples](./usage) - injecting the helper, `WebSocketEmitter`, wire protocol, client tracking, delivery strategy
-- [Full Reference](./api) - binding keys, configuration options, `WebSocketEmitter` API, internals
-- [WebSocketServerHelper](/extensions/helpers/websocket/) - helper API documentation
-- [Socket.IO Component](../socket-io/) - the Socket.IO alternative
-- [Bun WebSocket Documentation](https://bun.sh/docs/api/websockets) - official Bun WebSocket API reference
+- [Usage & Examples](./usage) - lazy injection, client flow, and encryption
+- [Component Reference](./api) - binding keys and `IServerOptions`
+- [WebSocket Helper Reference](/extensions/helpers/websocket/api) - full helper API and constants

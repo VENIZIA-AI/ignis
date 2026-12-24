@@ -1,37 +1,80 @@
 ---
 title: WebSocket
-description: Bun-native WebSocket server and Redis-backed emitter for real-time communication
+description: Standalone Bun-native WebSocket server helper and Redis-backed emitter for real-time messaging across instances.
 difficulty: intermediate
 ---
 
 # WebSocket
 
-A Bun-native WebSocket server with post-connection authentication, rooms, heartbeat, and Redis Pub/Sub for horizontal scaling. A Redis-only emitter sends to it from other processes that run no server of their own.
+**Running a standalone Bun server without `WebSocketComponent`, or pushing WebSocket events from a worker process?** `@venizia/ignis-helpers` exports `WebSocketServerHelper` for Bun-native WebSockets with post-connection auth, rooms, heartbeats, and Redis Pub/Sub scaling, plus `WebSocketEmitter` for Redis-only publishing from processes with no server of their own.
 
-This helper is the raw class: construct it and wire it into your own server yourself. Need it inside an IGNIS app instead? [`WebSocketComponent`](/extensions/components/websocket/) does that wiring for you. It creates and binds the helper through DI once your app's Bun server is listening.
+Think of `WebSocketServerHelper` as a switchboard wired directly into `Bun.serve()`, and `WebSocketEmitter` as a walkie-talkie calling into that switchboard over Redis from any worker or cron job. Inside a full IGNIS app, use [`WebSocketComponent`](/extensions/components/websocket/) instead to automate DI binding, post-start reload, and graceful shutdown.
 
-> [!IMPORTANT]
-> IGNIS runs on Bun >= 1.5 only. `WebSocketServerHelper` uses Bun's native WebSocket API.
+> [!IMPORTANT] Runtime and dependency requirements
+> `WebSocketServerHelper` requires Bun >= 1.5. Both classes require the optional `ioredis` (`^6.0.0`) peer dependency via an `IRedisHelper` instance.
 
-## In one example
+## Quick start
 
-The smallest working server: authenticate, then send.
+Construct `WebSocketServerHelper`, await `configure()`, and attach `getBunWebSocketHandler()` to your `Bun.serve()` server:
 
 ```typescript
-import { WebSocketServerHelper } from '@venizia/ignis-helpers';
-import { z } from '@hono/zod-openapi';
+import {
+  AppEnvs,
+  type IWebSocketData,
+  RedisSingleHelper,
+  UUIDHelper,
+  WebSocketDefaults,
+  WebSocketServerHelper,
+} from '@venizia/ignis-helpers';
+import { z } from 'zod';
 
-const AuthDataSchema = z.object({ token: z.string() });
+const AuthDataSchema = z.object({
+  token: z.string().min(1),
+});
+
+async function verifySessionToken(opts: { token: string }): Promise<{ id: string } | null> {
+  // Put your JWT or session lookup here. Until then every token is refused.
+  return null;
+}
+
+const redis = new RedisSingleHelper({
+  name: 'ws-redis',
+  host: AppEnvs.getRequired('APP_ENV_REDIS_HOST'),
+  password: AppEnvs.getRequired('APP_ENV_REDIS_PASSWORD'),
+  autoConnect: false,
+});
+
+const fetchHandler = (req: Request, server: Bun.Server<IWebSocketData>) => {
+  const url = new URL(req.url);
+  const isUpgrade = req.headers.get('upgrade')?.toLowerCase() === 'websocket';
+
+  if (isUpgrade && url.pathname === WebSocketDefaults.PATH) {
+    const upgraded = server.upgrade(req, {
+      data: { clientId: UUIDHelper.getInstance().v4() },
+    });
+    return upgraded ? undefined : new Response('WebSocket upgrade failed', { status: 500 });
+  }
+
+  return new Response('Not found', { status: 404 });
+};
+
+const bunServer = Bun.serve<IWebSocketData>({
+  port: 3000,
+  fetch: fetchHandler,
+  websocket: {
+    message() {},
+  },
+});
 
 const helper = new WebSocketServerHelper({
   identifier: 'my-ws-server',
-  server: bunServer, // Bun.Server
-  redisConnection: redis, // IRedisHelper
+  server: bunServer,
+  redisConnection: redis,
   authenticate: {
-    schema: AuthDataSchema, // data the schema refuses never reaches fn
-    fn: async data => {
-      const user = await verifyJWT(data.token);
-      return user ? { userId: user.id } : null; // null rejects
+    schema: AuthDataSchema,
+    fn: async (data) => {
+      const user = await verifySessionToken({ token: data.token });
+      return user ? { userId: user.id } : null;
     },
   },
 });
@@ -39,106 +82,77 @@ const helper = new WebSocketServerHelper({
 await helper.configure();
 
 bunServer.reload({
-  fetch: myFetchHandler,
+  fetch: fetchHandler,
   websocket: helper.getBunWebSocketHandler(),
 });
 ```
 
-A client connects, then authenticates before it can send or receive anything else:
+Defaults and open edges to watch:
 
-```javascript
-const ws = new WebSocket('wss://example.com/ws');
-ws.onopen = () => ws.send(JSON.stringify({ event: 'authenticate', data: { token: '...' } }));
-```
+- **Upgrade always succeeds; auth runs post-connect.** Clients start `unauthorized` and close with `4001` if they do not send `{ event: 'authenticate', data: { ... } }` within `authTimeout` (5 s). `authenticate.schema` is optional (omitting it passes the raw object as `Record<string, unknown>`); non-object payloads fail with `4003`.
+- **All client room joins are rejected without `validateRoomFn`.** Supply `validateRoomFn` to allow `{ event: 'join' }`.
+- **Default rooms, payload limit, and heartbeats.** Authenticated clients auto-join `['ws-default', 'ws-notification']` plus their own `clientId` room. Bun `maxPayloadSize` is 128 KB, `idleTimeout` is 60 s, and `sendPings` is `true`; app `heartbeatInterval` is 30 s and `heartbeatTimeout` is 90 s (Bun transport pings do not satisfy app heartbeats).
+- **Local vs cross-instance delivery:**
 
-## How it works
+| Tier | Methods | Reach |
+|---|---|---|
+| Local only | `sendToClient`, `sendToUser`, `sendToRoom`, `broadcast` | Current process (uses Bun O(1) `server.publish()` when possible) |
+| Cross-instance | `send()`, `WebSocketEmitter` | All server instances via Redis Pub/Sub |
 
-- **Every connection starts unauthenticated.** The WebSocket upgrade always succeeds, and the client starts as `UNAUTHORIZED`. It must send `{ event: 'authenticate' }` within `authTimeout` (5s default) or get closed with code `4001`.
-- **`authenticate.fn` decides accept or reject.** It receives the message's `data` when that is an object, checked by [`authenticate.schema`](./api#authentication-data) if you give one. On success the client is indexed by `userId`, joins `defaultRooms`, and moves to `AUTHENTICATED`.
-- **Delivery has two tiers** - local-only fan-out on this process, or a Redis Pub/Sub layer that also reaches other server instances:
-
-| Tier | Methods | Reach | Mechanism |
-|------|---------|-------|-----------|
-| Local-only | `sendToClient`, `sendToUser`, `sendToRoom`, `broadcast` | Clients connected to this process | Bun's native `server.publish()` - O(1) fan-out when possible |
-| Cross-instance | `send()`, `WebSocketEmitter` | Clients on any server instance | Redis Pub/Sub, via the server's duplicated `redisPub`/`redisSub` connections |
-
-- **Application liveness is passive.** Clients must periodically send `{ event: 'heartbeat' }`. A sweep every `heartbeatInterval` (30s) closes anyone silent for longer than `heartbeatTimeout` (90s) with code `4002`. Bun still sends transport-level pings underneath, because the helper defaults `sendPings` to `true`. Those pings keep the socket open; they do not satisfy the application heartbeat.
-- **Encryption is opt-in per client.** An `outboundTransformer` callback intercepts every outbound message before `socket.send()`, for clients that completed the handshake.
-- **Configuring a transformer changes delivery for everyone.** `sendToRoom` and `broadcast` check whether an `outboundTransformer` is set at all, not whether any client is encrypted. With one set, both stop using Bun's O(1) native `publish()` and iterate every member of the room, or every authenticated client, with concurrency capped by `encryptedBatchLimit`. Each send then applies the transformer only to the clients that are actually encrypted.
+- **Setting `outboundTransformer` disables native fan-out for everyone.** `sendToRoom()` and `broadcast()` iterate clients in JavaScript (capped at `encryptedBatchLimit`, default `10`) even for non-encrypted clients.
 
 ## Common tasks
 
-### Send to a client, user, or room (same process)
+### Allow room joins and lifecycle callbacks
 
 ```typescript
-helper.sendToClient({ clientId: 'abc-123', event: 'notification', data: { message: 'Hello!' } });
-helper.sendToUser({ userId: 'user-123', event: 'notification', data: { message: 'New message' } });
-helper.sendToRoom({ room: 'ws-notification', event: 'alert', data: { level: 'warning' } });
-```
+import { LoggerFactory, WebSocketServerHelper } from '@venizia/ignis-helpers';
 
-### Send across all server instances
+const logger = LoggerFactory.getLogger(['WebSocketEvents']);
 
-Use `send()` from within the server process, or `WebSocketEmitter` from a process with no WebSocket server (worker, cron job):
-
-```typescript
-helper.send({
-  destination: 'ws-notification',
-  payload: { topic: 'alert', data: { level: 'warning', text: 'CPU high' } },
+const helperWithHooks = new WebSocketServerHelper({
+  identifier: 'rooms-ws',
+  server: bunServer,
+  redisConnection: redis,
+  authenticate: {
+    schema: AuthDataSchema,
+    fn: async (data) => {
+      const user = await verifySessionToken({ token: data.token });
+      return user ? { userId: user.id } : null;
+    },
+  },
+  validateRoomFn: ({ rooms }) => {
+    return rooms.filter((room) => {
+      return room.startsWith('public-');
+    });
+  },
+  clientConnectedFn: ({ clientId, userId }) => {
+    logger.for('onConnect').info('Connected | clientId: %s | userId: %s', clientId, userId);
+  },
+  clientDisconnectedFn: ({ clientId, userId }) => {
+    logger.for('onDisconnect').info('Disconnected | clientId: %s | userId: %s', clientId, userId);
+  },
 });
 ```
+
+### Publish from a worker with `WebSocketEmitter`
 
 ```typescript
 import { WebSocketEmitter } from '@venizia/ignis-helpers';
 
-const emitter = new WebSocketEmitter({ identifier: 'cron-emitter', redisConnection: redis });
+const emitter = new WebSocketEmitter({
+  identifier: 'cron-emitter',
+  redisConnection: redis,
+});
+
 await emitter.configure();
-
+await emitter.toUser({ userId: 'user-1', event: 'alert', data: { level: 'info' } });
 await emitter.toRoom({ room: 'ws-notification', event: 'alert', data: { level: 'critical' } });
-```
-
-### Broadcast to everyone
-
-```typescript
-helper.broadcast({ event: 'system:announcement', data: { text: 'Maintenance in 5 min' } });
-```
-
-### Let clients join rooms
-
-Clients can only join custom rooms when you supply `validateRoomFn`. Without it, every join request is rejected by default:
-
-```typescript
-const helper = new WebSocketServerHelper({
-  // ...
-  validateRoomFn: ({ userId, rooms }) => rooms.filter(room => room.startsWith('public-')),
-});
-```
-
-```javascript
-// Client-side
-ws.send(JSON.stringify({ event: 'join', data: { rooms: ['game-lobby'] } }));
-```
-
-### React to connect and disconnect
-
-```typescript
-const helper = new WebSocketServerHelper({
-  // ...
-  clientConnectedFn: ({ clientId, userId }) => console.log('connected', clientId, userId),
-  clientDisconnectedFn: ({ clientId, userId }) => console.log('disconnected', clientId, userId),
-});
+await emitter.shutdown();
 ```
 
 ## See also
 
-- [Full reference](./api) - every option, method signature, type, and constant
-- [Socket.IO Helper](../socket-io/) - the Socket.IO-based alternative
-- [Redis Helper](../redis/) - `RedisSingleHelper` / `RedisClusterHelper` used for cross-instance messaging
-- [Crypto Helper](../crypto/) - ECDH key exchange for WebSocket encryption
-- [WebSocket Component](/extensions/components/websocket/) - component-level lifecycle integration
-
-**Files:**
-
-- [`packages/helpers/src/modules/socket/websocket/server/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/socket/websocket/server/helper.ts) - `WebSocketServerHelper`
-- [`packages/helpers/src/modules/socket/websocket/emitter/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/socket/websocket/emitter/helper.ts) - `WebSocketEmitter`
-- [`packages/helpers/src/modules/socket/websocket/common/types/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/socket/websocket/common/types) - option and callback types
-- [`packages/helpers/src/modules/socket/websocket/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/socket/websocket/common/constants.ts) - `WebSocketEvents`, `WebSocketChannels`, `WebSocketDefaults`, `WebSocketMessageTypes`, `WebSocketClientStates`
+- [Full Reference](./api) - options, methods, wire protocol, types, and constants
+- [WebSocket Component](/extensions/components/websocket/) - IGNIS component integration
+- [WebSocket Errors](/extensions/components/websocket/errors) - close codes, errors, and troubleshooting
