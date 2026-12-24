@@ -1,333 +1,104 @@
 ---
 title: UID
-description: ID generators - UUIDs, time-sortable Snowflake IDs, short readable IDs, secret tokens and numeric codes
+description: ID generators - UUIDs, Snowflake IDs, short opaque IDs, cryptographic tokens, and numeric codes
 difficulty: beginner
 ---
 
 # UID
 
-Five generators, and they answer different questions.
+Database keys, customer invoice numbers, API keys, and email verification codes all look like "just IDs," yet picking the wrong generator either leaks creation timestamps to strangers or produces guessable credentials. **Which generator matches what an identifier must reveal and protect?**
 
-| Helper | Reads back as | Pick it when |
+Think of these five helpers as five everyday numbers: a warehouse barcode (`SnowflakeUIDHelper`), a coat-check ticket (`OpaqueUIDHelper`), a passport number (`UUIDHelper`), a vault key (`TokenUIDHelper`), and a 6-digit door PIN (`NumericUIDHelper`).
+
+| Helper | Reveals | Pick it when |
 |---|---|---|
-| `SnowflakeUIDHelper` | Timestamp, worker ID, sequence | The ID is a primary key and you want insert order for free |
-| `OpaqueUIDHelper` | Nothing | The ID leaves your system - a human reads it, or a stranger sees it |
-| `UUIDHelper` | The version, and for a v7 the creation time | You want a UUID - a database key, an idempotency key, or a public identifier |
-| `TokenUIDHelper` | Nothing | The value is a **secret** - a verification link, an API key, a session, a password reset |
-| `NumericUIDHelper` | Nothing | A human types it - a one-time code from an email or an app |
+| `UUIDHelper` | Version, and creation time for v7 | Standard UUID database key (`v7`), deterministic key (`v5`), or random public ID (`v4`) |
+| `SnowflakeUIDHelper` | Timestamp, worker ID, sequence | Distributed numeric primary key where you control `workerId` per replica |
+| `OpaqueUIDHelper` | Nothing | Short human-readable reference (invoice, order, ticket) |
+| `TokenUIDHelper` | Nothing | **Secret** value - API key, verification link, session ID, password reset |
+| `NumericUIDHelper` | Nothing | Short numeric code a human types (OTP, email code) |
 
-The rule that separates them: if the value must not be guessable, it is a token. Nothing else here is a secret.
+**Security boundary:** Only `TokenUIDHelper` mints secrets. Never use `UUIDHelper`, `SnowflakeUIDHelper`, `OpaqueUIDHelper`, or `NumericUIDHelper` for authentication tokens or reset links.
 
-A Snowflake ID is transparent by design. `parseId()` gives back the exact millisecond it was minted and the worker that minted it. That is what you want in a log, and what you do not want printed on an invoice a customer keeps.
-
-An opaque ID gives nothing back. You trade the ordering for that, and for a short ID a human can read out loud.
-
-A UUID is what the rest of the world expects in a column, and `UUIDHelper` is the only place IGNIS mints one.
+All random helpers (`UUIDHelper`, `OpaqueUIDHelper`, `TokenUIDHelper`, `NumericUIDHelper`) draw from Web Crypto (`crypto.getRandomValues`, or `crypto.randomUUID` for v4 in secure contexts). They work on plain-HTTP origins and browser Workers, throw when Web Crypto is missing, and never fall back to `Math.random`.
 
 ## UUIDHelper
 
-One helper, three versions, chosen by what the ID is for.
+Import from `@venizia/ignis-helpers`, `@venizia/ignis-helpers/core`, or `@venizia/ignis-helpers/uuid`.
 
 ```typescript
 import { UUIDHelper, UUIDNamespaces } from '@venizia/ignis-helpers/core';
 
 const uuid = UUIDHelper.getInstance();
 
-uuid.v7(); // '01a0b2ab-26d1-750c-98fb-10b72633ac2c' - database primary key
-uuid.v4(); // 'e6911088-8524-4b57-9fe6-2acaec5e0be4' - public identifier
-uuid.v5({ namespace: UUIDNamespaces.URL, name: 'orders/4711/refund' }); // always the same ID
-```
-
-| Use | Version | Why |
-|---|---|---|
-| Database primary key | `v7()` | Time-ordered, so a B-tree appends instead of splitting pages |
-| Idempotency key, deterministic ID | `v5({ namespace, name })` | The same inputs answer the same ID on every host, forever - there is no state to store |
-| Public identifier | `v4()` | No clock, nothing to correlate a caller by, 122 random bits |
-
-`PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } })` fills a string ID with `v7()`. For a secret, use [`TokenUIDHelper`](#tokenuidhelper).
-
-`getInstance()` answers one instance per copy of the module. The instance holds no state of its own: every caller draws v7 IDs from one sequence shared by the whole realm, so two installed copies of this package still climb together.
-
-### Pass a generator point-free
-
-Every generator ignores the arguments it is called with, so you can hand one straight to a function that passes some:
-
-```typescript
-import { UUIDV4Generator, UUIDV7Generator } from '@venizia/ignis-helpers/uuid';
-
-const orderIds = Array.from({ length: 3 }, UUIDV7Generator.generate); // Array.from passes (undefined, index)
-const tokens = ['alice', 'bob'].map(UUIDV4Generator.generate); // map passes (value, index, array)
-```
-
-The same holds for `UUIDV4Generator.create()`, `UUIDV7Generator.create()` and `UUIDHelper.getInstance().v4` / `.v7`, and for Hono's `requestId({ generator: UUIDV7Generator.generate })`, which passes the request context. `generate` reads no `this`, so it is safe to pass detached.
-
-The old names `uuidV4`, `uuidV5`, `uuidV7` and `createUUIDV4`, `createUUIDV5`, `createUUIDV7` are removed; use `UUIDV4Generator.generate()`, `UUIDV5Generator.generate({ namespace, name })`, `UUIDV7Generator.generate()`, and `.create()`.
-
-### In a browser bundle, import the version you need
-
-`UUIDHelper` is a thin facade over three generator classes, and every version is exported on its own from the `./uuid` subpath, one class per file. A bundle that needs one random ID should import that one class - the facade references all three, and a bundler cannot drop what a class references, so importing it also carries v5's SHA-1 digest, a status-code table and the error surface its namespace guard needs.
-
-`UUIDV4Generator`, `UUIDV5Generator` and `UUIDV7Generator` each have a `create()` factory and a `generate()` that uses the shared generator every caller should use. Build your own only when a private sequence is the point, which in practice means a test: `UUIDV7Generator.create()` gives a generator with its own clock state and counter, so a test can drive it without disturbing the shared sequence.
-
-```typescript
-// A browser framework that needs one tracing ID - about 400 B gzipped
-import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';
-
-const requestId = UUIDV4Generator.generate();
-```
-
-Measured with `bun build --target=browser --minify`, gzipped, against the published `dist`:
-
-| Import | gzip |
-|---|---|
-| `UUIDV4Generator` from `./uuid` | **about 380 B** |
-| `UUIDV7Generator` from `./uuid` | **about 550 B** |
-| `UUIDV5Generator` from `./uuid` | 8.7 KB |
-| `UUIDHelper` from `./uuid` or `./core` | 9.9 KB |
-
-The two small numbers are asserted by a test, not just measured once: `uuid-bundle-budget.test.ts` bundles each entry and fails if the v4 entry passes 600 B or the v7 entry passes 800 B. Re-exporting either through anything that reaches `getError` puts it back over budget, and that test is what catches it. v5 is allowed to be large - it needs the digest and a framework error for a bad namespace - and the budgets prove importing v4 does not drag it in.
-
-On a server, keep importing `UUIDHelper` from `./core`. The subpath exists for the case where nine kilobytes is the whole budget.
-
-### v5 is reproducible, which is the point and the limit
-
-A version 5 ID is `SHA-1(namespace + name)` rendered as a UUID. Derive it from the business data and you never store a lookup table:
-
-```typescript
+const recordId = uuid.v7(); // time-ordered database primary key
+const publicId = uuid.v4(); // 122 random bits, no embedded clock
 const idempotencyKey = uuid.v5({
   namespace: UUIDNamespaces.URL,
-  name: `refund:${orderId}:${chargeId}`,
+  name: 'orders/4711/refund',
 });
+
+UUIDHelper.isValid(recordId); // true (lowercase, version 1-8, RFC variant)
+UUIDHelper.isValid('00000000-0000-0000-0000-000000000000'); // false (nil/max rejected)
+uuid.inspect({ value: recordId }); // { version: 7, createdAt: Date }
 ```
 
-Two things to hold onto:
-
-- **It is not a secret.** Anyone with the namespace and the name computes the same ID. Never use one as a share link, a reset token or an API key - that is what [`TokenUIDHelper`](#tokenuidhelper) is for.
-- **It gives a stable key, not exclusivity.** What enforces idempotency is the unique index on the column plus handling the conflict on insert. The ID only makes the second attempt recognisable.
-
-The namespace is read case-insensitively, and the nil UUID is accepted as one. A name holding a lone surrogate (malformed UTF-16) is refused with a 400: encoding would turn it into U+FFFD, and two different names would share an ID.
-
-The four namespaces RFC 9562 defines ship as `UUIDNamespaces.DNS`, `.URL`, `.OID` and `.X500`. A namespace partitions the space, so the same name under two namespaces answers two IDs. If none of them fit, mint one with `v4()` **once** and pin it as a constant:
-
-```typescript
-const TENANT_NAMESPACE = '6f5a6a4e-70dd-4a4f-8e4e-2b2f2b2f2b2f'; // minted once, never generated
-
-uuid.v5({ namespace: TENANT_NAMESPACE, name: tenantSlug });
-```
-
-### Reading an ID back
-
-```typescript
-UUIDHelper.isValid('2ed6657d-e927-568b-95e1-2665a8aea6a2'); // true - lowercase, version 1-8, RFC variant
-UUIDHelper.isValid('00000000-0000-0000-0000-000000000000'); // false - the nil ID is a placeholder
-
-uuid.inspect({ value: uuid.v7() }); // { version: 7, createdAt: Date }
-uuid.inspect({ value: uuid.v4() }); // { version: 4 } - nothing to read out of random bits
-uuid.inspect({ value: 'not-a-uuid' }); // undefined
-```
-
-A v7 timestamp can sit a few milliseconds **ahead** of the clock. At least 2048 IDs fit in one millisecond (the counter starts at a random value below 2048 and climbs to 4095). Past that the generator borrows the next millisecond to keep the sequence climbing, so a `createdAt` read during a burst leads the wall clock by roughly one millisecond per 2048 to 4096 IDs.
-
-### Why IGNIS mints these itself
-
-Every version here runs on a plain-http origin and inside a browser Worker, which is the constraint that rules out the obvious implementations: `crypto.randomUUID` is secure-context-only (on `http://<lan-ip>` it is `undefined` and the first call throws), `crypto.subtle.digest` is gated the same way and is asynchronous on top of it, and `node:crypto` is a Node builtin the browser-purity gate refuses. `v4()` calls `crypto.randomUUID` with no argument where the realm allows it, and falls back to `crypto.getRandomValues` with an identical shape where it does not. `v5()` carries its SHA-1 inline, so it stays synchronous like the other two.
-
-`v7()` never uses `Bun.randomUUIDv7`, on any runtime. Its own `getRandomValues` generator measured 43 ns against 58 ns for the native one, and the native one reads its arguments as an encoding and a timestamp. `Array.from({ length: 3 }, Bun.randomUUIDv7)` mints IDs stamped at the 1970 epoch.
-
-Measured against `uuid@14` on Bun 1.4.2, median. v4 runs at parity, because both call `crypto.randomUUID`. The other two do not:
-
-| Version | IGNIS | `uuid@14` |
+| Method | Purpose | Key behavior |
 |---|---|---|
-| v5 | 395 ns | 1163 ns |
-| v7 | 43 ns | about 210 ns |
+| `v7()` | Database primary keys | Monotonic sequence shared across the JS realm; bursts past 2048-4096 IDs/ms borrow the next ms so `createdAt` can briefly lead the wall clock |
+| `v4()` | Random public identifiers | 122 random bits, no clock; `RequestIdGenerator` delegates to `v4()` for request correlation IDs |
+| `v5({ namespace, name })` | Deterministic keys | Synchronous `SHA-1(namespace + name)`. Built-in namespaces: `UUIDNamespaces.DNS`, `.URL`, `.OID`, `.X500`. Case-insensitive namespace (nil accepted); rejects invalid namespace (500) and lone UTF-16 surrogates in `name` (400) |
 
-The v5 output is verified identical to that package's, to the published RFC test vector, and to the platform SHA-1 across padding boundaries.
+Two rules for `v5`:
 
-## In one example
+- **Reproducible means public.** Anyone who knows `namespace` and `name` computes the exact same UUID. Never use `v5` as a secret.
+- **Pair with a unique index.** `v5` gives a stable idempotency key, not exclusivity. Enforce uniqueness in the database and handle conflicts on insert. If you need a custom namespace, mint one UUID v4 once and pin it as a constant.
 
-```typescript
-import { SnowflakeUIDHelper } from '@venizia/ignis-helpers';
+### Browser bundles and point-free calls
 
-const generator = new SnowflakeUIDHelper(); // workerId: 199, epoch: 2025-01-01 UTC
-const id = generator.nextId();
-// => e.g. "9du1sJXO88"
-```
+For small browser bundles, import `UUIDV4Generator` or `UUIDV7Generator` directly from `@venizia/ignis-helpers/uuid` so bundlers drop `v5`'s SHA-1 digest and error tables. Use `.generate()` in app code and `.create()` only when you need an isolated counter (such as tests).
 
-Use one `SnowflakeUIDHelper` instance per worker process. `nextId()` returns a URL-safe Base62 string, and it sorts in the same order the IDs were generated.
+`UUIDV4Generator.generate`, `UUIDV7Generator.generate`, and `uuid.v4` / `uuid.v7` ignore passed arguments and `this`, so you can pass them directly to callbacks like `Array.from({ length: 3 }, UUIDV7Generator.generate)`.
 
-## How it works
+## SnowflakeUIDHelper
 
-- **The ID packs three fields into 70 bits.** `nextSnowflake()` shifts and OR's together a timestamp, a worker ID, and a sequence - see the bit layout below.
-- **Sorting the ID sorts by generation time.** This holds for the raw `bigint`, and for the Base62 string.
-- **The sequence resets every millisecond, per worker.** It increments within the millisecond and wraps at 4096.
-- **A wrap forces a busy-wait for the next millisecond.** That caps throughput at 4,096,000 IDs per second per worker.
-- **A small backward clock drift busy-waits.** Up to 100ms (`MAX_CLOCK_BACKWARD_MS`), the generator waits for the clock to catch up, and logs a warning.
-- **A larger drift throws instead.** IGNIS refuses to risk generating a duplicate ID.
-- **`encodeBase62` / `decodeBase62` are a bigint <-> string codec.** They don't know about the Snowflake layout.
-- **`parseId()` layers on top of the codec.** It calls `decodeBase62()`, then the three `extract*` calls, using the same instance's `epoch` and bit-shift constants.
-- **An expiry warning logs once the epoch nears its 48-bit limit.** The timestamp field overflows about 8,919 years after the configured epoch. A warning starts logging 10 years before that.
-
-**Snowflake layout (70 bits)**
-
-| Component | Bits | Range | Purpose |
-|-----------|------|-------|---------|
-| Timestamp | 48 | ~8,919 years | Milliseconds since `epoch` |
-| Worker ID | 10 | 0-1023 | Set per instance, must be unique across a deployment |
-| Sequence | 12 | 0-4095 | IDs generated within the same millisecond |
-
-**`IIdGeneratorOptions`**
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `workerId` | `number` | `199` | Integer, `0`-`1023` |
-| `epoch` | `bigint` | `BigInt(1735689600000)` (2025-01-01 00:00:00 UTC) | Positive, must be in the past |
-
-## Common tasks
-
-### Generate an ID
-
-`nextId()` is the common case - a Base62 string, 10-12 characters. `nextSnowflake()` returns the raw `bigint`, for arithmetic or bit-level access.
+Packs a 70-bit ID: 48-bit millisecond timestamp (~8,919 years from `epoch`), 10-bit `workerId` (`0`-`1023`), and 12-bit per-millisecond `sequence` (`0`-`4095`, capping one worker at 4,096,000 IDs/s).
 
 ```typescript
-const id = generator.nextId();               // "9du1sJXO88"
-const raw = generator.nextSnowflake();        // 130546360012247045n
+import { AppEnvs, SnowflakeUIDHelper } from '@venizia/ignis-helpers';
+
+const workerId = AppEnvs.getRequired('APP_ENV_WORKER_ID', {
+  transform: (raw) => {
+    return Number(raw);
+  },
+});
+
+const generator = new SnowflakeUIDHelper({ workerId });
+
+const id = generator.nextId(); // Base62 string, e.g. '9du1sJXO88'
+const raw = generator.nextSnowflake(); // raw 70-bit bigint
+const parsed = generator.parseId(id); // { raw, timestamp, workerId, sequence }
 ```
 
-### Parse an ID back into its components
+> [!WARNING]
+> Default workerId is 199. Deploying multiple replicas without assigning a distinct `workerId` (`0`-`1023`) to each process causes duplicate IDs whenever two replicas mint in the same millisecond. Keep `epoch` identical across all replicas.
 
-```typescript
-const parsed = generator.parseId('9du1sJXO88');
-// => { raw: 130546360012247045n, timestamp: Date, workerId: 199, sequence: 0 }
-```
+### `IIdGeneratorOptions`
 
-### Extract a single component from a raw ID
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `workerId` | `number` | `199` | Integer from `0` to `1023`; must be unique per replica |
+| `epoch` | `bigint` | `BigInt(1735689600000)` (`2025-01-01T00:00:00Z`) | Positive Unix epoch in ms, must be in the past |
 
-```typescript
-const timestamp = generator.extractTimestamp(raw);
-const workerId = generator.extractWorkerId(raw);
-const sequence = generator.extractSequence(raw);
-```
+Key operational limits:
 
-### Run one generator per worker in a distributed deployment
-
-Give each process a unique `workerId`. Keep `epoch` identical across every process, so ID ordering stays meaningful.
-
-```typescript
-const generator = new SnowflakeUIDHelper({ workerId: Number(process.env.WORKER_ID) });
-```
-
-### Decode Base62 defensively
-
-`decodeBase62()` throws on any character outside `0-9A-Za-z` - including a leading space or a URL-decoded `+`.
-
-```typescript
-try {
-  const raw = generator.decodeBase62(userSuppliedId);
-} catch (error) {
-  // not a valid Base62 ID
-}
-```
+- **Sort order:** `nextSnowflake()` (`bigint`) is strictly time-ordered across the full 48-bit range. `nextId()` emits an **unpadded** Base62 string (`0-9A-Za-z`), which sorts chronologically only while IDs share the same string length. Across length boundaries (such as 10 to 11 characters in May 2031 under the default epoch), ASCII string sorting breaks.
+- **Clock drift and overflow:** A sequence wrap busy-waits for the next millisecond. Backward clock drift up to `100` ms (`SnowflakeConfig.MAX_CLOCK_BACKWARD_MS`) busy-waits and logs a warning; larger drift throws 500 rather than risk duplicates. An expiry warning logs starting ~10 years before 48-bit overflow.
+- **Decoding:** `decodeBase62` and `parseId` throw 400 on an empty string or any character outside `0-9A-Za-z`. Individual raw extractors: `extractTimestamp`, `extractWorkerId`, `extractSequence`, and `getWorkerId`.
 
 ## OpaqueUIDHelper
 
-```typescript
-import { OpaqueUIDHelper } from '@venizia/ignis-helpers';
-
-const generator = new OpaqueUIDHelper({
-  prefix: { enable: true, value: 'INV' },
-  delimiter: { enable: true, value: '-' },
-  length: 6,
-});
-
-generator.nextId();
-// => e.g. "INV-7K2MQ9"
-```
-
-`length` counts the body only. The prefix and the delimiter sit in front of it, so that ID is 10 characters.
-
-### Options
-
-| Option | Type | Default | Meaning |
-|---|---|---|---|
-| `prefix` | `{ enable, value? }` | disabled | Leads the ID. `value` survives being disabled, so you can toggle it back on |
-| `delimiter` | `{ enable, value? }` | disabled, `_` | Separates prefix from body. Requires a prefix |
-| `length` | `number` | `6` | Characters in the body |
-| `caseForm` | `'upper' \| 'lower' \| 'mixed'` | `'upper'` | Folds the alphabet before sampling |
-| `alphabet` | `string` | `UIDAlphabets.CROCKFORD` | The characters to draw from |
-| `exclude` | `string` | `''` | Removed from `alphabet` |
-
-Four alphabets ship with it:
-
-| Alphabet | Size | Drops | Use for |
-|---|---|---|---|
-| `CROCKFORD` | 32 | Lowercase, `I` `L` `O` `U` | IDs a human reads, types, or says aloud |
-| `BASE58` | 58 | `0` `O` `I` `l` | IDs in a URL or a log |
-| `NO_VOWEL` | 50 | `BASE58` plus every vowel | Customer-facing IDs - no word can form |
-| `BASE62` | 62 | Nothing | Machines only |
-
-`getAlphabet()` returns the set actually in use, after the case fold and every exclusion. That is what `length` is measured against, so read it before calculating how many IDs a length affords you.
-
-### Six characters needs a unique index
-
-Six Crockford characters is 2^30 combinations, the size of an airline record locator. That works for airlines because of three things, not because 2^30 is large:
-
-1. **Scoped.** A record locator is unique per carrier, not worldwide.
-2. **Recycled.** The airline reuses it once the trip is over.
-3. **Retried.** The reservation system regenerates on conflict.
-
-> [!WARNING]
-> At the default length, a 1% chance of at least one collision arrives at roughly 4,600 IDs in one space, and 50% at roughly 38,000.
-
-A `prefix` PARTITIONS the space. `INV-7K2MQ9` can never collide with `CUS-7K2MQ9`, so ten entity types get ten separate spaces instead of sharing one. It does not make an ID unique inside its own space - within `INV`, the numbers above still hold.
-
-So do both. Give each entity type its own `prefix`, and put the column behind a unique index.
-
-### Reject an ID you already hold
-
-`nextId()` takes a callback. Return `true` to accept the ID, `false` to draw another.
-
-```typescript
-const issued = new Set<string>();
-const generator = new OpaqueUIDHelper({ length: 8 });
-
-const id = generator.nextId({
-  isAvailable: candidate => !issued.has(candidate),
-});
-issued.add(id);
-```
-
-Every argument is optional, including the options object itself - `nextId()` alone is the common case.
-
-**`nextId()` options**
-
-| Option | Type | Default | Meaning |
-|---|---|---|---|
-| `prefix` | `string` | The configured prefix | Replaces it for this call |
-| `isAvailable` | `(id: string) => TValueOrPromise<boolean>` | none | `true` accepts, `false` draws again |
-| `maxAttempts` | `number` | `10` | Draws before it throws. Requires `isAvailable` |
-
-The callback sees the finished ID, prefix and delimiter included - the string the column stores.
-
-**The callback's return type decides `nextId`'s.** A synchronous check keeps the call synchronous, so no promise is allocated. An asynchronous one makes it a promise:
-
-```typescript
-const id = generator.nextId({ isAvailable: candidate => !issued.has(candidate) });
-// string
-
-const id = await generator.nextId({
-  isAvailable: async candidate => !(await invoiceRepository.exists(candidate)),
-});
-// Promise<string>
-```
-
-> [!WARNING]
-> An asynchronous check does not make an ID safe. Against a database it is a read and then a write with a gap between them, and another request can take the ID inside that gap. `isAvailable` lowers the collision rate; the unique index is what removes it.
-
-`maxAttempts` bounds the redraws. Repeated rejection means the space is full, and the helper throws with the length and alphabet size rather than looping.
-
-### Regenerate on conflict, never check first
-
-Insert and catch the violation. Checking whether an ID exists and then inserting it leaves a window where another request takes the same ID between the two statements.
+Generates fixed-length, unbiased random strings with optional prefix and delimiter. `length` counts the body only, excluding prefix and delimiter.
 
 ```typescript
 import { OpaqueUIDHelper, Retry } from '@venizia/ignis-helpers';
@@ -335,49 +106,65 @@ import { OpaqueUIDHelper, Retry } from '@venizia/ignis-helpers';
 const generator = new OpaqueUIDHelper({
   prefix: { enable: true, value: 'INV' },
   delimiter: { enable: true, value: '-' },
+  length: 6,
 });
 
-const invoice = await Retry.run({
-  operation: 'createInvoice',
-  maxAttempts: 5,
-  // A fresh ID per attempt - retrying with the same one would collide forever.
-  execution: () => invoiceRepository.create({ data: { id: generator.nextId(), total } }),
-  shouldRetry: context => isUniqueViolation(context.error),
-});
+// Insert and regenerate on unique-constraint conflict instead of checking first.
+async function createInvoice(opts: {
+  insert: (id: string) => Promise<{ id: string }>;
+  isUniqueViolation: (error: unknown) => boolean;
+}) {
+  return Retry.run({
+    operation: 'createInvoice',
+    maxAttempts: 5,
+    execution: () => {
+      return opts.insert(generator.nextId());
+    },
+    shouldRetry: (context) => {
+      return opts.isUniqueViolation(context.error);
+    },
+  });
+}
 ```
 
-Five attempts is generous. At the default length a second collision on the same insert has a probability in the millionths.
+> [!WARNING]
+> Default length 6 has only 2^30 Crockford combinations. In one prefix space, a 1% collision chance arrives around 4,600 IDs and 50% around 38,000. Partition entity types with `prefix`, enforce a unique database index, and regenerate on conflict (or increase `length`).
 
-Or raise `length` - every extra character multiplies the space by 32.
+### Constructor options (`IOpaqueUIDOptions`)
 
-### What the constructor refuses
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `prefix` | `{ enable: boolean; value?: string }` | `{ enable: false }` | Leading tag; `value` is kept when disabled |
+| `delimiter` | `{ enable: boolean; value?: string }` | `{ enable: false }` (`'_'` when enabled without `value`) | Separates prefix and body; requires enabled `prefix` |
+| `length` | `number` | `6` | Body character count (positive integer) |
+| `caseForm` | `'upper' \| 'lower' \| 'mixed'` (`UIDCaseForms`) | `'upper'` | Folds alphabet before sampling |
+| `alphabet` | `string` | `UIDAlphabets.CROCKFORD` | Sampling characters (read resolved set via `getAlphabet()`) |
+| `exclude` | `string` | `''` | Characters removed from `alphabet` |
 
-Each of these fails loudly at construction, because each one fails silently at runtime:
+Built-in `UIDAlphabets`: `CROCKFORD` (32 chars, uppercase, no `I L O U`), `BASE58` (58 chars, no `0 O I l`), `NO_VOWEL` (50 chars, `BASE58` minus vowels), `BASE62` (62 chars, machine-only).
 
-| Configuration | Why it is refused |
-|---|---|
-| `delimiter` enabled, `prefix` disabled | The delimiter would lead the ID and separate nothing |
-| A delimiter character that is in the alphabet | The ID could not be split back into prefix and body |
-| A `prefix` that disagrees with `caseForm` | A lowercase prefix on an uppercase ID defeats the reason for choosing one case |
-| `caseForm` folding a two-case alphabet | Uppercasing `BASE58` brings `I` and `O` back - the pair it drops so `1` and `0` stay readable |
-| An alphabet under 16 characters | `exclude` has eaten it |
-| `maxAttempts` passed without `isAvailable` | Nothing rejects a draw, so the retry it configures cannot happen |
+### `nextId(opts?)` options (`INextOpaqueUIDOptions`)
 
-### Randomness
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `prefix` | `string` | configured prefix | Per-call prefix override (empty string throws 500) |
+| `isAvailable` | `(id: string) => TValueOrPromise<boolean>` | `undefined` | Return `true` to accept, `false` to redraw. A sync callback makes `nextId` return `string`; an async callback makes `nextId` return `Promise<string>` |
+| `maxAttempts` | `number` | `10` | Max draws before throwing 500; throws 500 if set without `isAvailable` |
 
-`OpaqueUIDHelper` draws from `crypto.getRandomValues`, and rejects samples that fall outside the alphabet rather than wrapping them. A `byte % 58` would favour the first 24 characters by about 1.5%, forever, and no caller could see it.
+> [!WARNING]
+> An async isAvailable check against a database does not prevent duplicates. Another concurrent request can claim the same ID between the check and the insert. Always back the column with a unique index and retry on unique violation.
 
-Unlike `crypto.randomUUID`, `getRandomValues` works outside a secure context. The generator runs on a plain-http origin and inside a browser Worker.
+**Refused configurations (throw 500):** `length < 1` or non-integer; enabled `prefix` with missing or empty `value`; enabling `delimiter` without `prefix` or with an empty `value`; a delimiter character present in `alphabet`; `prefix` disagreeing with `caseForm`; applying `'upper'` or `'lower'` to a two-case alphabet (`BASE58`, `NO_VOWEL`, `BASE62`); resolved alphabet smaller than `16` characters. `nextId()` also throws 500 if `maxAttempts` is passed without `isAvailable`.
 
 ## TokenUIDHelper
 
-Secret tokens: random bytes from the platform CSPRNG, written as text. Use it for a verification link, an API key, a session id or a password reset.
+Generates cryptographic secrets from Web Crypto with optional prefix, delimiter, and CRC-32 checksum.
 
 ```typescript
 import { TokenUIDHelper } from '@venizia/ignis-helpers/core';
 
-new TokenUIDHelper().nextId();
-// => "pGUoqQANg4StAyyBQsRA9KJ1NZDR3rXeq490SP0rKC3" (43 characters, 256 bits)
+const sessionTokens = new TokenUIDHelper(); // 32 bytes -> 43 base62 chars
+sessionTokens.nextId();
 
 const apiKeys = new TokenUIDHelper({
   prefix: { enable: true, value: 'sk' },
@@ -385,113 +172,52 @@ const apiKeys = new TokenUIDHelper({
   checksum: true,
 });
 
-apiKeys.nextId();
-// => "sk_D4NQkNXTZSa4pqKWK6zcx98xdxYYzuzowbxRQLU3nQe1NilbF" (3 + 43 + 6 characters)
+const key = apiKeys.nextId(); // 'sk_<43 base62 body><6 base62 CRC-32>'
+apiKeys.isWellFormed({ key }); // true
 ```
 
-Three rules for a token:
+Three mandatory rules for tokens:
 
-- **Store a hash, not the token.** A database leak then leaks nothing a caller can replay.
-- **Compare in constant time** with `Hash.equals` (see [Crypto Helper](/extensions/helpers/crypto/)), never `===`.
-- **Use `OpaqueUIDHelper` for a short ID a human reads**, and `NumericUIDHelper` for a code a human types.
+- **Store only a hash** in the database, never the raw token.
+- **Compare in constant time** using `Hash.equals` from the Crypto helper, never `===`.
+- **Treat `isWellFormed` as a pre-filter only.**
 
-### Options
+> [!WARNING]
+> isWellFormed is a format filter, not authentication. CRC-32 is public and forgeable, so anyone can craft a string that passes `isWellFormed`. Always hash the token, look it up, and compare in constant time.
+
+### Constructor options (`ITokenUIDOptions`)
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `bytes` | `number` | `32` | Entropy in bytes. A safe integer of at least `16` (128 bits), or the constructor throws |
-| `encoding` | `'base62' \| 'hex' \| 'base64url'` | `'base62'` | How the token is written. See below |
-| `prefix` | `{ enable, value? }` | disabled | Leads the token. Same rules as `OpaqueUIDHelper` |
-| `delimiter` | `{ enable, value? }` | disabled, `_` | Separates prefix from body. Requires a prefix, and must not share characters with the encoding |
-| `checksum` | `boolean` | `false` | Appends a CRC-32 of the body. Not with `base64url`. See [Checksum](#checksum) |
+| `bytes` | `number` | `32` | Random entropy in bytes; safe integer `>= 16` (128 bits) |
+| `encoding` | `'base62' \| 'hex' \| 'base64url'` (`UIDTokenEncodings`) | `'base62'` | Output encoding (`32` bytes = `43` base62, `64` hex, or `43` base64url chars) |
+| `prefix` | `{ enable: boolean; value?: string }` | `{ enable: false }` | Leading tag (no case-folding) |
+| `delimiter` | `{ enable: boolean; value?: string }` | `{ enable: false }` (`'_'` when enabled without `value`) | Requires `prefix` and must not overlap `encoding` characters |
+| `checksum` | `boolean` | `false` | Appends fixed-width CRC-32 of body (`6` base62 or `8` hex chars); refused with `base64url` |
 
-`nextId({ prefix })` replaces the configured prefix for one call, the same way `OpaqueUIDHelper` does.
+`nextId({ prefix? })` supports a per-call non-empty prefix override. `isWellFormed({ key })` validates the **configured** prefix/delimiter (so a key minted with a per-call override fails on the original instance), body length, alphabet, and checksum (if enabled), returning `false` on any mismatch or non-string without throwing. With `base64url` (which contains `-` and `_`), choose a delimiter outside that set (such as `.`) and leave `checksum` off.
 
-### Encodings
-
-| Encoding | 32 bytes is | Characters | Pick it when |
-|---|---|---|---|
-| `base62` (default) | 43 characters | `0-9 A-Z a-z` | Almost always. No `_` or `-`, so a delimiter and a URL both take it cleanly |
-| `hex` | 64 characters | `0-9 a-f` | The token goes through a case-insensitive column or a system that lowercases |
-| `base64url` | 43 characters | `A-Z a-z 0-9 - _` | A format that already is base64url. The mail verification token keeps it |
-
-A `base62` token is sampled character by character with rejection, so every character is equally likely: 62 is not a power of two, and converting the bytes to base 62 would favour some characters. Its length is `ceil(bytes * 8 / log2(62))`, which makes 32 bytes 43 characters and 16 bytes 22.
-
-`base64url` holds `-` and `_`, the characters a delimiter is made of. With it, a delimiter is refused unless it avoids both (for example `.`), and `checksum` is refused.
-
-### Checksum
-
-`checksum: true` appends a CRC-32 of the body, written in the token's own alphabet: 6 `base62` characters or 8 `hex` characters, always the same width. The checksum covers the body only, never the prefix.
-
-It buys two things. `isWellFormed({ key: token })` rejects a mistyped or truncated token before any database lookup, and a secret scanner can recognise the token by its shape.
-
-Turn it on for **long-lived API keys that users copy and paste**. Leave it off for one-shot verification links: nobody types those, and the lookup is as cheap as the check.
-
-```typescript
-apiKeys.isWellFormed({ key: 'sk_D4NQkNXTZSa4pqKWK6zcx98xdxYYzuzowbxRQLU3nQe1NilbF' }); // true
-apiKeys.isWellFormed({ key: 'sk_D4NQkNXTZSa4pqKWK6zcx98xdxYYzuzowbxRQLU3nQe1Nilba' }); // false - one character off
-```
-
-`isWellFormed` checks the configured prefix and delimiter, the body length and alphabet for the configured `bytes` and `encoding`, and the checksum when enabled. It returns `false` for anything else and never throws, even for a value that is not a string.
-
-> [!WARNING]
-> `isWellFormed` is a **format filter, not authentication**. CRC-32 is public, so anyone can compute a checksum and build a token that passes. A well-formed token must still be looked up by its hash and compared in constant time.
-
-### What the constructor refuses
-
-| Input | Why |
-|---|---|
-| `bytes` below `16`, or not a safe integer | Fewer than 128 bits can be guessed offline |
-| `checksum` that is not a boolean | A config-derived `"false"` is truthy |
-| `checksum` with `base64url` | It has no fixed-width alphabet for the suffix |
-| `delimiter` sharing a character with the encoding | The token can no longer be split back into prefix and body |
-| `delimiter` enabled, `prefix` disabled | The delimiter would lead the token and separate nothing |
+**Refused configurations (throw 500):** `bytes < 16` or non-safe-integer; non-boolean `checksum`; `checksum: true` with `base64url`; `delimiter` without `prefix`; `delimiter` overlapping the encoding alphabet.
 
 ## NumericUIDHelper
 
-Zero-padded numeric codes, uniformly distributed. Use it for a code a human types.
+Generates uniformly distributed, zero-padded numeric codes for humans to type.
 
 ```typescript
 import { NumericUIDHelper } from '@venizia/ignis-helpers/core';
 
-new NumericUIDHelper().nextId(); // => "627100"
-new NumericUIDHelper({ length: 8 }).nextId(); // => "22867114"
+new NumericUIDHelper().nextId(); // e.g. '627100'
+new NumericUIDHelper({ length: 8 }).nextId(); // e.g. '22867114'
 ```
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `length` | `number` | `6` | Digits in the code. `10 ** length` must not exceed `2 ** 48`, so `14` at most. The constructor throws otherwise |
+| `length` | `number` | `6` | Digit count (`1` to `14`, bounded by `10 ** length <= 2 ** 48`) |
 
-Six digits is a million codes. The digits are not the defence: give the code an expiry and an attempt limit. For a secret nobody types, use `TokenUIDHelper`.
-
-The code is a uniform integer in `[0, 10 ** length)`. A draw in the biased tail of the 48-bit range is thrown away and drawn again, so no code is likelier than another.
-
-### Randomness
-
-`OpaqueUIDHelper`, `TokenUIDHelper` and `NumericUIDHelper` all draw through one internal source over `crypto.getRandomValues`. It throws when Web Crypto is missing and never falls back to `Math.random`.
+Six digits gives only 1,000,000 possible codes. Always enforce an expiry window and a strict attempt limit when verifying numeric codes. Rejection sampling ensures every code in `[0, 10 ** length)` is equally likely.
 
 ## See also
 
-- [Models](/guides/core-concepts/persistent/models) - using UIDs as primary keys
-- [Services](/guides/core-concepts/services) - generating unique IDs in services
+- [Crypto Helper](/extensions/helpers/crypto/) - hashing secrets and `Hash.equals` constant-time comparison
+- [Models](/guides/core-concepts/persistent/models) - primary keys in database schemas
 - [Helpers Overview](/extensions/helpers/) - all available helpers
-- [Crypto Helper](/extensions/helpers/crypto/) - cryptographic random values
-- [RFC 9562](https://www.rfc-editor.org/rfc/rfc9562.html) - the UUID specification, versions 1 through 8
-- [Snowflake ID](https://en.wikipedia.org/wiki/Snowflake_ID) - the algorithm this helper implements
-
-**Files:**
-
-- [`packages/helpers/src/modules/uid/uuid/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/helper.ts) - `UUIDHelper`
-- [`packages/helpers/src/modules/uid/uuid/v4.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/v4.ts) - `UUIDV4Generator` - the small path
-- [`packages/helpers/src/modules/uid/uuid/v5.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/v5.ts) - `UUIDV5Generator`
-- [`packages/helpers/src/uuid.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/uuid.ts) - the `./uuid` subpath entry
-- [`packages/helpers/src/modules/uid/uuid/v7.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/v7.ts) - `UUIDV7Generator`
-- [`packages/helpers/src/modules/uid/uuid/sha1.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/sha1.ts) - the inline SHA-1 behind v5
-- [`packages/helpers/src/modules/uid/uuid/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/uuid/common/constants.ts) - `UUIDNamespaces`
-- [`packages/helpers/src/modules/uid/request-id.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/request-id.ts) - `RequestIdGenerator`, a delegate over `v4()`
-- [`packages/helpers/src/modules/uid/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/helper.ts) - `SnowflakeUIDHelper`, `SnowflakeConfig`
-- [`packages/helpers/src/modules/uid/opaque.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/opaque.ts) - `OpaqueUIDHelper`
-- [`packages/helpers/src/modules/uid/token.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/token.ts) - `TokenUIDHelper`
-- [`packages/helpers/src/modules/uid/numeric.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/numeric.ts) - `NumericUIDHelper`
-- [`packages/helpers/src/modules/uid/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/common/constants.ts) - `UIDAlphabets`, `UIDCaseForms`, `UIDTokenEncodings`
-- [`packages/helpers/src/modules/uid/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/uid/index.ts) - module barrel
