@@ -135,10 +135,92 @@ See [`AuthorizeReadChecker`](./api#authorizereadchecker) for bypass rules, defau
 | `[DrizzleResult.rows] Unrecognized driver result \| ...` | `400` | `connector.execute()` returned neither an array nor `{ rows: [...] }`. |
 | Error thrown by `resolveDomainEdges` (propagated verbatim) | Thrown `ApplicationError.statusCode`, valid integer `statusCode` (400-599) or `status` (400-499), else `500` | **Fail-closed:** `ScopedCasbinAdapter` does not catch hook errors. Nothing is cached and the request fails so a missing `g3` edge cannot bypass a parent-domain `deny`. |
 
-**Silent skips logged at `error` level (no throw):** missing/soft-deleted `Permission` target; non-custom grant with null `action`; custom grant failing `CustomGrantExpander.rejectCustomRow()` (unmapped `metadata.columnName`, invalid/empty `metadata.ops`, `metadata.ops` present with `action !== 'custom'`, target `Permission.method !== '*'`); unresolvable `metadata.ops` entries (valid entries in the same row still expand).
+**Broken `allow` rows are skipped and logged at `error` level (no throw):** missing or soft-deleted `Permission` target; non-custom grant with no `action`; custom grant failing `CustomGrantExpander.rejectCustomRow()` (unmapped `metadata.columnName`, invalid or empty `metadata.ops`, `metadata.ops` present with `action !== 'custom'`, target `Permission.method !== '*'`); unresolvable `metadata.ops` entries (valid entries in the same row still expand).
 
-> [!WARNING]
-> These skips apply to `deny` rows too. A skipped `deny` no longer blocks anything, so a wider `allow` wins. Treat each of these log lines as a security event, and build rows with `AuthorizationPolicyBuilder` or `GrantBuilder`.
+**A broken `deny` row is never skipped.** A skipped `deny` would let a wider `allow` win, so the policy load fails with status 500 and the error names the grant: `[GrantEffect.refusal] A DENY grant cannot be applied in full, the policies are not loaded | grant id: <id>`. Every request of the principals that hold the row fails until the row is fixed, and nothing is cached. This covers each case above, one unresolvable operation among valid ones, and an effect written other than exactly `deny` (such as `DENY`). A `deny` whose permission is soft-deleted still applies.
+
+### Find broken deny rows before upgrading
+
+Run this read-only query before you upgrade to 0.5.2. Change the table and column names if your entities differ.
+
+```sql
+-- READ-ONLY. PostgreSQL 16+ (IS JSON). Lists every deny grant that does not fully apply before 0.5.2.
+-- From 0.5.2: a row flagged only permission_soft_deleted or operation_soft_deleted starts to apply;
+-- a row with any other flag refuses every request of the principals that hold it.
+-- Default names: "PolicyDefinition", "Permission", soft-delete column deleted_at. Add your schema if needed.
+-- No soft delete: remove both deleted_at filters and set permission_soft_deleted and operation_soft_deleted to FALSE.
+-- metadata column not mapped on the adapter: EVERY row with action = 'custom' is affected, whatever the columns say.
+WITH deny AS (
+  SELECT
+    d.id, d.subject_type, d.subject_id, d.target_type, d.target_id, d.action, d.effect,
+    CASE
+      WHEN jsonb_typeof(d.metadata) = 'string' THEN
+        CASE WHEN (d.metadata #>> '{}') IS JSON OBJECT THEN (d.metadata #>> '{}')::jsonb END
+      ELSE d.metadata
+    END AS meta
+  FROM "PolicyDefinition" d
+  WHERE d.variant = 'grant' AND lower(trim(d.effect)) = 'deny' AND d.deleted_at IS NULL
+),
+read AS (
+  SELECT
+    deny.*,
+    p.id AS permission_id, p.code, p.subject, p.method, p.deleted_at AS permission_deleted_at,
+    -- ops is usable only as a non-empty array of non-empty strings
+    CASE
+      WHEN jsonb_typeof(deny.meta -> 'ops') <> 'array' THEN NULL
+      WHEN jsonb_array_length(deny.meta -> 'ops') = 0 THEN NULL
+      WHEN EXISTS (
+        SELECT 1 FROM jsonb_array_elements(deny.meta -> 'ops') e
+        WHERE jsonb_typeof(e) <> 'string' OR e = '""'::jsonb
+      ) THEN NULL
+      ELSE deny.meta -> 'ops'
+    END AS ops
+  FROM deny
+  LEFT JOIN "Permission" p ON p.id = deny.target_id
+),
+checked AS (
+  SELECT
+    read.*,
+    effect <> 'deny' AS effect_not_exact,
+    permission_id IS NULL AS permission_missing,
+    permission_id IS NOT NULL
+      AND (coalesce(code, '') = '' OR (action = 'custom' AND (subject IS NULL OR method IS NULL))) AS permission_unreadable,
+    permission_deleted_at IS NOT NULL AS permission_soft_deleted,
+    ops IS NULL AND coalesce(action, '') = '' AS no_action,
+    ops IS NULL AND coalesce(action = 'custom', FALSE) AS custom_without_ops,
+    ops IS NOT NULL AND action IS DISTINCT FROM 'custom' AS ops_without_custom_action,
+    ops IS NOT NULL AND action = 'custom' AND coalesce(method <> '*', FALSE) AS custom_not_on_resource_node,
+    (
+      SELECT string_agg(op, ', ') FROM jsonb_array_elements_text(ops) op
+      WHERE action = 'custom' AND permission_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM "Permission" o
+        WHERE o.subject = read.subject AND o.method = op AND o.method <> '*'
+      )
+    ) AS unknown_operations,
+    (
+      SELECT string_agg(op, ', ') FROM jsonb_array_elements_text(ops) op
+      WHERE action = 'custom' AND permission_id IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM "Permission" o
+          WHERE o.subject = read.subject AND o.method = op AND o.method <> '*'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM "Permission" o
+          WHERE o.subject = read.subject AND o.method = op AND o.method <> '*' AND o.deleted_at IS NULL
+        )
+    ) AS operation_soft_deleted
+  FROM read
+)
+SELECT
+  id, subject_type, subject_id, target_type, target_id, code, action, effect, meta,
+  effect_not_exact, permission_missing, permission_unreadable, permission_soft_deleted, no_action, custom_without_ops,
+  ops_without_custom_action, custom_not_on_resource_node, unknown_operations, operation_soft_deleted
+FROM checked
+WHERE effect_not_exact OR permission_missing OR permission_unreadable OR permission_soft_deleted OR no_action
+  OR custom_without_ops OR ops_without_custom_action OR custom_not_on_resource_node
+  OR unknown_operations IS NOT NULL OR operation_soft_deleted IS NOT NULL
+ORDER BY subject_type, subject_id, id;
+```
 
 ### Builders and Model Metadata
 

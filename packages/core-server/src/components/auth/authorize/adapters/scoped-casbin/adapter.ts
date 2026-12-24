@@ -15,6 +15,7 @@ import type {
   IScopedCasbinEntities,
 } from '../common/index.ts';
 import { CustomGrantExpander, type TCustomGrantRow } from '../custom-grant-expander.ts';
+import { GrantEffect } from '../grant-effect.ts';
 import { ScopedCasbinSoftDelete } from '../scoped-casbin-soft-delete.ts';
 import { DEFAULT_SCHEMA, type TGrantRow, type TResolveDomainEdgesFn } from './common/index.ts';
 import { PrincipalPolicyEdges, type TPrincipalPolicyRow } from './policy-edges.ts';
@@ -224,6 +225,23 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
     });
   }
 
+  /** Soft-deleted permissions stay out of the join for an allow, not for a deny: deleting a permission must not lift a refusal. */
+  protected grantPermissionClause(): SQL {
+    const live = this.softDeleteClause({ alias: 'permission' });
+
+    return sql` AND (lower(trim(policyDefinition.effect::text)) = ${AuthorizationDecisions.DENY} OR (TRUE${live}))`;
+  }
+
+  /** An allow row that cannot be read is skipped with a log. A deny row refuses the whole load: dropped, a wider allow would win. */
+  protected refuseOrSkip(opts: { row: TGrantRow; reason: string; args?: unknown[] }): void {
+    const { row, reason, args = [] } = opts;
+    this.logger.for(this.buildGrantLines.name).error(reason, ...args);
+
+    if (GrantEffect.isDeny(row.effect)) {
+      throw GrantEffect.refusal({ grantId: row.grantId });
+    }
+  }
+
   /** One statement for everything scoped to a principal: its own edges, the role_inherits edges reachable from its roles, and the grants of that closure. `UNION` in the recursive term is what terminates a cyclic role graph. */
   protected async queryPrincipalPolicies(opts: {
     principal: { type: string; id: IdType };
@@ -289,13 +307,14 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
         policyDefinition.target_id::text AS "targetId",
         policyDefinition.action,
         policyDefinition.effect,
+        policyDefinition.id::text AS "grantId",
         ${this.domainTokenSelection({ alias: 'policyDefinition' })},
         permission.code AS "objectCode",
         permission.subject AS "objectSubject",
         permission.method AS "objectMethod"${metadataSelection}
       FROM ${policyDefinitionTable} policyDefinition
         LEFT JOIN ${permissionTable} permission
-          ON policyDefinition.target_id = permission.id${this.softDeleteClause({ alias: 'permission' })}
+          ON policyDefinition.target_id = permission.id${this.grantPermissionClause()}
       WHERE policyDefinition.subject_type = ${principal.type}
         AND policyDefinition.subject_id = ${principal.id}
         AND policyDefinition.variant IN (
@@ -318,6 +337,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
         policyDefinition.target_id::text AS "targetId",
         NULL AS "action",
         NULL AS "effect",
+        NULL AS "grantId",
         NULL AS "domain",
         NULL AS "objectCode",
         NULL AS "objectSubject",
@@ -336,6 +356,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
         policyDefinition.target_id::text AS "targetId",
         policyDefinition.action,
         policyDefinition.effect,
+        policyDefinition.id::text AS "grantId",
         ${this.domainTokenSelection({ alias: 'policyDefinition' })},
         permission.code AS "objectCode",
         permission.subject AS "objectSubject",
@@ -343,7 +364,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
       FROM ${policyDefinitionTable} policyDefinition
         JOIN role_closure ON policyDefinition.subject_id = role_closure.role_id
         LEFT JOIN ${permissionTable} permission
-          ON policyDefinition.target_id = permission.id${this.softDeleteClause({ alias: 'permission' })}
+          ON policyDefinition.target_id = permission.id${this.grantPermissionClause()}
       WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.GRANT.action}
         AND policyDefinition.subject_type = ${principals.role}${this.softDeleteClause({ alias: 'policyDefinition' })}
 
@@ -357,6 +378,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
         policyDefinition.target_type || '_' || policyDefinition.target_id::text AS "targetId",
         NULL AS "action",
         NULL AS "effect",
+        NULL AS "grantId",
         NULL AS "domain",
         NULL AS "objectCode",
         NULL AS "objectSubject",
@@ -383,14 +405,22 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
     const customRows: TCustomGrantRow[] = [];
 
     for (const row of rows) {
+      // Casbin compares the effect as written: `DENY` would be neither an allow nor a deny.
+      if (GrantEffect.isDeny(row.effect) && row.effect !== AuthorizationDecisions.DENY) {
+        this.refuseOrSkip({
+          row,
+          reason: 'Grant row effect is not written exactly as "deny" | subject: %s_%s',
+          args: [subjectType, row.subjectId],
+        });
+      }
+
       if (!row.objectCode) {
-        this.logger
-          .for(this.buildGrantLines.name)
-          .error(
+        this.refuseOrSkip({
+          row,
+          reason:
             'Skipping grant row whose permission did not resolve - the target is missing or soft-deleted | subject: %s_%s',
-            subjectType,
-            row.subjectId,
-          );
+          args: [subjectType, row.subjectId],
+        });
         continue;
       }
 
@@ -403,14 +433,12 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
       const isCustomRow = isCustomAction || Boolean(parsed);
 
       if (!isCustomRow && !row.action) {
-        this.logger
-          .for(this.buildGrantLines.name)
-          .error(
+        this.refuseOrSkip({
+          row,
+          reason:
             'Skipping grant row with no action - the permission it should confer is silently missing | subject: %s_%s | object: %s',
-            subjectType,
-            row.subjectId,
-            row.objectCode,
-          );
+          args: [subjectType, row.subjectId, row.objectCode],
+        });
         continue;
       }
 
@@ -422,14 +450,12 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
       }
 
       if (!row.objectSubject || !row.objectMethod) {
-        this.logger
-          .for(this.buildGrantLines.name)
-          .error(
+        this.refuseOrSkip({
+          row,
+          reason:
             'Skipping custom grant row whose subject or method did not resolve - the target is missing or soft-deleted | subject: %s_%s | object: %s',
-            subjectType,
-            row.subjectId,
-            row.objectCode,
-          );
+          args: [subjectType, row.subjectId, row.objectCode],
+        });
         continue;
       }
 
@@ -445,12 +471,13 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
       });
 
       if (rejection) {
-        this.logger.for(this.buildGrantLines.name).error(rejection);
+        this.refuseOrSkip({ row, reason: rejection });
         continue;
       }
 
       customRows.push({
         subjectId: row.subjectId,
+        grantId: row.grantId,
         objectSubject: row.objectSubject,
         ops: parsed!.ops,
         domain,

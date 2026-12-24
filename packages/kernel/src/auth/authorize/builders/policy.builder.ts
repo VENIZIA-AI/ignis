@@ -1,5 +1,6 @@
 import type { IdType } from '#src/models/index';
 import type { TNullable } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import type { TAuthorizationAction, TAuthorizationDecision } from '../common/constants/index.ts';
 import {
   AuthorizationActions,
@@ -72,6 +73,13 @@ export class AuthorizationPolicyBuilder {
     domain?: TNullable<TPolicyDomainInput>;
     effect: TAuthorizationDecision;
   }): TBuilderGrantRow {
+    if (!opts.action) {
+      throw getError({
+        message:
+          '[AuthorizationPolicyBuilder.grant] A grant needs an action | Pass a value of AuthorizationActions',
+      });
+    }
+
     return {
       variant: AuthorizationPolicyVariants.GRANT.action,
       subjectType: opts.subject.type,
@@ -92,6 +100,17 @@ export class AuthorizationPolicyBuilder {
     domain?: TNullable<TPolicyDomainInput>;
     effect: TAuthorizationDecision;
   }): TBuilderCustomGrantRow {
+    const hasEmptyName = opts.ops.some((op) => {
+      return !op;
+    });
+
+    if (!opts.ops.length || hasEmptyName) {
+      throw getError({
+        message:
+          '[AuthorizationPolicyBuilder.customGrant] A subset grant needs at least one operation and no empty one | Pass the operation names',
+      });
+    }
+
     return {
       variant: AuthorizationPolicyVariants.GRANT.action,
       subjectType: opts.subject.type,

@@ -1,4 +1,4 @@
-import { BaseHelper } from '@venizia/ignis-helpers/core';
+import { BaseHelper, Toggle } from '@venizia/ignis-helpers/core';
 import type { IdType } from '@venizia/ignis-kernel';
 import {
   AuthorizationActions,
@@ -11,11 +11,13 @@ import { type SQL, sql } from 'drizzle-orm';
 import type { ICasbinPolicySource, IScopedCasbinEntities } from './common/index.ts';
 import { PolicyConnectorResolver } from './connector.ts';
 import { DrizzleResult } from './drizzle-result.ts';
+import { GrantEffect } from './grant-effect.ts';
 import { ScopedCasbinSoftDelete } from './scoped-casbin-soft-delete.ts';
 import { DEFAULT_SCHEMA } from './scoped-casbin/common/constants.ts';
 
 /** A custom row that survived {@link CustomGrantExpander.rejectCustomRow}, ready for op-to-catalog resolution. */
 export type TCustomGrantRow = {
+  grantId?: string;
   subjectId: IdType;
   objectSubject: string;
   ops: string[];
@@ -105,20 +107,36 @@ export class CustomGrantExpander extends BaseHelper {
     }
 
     const catalog = await this.queryOperationCatalog({ pairs });
-    const byKey = new Map(
-      catalog.map((entry) => {
-        return [`${entry.subject}.${entry.method}`, entry];
-      }),
-    );
+    // A soft-deleted operation is kept for a deny only.
+    const liveCatalog = catalog.filter((entry) => {
+      return entry.isLive !== false;
+    });
     const lines: string[] = [];
     const rejections: string[] = [];
 
-    for (const row of opts.customRows) {
+    const { customRows } = opts;
+
+    for (const row of customRows) {
+      const isDeny = GrantEffect.isDeny(row.effect);
+      const known = isDeny ? catalog : liveCatalog;
       const { valid, unknown } = GrantBuilder.getInstance().validateCustomGrantOps({
         ops: row.ops,
         subject: row.objectSubject,
-        catalog,
+        catalog: known,
       });
+
+      if (unknown.length && isDeny) {
+        this.logger
+          .for(this.expandCustomGrants.name)
+          .error(
+            'Unresolvable operations in a deny grant | subject id: %s | resource: %s | unknown: %s',
+            row.subjectId,
+            row.objectSubject,
+            unknown.join(', '),
+          );
+
+        throw GrantEffect.refusal({ grantId: row.grantId });
+      }
 
       if (unknown.length) {
         rejections.push(
@@ -127,11 +145,18 @@ export class CustomGrantExpander extends BaseHelper {
       }
 
       for (const op of valid) {
-        const entry = byKey.get(`${row.objectSubject}.${op}`)!;
+        // A deny takes every catalog row of the operation: a deleted one and its replacement can differ.
+        const entries = known.filter((entry) => {
+          return entry.subject === row.objectSubject && entry.method === op;
+        });
 
-        lines.push(
-          `${AuthorizationPolicyVariants.GRANT.rule}, ${opts.subjectType}_${row.subjectId}, ${row.domain}, ${entry.code}, ${entry.action}, ${row.effect}`,
-        );
+        const emitted = isDeny ? entries : entries.slice(-1);
+
+        for (const entry of emitted) {
+          lines.push(
+            `${AuthorizationPolicyVariants.GRANT.rule}, ${opts.subjectType}_${row.subjectId}, ${row.domain}, ${entry.code}, ${entry.action}, ${row.effect}`,
+          );
+        }
       }
     }
 
@@ -155,10 +180,21 @@ export class CustomGrantExpander extends BaseHelper {
     });
   }
 
+  /** `, <is live> AS "isLive"` when soft-delete is on, else empty. */
+  private liveSelection(): SQL {
+    const name = `[${CustomGrantExpander.name}] entities.softDelete`;
+
+    return Toggle.isUsed(this.softDelete, { name })
+      ? sql`, (TRUE${this.softDeleteClause({ alias: 'permission' })}) AS "isLive"`
+      : sql.empty();
+  }
+
   /** Resolve `(subject, method)` pairs to catalogued operations. One query for the whole extraction. */
   private async queryOperationCatalog(opts: {
     pairs: Array<{ subject: string; method: string }>;
-  }): Promise<Array<{ subject: string; method: string; code: string; action: string }>> {
+  }): Promise<
+    Array<{ subject: string; method: string; code: string; action: string; isLive?: boolean }>
+  > {
     if (!opts.pairs.length) {
       return [];
     }
@@ -170,7 +206,7 @@ export class CustomGrantExpander extends BaseHelper {
     });
 
     const result = await connector.execute(sql`
-      SELECT permission.subject, permission.method, permission.code, permission.action
+      SELECT permission.subject, permission.method, permission.code, permission.action${this.liveSelection()}
       FROM ${permissionTable} permission
       WHERE (permission.subject, permission.method) IN (${sql.join(
         opts.pairs.map((pair) => {
@@ -178,9 +214,7 @@ export class CustomGrantExpander extends BaseHelper {
         }),
         sql`, `,
       )})
-        AND permission.method <> ${AuthorizationPermissionBuilder.RESOURCE_NODE_METHOD}${this.softDeleteClause(
-          { alias: 'permission' },
-        )}
+        AND permission.method <> ${AuthorizationPermissionBuilder.RESOURCE_NODE_METHOD}
     `);
 
     return DrizzleResult.rows<{
@@ -188,6 +222,7 @@ export class CustomGrantExpander extends BaseHelper {
       method: string;
       code: string;
       action: string;
+      isLive?: boolean;
     }>({
       result,
     });
