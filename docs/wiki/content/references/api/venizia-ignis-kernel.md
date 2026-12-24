@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-351 exports, 351 with TSDoc. 105 more are re-exported from other entries (listed at the end).
+350 exports, 350 with TSDoc. 106 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -267,10 +267,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#emojifaviconmiddleware)
 
-## `EntityId`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#entityid)
-
 ## `ErrorSchema`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-3#errorschema)
@@ -349,7 +345,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IAuthorizationRequest`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationrequest)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationrequest)
 
 ## `IAuthorizationRole`
 
@@ -573,7 +569,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelQuerySettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelquerysettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelquerysettings)
 
 ## `IModelRegistryEntry`
 
@@ -1446,6 +1442,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `DataSourceRoot` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DEFAULT_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DEFAULT_MAX_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `EntityId` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `FilterKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `GRPCControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactApplicationConfigs` from [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application)

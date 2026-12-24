@@ -1880,7 +1880,7 @@ generated:
 
 - `BaseProvider` class
 
-### `@venizia/ignis-kernel/repository` (43)
+### `@venizia/ignis-kernel/repository` (44)
 
 - `AbstractDataSource` class
 - `AbstractEntity` class
@@ -1890,6 +1890,7 @@ generated:
 - `DataSourceRoot` class
 - `DEFAULT_LIMIT` const
 - `DEFAULT_MAX_LIMIT` const
+- `EntityId` class
 - `HTTPExtraRequest` class
 - `IBaseRepository` interface
 - `ICreatableRepository` interface

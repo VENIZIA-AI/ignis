@@ -442,23 +442,6 @@ export declare class EmojiFaviconMiddleware {
 
 Source: `packages/kernel/src/middlewares/emoji-favicon/emoji-favicon.middleware.ts`
 
-## `EntityId`
-
-*class*
-
-Conversions into the model types.
-
-```ts
-export declare class EntityId {
-    /** The only way into `TEntityId`. Rejects an empty string - an id that is `''` collapses a `where` to no condition. */
-    static from(opts: {
-        value: string;
-    }): TEntityId;
-}
-```
-
-Source: `packages/kernel/src/models/common/entity-id.ts`
-
 ## `ErrorSchema`
 
 *const*
@@ -1014,3 +997,21 @@ export interface IAuthorizationEnforcer<E extends Env = Env, TAction = string, T
 ```
 
 Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
+
+## `IAuthorizationRequest`
+
+*interface*
+
+What an enforcer evaluates: an action on a resource, with optional attribute conditions and domain.
+
+```ts
+export interface IAuthorizationRequest<TAction = string, TResource = string> {
+    action: TAction;
+    resource: TResource;
+    conditions?: TAuthorizationConditions;
+    /** Resolved domain scope for this request as a casbin domain string `"<DomainType>_<id>"` (e.g. `"Merchant_7"`), or the `"SYSTEM_WIDE"` sentinel to enforce across all domains. */
+    domain?: string;
+}
+```
+
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`

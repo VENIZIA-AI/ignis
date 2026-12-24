@@ -53,6 +53,7 @@ export type { IDataSource } from '#src/datasources/common/types';
 export { AbstractEntity } from '#src/models/base';
 export { AuditFields, SchemaTypes } from '#src/models/common/constants';
 export type { TIdSchemaType, TSchemaType } from '#src/models/common/index';
+export { EntityId } from '#src/models/common/entity-id';
 
 // The query vocabulary both transports share.
 export type {

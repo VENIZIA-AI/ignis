@@ -208,7 +208,7 @@ export class DirectMessageRepository extends DefaultCRUDRepository<typeof direct
 > Every socket event handler below uses the `userId` resolved from the authenticated handshake at connect time. Accepting `userId` from `message:send`, `message:edit`, `message:delete`, `room:join`, or `dm:send` lets any client impersonate another user or tamper with their messages.
 
 > [!WARNING] Parse every socket payload before it reaches a repository
-> An id is used as a filter value, so an object is read as an operator: `updateById({ id: { inq: [mine, yours] } })` updates both rows. A client that sends `{ messageId: { inq: [...] } }` to an unparsed handler can change another user's message. `z.string()` refuses it.
+> A by-id method refuses an id that is not a string, a number or a bigint, but a `where` still reads an object as an operator: `{ ownerId: payload.ownerId }` with `{ ne: null }` matches every owner. `z.string()` refuses it.
 
 Create `src/services/chat.service.ts`:
 
