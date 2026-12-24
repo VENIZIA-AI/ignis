@@ -1,49 +1,46 @@
 ---
 title: Atlas
-description: The IGNIS MCP server now ships from VULCAN as @venizia/vulcan-atlas - search the wiki, changelogs and knowledge bundle, look up a symbol, diff two versions.
+description: Query the IGNIS wiki, changelogs, symbols, and releases through the @venizia/vulcan-atlas MCP server.
 ---
 
 # Atlas
 
-The IGNIS MCP server ships from VULCAN, the shared tooling repository. It answers "what does the manual say" over the wiki, the changelogs and the agent-facing knowledge bundle.
+Want an AI coding agent to look up real IGNIS APIs instead of guessing from memory? Atlas is an MCP server that searches the wiki, changelogs, exported symbols, and package releases.
 
-`@venizia/ignis-atlas` is **deprecated** and IGNIS no longer releases it. Use `@venizia/vulcan-atlas` instead.
+`@venizia/ignis-atlas` is deprecated. Use `@venizia/vulcan-atlas` instead.
 
-## In one example
+## Setup
 
-Add it to an MCP client's config:
+Add `@venizia/vulcan-atlas` to your MCP client configuration and pin its version:
 
 ```json
 {
   "mcpServers": {
     "atlas": {
       "command": "bun",
-      "args": ["x", "@venizia/vulcan-atlas", "mcp"]
+      "args": ["x", "@venizia/vulcan-atlas@<version>", "mcp"]
     }
   }
 }
 ```
 
-This runs the npm snapshot: the wiki and the changelogs packaged with the release you installed, not your working tree.
+This runs the packaged npm snapshot. Inside a repository with VULCAN installed locally, run the linked binary directly so no package is fetched and `$PATH` is not searched:
 
-Inside the IGNIS repository, `vulcan project sync` writes a per-machine `.mcp.json` (kept out of git) that registers the same server under the name `atlas` and runs it against the checkout with `bun node_modules/.bin/vulcan atlas mcp --root .` (the bin the project links, by its path: no package is fetched and no `$PATH` is searched). That mode also indexes the knowledge bundle and re-checks the corpus before every call.
+```bash
+bun node_modules/.bin/vulcan atlas mcp --root .
+```
+
+> [!WARNING] Never run bare bunx vulcan
+> Unscoped binary names like `vulcan` can resolve to unrelated npm packages. Always invoke `bun node_modules/.bin/vulcan` locally or the scoped `@venizia/vulcan-atlas` package with a pinned version.
 
 ## Tools
 
-The five tools are unchanged.
-
-| Tool | Use it for |
+| Tool | What it does |
 |---|---|
-| `search` | Find a section by keyword; `corpus` is `all`, `wiki`, `changelog` or `knowledge` |
-| `get` | Read one section in full, by the `id` a search hit returned |
-| `symbol` | Locate an exported symbol: its package, import specifier, kind, signature and source line |
-| `version` | Compare the `@venizia/*` packages installed in a directory with the newest known versions |
-| `changes` | List the changelog entries between two versions of a package, or between two dates |
+| `search` | Finds sections by keyword across `all`, `wiki`, `changelog`, or `knowledge` |
+| `get` | Reads one full section by the citation `id` returned from `search` |
+| `symbol` | Returns an exported symbol's package, import path, kind, signature, and source line |
+| `version` | Compares installed `@venizia/*` packages against the newest known versions |
+| `changes` | Lists changelog entries between two package versions or two dates |
 
-Every hit carries a citation id (`wiki:<path>#<anchor>`, `changelog:<date>-<slug>#<anchor>`, `okf:<path>#<anchor>`) that `get` reads in full.
-
-## See also
-
-- [Changelog: ignis-docs-mcp is replaced by @venizia/ignis-atlas](/changelogs/2026-09-06-ignis-atlas)
-- [Changelog: Atlas gains a symbol tool and a generated symbol table](/changelogs/2026-09-07-atlas-symbols)
-- [Changelog: Atlas gains version and changes tools and a generated release table](/changelogs/2026-09-07-atlas-versions)
+Every `search` hit returns a citation ID (`wiki:<path>#<anchor>`, `changelog:<slug>#<anchor>`, or `okf:<path>#<anchor>`) that you pass to `get`.

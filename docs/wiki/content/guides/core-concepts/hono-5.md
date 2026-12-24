@@ -1,63 +1,72 @@
 # Hono 5
 
-IGNIS 0.5 runs on Hono 5. Most of the upgrade is invisible, but a few Hono changes reach code that an application writes itself. This page lists them in the order an application author meets them. For everything else, read the [Hono v5 migration guide](https://hono.dev/docs/guides/migrating-to-v5).
+IGNIS runs on Hono 5 (`hono >= 5.0.1`). Most changes stay inside the framework, but the breaking changes below reach application code directly. Check every item when upgrading, and see the [Hono v5 migration guide](https://hono.dev/docs/guides/migrating-to-v5) for Hono-only APIs.
 
-## What the framework already handles
+## Handled by IGNIS
 
-- A value thrown that is not an `Error` (a string, a plain object, `null`) reaches the error handler wrapped in an `Error`, with the value in `cause`. IGNIS answers it as any unexpected error: a `500` with the JSON error envelope, no part of the value in the body, and one log record.
-- A CRUD route whose repository finds no row, or a write that returns nothing, answers `200` with `null` (with `x-request-count: false`) or the `{ count, data }` envelope. The auth routes (`/sign-in`, `/sign-up`, `/change-password`, `/token/refresh`, `/who-am-i`, `/me`) answer `null` when their service returns nothing.
-- A Hono `HTTPException` thrown by a Hono middleware keeps its status in the IGNIS error envelope.
+- **Non-`Error` throws.** Hono 5 wraps thrown non-`Error` values (strings, plain objects, `null`) in an `Error` with the value on `cause`. `AppErrorMiddleware` returns `500` in the standard JSON envelope, strips `cause` in production, and logs once.
+- **Empty CRUD and auth results.** CRUD routes return `null` (with `x-request-count: false`) or `{ count, data }`, and built-in auth routes (`/sign-in`, `/sign-up`, `/change-password`, `/token/refresh`, `/who-am-i`, `/me`) coalesce empty service results to `null`.
+- **`HTTPException` status.** Hono middleware `HTTPException` responses keep their status in the IGNIS error envelope (4xx as client errors, 5xx sanitized).
 
-## What your own code must check
+## Required changes in application code
 
-### `c.json(undefined)` throws
+### 1. Never pass `undefined` to `context.json(...)`
 
-Hono 5 throws a `TypeError` for `c.json(undefined)`, a function or a symbol, so the request answers `500`. A handler that returns what a service returned must give the response a value:
+Hono 5 throws `TypeError` for `context.json(undefined)`, functions, or symbols, turning the response into `500`. Coalesce to `null` or return `204`:
 
 ```typescript
-const rs = await this.service.archive({ id });
+const result = await this.service.archive({ id });
 
-return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
+return context.json(result ?? null, HTTP.ResultCodes.RS_2.Ok);
+// Or with no body: return context.body(null, HTTP.ResultCodes.RS_2.NoContent);
 ```
 
-Or answer `204` with `context.body(null, 204)` when there is nothing to say.
+### 2. Narrow `context.req.query()` and `queries()`
 
-### Query values may be missing
+`context.req.query()` returns `Record<string, string | undefined>` and `context.req.queries()` returns `Record<string, string[] | undefined>`. Check values before treating them as strings, or validate with a route schema and read `context.req.valid('query')`.
 
-`context.req.query()` returns `Record<string, string | undefined>` and `context.req.queries()` returns `Record<string, string[] | undefined>`, so code that types the result as `Record<string, string>` no longer compiles. Check a value before you use it as a string. A route with a query schema reads `context.req.valid('query')`, which is already checked.
+### 3. Use `matchedRoutes()` after `await next()`
 
-### The route after `next()`
-
-After `await next()`, `routePath(context)` names the pattern of the middleware that called it (such as `/*`), not the handler that answered. A logger that runs after the handler reads the matched routes instead:
+After `await next()`, `routePath(context)` returns the calling middleware's pattern (such as `/*`), not the matched handler. Use `matchedRoutes(context)` instead:
 
 ```typescript
 import { matchedRoutes } from 'hono/route';
 
 await next();
-const route = matchedRoutes(context).find((match) => match.method !== 'ALL')?.path;
+const route = matchedRoutes(context).find((match) => {
+  return match.method !== 'ALL';
+})?.path;
 ```
 
-A handler registered with `all` has the method `ALL` too.
+Routes registered with `.all()` also report `method === 'ALL'`.
 
-### The body is read once
+### 4. Copy `context.req.json()` before mutating
 
-`context.req.json()` returns `Promise<unknown>`, and the body is cached: reading it again gives the same object. Do not change that object in place; copy it first. In IGNIS the request spy parses a JSON body once, so the validator and your handler read the same value.
+`context.req.json()` returns `Promise<unknown>` and caches the parsed object. Because IGNIS's request spy parses JSON before handlers run, mutating it in place affects downstream readers - copy it first.
 
-### Wildcard routes follow one rule
+### 5. Check wildcard route patterns
 
-Every router now reads `*` the same way:
+Every Hono 5 router follows one rule for `*`:
 
-- A trailing `*` may match nothing: `/public/*` serves `/public`, `/public/a` and `/public/a/b`.
-- A segment that is only `*` matches one non-empty segment: `/wild/*/card` does not match `/wild//card`.
-- A `*` in the middle of a segment is literal: `/x*y` does not match `/xay`.
+- Trailing `*` matches zero or more segments (`/public/*` matches `/public`, `/public/a`, `/public/a/b`).
+- Standalone `*` segment matches one non-empty segment (`/wild/*/card` does not match `/wild//card`).
+- Inline `*` inside a segment is literal (`/x*y` does not match `/xay`).
 - `/files/*/:name?` is not supported.
 
-`application.static({ restPath: '/public/*', folderPath })` reads the file under the full request path, so `/public/a/b.txt` is `<folderPath>/public/a/b.txt`.
+`application.static({ restPath: '/public/*', folderPath })` maps `/public/a/b.txt` to `<folderPath>/public/a/b.txt`.
 
-### Signed cookies
+### 6. Re-issue signed cookies
 
-Use `setSignedCookie` and `getSignedCookie` from `hono/cookie`. The cookie name is now part of the signature, so a cookie signed under Hono 4 fails verification and the client must be given a new one. The secret can stay.
+Use `setSignedCookie` and `getSignedCookie` from `hono/cookie`. Hono 5 signs the cookie name with the value, so Hono 4 signed cookies fail verification and clients must be issued new ones (the secret can stay the same).
 
-### ESM, Node.js and TypeScript
+### 7. ESM, TypeScript, and runtime adapters
 
-Hono 5 is ESM only and needs Node.js 22.12 or later. Set `moduleResolution` to `bundler`, `node16` or `nodenext`: `node` cannot resolve `hono/cookie`. The runtime adapters moved to their own packages: import `serveStatic` and `getConnInfo` from `@hono/bun`, not `hono/bun`.
+- Hono 5 is ESM-only. Set `moduleResolution` to `bundler`, `node16`, or `nodenext` (`node` cannot resolve `hono/cookie`).
+- Import `serveStatic` and `getConnInfo` from `@hono/bun`, not `hono/bun`.
+- IGNIS server apps require Bun `>= 1.5` (standalone Hono 5 on Node.js requires Node.js `>= 22.12`).
+
+## See also
+
+- [REST Controllers](/guides/core-concepts/rest-controllers) - Route definitions and validation
+- [Request Tracker](/extensions/components/request-tracker) - JSON body parsing behavior
+- [Middlewares](/references/base/middlewares) - Error envelope and default stack

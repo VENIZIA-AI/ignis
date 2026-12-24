@@ -1,42 +1,43 @@
+---
+title: Upgrade IGNIS With the Migration Blocks
+description: Plan, install, codemod, and verify an IGNIS release upgrade using vulcan migrate.
+---
+
 # Upgrade IGNIS With the Migration Blocks
 
-Upgrade IGNIS in your app: this page moves it to a newer release and applies what changed. Every breaking change ships steps, called a migration block, in the changelog. The command `vulcan migrate` reads the blocks and shows the ones that touch your code. The example below moves from 0.4.8 to 0.5.0.
+Moving your app to a newer IGNIS release? Every breaking change ships structured steps (a migration block) in the changelog, and `vulcan migrate` shows only what touches your code. The example below moves `services/core-api` from `0.4.8` to `0.5.0`. Run all commands at the project root unless noted.
 
-## Steps
+## 1. Commit your work
 
-Run at the project root unless said otherwise.
+Commit local changes first; `vulcan migrate apply` refuses a dirty tree unless you pass `--force`.
 
-### 1. Commit your work
-
-Commit your work before you start.
-
-### 2. See the plan
+## 2. Check the plan
 
 ```bash
 bun node_modules/.bin/vulcan migrate plan --package @venizia/ignis --to 0.5.0 --app services/core-api
 ```
 
-The plan lists the steps that name something in your code first, with file and line. The rest appear under "No mention found". A step with a "Data:" line is about stored data. Read it even when nothing in your code is named.
+The plan starts with a heading like `## @venizia/ignis: 0.4.8 to 0.5.0`, lists matches in your code first (with file and line), and puts remaining steps under "No mention found". Read any step with a `Data:` line even when no code file matches, because it covers stored data.
 
-### 3. Change the versions and install
+## 3. Bump versions and install
 
-In the root `package.json` catalog, set `@venizia/ignis`, `@venizia/ignis-boot`, `@venizia/ignis-helpers` and `@venizia/dev-configs` to `^0.5.0` and `hono` to `^5.0.1` (IGNIS 0.5.0 needs Hono 5). Set `@venizia/ignis-connectors` to `^0.5.0` too if your app uses it. Then install:
+In your root `package.json` catalog, set `@venizia/ignis`, `@venizia/ignis-boot`, `@venizia/ignis-helpers` to `^0.5.0` and `@venizia/dev-configs` to exactly `0.5.1` (0.5.2 removes `devz codemod`, which step 4 runs), plus `hono` to `^5.0.1` (IGNIS 0.5.0 requires Hono 5). Bump `@venizia/ignis-connectors` to `^0.5.0` too if used, then install:
 
 ```bash
 bun install
 ```
 
-### 4. Commit and run the codemods
+## 4. Commit and run codemods
 
-Commit, then run the codemods:
+Commit the version bump, then run:
 
 ```bash
 bun node_modules/.bin/vulcan migrate apply --package @venizia/ignis --from 0.4.8 --to 0.5.0 --app services/core-api
 ```
 
-The command rewrites what it can, stages the result, and prints the steps left to do by hand.
+The command rewrites what it can, stages the result, and prints manual steps left to do.
 
-### 5. Check
+## 5. Run checks
 
 ```bash
 cd services/core-api
@@ -45,17 +46,13 @@ bun run test
 bun run lint
 ```
 
-## What you see
-
-The plan starts with a heading like "## @venizia/ignis: 0.4.8 to 0.5.0".
-
 ## Common errors
 
 | Symptom | Fix |
-| --- | --- |
+|---|---|
 | `devz is not installed in ... or above it` | Pass `--app services/core-api`. |
-| The typecheck says `Property '[OPENING_HANDLES]' is missing` | One `@venizia` package is on another release line, often `@venizia/ignis-connectors`. Set every `@venizia` package to the same line and run `bun install`. |
-| Lint reports `no-console` in `src/index.ts` after `@venizia/dev-configs` moves to 0.5.0 | Replace `console.error` with the logger line below the table, and import `LoggerFactory` from `@venizia/ignis-helpers`. |
+| Typecheck reports `Property '[OPENING_HANDLES]' is missing` | One `@venizia/*` package (often `@venizia/ignis-connectors`) is on another release line. Align every `@venizia/*` package and run `bun install`. |
+| Lint reports `no-console` in `src/index.ts` after `@venizia/dev-configs` moves to `0.5.0` | Replace `console.error` with `LoggerFactory` from `@venizia/ignis-helpers` (below). |
 
 ```ts
 LoggerFactory.getLogger(['main']).error('Application start failed | Error: %s', error);

@@ -1,26 +1,27 @@
 ---
 title: Connectors
-description: How IGNIS supports multiple database and search engines behind one engine-neutral contract
+description: How IGNIS supports PostgreSQL, SQLite, Typesense, Meilisearch, and HTTP backends behind one engine-neutral contract.
 difficulty: intermediate
 ---
 
 # Connectors
 
-A connector is how IGNIS adds a storage engine - PostgreSQL, SQLite, Typesense, Meilisearch - behind one engine-neutral contract. `DataSource`, `Entity`, and `Repository` mean the same thing no matter which engine backs them.
+A connector integrates a storage or transport engine - PostgreSQL, SQLite, Typesense, Meilisearch, or an upstream IGNIS HTTP server - behind one engine-neutral contract so `DataSource`, `Entity`, and `Repository` follow the same shape across backends.
 
-"A connector" (this page) means an engine-integration module. "The connector" means the Drizzle instance exposed as `this.connector` on a datasource or repository. The two senses are unrelated despite the shared word.
+Do not confuse "a connector" (an engine module under `@venizia/ignis-connectors`) with `this.connector` (the underlying Drizzle or search client instance held by a datasource or repository).
 
-## In one example
+## Example: PostgreSQL datasource
 
-The neutral `AbstractDataSource` has no SQL, no pool, no Drizzle. The relational tier adds all of that, the postgres branch binds it to the Postgres dialect as `BasePostgresDataSource`, and `@datasource({ driver })` names the concrete client class:
+`@datasource({ driver })` selects the concrete driver class (never a string, so bundlers resolve only the peer dependency you import):
 
 ```typescript
-import { Pool } from 'pg';
 import { datasource } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
+import { AppEnvs } from '@venizia/ignis-helpers';
+import { Pool } from 'pg';
 
-interface IDataSourceConfigs {
+interface IPostgresConfig {
   host: string;
   port: number;
   database: string;
@@ -29,115 +30,90 @@ interface IDataSourceConfigs {
 }
 
 @datasource({ driver: NodePostgresDriver })
-export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfigs> {
+export class PostgresDataSource extends BasePostgresDataSource<IPostgresConfig> {
+  constructor() {
+    super({
+      name: PostgresDataSource.name,
+      config: {
+        host: AppEnvs.getRequired('APP_ENV_POSTGRES_HOST'),
+        port: Number(AppEnvs.getRequired('APP_ENV_POSTGRES_PORT')),
+        database: AppEnvs.getRequired('APP_ENV_POSTGRES_DATABASE'),
+        user: AppEnvs.getRequired('APP_ENV_POSTGRES_USERNAME'),
+        password: AppEnvs.getRequired('APP_ENV_POSTGRES_PASSWORD'),
+      },
+    });
+  }
+
   override configure(): void {
     this.client = new Pool(this.settings);
   }
 
   override getConnectionString(): string {
     const { host, port, user, password, database } = this.settings;
-    return `postgresql://${user}:${password}@${host}:${port}/${database}`;
+    const encodedUser = encodeURIComponent(user);
+    const encodedPassword = encodeURIComponent(password);
+
+    return `postgresql://${encodedUser}:${encodedPassword}@${host}:${port}/${database}`;
   }
 }
 ```
 
-A Typesense datasource follows the same shape but extends the search connector's `BaseSearchDataSource` instead - no pool, no `getConnectionString()`, no transactions.
+## Three-layer architecture
 
-## How it works
+### 1. Engine-neutral roots (`@venizia/ignis-kernel/repository`)
 
-- **Three engine-neutral roots.** `packages/kernel/src` declares three roots every connector implements:
-
-| Root | Purpose | Neutral default |
+| Root | Role | Neutral default |
 |---|---|---|
-| `AbstractDataSource` | Connection ownership | No `pool`, no Drizzle `connector`; `beginTransaction()` throws `NotSupported` |
-| `AbstractEntity` | Model/schema contract | `name`, `getSchema()`, `getIdType()` |
-| `AbstractRepository` | Data access contract | Generics named for role (data/persist/options), not any one engine's vocabulary |
+| `AbstractDataSource` | Connection lifecycle | No pool, no Drizzle client; `beginTransaction()` throws not supported |
+| `AbstractEntity` | Schema contract | `name`, `getSchema()`, `getIdType()` |
+| `AbstractRepository` | Data access contract | Engine-neutral generics for data, persist, and extra options |
 
-- **Two paradigm tiers sit between the roots and the engines.** `packages/connectors/src/relational/core` and `packages/connectors/src/search/core` hold everything that is true of a whole family, so an engine branch stays thin:
+### 2. Paradigm tiers (`@venizia/ignis-connectors`)
 
-| Tier | Adds | `getCapabilities()` |
-|---|---|---|
-| **relational** (`@venizia/ignis-connectors/relational`) | Drizzle `connector`, driver seam, SQL-shaped `TWhere`/`TFilter`, the `FilterBuilder`, real transactions | `{ transactions: true }` on `BaseRelationalDataSource` |
-| **search** (`@venizia/ignis-connectors/search`) | Collections, one shared search query-dialect, no SQL and no transactions | inherited neutral default |
-
-- **Engine branches bind a tier to a client.** Each one subclasses the tier and supplies the dialect, the executor and the driver:
-
-| Engine | Subpath | Tier | Supplies |
+| Tier | Subpath | Adds | `getCapabilities()` |
 |---|---|---|---|
-| **postgres** | `@venizia/ignis-connectors/postgres` | relational | `PostgresQueryDialect`, `PostgresQueryExecutor`, `BEGIN ... ISOLATION LEVEL`, three drivers |
-| **sqlite** | `@venizia/ignis-connectors/sqlite` | relational | `SqliteQueryDialect`, `SqliteQueryExecutor`, the libsql driver, `SqliteBeginModes` locking modes |
-| **typesense** | `@venizia/ignis-connectors/typesense` | search | The typesense client and its collection schema |
-| **meilisearch** | `@venizia/ignis-connectors/meilisearch` | search | The meilisearch client and its index schema |
+| Relational | `@venizia/ignis-connectors/relational` | Drizzle `connector`, driver seam, SQL `FilterBuilder`, transactions, secret-rotation soft-evict | `{ transactions: true }` on `BaseRelationalDataSource` |
+| Search | `@venizia/ignis-connectors/search` | Collection discovery/provisioning, shared search query dialect, no SQL or transactions | Inherited neutral default |
 
-- **`@datasource({ driver })` picks the concrete client, within an engine.** A relational datasource takes a driver **class** (`NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`, `LibSQLDriver`), never a driver-name string. A bundler packages values, not text, so a string would leave the peer dependency uninstalled.
-- **All engine clients stay optional peer dependencies.** Importing `@venizia/ignis-connectors/postgres` alone loads zero client libraries.
-- **Search controllers ship on their own subpath.** `@venizia/ignis-connectors/search`, `/typesense` and `/meilisearch` carry no controller, so they load without `hono` or `drizzle-orm`. Import `AbstractSearchController`, `SearchControllerFactory` (with `defineRouteConfigs`) from `@venizia/ignis-connectors/search/controllers` or `@venizia/ignis-connectors/typesense/controllers`.
-- **A search controller is closed unless you open it.** `SearchControllerFactory.build` requires `authenticate` (`{ strategies: [Authentication.STRATEGY_JWT] }`, or `{ skip: true }` to open the routes on purpose) and throws when a config has neither. `routes` entries are toggles (`routes: { search: { use: true } }`), and so is `modes.raw`. `query` and `response` shape what the server decides and what leaves the route; see [Search Controller Factory](../../guides/core-concepts/persistent/search-typesense#search-controller-factory).
-- **Only postgres is reachable from the root barrel.** `@venizia/ignis` re-exports `@venizia/ignis-connectors/postgres` for backward compatibility. Every other engine, and both neutral tiers, are subpath-only. An app that never touches search never pulls a search client into its bundle.
+### 3. Engine and transport subpaths
 
-**Neutral names and engine names**
+All engine client libraries are optional peer dependencies; importing a subpath loads zero unrelated peers.
 
-| Layer | Neutral (`@venizia/ignis-connectors/relational`) | Postgres (`@venizia/ignis-connectors/postgres`) | Relationship |
+| Engine / Transport | Subpath(s) | Tier / Root | Notes |
 |---|---|---|---|
-| DataSource | `BaseRelationalDataSource` | `BasePostgresDataSource` | Subclass - adds the Postgres dialect, executor and BEGIN statement |
-| Entity | `BaseRelationalEntity` | `BasePostgresEntity`, `BaseEntity` | **Alias** - one class, re-exported under two extra names |
-| Repository | `RelationalBaseRepository` | `PostgresBaseRepository` | Subclass - rebinds `ExtraOptions` and `TDataSource` |
+| PostgreSQL | `@venizia/ignis-connectors/postgres`, `/postgres/node-postgres`, `/postgres/postgres-js`, `/postgres/pglite`, `/postgres/supabase` | Relational | Re-exported from `@venizia/ignis` root; supplies `NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`, isolation levels |
+| SQLite / libSQL | `@venizia/ignis-connectors/sqlite`, `/sqlite/libsql` | Relational | Subpath-only; supplies `LibSQLDriver` and `SqliteBeginModes` |
+| Typesense | `@venizia/ignis-connectors/typesense`, `/typesense/controllers` | Search | Subpath-only; client + collection schema; controllers isolated on `/controllers` |
+| Meilisearch | `@venizia/ignis-connectors/meilisearch` | Search | Subpath-only; client + index schema |
+| Search controllers | `@venizia/ignis-connectors/search/controllers` | Search | `AbstractSearchController`, `SearchControllerFactory` (kept off `/search` so `/search` needs no `hono`) |
+| HTTP (IGNIS-to-IGNIS) | `@venizia/ignis-connectors/http` | `DataSourceRoot` | `HTTPDataSource` and `HTTPRepository`; reads an IGNIS REST server over `fetch`, browser-pure, `{ transactions: false }` |
 
-Only the Entity row is an alias. The other two are distinct classes, and the neutral names are deliberately **not** re-exported from the engine subpaths, so one name never denotes two classes. `import { RelationalBaseRepository } from '@venizia/ignis'` and `import { BaseRelationalDataSource } from '@venizia/ignis-connectors/postgres'` both fail to resolve; both live at `@venizia/ignis-connectors/relational`.
+## Neutral vs PostgreSQL names
 
-`BaseDataSource` is a genuine alias within the postgres subpath: it re-exports `BasePostgresDataSource` under its historical name.
+| Layer | Neutral (`/relational`) | PostgreSQL (`/postgres` and `@venizia/ignis`) | Relationship |
+|---|---|---|---|
+| DataSource | `BaseRelationalDataSource` | `BasePostgresDataSource`, `BaseDataSource` | Subclass (`BaseDataSource` aliases `BasePostgresDataSource`) |
+| Entity | `BaseRelationalEntity` | `BaseRelationalEntity`, `BasePostgresEntity`, `BaseEntity` | Same class re-exported under compatibility aliases |
+| Repository | `RelationalBaseRepository` | `PostgresBaseRepository` | Subclass rebinding Postgres options and datasource types |
 
-## Common tasks
+`BaseRelationalDataSource` and `RelationalBaseRepository` are intentionally omitted from `@venizia/ignis` and `/postgres` so one symbol name never maps to two classes.
 
-### Pick an engine
+## Search controller security defaults
 
-Import the connector for the engine you need - `@venizia/ignis-connectors/postgres` or `@venizia/ignis-connectors/sqlite` for a relational database with transactions, `@venizia/ignis-connectors/typesense` or `@venizia/ignis-connectors/meilisearch` for document search. The root `@venizia/ignis` barrel re-exports postgres for backward compatibility; every other engine is subpath-only:
+`SearchControllerFactory.build` is **closed by default**:
 
-```typescript
-// Postgres: available at the root or the subpath - same class either way
-import { BaseDataSource } from '@venizia/ignis';
-import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
+- **`authenticate` is required.** Pass `{ strategies: [Authentication.STRATEGY_JWT] }` or explicitly opt into public access with `{ skip: true }`. Omitting both throws at controller build time.
+- **`routes` and `modes.raw` are opt-in toggles.** Only routes marked `{ use: true }` are mounted. `modes.raw: { use: true }` is off by default because raw wire params bypass default filters and hidden fields, and cannot be combined with a `scope` resolver.
 
-// SQLite and the search engines: subpath only, never at the root
-import { BaseSqliteDataSource } from '@venizia/ignis-connectors/sqlite';
-import { TypesenseDataSource } from '@venizia/ignis-connectors/typesense';
-import { MeilisearchDataSource } from '@venizia/ignis-connectors/meilisearch';
+## Adding a new engine connector
 
-// The engine-neutral relational tier, when you write code for both SQL engines
-import { BaseRelationalDataSource, DefaultRelationalRepository } from '@venizia/ignis-connectors/relational';
-```
-
-### Know what lives in the kernel vs a tier vs an engine
-
-- **Engine-specific -> engine branch.** A query dialect, an isolation level, or a `BEGIN` statement lives in `relational/postgres` or `relational/sqlite`, never in the tier above it.
-- **Family-universal -> tier.** `relational/core` grows members every SQL engine shares, such as the `FilterBuilder` or the driver seam.
-- **Universal -> kernel.** `packages/kernel/src` only ever grows members every engine can implement, such as `getSchema()` or `getIdType()`.
-- **Litmus test.** Could typesense (no pool, no SQL, no transactions) implement it? If not, it does not belong in the neutral root.
-
-### Add a new engine connector
-
-- **Mirror the shape.** Under `packages/connectors/src/<tier>/<engine>/`, add a `datasources/` extending the tier's base datasource. A relational engine adds a `query/` with its query dialect and executor, and a `repositories/` binding each rung of the tier's ladder. A search engine uses the repositories of `search/core/` and adds a `repositories/dialect/` with its query dialect. Add a `models/` extending the tier's entity too, if the engine needs entity definitions.
-- **An engine that only runs SQL** needs no new folder: its datasource extends `AbstractRelationalDataSource`. See [Raw SQL Engines](/guides/core-concepts/persistent/raw-sql).
-- **Override transactions only if supported.** Override `getCapabilities()` and `beginTransaction()` only if the engine truly supports transactions - otherwise inherit the neutral `NotSupported` default.
-- **Export as a subpath.** Add the connector to `package.json` `exports` as `./<engine>` in `@venizia/ignis-connectors`. If its driver is an optional peer dependency, keep it out of the root barrel and register it as a subpath-only export instead, mirroring sqlite, typesense and meilisearch.
-- **Do not re-export the tier's names.** Publishing `BaseRelationalDataSource` from your engine subpath would put two different classes behind one name.
+1. **Place code at the right tier:** universal contracts in kernel, SQL-wide or search-wide logic in its paradigm tier, engine dialects and drivers in the engine branch.
+2. **SQL-only engines** with no custom dialect can extend `AbstractRelationalDataSource` directly (see [Raw SQL Engines](/guides/core-concepts/persistent/raw-sql)).
+3. **Transactions:** override `getCapabilities()` and `beginTransaction()` only if the engine truly supports transactions.
+4. **Export as a subpath** in `@venizia/ignis-connectors`, keep optional peers out of the root barrel, and do not re-export `BaseRelationalDataSource` or `RelationalBaseRepository` from the engine subpath.
 
 ## See also
 
-- [DataSources](./datasources) - the engine-neutral contract and the PostgreSQL connector in depth
-- [Models & Enrichers](./models) - the engine-neutral entity contract and the PostgreSQL connector's entity
-- [Repositories](/references/base/repositories/) - the CRUD layer built on top of a connector's datasource
-- [Filter System](/references/base/filter-system/) - querying through a connector's repository
-- [Persistent Layer](/guides/core-concepts/persistent/) - the guide these reference pages support
-- [Search & Typesense](/guides/core-concepts/persistent/search-typesense) - the typesense connector in depth
-- [Search & Meilisearch](/guides/core-concepts/persistent/search-meilisearch) - the meilisearch connector in depth
-
-**Files:**
-
-- [`packages/kernel/src/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/abstract.ts) - neutral `AbstractDataSource`
-- [`packages/kernel/src/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/base.ts) - neutral `AbstractEntity`
-- [`packages/kernel/src/repositories/core/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/repositories/core/abstract.ts) - neutral `AbstractRepository`
-- [`packages/connectors/src/relational/core/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources/base.ts) - `BaseRelationalDataSource`, where `getCapabilities() -> { transactions: true }` lives
-- [`packages/connectors/src/relational/postgres/datasources/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/datasources/index.ts) - `BasePostgresDataSource`, and the `BaseDataSource` alias; the comment explaining why the neutral names are not re-exported here
-- [`packages/connectors/src/relational/sqlite/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/sqlite) - the SQLite branch: datasource, libsql driver, repository bindings, enrichers
-- [`packages/connectors/src/search/core/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/search/core/datasources/base.ts) - `BaseSearchDataSource`, shared by typesense and meilisearch
+- [DataSources](./datasources) - Connection lifecycle and PostgreSQL options
+- [Repositories](./repositories/) - CRUD repository ladder and queries
+- [Search & Typesense](/guides/core-concepts/persistent/search-typesense) - Search datasources and `SearchControllerFactory`

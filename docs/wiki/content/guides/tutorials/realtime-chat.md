@@ -1,90 +1,50 @@
+---
+title: Building a Real-Time Chat Application
+description: Build a multi-instance Socket.IO chat backend with authenticated sockets, room membership checks, direct messages, and REST history.
+difficulty: intermediate
+---
+
 # Building a Real-Time Chat Application
 
-This tutorial shows you how to build a real-time chat application with rooms, direct messages, typing indicators, and presence using Socket.IO - powered by the `SocketIOComponent` and `SocketIOServerHelper`.
+How do you broadcast chat messages across multiple server replicas without letting a client impersonate another user or sneak into a private room? Picture each Socket.IO connection like a badge-checked phone line: the server verifies who picked up the handset once during connect, remembers that `userId` in the socket's handlers, and never trusts a `userId` sent inside a message payload.
 
-**What You'll Build:**
+This tutorial builds on [Building a CRUD API](./building-a-crud-api) and requires a running PostgreSQL database, a Redis server (for Socket.IO pub/sub scaling), and [JWT authentication](/extensions/components/authentication/) for the REST history endpoints.
 
-- Chat rooms (channels)
-- Direct messages between users
-- Typing indicators
-- Online/offline presence
-- Message history with pagination
+## 1. Install Socket.IO and Redis peers
 
-## Prerequisites
-
-- Completed [Building a CRUD API](./building-a-crud-api.md)
-- Understanding of [Socket.IO Component](/extensions/components/socket-io/)
-- Understanding of [Socket.IO Helper](/extensions/helpers/socket-io/)
-- Redis for pub/sub (required by `SocketIOServerHelper`)
-
-## 1. Project Setup
+`SocketIOComponent` runs on Bun (`>=1.5`) and requires these optional peer packages:
 
 ```bash
-mkdir chat-api
-cd chat-api
-bun init -y
-
-# Install dependencies
-bun add hono @hono/zod-openapi @venizia/ignis @venizia/ignis-helpers \
-  @venizia/ignis-boot winston winston-transport winston-daily-rotate-file
-bun add drizzle-orm drizzle-zod pg
-bun add -d typescript @types/bun @venizia/dev-configs drizzle-kit @types/pg
-
-# Socket.IO, its Redis adapters, and the Bun engine
-bun add socket.io @socket.io/redis-adapter @socket.io/redis-emitter @socket.io/bun-engine
+bun add @socket.io/bun-engine socket.io @socket.io/redis-adapter @socket.io/redis-emitter ioredis
 ```
 
-> [!NOTE]
-> `socket.io`, `@socket.io/redis-adapter` and `@socket.io/redis-emitter` are optional peer dependencies of `@venizia/ignis-helpers`, not dependencies. Install them yourself. For the client side, install `socket.io-client` separately.
+Install `socket.io-client` only if your process also connects outbound with `SocketIOClientHelper`.
 
-## 2. Database Models
+## 2. Define the models and repositories
 
-Each model is a Drizzle table plus a class built from it with `ModelFactory.defineEntity`. Relations point at tables, keyed by name, and `many` pairs with the `one` of the same name on the other table. See the [Models guide](/guides/core-concepts/persistent/models) for details.
-
-### User Model
+Reuse `PostgresDataSource` from [Building a CRUD API](./building-a-crud-api#_3-configure-the-datasource). Create `src/models/chat.models.ts` (or split one model per file):
 
 ```typescript
-// src/models/user.model.ts
+// src/models/chat.models.ts
 import { model } from '@venizia/ignis';
 import {
+  many,
+  ModelFactory,
+  one,
   PostgresIdEnricher,
   PostgresTzEnricher,
-  ModelFactory,
+  type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
-import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
-import { pgTable, varchar, text, timestamp, boolean } from 'drizzle-orm/pg-core';
+import { boolean, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 
 export const userTable = pgTable('User', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
   ...PostgresTzEnricher.generateColumnDefs(),
   username: varchar('username', { length: 50 }).unique().notNull(),
   displayName: varchar('display_name', { length: 100 }),
-  avatar: text('avatar'),
   isOnline: boolean('is_online').default(false).notNull(),
   lastSeenAt: timestamp('last_seen_at'),
 });
-
-@model()
-export class User extends ModelFactory.defineEntity({ table: userTable }) {}
-
-export type TUser = TEntityObject<typeof User>;
-```
-
-### Room Model
-
-```typescript
-// src/models/room.model.ts
-import { model } from '@venizia/ignis';
-import {
-  PostgresIdEnricher,
-  PostgresTzEnricher,
-  ModelFactory,
-  many,
-  one,
-} from '@venizia/ignis-connectors/postgres';
-import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
-import { pgTable, varchar, text, timestamp, boolean } from 'drizzle-orm/pg-core';
-import { userTable } from './user.model';
 
 export const roomTable = pgTable('Room', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
@@ -95,62 +55,19 @@ export const roomTable = pgTable('Room', {
   createdBy: text('created_by').notNull(),
 });
 
-export const roomMemberTable = pgTable('RoomMember', {
-  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-  roomId: text('room_id').notNull(),
-  userId: text('user_id').notNull(),
-  role: varchar('role', { length: 20 }).default('member').notNull(),
-  joinedAt: timestamp('joined_at').defaultNow().notNull(),
-  lastReadAt: timestamp('last_read_at'),
-});
-
-@model()
-export class Room extends ModelFactory.defineEntity({
-  table: roomTable,
-  relations: () => ({
-    creator: one(userTable, {
-      fields: [roomTable.createdBy],
-      references: [userTable.id],
-    }),
-    // Pairs with the `room` relation on RoomMember
-    members: many(roomMemberTable, { relationName: 'room' }),
-  }),
-}) {}
-
-@model()
-export class RoomMember extends ModelFactory.defineEntity({
-  table: roomMemberTable,
-  relations: () => ({
-    room: one(roomTable, {
-      fields: [roomMemberTable.roomId],
-      references: [roomTable.id],
-    }),
-    user: one(userTable, {
-      fields: [roomMemberTable.userId],
-      references: [userTable.id],
-    }),
-  }),
-}) {}
-
-export type TRoom = TEntityObject<typeof Room>;
-export type TRoomMember = TEntityObject<typeof RoomMember>;
-```
-
-### Message Model
-
-```typescript
-// src/models/message.model.ts
-import { model } from '@venizia/ignis';
-import {
-  PostgresIdEnricher,
-  PostgresTzEnricher,
-  ModelFactory,
-  one,
-} from '@venizia/ignis-connectors/postgres';
-import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
-import { pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core';
-import { userTable } from './user.model';
-import { roomTable } from './room.model';
+export const roomMemberTable = pgTable(
+  'RoomMember',
+  {
+    ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
+    roomId: text('room_id').notNull(),
+    userId: text('user_id').notNull(),
+    role: varchar('role', { length: 20 }).default('member').notNull(),
+    joinedAt: timestamp('joined_at').defaultNow().notNull(),
+  },
+  (table) => {
+    return [uniqueIndex('room_member_room_user_idx').on(table.roomId, table.userId)];
+  },
+);
 
 export const messageTable = pgTable('Message', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
@@ -158,8 +75,6 @@ export const messageTable = pgTable('Message', {
   roomId: text('room_id').notNull(),
   senderId: text('sender_id').notNull(),
   content: text('content').notNull(),
-  type: varchar('type', { length: 20 }).default('text').notNull(),
-  metadata: text('metadata'),
   editedAt: timestamp('edited_at'),
   deletedAt: timestamp('deleted_at'),
 });
@@ -170,776 +85,670 @@ export const directMessageTable = pgTable('DirectMessage', {
   senderId: text('sender_id').notNull(),
   receiverId: text('receiver_id').notNull(),
   content: text('content').notNull(),
-  type: varchar('type', { length: 20 }).default('text').notNull(),
-  metadata: text('metadata'),
   readAt: timestamp('read_at'),
   deletedAt: timestamp('deleted_at'),
 });
 
 @model()
+export class User extends ModelFactory.defineEntity({ table: userTable }) {}
+
+@model()
+export class Room extends ModelFactory.defineEntity({
+  table: roomTable,
+  relations: () => {
+    return {
+      creator: one(userTable, {
+        fields: [roomTable.createdBy],
+        references: [userTable.id],
+      }),
+      members: many(roomMemberTable, { relationName: 'room' }),
+    };
+  },
+}) {}
+
+@model()
+export class RoomMember extends ModelFactory.defineEntity({
+  table: roomMemberTable,
+  relations: () => {
+    return {
+      room: one(roomTable, {
+        fields: [roomMemberTable.roomId],
+        references: [roomTable.id],
+      }),
+      user: one(userTable, {
+        fields: [roomMemberTable.userId],
+        references: [userTable.id],
+      }),
+    };
+  },
+}) {}
+
+@model()
 export class Message extends ModelFactory.defineEntity({
   table: messageTable,
-  relations: () => ({
-    room: one(roomTable, {
-      fields: [messageTable.roomId],
-      references: [roomTable.id],
-    }),
-    sender: one(userTable, {
-      fields: [messageTable.senderId],
-      references: [userTable.id],
-    }),
-  }),
+  relations: () => {
+    return {
+      room: one(roomTable, {
+        fields: [messageTable.roomId],
+        references: [roomTable.id],
+      }),
+      sender: one(userTable, {
+        fields: [messageTable.senderId],
+        references: [userTable.id],
+      }),
+    };
+  },
 }) {}
 
 @model()
 export class DirectMessage extends ModelFactory.defineEntity({
   table: directMessageTable,
-  relations: () => ({
-    sender: one(userTable, {
-      fields: [directMessageTable.senderId],
-      references: [userTable.id],
-    }),
-    receiver: one(userTable, {
-      fields: [directMessageTable.receiverId],
-      references: [userTable.id],
-    }),
-  }),
+  relations: () => {
+    return {
+      sender: one(userTable, {
+        fields: [directMessageTable.senderId],
+        references: [userTable.id],
+      }),
+      receiver: one(userTable, {
+        fields: [directMessageTable.receiverId],
+        references: [userTable.id],
+      }),
+    };
+  },
 }) {}
 
+export type TUser = TEntityObject<typeof User>;
+export type TRoom = TEntityObject<typeof Room>;
+export type TRoomMember = TEntityObject<typeof RoomMember>;
 export type TMessage = TEntityObject<typeof Message>;
 export type TDirectMessage = TEntityObject<typeof DirectMessage>;
 ```
 
-### Models Index
+Create `src/repositories/chat.repositories.ts` with one thin, constructor-free repository per table:
 
 ```typescript
-// src/models/index.ts
-export * from './user.model';
-export * from './room.model';
-export * from './message.model';
-```
-
-## 3. DataSource
-
-```typescript
-// src/datasources/postgres.datasource.ts
-import {
-  BaseDataSource,
-  datasource,
-  TValueOrPromise,
-} from '@venizia/ignis';
-import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
-import { Pool } from 'pg';
-import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-
-interface IDataSourceConfigs {
-  host: string;
-  port: number;
-  database: string;
-  user: string;
-  password: string;
-}
-
-@datasource({ driver: NodePostgresDriver })
-export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
-  constructor() {
-    super({
-      name: PostgresDataSource.name,
-      config: {
-        host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
-        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
-          transform: raw => Parser.toNumber({ input: raw }),
-          defaultValue: 5432,
-        }),
-        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'chat_db',
-        user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
-        password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
-      },
-    });
-  }
-
-  override configure(): TValueOrPromise<void> {
-    const schema = Object.keys(this.getSchema());
-
-    this.logger.debug(
-      '[configure] Auto-discovered schema | Schema + Relations (%s): %o',
-      schema.length,
-      schema,
-    );
-
-    // The client must land on this.client - a local would leave beginTransaction() with nothing
-    // to resolve a driver from, and it would throw `No driver and no client`. NodePostgresDriver
-    // named in @datasource above is what wires the driver and Drizzle connector from it.
-    this.client = new Pool(this.settings);
-  }
-
-  // Abstract on the Postgres tier - every Postgres datasource implements it.
-  override getConnectionString(): TValueOrPromise<string> {
-    const { host, port, user, password, database } = this.settings;
-    return `postgresql://${user}:${password}@${host}:${port}/${database}`;
-  }
-}
-```
-
-## 4. Repositories
-
-### User Repository
-
-```typescript
-// src/repositories/user.repository.ts
-import { User, type userTable } from '#src/models/user.model';
+// src/repositories/chat.repositories.ts
 import { PostgresDataSource } from '#src/datasources/postgres.datasource';
+import {
+  DirectMessage,
+  type directMessageTable,
+  Message,
+  type messageTable,
+  Room,
+  RoomMember,
+  type roomMemberTable,
+  type roomTable,
+  User,
+  type userTable,
+} from '#src/models/chat.models';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
 @repository({ model: User, dataSource: PostgresDataSource })
 export class UserRepository extends DefaultCRUDRepository<typeof userTable> {}
-```
 
-### Room Repository
-
-```typescript
-// src/repositories/room.repository.ts
-import { Room, RoomMember, type roomTable, type roomMemberTable } from '#src/models/room.model';
-import { PostgresDataSource } from '#src/datasources/postgres.datasource';
-import { inject, repository, BindingKey } from '@venizia/ignis';
-import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
+@repository({ model: Room, dataSource: PostgresDataSource })
+export class RoomRepository extends DefaultCRUDRepository<typeof roomTable> {}
 
 @repository({ model: RoomMember, dataSource: PostgresDataSource })
 export class RoomMemberRepository extends DefaultCRUDRepository<typeof roomMemberTable> {}
 
-@repository({ model: Room, dataSource: PostgresDataSource })
-export class RoomRepository extends DefaultCRUDRepository<typeof roomTable> {
-  constructor(
-    // First parameter MUST be DataSource injection
-    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
-    dataSource: PostgresDataSource,
-
-    // From 2nd parameter, inject additional dependencies
-    @inject({ key: BindingKey.build<RoomMemberRepository>({ key: 'repositories.RoomMemberRepository' }) })
-    private _memberRepository: RoomMemberRepository,
-  ) {
-    super(dataSource);
-  }
-
-  async findByUser(opts: { userId: string }) {
-    const memberships = await this._memberRepository.find({
-      filter: { where: { userId: opts.userId }, include: [{ relation: 'room' }] },
-    });
-    return memberships.map(m => m.room);
-  }
-
-  async isMember(opts: { roomId: string; userId: string }): Promise<boolean> {
-    const member = await this._memberRepository.findOne({
-      filter: { where: { roomId: opts.roomId, userId: opts.userId } },
-    });
-    return !!member;
-  }
-
-  async addMember(opts: { roomId: string; userId: string; role?: string }) {
-    const { data } = await this._memberRepository.create({
-      data: {
-        roomId: opts.roomId,
-        userId: opts.userId,
-        role: opts.role ?? 'member',
-      },
-    });
-    return data;
-  }
-
-  async removeMember(opts: { roomId: string; userId: string }) {
-    return this._memberRepository.deleteBy({
-      where: { roomId: opts.roomId, userId: opts.userId },
-    });
-  }
-
-  async getMember(opts: { roomId: string; userId: string }) {
-    return this._memberRepository.findOne({
-      filter: { where: { roomId: opts.roomId, userId: opts.userId } },
-    });
-  }
-
-  async getMembers(opts: { roomId: string }) {
-    return this._memberRepository.find({
-      filter: { where: { roomId: opts.roomId }, include: [{ relation: 'user' }] },
-    });
-  }
-}
-```
-
-### Message Repository
-
-```typescript
-// src/repositories/message.repository.ts
-import { Message, DirectMessage, type messageTable, type directMessageTable } from '#src/models/message.model';
-import { PostgresDataSource } from '#src/datasources/postgres.datasource';
-import { inject, repository, BindingKey } from '@venizia/ignis';
-import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
+@repository({ model: Message, dataSource: PostgresDataSource })
+export class MessageRepository extends DefaultCRUDRepository<typeof messageTable> {}
 
 @repository({ model: DirectMessage, dataSource: PostgresDataSource })
 export class DirectMessageRepository extends DefaultCRUDRepository<typeof directMessageTable> {}
+```
 
-@repository({ model: Message, dataSource: PostgresDataSource })
-export class MessageRepository extends DefaultCRUDRepository<typeof messageTable> {
+## 3. Build the chat service
+
+`ChatService` resolves `SocketIOServerHelper` lazily through a getter because `SocketIOComponent` binds `SOCKET_IO_INSTANCE` in a post-start hook after DI constructs services.
+
+> [!WARNING] Never trust a client-supplied userId in socket events
+> Every socket event handler below uses the `userId` resolved from the authenticated handshake at connect time. Accepting `userId` from `message:send`, `message:edit`, `message:delete`, `room:join`, or `dm:send` lets any client impersonate another user or tamper with their messages.
+
+> [!WARNING] Parse every socket payload before it reaches a repository
+> An id is used as a filter value, so an object is read as an operator: `updateById({ id: { inq: [mine, yours] } })` updates both rows. A client that sends `{ messageId: { inq: [...] } }` to an unparsed handler can change another user's message. `z.string()` refuses it.
+
+Create `src/services/chat.service.ts`:
+
+```typescript
+// src/services/chat.service.ts
+import type { TMessage } from '#src/models/chat.models';
+import {
+  DirectMessageRepository,
+  MessageRepository,
+  RoomMemberRepository,
+  RoomRepository,
+  UserRepository,
+} from '#src/repositories/chat.repositories';
+import { z } from '@hono/zod-openapi';
+import { BaseApplication, BaseService, CoreBindings, inject, service } from '@venizia/ignis';
+import type { TWhere } from '@venizia/ignis-filter';
+import { Execution, getError, HTTP, Parser } from '@venizia/ignis-helpers';
+import type { SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
+import { SocketIOBindingKeys } from '@venizia/ignis/socket-io';
+import type { Socket } from 'socket.io';
+
+const MAX_ROOMS_PER_USER = 200;
+const DEFAULT_PAGE_LIMIT = 50;
+const TYPING_TIMEOUT_MS = 3000;
+
+// Socket payloads are untrusted JSON. A type annotation checks nothing at runtime, so parse each one.
+const ContentSchema = z.string().min(1).max(4000);
+const RoomPayloadSchema = z.object({ roomId: z.string().min(1) });
+const SendPayloadSchema = RoomPayloadSchema.extend({ content: ContentSchema });
+const MessagePayloadSchema = z.object({ messageId: z.string().min(1) });
+const EditPayloadSchema = MessagePayloadSchema.extend({ content: ContentSchema });
+const DirectPayloadSchema = z.object({ receiverId: z.string().min(1), content: ContentSchema });
+
+@service()
+export class ChatService extends BaseService {
+  private _socketIOHelper: SocketIOServerHelper | null = null;
+  // In-process timers: each replica holds auto-stop timers only for sockets connected to it.
+  // socketIOHelper.send() still broadcasts the resulting typing:update across all replicas via Redis.
+  private typingTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
+
   constructor(
-    // First parameter MUST be DataSource injection
-    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
-    dataSource: PostgresDataSource,
-
-    // From 2nd parameter, inject additional dependencies
-    @inject({ key: BindingKey.build<DirectMessageRepository>({ key: 'repositories.DirectMessageRepository' }) })
-    private _directMessageRepository: DirectMessageRepository,
+    @inject({ key: CoreBindings.APPLICATION_INSTANCE })
+    private application: BaseApplication,
+    @inject({ target: MessageRepository })
+    private messageRepository: MessageRepository,
+    @inject({ target: DirectMessageRepository })
+    private directMessageRepository: DirectMessageRepository,
+    @inject({ target: RoomRepository })
+    private roomRepository: RoomRepository,
+    @inject({ target: RoomMemberRepository })
+    private roomMemberRepository: RoomMemberRepository,
+    @inject({ target: UserRepository })
+    private userRepository: UserRepository,
   ) {
-    super(dataSource);
+    super({ scope: ChatService.name });
   }
 
-  async createDirectMessage(opts: { senderId: string; receiverId: string; content: string }) {
-    const { data } = await this._directMessageRepository.create({ data: opts });
+  private get socketIOHelper(): SocketIOServerHelper {
+    this._socketIOHelper ??=
+      this.application.get({
+        key: SocketIOBindingKeys.SOCKET_IO_INSTANCE,
+        isOptional: true,
+      }) ?? null;
+
+    if (!this._socketIOHelper) {
+      throw getError({
+        message: '[ChatService] SocketIO is not initialized yet. Start the server first.',
+      });
+    }
+
+    return this._socketIOHelper;
+  }
+
+  async registerClientHandlers(opts: { socket: Socket; userId: string }): Promise<void> {
+    const logger = this.logger.for(this.registerClientHandlers.name);
+    const { socket, userId } = opts;
+    const socketId = socket.id;
+
+    // Attach listeners synchronously before awaiting presence updates so early client emits are not dropped.
+    socket.on('room:join', async (payload: unknown) => {
+      try {
+        const data = RoomPayloadSchema.parse(payload);
+        // Check existence and membership BEFORE joining the Socket.IO room.
+        await this.joinRoom({ roomId: data.roomId, userId });
+        await socket.join(`room:${data.roomId}`);
+
+        this.socketIOHelper.send({
+          destination: `room:${data.roomId}`,
+          payload: {
+            topic: 'room:user-joined',
+            data: { roomId: data.roomId, userId },
+          },
+        });
+      } catch (error) {
+        this.emitSocketError({ socketId, code: 'chat.rooms.room.join.failed', error });
+      }
+    });
+
+    socket.on('room:leave', async (payload: unknown) => {
+      try {
+        const data = RoomPayloadSchema.parse(payload);
+        const isMember = await this.isRoomMember({ roomId: data.roomId, userId });
+
+        if (!isMember) {
+          return;
+        }
+
+        // Leaves the Socket.IO room only; keeps the RoomMember row so the user keeps history access.
+        await socket.leave(`room:${data.roomId}`);
+        this.clearTyping({ socketId, userId, roomId: data.roomId });
+
+        this.socketIOHelper.send({
+          destination: `room:${data.roomId}`,
+          payload: {
+            topic: 'room:user-left',
+            data: { roomId: data.roomId, userId },
+          },
+        });
+      } catch (error) {
+        this.emitSocketError({ socketId, code: 'chat.rooms.room.leave.failed', error });
+      }
+    });
+
+    socket.on('message:send', async (payload: unknown) => {
+      try {
+        const data = SendPayloadSchema.parse(payload);
+        const message = await this.sendMessage({
+          roomId: data.roomId,
+          senderId: userId,
+          content: data.content,
+        });
+
+        this.socketIOHelper.send({
+          destination: `room:${data.roomId}`,
+          payload: { topic: 'message:new', data: message },
+        });
+        this.clearTyping({ socketId, userId, roomId: data.roomId });
+      } catch (error) {
+        this.emitSocketError({ socketId, code: 'chat.messages.message.send.failed', error });
+      }
+    });
+
+    socket.on('message:edit', async (payload: unknown) => {
+      try {
+        const data = EditPayloadSchema.parse(payload);
+        const updated = await this.editMessage({
+          messageId: data.messageId,
+          userId,
+          content: data.content,
+        });
+
+        this.socketIOHelper.send({
+          destination: `room:${updated.roomId}`,
+          payload: { topic: 'message:edited', data: updated },
+        });
+      } catch (error) {
+        this.emitSocketError({ socketId, code: 'chat.messages.message.edit.failed', error });
+      }
+    });
+
+    socket.on('message:delete', async (payload: unknown) => {
+      try {
+        const data = MessagePayloadSchema.parse(payload);
+        const deleted = await this.deleteMessage({
+          messageId: data.messageId,
+          userId,
+        });
+
+        this.socketIOHelper.send({
+          destination: `room:${deleted.roomId}`,
+          payload: {
+            topic: 'message:deleted',
+            data: { messageId: deleted.id, roomId: deleted.roomId },
+          },
+        });
+      } catch (error) {
+        this.emitSocketError({ socketId, code: 'chat.messages.message.delete.failed', error });
+      }
+    });
+
+    socket.on('dm:send', async (payload: unknown) => {
+      try {
+        const data = DirectPayloadSchema.parse(payload);
+        const message = await this.sendDirectMessage({
+          senderId: userId,
+          receiverId: data.receiverId,
+          content: data.content,
+        });
+
+        // Deliver to every socket the receiver and sender joined to their user room.
+        this.socketIOHelper.send({
+          destination: `user:${data.receiverId}`,
+          payload: { topic: 'dm:new', data: message },
+        });
+
+        if (data.receiverId !== userId) {
+          this.socketIOHelper.send({
+            destination: `user:${userId}`,
+            payload: { topic: 'dm:new', data: message },
+          });
+        }
+      } catch (error) {
+        this.emitSocketError({ socketId, code: 'chat.dm.message.send.failed', error });
+      }
+    });
+
+    socket.on('typing:start', async (payload: unknown) => {
+      try {
+        const data = RoomPayloadSchema.parse(payload);
+        if (!(await this.isRoomMember({ roomId: data.roomId, userId }))) {
+          return;
+        }
+
+        this.handleTyping({ socketId, userId, roomId: data.roomId, isTyping: true });
+      } catch (error) {
+        logger.error('typing:start failed | userId: %s | error: %s', userId, error);
+      }
+    });
+
+    socket.on('typing:stop', async (payload: unknown) => {
+      try {
+        const data = RoomPayloadSchema.parse(payload);
+        if (!(await this.isRoomMember({ roomId: data.roomId, userId }))) {
+          return;
+        }
+
+        this.handleTyping({ socketId, userId, roomId: data.roomId, isTyping: false });
+      } catch (error) {
+        logger.error('typing:stop failed | userId: %s | error: %s', userId, error);
+      }
+    });
+
+    socket.on('disconnect', () => {
+      this.clearAllTypingForSocket({ socketId });
+      // For users with multiple tabs or across replicas, track active socket counts in Redis
+      // before marking the user offline.
+      Execution.fireAndForget({
+        logger: this.logger,
+        scope: 'disconnect',
+        execution: this.setOffline({ userId }).then(() => {
+          this.broadcastPresence({ userId, status: 'offline' });
+        }),
+      });
+    });
+
+    // Set online after listeners are attached so early client emits are never lost.
+    await this.setOnline({ userId });
+    this.broadcastPresence({ userId, status: 'online' });
+
+    logger.info('Chat handlers registered | socketId: %s | userId: %s', socketId, userId);
+  }
+
+  async isRoomMember(opts: { roomId: string; userId: string }): Promise<boolean> {
+    const member = await this.roomMemberRepository.findOne({
+      filter: { where: { roomId: opts.roomId, userId: opts.userId } },
+    });
+
+    return member !== null;
+  }
+
+  async createRoom(opts: {
+    name: string;
+    description?: string;
+    isPrivate?: boolean;
+    createdBy: string;
+  }) {
+    return this.roomRepository.runInTransaction({
+      execute: async ({ transaction }) => {
+        const { data: room } = await this.roomRepository.create({
+          data: {
+            name: opts.name,
+            description: opts.description,
+            isPrivate: opts.isPrivate ?? false,
+            createdBy: opts.createdBy,
+          },
+          options: { transaction },
+        });
+
+        await this.roomMemberRepository.create({
+          data: { roomId: room.id, userId: opts.createdBy, role: 'admin' },
+          options: { transaction },
+        });
+
+        return room;
+      },
+    });
+  }
+
+  async joinRoom(opts: { roomId: string; userId: string }) {
+    const room = await this.roomRepository.findById({ id: opts.roomId });
+
+    if (!room) {
+      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Room not found' });
+    }
+
+    const alreadyMember = await this.isRoomMember({ roomId: opts.roomId, userId: opts.userId });
+
+    if (room.isPrivate && !alreadyMember) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.Forbidden,
+        message: 'Cannot join private room without an invitation',
+      });
+    }
+
+    if (!alreadyMember) {
+      // Concurrent joins for the same (roomId, userId) are guarded by room_member_room_user_idx.
+      await this.roomMemberRepository.create({
+        data: { roomId: opts.roomId, userId: opts.userId, role: 'member' },
+      });
+    }
+
+    return room;
+  }
+
+  async getUserRooms(opts: { userId: string }) {
+    const memberships = await this.roomMemberRepository.find({
+      filter: { where: { userId: opts.userId }, limit: MAX_ROOMS_PER_USER },
+    });
+
+    if (memberships.length === 0) {
+      return [];
+    }
+
+    const roomIds = memberships.map((membership) => {
+      return membership.roomId;
+    });
+
+    return this.roomRepository.find({
+      filter: { where: { id: { inq: roomIds } }, limit: roomIds.length },
+    });
+  }
+
+  async sendMessage(opts: { roomId: string; senderId: string; content: string }) {
+    const isMember = await this.isRoomMember({ roomId: opts.roomId, userId: opts.senderId });
+
+    if (!isMember) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.Forbidden,
+        message: 'Not a member of this room',
+      });
+    }
+
+    const { data: message } = await this.messageRepository.create({
+      data: {
+        roomId: opts.roomId,
+        senderId: opts.senderId,
+        content: opts.content,
+      },
+    });
+
+    const sender = await this.userRepository.findById({ id: opts.senderId });
+
+    return {
+      ...message,
+      sender: sender
+        ? { id: sender.id, username: sender.username, displayName: sender.displayName }
+        : null,
+    };
+  }
+
+  async editMessage(opts: { messageId: string; userId: string; content: string }) {
+    const message = await this.messageRepository.findById({ id: opts.messageId });
+
+    if (!message || message.deletedAt !== null) {
+      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Message not found' });
+    }
+
+    if (message.senderId !== opts.userId) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.Forbidden,
+        message: 'Cannot edit another user message',
+      });
+    }
+
+    const { data } = await this.messageRepository.updateById({
+      id: opts.messageId,
+      data: { content: opts.content, editedAt: new Date() },
+    });
+
     return data;
   }
 
-  async findDirectMessages(opts: {
-    userId1: string;
-    userId2: string;
-    limit?: number;
-    before?: string;
-  }) {
-    return this._directMessageRepository.find({
+  async deleteMessage(opts: { messageId: string; userId: string }) {
+    const message = await this.messageRepository.findById({ id: opts.messageId });
+
+    if (!message || message.deletedAt !== null) {
+      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Message not found' });
+    }
+
+    if (message.senderId !== opts.userId) {
+      const member = await this.roomMemberRepository.findOne({
+        filter: { where: { roomId: message.roomId, userId: opts.userId } },
+      });
+
+      if (!member || member.role !== 'admin') {
+        throw getError({
+          statusCode: HTTP.ResultCodes.RS_4.Forbidden,
+          message: 'Cannot delete this message',
+        });
+      }
+    }
+
+    const { data } = await this.messageRepository.updateById({
+      id: opts.messageId,
+      data: { deletedAt: new Date() },
+    });
+
+    return data;
+  }
+
+  async getMessages(opts: { roomId: string; userId: string; limit?: number; before?: string }) {
+    const isMember = await this.isRoomMember({ roomId: opts.roomId, userId: opts.userId });
+
+    if (!isMember) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.Forbidden,
+        message: 'Not a member of this room',
+      });
+    }
+
+    const where: TWhere<TMessage> = { roomId: opts.roomId, deletedAt: null };
+
+    if (opts.before) {
+      const cursor = await this.messageRepository.findById({ id: opts.before });
+
+      if (cursor) {
+        where.createdAt = { lt: cursor.createdAt };
+      }
+    }
+
+    return this.messageRepository.find({
+      filter: { where, order: ['createdAt DESC'], limit: opts.limit ?? DEFAULT_PAGE_LIMIT },
+    });
+  }
+
+  async sendDirectMessage(opts: { senderId: string; receiverId: string; content: string }) {
+    const { data } = await this.directMessageRepository.create({ data: opts });
+    return data;
+  }
+
+  async getDirectMessages(opts: { userId1: string; userId2: string; limit?: number }) {
+    return this.directMessageRepository.find({
       filter: {
         where: {
+          deletedAt: null,
           or: [
             { senderId: opts.userId1, receiverId: opts.userId2 },
             { senderId: opts.userId2, receiverId: opts.userId1 },
           ],
         },
         order: ['createdAt DESC'],
-        limit: opts.limit ?? 50,
+        limit: opts.limit ?? DEFAULT_PAGE_LIMIT,
       },
     });
   }
 
-  async findConversations(opts: { userId: string }) {
-    // Get unique conversation partners
-    const sent = await this._directMessageRepository.find({
-      filter: { where: { senderId: opts.userId }, include: [{ relation: 'receiver' }] },
-    });
-    const received = await this._directMessageRepository.find({
-      filter: { where: { receiverId: opts.userId }, include: [{ relation: 'sender' }] },
-    });
-
-    // Combine and deduplicate
-    const partners = new Map();
-    sent.forEach(m => partners.set(m.receiverId, m.receiver));
-    received.forEach(m => partners.set(m.senderId, m.sender));
-
-    return Array.from(partners.values());
-  }
-}
-```
-
-## 5. Chat Service
-
-The `ChatService` handles business logic for rooms, messages, and presence. It also registers Socket.IO event handlers on each authenticated client via the `clientConnectedFn` callback.
-
-```typescript
-// src/services/chat.service.ts
-import {
-  BaseApplication,
-  BaseService,
-  CoreBindings,
-  inject,
-  service,
-  BindingKey,
-  BindingNamespaces,
-} from '@venizia/ignis';
-import { SocketIOBindingKeys } from '@venizia/ignis/socket-io';
-import { getError, Parser } from '@venizia/ignis-helpers';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import type { TWhere } from '@venizia/ignis-filter';
-import type { TMessage } from '#src/models/message.model';
-import { ISocketIOClient, SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
-import { Socket } from 'socket.io';
-import { MessageRepository } from '../repositories/message.repository';
-import { RoomRepository } from '../repositories/room.repository';
-import { UserRepository } from '../repositories/user.repository';
-
-@service()
-export class ChatService extends BaseService {
-  private _socketIOHelper: SocketIOServerHelper | null = null;
-  private _typingTimeouts: Map<string, NodeJS.Timeout> = new Map();
-
-  constructor(
-    @inject({ key: CoreBindings.APPLICATION_INSTANCE })
-    private application: BaseApplication,
-
-    @inject({
-      key: BindingKey.build<MessageRepository>({
-        namespace: BindingNamespaces.REPOSITORY,
-        key: 'MessageRepository',
-      }),
-    })
-    private _messageRepository: MessageRepository,
-
-    @inject({
-      key: BindingKey.build<RoomRepository>({
-        namespace: BindingNamespaces.REPOSITORY,
-        key: 'RoomRepository',
-      }),
-    })
-    private _roomRepository: RoomRepository,
-
-    @inject({
-      key: BindingKey.build<UserRepository>({
-        namespace: BindingNamespaces.REPOSITORY,
-        key: 'UserRepository',
-      }),
-    })
-    private _userRepository: UserRepository,
-  ) {
-    super({ scope: ChatService.name });
-  }
-
-  // ---------------------------------------------------------------------------
-  // SocketIOServerHelper - lazy getter (bound after server starts via post-start hook)
-  // ---------------------------------------------------------------------------
-  private get socketIOHelper(): SocketIOServerHelper {
-    if (!this._socketIOHelper) {
-      this._socketIOHelper =
-        this.application.get<SocketIOServerHelper>({
-          key: SocketIOBindingKeys.SOCKET_IO_INSTANCE,
-          isOptional: true,
-        }) ?? null;
-    }
-
-    if (!this._socketIOHelper) {
-      throw new Error('[ChatService] SocketIO not initialized. Server must be started first.');
-    }
-
-    return this._socketIOHelper;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Socket event handlers - called from clientConnectedFn after authentication
-  // ---------------------------------------------------------------------------
-  registerClientHandlers(opts: { socket: Socket }) {
-    const logger = this.logger.for(this.registerClientHandlers.name);
-    const { socket } = opts;
-    const socketId = socket.id;
-
-    logger.info('Registering chat handlers | socketId: %s', socketId);
-
-    // --- Set user online (using socket ID as user identifier for simplicity) ---
-    this.broadcastPresence({ userId: socketId, status: 'online' });
-
-    // --- Room handlers ---
-    socket.on('room:join', async (data: { roomId: string; userId: string }) => {
-      try {
-        await this.joinRoom({ roomId: data.roomId, userId: data.userId });
-
-        // Also join the Socket.IO room for real-time delivery
-        socket.join(`room:${data.roomId}`);
-
-        // Notify room members
-        this.socketIOHelper.send({
-          destination: `room:${data.roomId}`,
-          payload: {
-            topic: 'room:user-joined',
-            data: { roomId: data.roomId, userId: data.userId },
-          },
-        });
-
-        logger.info('User joined room | userId: %s | roomId: %s', data.userId, data.roomId);
-      } catch (error) {
-        this.socketIOHelper.send({
-          destination: socketId,
-          payload: {
-            topic: 'error',
-            data: { code: 'JOIN_FAILED', message: Parser.toError({ error }).message },
-          },
-        });
-      }
-    });
-
-    socket.on('room:leave', (data: { roomId: string; userId: string }) => {
-      socket.leave(`room:${data.roomId}`);
-
-      this.socketIOHelper.send({
-        destination: `room:${data.roomId}`,
-        payload: {
-          topic: 'room:user-left',
-          data: { roomId: data.roomId, userId: data.userId },
-        },
-      });
-
-      logger.info('User left room | userId: %s | roomId: %s', data.userId, data.roomId);
-    });
-
-    // --- Message handlers ---
-    socket.on(
-      'message:send',
-      async (data: { roomId: string; content: string; type?: string; userId: string }) => {
-        try {
-          const message = await this.sendMessage({
-            roomId: data.roomId,
-            senderId: data.userId,
-            content: data.content,
-            type: data.type,
-          });
-
-          // Broadcast to room
-          this.socketIOHelper.send({
-            destination: `room:${data.roomId}`,
-            payload: { topic: 'message:new', data: message },
-          });
-
-          // Clear typing indicator
-          this.clearTyping({ socketId, roomId: data.roomId });
-        } catch (error) {
-          this.socketIOHelper.send({
-            destination: socketId,
-            payload: {
-              topic: 'error',
-              data: { code: 'SEND_FAILED', message: Parser.toError({ error }).message },
-            },
-          });
-        }
-      },
-    );
-
-    socket.on('message:edit', async (data: { messageId: string; content: string; userId: string }) => {
-      try {
-        const message = await this.editMessage({
-          messageId: data.messageId,
-          userId: data.userId,
-          content: data.content,
-        });
-
-        this.socketIOHelper.send({
-          destination: `room:${message.roomId}`,
-          payload: { topic: 'message:edited', data: message },
-        });
-      } catch (error) {
-        this.socketIOHelper.send({
-          destination: socketId,
-          payload: {
-            topic: 'error',
-            data: { code: 'EDIT_FAILED', message: Parser.toError({ error }).message },
-          },
-        });
-      }
-    });
-
-    socket.on('message:delete', async (data: { messageId: string; userId: string }) => {
-      try {
-        const message = await this.deleteMessage({
-          messageId: data.messageId,
-          userId: data.userId,
-        });
-
-        this.socketIOHelper.send({
-          destination: `room:${message.roomId}`,
-          payload: {
-            topic: 'message:deleted',
-            data: { messageId: data.messageId, roomId: message.roomId },
-          },
-        });
-      } catch (error) {
-        this.socketIOHelper.send({
-          destination: socketId,
-          payload: {
-            topic: 'error',
-            data: { code: 'DELETE_FAILED', message: Parser.toError({ error }).message },
-          },
-        });
-      }
-    });
-
-    // --- Direct message handlers ---
-    socket.on('dm:send', async (data: { receiverId: string; content: string; userId: string }) => {
-      try {
-        const message = await this.sendDirectMessage({
-          senderId: data.userId,
-          receiverId: data.receiverId,
-          content: data.content,
-        });
-
-        // Send to receiver: the room the application joins each of their sockets to
-        this.socketIOHelper.send({
-          destination: `user:${data.receiverId}`,
-          payload: { topic: 'dm:new', data: message },
-        });
-
-        // Send back to sender
-        this.socketIOHelper.send({
-          destination: socketId,
-          payload: { topic: 'dm:new', data: message },
-        });
-      } catch (error) {
-        this.socketIOHelper.send({
-          destination: socketId,
-          payload: {
-            topic: 'error',
-            data: { code: 'DM_FAILED', message: Parser.toError({ error }).message },
-          },
-        });
-      }
-    });
-
-    // --- Typing handlers ---
-    socket.on('typing:start', (data: { roomId: string }) => {
-      this.handleTyping({ socketId, roomId: data.roomId, isTyping: true });
-    });
-
-    socket.on('typing:stop', (data: { roomId: string }) => {
-      this.handleTyping({ socketId, roomId: data.roomId, isTyping: false });
-    });
-
-    // --- Disconnect ---
-    socket.on('disconnect', () => {
-      logger.info('User disconnected | socketId: %s', socketId);
-      this.broadcastPresence({ userId: socketId, status: 'offline' });
-    });
-
-    logger.info('Chat handlers registered | socketId: %s', socketId);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Room operations
-  // ---------------------------------------------------------------------------
-  async createRoom(opts: { name: string; description?: string; isPrivate?: boolean; createdBy: string }) {
-    const { data: room } = await this._roomRepository.create({ data: opts });
-
-    // Add creator as admin
-    await this._roomRepository.addMember({ roomId: room.id, userId: opts.createdBy, role: 'admin' });
-
-    return room;
-  }
-
-  async joinRoom(opts: { roomId: string; userId: string }) {
-    const room = await this._roomRepository.findById({ id: opts.roomId });
-    if (!room) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Room not found' });
-    }
-
-    if (room.isPrivate) {
-      const isMember = await this._roomRepository.isMember({ roomId: opts.roomId, userId: opts.userId });
-      if (!isMember) {
-        throw getError({ statusCode: HTTP.ResultCodes.RS_4.Forbidden, message: 'Cannot join private room' });
-      }
-    } else {
-      await this._roomRepository.addMember({ roomId: opts.roomId, userId: opts.userId, role: 'member' });
-    }
-
-    return room;
-  }
-
-  async leaveRoom(opts: { roomId: string; userId: string }) {
-    await this._roomRepository.removeMember({ roomId: opts.roomId, userId: opts.userId });
-  }
-
-  async getUserRooms(opts: { userId: string }) {
-    return this._roomRepository.findByUser({ userId: opts.userId });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Message operations
-  // ---------------------------------------------------------------------------
-  async sendMessage(opts: { roomId: string; senderId: string; content: string; type?: string }) {
-    const isMember = await this._roomRepository.isMember({ roomId: opts.roomId, userId: opts.senderId });
-    if (!isMember) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.Forbidden, message: 'Not a member of this room' });
-    }
-
-    const { data: message } = await this._messageRepository.create({
-      data: {
-        roomId: opts.roomId,
-        senderId: opts.senderId,
-        content: opts.content,
-        type: opts.type ?? 'text',
-      },
-    });
-
-    const sender = await this._userRepository.findById({ id: opts.senderId });
-
-    return {
-      ...message,
-      sender: {
-        id: sender.id,
-        username: sender.username,
-        displayName: sender.displayName,
-        avatar: sender.avatar,
-      },
-    };
-  }
-
-  async editMessage(opts: { messageId: string; userId: string; content: string }) {
-    const message = await this._messageRepository.findById({ id: opts.messageId });
-
-    if (!message) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Message not found' });
-    }
-
-    if (message.senderId !== opts.userId) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.Forbidden, message: 'Cannot edit others messages' });
-    }
-
-    return this._messageRepository.updateById({
-      id: opts.messageId,
-      data: {
-        content: opts.content,
-        editedAt: new Date(),
-      },
-    });
-  }
-
-  async deleteMessage(opts: { messageId: string; userId: string }) {
-    const message = await this._messageRepository.findById({ id: opts.messageId });
-
-    if (!message) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Message not found' });
-    }
-
-    if (message.senderId !== opts.userId) {
-      const member = await this._roomRepository.getMember({ roomId: message.roomId, userId: opts.userId });
-      if (!member || member.role !== 'admin') {
-        throw getError({ statusCode: HTTP.ResultCodes.RS_4.Forbidden, message: 'Cannot delete this message' });
-      }
-    }
-
-    return this._messageRepository.updateById({
-      id: opts.messageId,
-      data: {
-        deletedAt: new Date(),
-      },
-    });
-  }
-
-  async getMessages(opts: { roomId: string; limit?: number; before?: string }) {
-    const where: TWhere<TMessage> = {
-      roomId: opts.roomId,
-      deletedAt: null,
-    };
-
-    if (opts.before) {
-      const beforeMessage = await this._messageRepository.findById({ id: opts.before });
-      if (beforeMessage) {
-        where.createdAt = { lt: beforeMessage.createdAt };
-      }
-    }
-
-    return this._messageRepository.find({
-      filter: {
-        where,
-        order: ['createdAt DESC'],
-        limit: opts.limit ?? 50,
-      },
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Direct message operations
-  // ---------------------------------------------------------------------------
-  async sendDirectMessage(opts: { senderId: string; receiverId: string; content: string }) {
-    return this._messageRepository.createDirectMessage(opts);
-  }
-
-  async getDirectMessages(opts: { userId1: string; userId2: string; limit?: number; before?: string }) {
-    return this._messageRepository.findDirectMessages({
-      userId1: opts.userId1,
-      userId2: opts.userId2,
-      limit: opts.limit,
-      before: opts.before,
-    });
-  }
-
-  async getConversations(opts: { userId: string }) {
-    return this._messageRepository.findConversations({ userId: opts.userId });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Presence operations
-  // ---------------------------------------------------------------------------
-  async setOnline(opts: { userId: string }) {
-    await this._userRepository.updateById({
+  private async setOnline(opts: { userId: string }): Promise<void> {
+    await this.userRepository.updateById({
       id: opts.userId,
-      data: {
-        isOnline: true,
-        lastSeenAt: new Date(),
-      },
+      data: { isOnline: true, lastSeenAt: new Date() },
     });
   }
 
-  async setOffline(opts: { userId: string }) {
-    await this._userRepository.updateById({
+  private async setOffline(opts: { userId: string }): Promise<void> {
+    await this.userRepository.updateById({
       id: opts.userId,
-      data: {
-        isOnline: false,
-        lastSeenAt: new Date(),
-      },
+      data: { isOnline: false, lastSeenAt: new Date() },
     });
   }
 
-  async getOnlineUsers(opts: { roomId: string }) {
-    const members = await this._roomRepository.getMembers({ roomId: opts.roomId });
-    return members.filter(m => m.user.isOnline);
-  }
+  private handleTyping(opts: {
+    socketId: string;
+    userId: string;
+    roomId: string;
+    isTyping: boolean;
+  }): void {
+    const key = `${opts.socketId}:${opts.roomId}`;
+    const existing = this.typingTimeouts.get(key);
 
-  // ---------------------------------------------------------------------------
-  // Typing indicator helpers
-  // ---------------------------------------------------------------------------
-  private handleTyping(opts: { socketId: string; roomId: string; isTyping: boolean }) {
-    const key = `${opts.roomId}:${opts.socketId}`;
-
-    const existingTimeout = this._typingTimeouts.get(key);
-    if (existingTimeout) {
-      clearTimeout(existingTimeout);
+    if (existing) {
+      clearTimeout(existing);
+      this.typingTimeouts.delete(key);
     }
 
-    // Broadcast typing status to room
     this.socketIOHelper.send({
       destination: `room:${opts.roomId}`,
       payload: {
         topic: 'typing:update',
-        data: { roomId: opts.roomId, userId: opts.socketId, isTyping: opts.isTyping },
+        data: { roomId: opts.roomId, userId: opts.userId, isTyping: opts.isTyping },
       },
     });
 
     if (opts.isTyping) {
-      // Auto-stop typing after 3 seconds
       const timeout = setTimeout(() => {
         this.socketIOHelper.send({
           destination: `room:${opts.roomId}`,
           payload: {
             topic: 'typing:update',
-            data: { roomId: opts.roomId, userId: opts.socketId, isTyping: false },
+            data: { roomId: opts.roomId, userId: opts.userId, isTyping: false },
           },
         });
-        this._typingTimeouts.delete(key);
-      }, 3000);
+        this.typingTimeouts.delete(key);
+      }, TYPING_TIMEOUT_MS);
 
-      this._typingTimeouts.set(key, timeout);
+      this.typingTimeouts.set(key, timeout);
     }
   }
 
-  private clearTyping(opts: { socketId: string; roomId: string }) {
-    const key = `${opts.roomId}:${opts.socketId}`;
-    const timeout = this._typingTimeouts.get(key);
+  private clearTyping(opts: { socketId: string; userId: string; roomId: string }): void {
+    const key = `${opts.socketId}:${opts.roomId}`;
+    const existing = this.typingTimeouts.get(key);
 
-    if (timeout) {
-      clearTimeout(timeout);
-      this._typingTimeouts.delete(key);
+    if (!existing) {
+      return;
     }
+
+    clearTimeout(existing);
+    this.typingTimeouts.delete(key);
 
     this.socketIOHelper.send({
       destination: `room:${opts.roomId}`,
       payload: {
         topic: 'typing:update',
-        data: { roomId: opts.roomId, userId: opts.socketId, isTyping: false },
+        data: { roomId: opts.roomId, userId: opts.userId, isTyping: false },
       },
     });
   }
 
-  private broadcastPresence(opts: { userId: string; status: string }) {
+  private clearAllTypingForSocket(opts: { socketId: string }): void {
+    const prefix = `${opts.socketId}:`;
+
+    for (const [key, timeout] of this.typingTimeouts.entries()) {
+      if (key.startsWith(prefix)) {
+        clearTimeout(timeout);
+        this.typingTimeouts.delete(key);
+      }
+    }
+  }
+
+  private broadcastPresence(opts: { userId: string; status: 'online' | 'offline' }): void {
     this.socketIOHelper.send({
       payload: {
         topic: 'presence:changed',
@@ -947,114 +756,134 @@ export class ChatService extends BaseService {
       },
     });
   }
+
+  private emitSocketError(opts: { socketId: string; code: string; error: unknown }): void {
+    this.socketIOHelper.send({
+      destination: opts.socketId,
+      payload: {
+        topic: 'error',
+        data: { code: opts.code, message: Parser.toError({ error: opts.error }).message },
+      },
+    });
+  }
 }
 ```
 
-> [!IMPORTANT]
-> **Lazy getter pattern**: `SocketIOServerHelper` is bound via a post-start hook, so it's not available during DI construction. The `private get socketIOHelper()` getter resolves it lazily on first access. See [Send a message from a service](/extensions/components/socket-io/#send-a-message-from-a-service) for details.
+## 4. Wire `SocketIOComponent` and room validation
 
-## 6. Application Setup
+Bind Redis, `AUTHENTICATE_HANDLER`, `VALIDATE_ROOM_HANDLER`, `CLIENT_CONNECTED_HANDLER`, and `SERVER_OPTIONS` in `preConfigure()`, then register `SocketIOComponent`.
 
-The application binds Redis, authentication, and the client connected handler via `SocketIOBindingKeys`, then registers `SocketIOComponent`. No manual Socket.IO server creation needed. Repositories, `ChatService` and `ChatController` carry decorators, and `artifacts: AutoArtifacts` registers them - `preConfigure()` names none of them.
+- **Keep `autoConnect: false`** on `RedisSingleHelper` so `SocketIOServerHelper` connects its 3 duplicated clients (adapter pub, adapter sub, emitter) together on `configure()`.
+- **Close your parent Redis helper on `stop()`** with `registerPostStopHook`; `SocketIOComponent` shuts down its server helper and the 3 duplicated Redis clients automatically.
+- **Restrict CORS in production:** omitting `SERVER_OPTIONS` leaves `cors.origin: '*'`.
+- **Refuse `user:` rooms in `VALIDATE_ROOM_HANDLER`:** `SocketIOServerHelper` also accepts the built-in `join` event (`client.joinRooms(...)`). Blocking `user:*` and checking room membership there ensures a client cannot subscribe to another user's direct messages or private rooms through either `join` or `room:join`.
+
+Create `src/application.ts`:
 
 ```typescript
 // src/application.ts
+import { ChatService } from '#src/services/chat.service';
 import {
+  AuthenticateComponent,
   BaseApplication,
   BindingKey,
   BindingNamespaces,
-  IApplicationConfigs,
-  IApplicationInfo,
-  TValueOrPromise,
+  type IApplicationInfo,
 } from '@venizia/ignis';
-import { SocketIOBindingKeys, SocketIOComponent } from '@venizia/ignis/socket-io';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { AppEnvs, RedisSingleHelper, Parser } from '@venizia/ignis-helpers';
-// Socket.IO symbols are sub-path only - the root barrel does not re-export them.
-import {
-  type ISocketIOServerBaseOptions,
-  type TSocketIOClientConnectedFn,
+import { AppEnvs, LoggerFactory, Parser, RedisSingleHelper } from '@venizia/ignis-helpers';
+import type {
+  TSocketIOAuthenticateFn,
+  TSocketIOClientConnectedFn,
+  TSocketIOValidateRoomFn,
 } from '@venizia/ignis-helpers/socket-io';
-import { ChatService } from './services/chat.service';
+import { WinstonLogger } from '@venizia/ignis-helpers/winston';
+import { SocketIOBindingKeys, SocketIOComponent } from '@venizia/ignis/socket-io';
 
-// Your own session lookup: the user of a token, or null.
+// Replace with your real JWT verification or current database session lookup.
+// A placeholder that returns a fixed user or `true` protects nothing.
 declare function findSessionUser(opts: { token?: string }): Promise<{ id: string } | null>;
 
-export const appConfigs: IApplicationConfigs = {
-  host: process.env.HOST ?? '0.0.0.0',
-  port: +(process.env.PORT ?? 3000),
-  path: { base: '/api', isStrict: true },
-  // Finds the repositories, ChatService and ChatController
-  artifacts: AutoArtifacts,
+const extractToken = (opts: {
+  authorization?: string;
+  auth?: Record<string, unknown>;
+}): string | undefined => {
+  if (opts.authorization?.startsWith('Bearer ')) {
+    return opts.authorization.slice('Bearer '.length);
+  }
+
+  return typeof opts.auth?.token === 'string' ? opts.auth.token : undefined;
 };
 
 export class ChatApp extends BaseApplication {
-  private redisHelper: RedisSingleHelper;
+  private redisHelper?: RedisSingleHelper;
 
   getAppInfo(): IApplicationInfo {
-    // description is required - APIReferenceComponent reads it for the OpenAPI document.
     return {
       name: 'chat-api',
       version: '1.0.0',
-      description: 'Rooms, direct messages and presence over Socket.IO',
+      description: 'Rooms, direct messages, and presence over Socket.IO',
     };
   }
 
   staticConfigure() {}
 
-  preConfigure(): TValueOrPromise<void> {
-    // Repositories, ChatService and ChatController need no call here: AutoArtifacts registers them.
-
-    // Setup Socket.IO
+  preConfigure() {
+    this.component(AuthenticateComponent);
     this.setupSocketIO();
   }
 
-  postConfigure(): TValueOrPromise<void> {}
+  postConfigure() {}
 
-  setupMiddlewares(): TValueOrPromise<void> {}
+  setupMiddlewares() {}
 
-  // ---------------------------------------------------------------------------
-  private setupSocketIO() {
-    // 1. Redis connection - SocketIOServerHelper creates 3 duplicate connections
-    //    for adapter (pub/sub) and emitter automatically
+  private setupSocketIO(): void {
     this.redisHelper = new RedisSingleHelper({
       name: 'chat-redis',
-      host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
+      host: AppEnvs.get('APP_ENV_REDIS_HOST', { defaultValue: 'localhost' }),
       port: AppEnvs.get('APP_ENV_REDIS_PORT', {
-        transform: raw => Parser.toNumber({ input: raw }),
+        transform: (raw) => {
+          return Parser.toNumber({ input: raw });
+        },
         defaultValue: 6379,
       }),
-      password: AppEnvs.get('APP_ENV_REDIS_PASSWORD'),
+      password: AppEnvs.getRequired('APP_ENV_REDIS_PASSWORD'),
       autoConnect: false,
     });
 
-    this.bind<RedisSingleHelper>({
-      key: SocketIOBindingKeys.REDIS_CONNECTION,
-    }).toValue(this.redisHelper);
+    this.bind({ key: SocketIOBindingKeys.REDIS_CONNECTION }).toValue(this.redisHelper);
 
-    // 2. Authentication handler - called when a client emits 'authenticate'
-    //    Receives the Socket.IO handshake (headers, query, auth object)
-    const authenticateFn: ISocketIOServerBaseOptions['authenticateFn'] = handshake => {
-      const token =
-        handshake.headers.authorization?.replace('Bearer ', '') ??
-        handshake.auth?.token;
+    this.bind({ key: SocketIOBindingKeys.SERVER_OPTIONS }).toValue({
+      identifier: 'chat-socket-server',
+      path: '/io',
+      cors: {
+        origin: AppEnvs.getRequired('APP_ENV_CORS_ORIGIN'),
+        methods: ['GET', 'POST'],
+        credentials: true,
+      },
+    });
 
-      if (!token) {
-        return false;
+    const authenticateFn: TSocketIOAuthenticateFn = async (handshake) => {
+      const token = extractToken({
+        authorization: handshake.headers.authorization,
+        auth: handshake.auth,
+      });
+      const user = await findSessionUser({ token });
+      return user !== null;
+    };
+    this.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(authenticateFn);
+
+    const validateRoomFn: TSocketIOValidateRoomFn = async ({ socket, rooms }) => {
+      const token = extractToken({
+        authorization: socket.handshake.headers.authorization,
+        auth: socket.handshake.auth,
+      });
+      const user = await findSessionUser({ token });
+
+      if (!user) {
+        return [];
       }
 
-      // Implement your JWT/session verification here
-      // For example: return verifyJWT(token);
-      return true;
-    };
-
-    this.bind<ISocketIOServerBaseOptions['authenticateFn']>({
-      key: SocketIOBindingKeys.AUTHENTICATE_HANDLER,
-    }).toValue(authenticateFn);
-
-    // 3. Client connected handler - called AFTER successful authentication
-    //    This is where you register custom event handlers on each socket
-    const clientConnectedFn: TSocketIOClientConnectedFn = async ({ socket }) => {
       const chatService = this.get({
         key: BindingKey.build<ChatService>({
           namespace: BindingNamespaces.SERVICE,
@@ -1062,249 +891,261 @@ export class ChatApp extends BaseApplication {
         }),
       });
 
-      chatService.registerClientHandlers({ socket });
+      const allowed: string[] = [];
 
-      // A socket joins no room of its user on its own, so a message to a user id reaches nobody.
-      // Look the user up from the same token that authenticateFn accepted.
-      const user = await findSessionUser({
-        token:
-          socket.handshake.headers.authorization?.replace('Bearer ', '') ??
-          socket.handshake.auth?.token,
+      for (const room of rooms) {
+        // Never allow clients to request another user's private DM room.
+        if (room.startsWith('user:') || !room.startsWith('room:')) {
+          continue;
+        }
+
+        const roomId = room.slice('room:'.length);
+
+        if (await chatService.isRoomMember({ roomId, userId: user.id })) {
+          allowed.push(room);
+        }
+      }
+
+      return allowed;
+    };
+    this.bind({ key: SocketIOBindingKeys.VALIDATE_ROOM_HANDLER }).toValue(validateRoomFn);
+
+    const clientConnectedFn: TSocketIOClientConnectedFn = async ({ socket }) => {
+      const token = extractToken({
+        authorization: socket.handshake.headers.authorization,
+        auth: socket.handshake.auth,
+      });
+      const user = await findSessionUser({ token });
+
+      if (!user) {
+        socket.disconnect(true);
+        return;
+      }
+
+      // Join the user's private room for direct messages, then attach event handlers
+      // closed over the server-verified user.id.
+      await socket.join(`user:${user.id}`);
+
+      const chatService = this.get({
+        key: BindingKey.build<ChatService>({
+          namespace: BindingNamespaces.SERVICE,
+          key: ChatService.name,
+        }),
       });
 
-      if (user) {
-        await socket.join(`user:${user.id}`);
-      }
+      await chatService.registerClientHandlers({ socket, userId: user.id });
     };
+    this.bind({ key: SocketIOBindingKeys.CLIENT_CONNECTED_HANDLER }).toValue(clientConnectedFn);
 
-    this.bind({
-      key: SocketIOBindingKeys.CLIENT_CONNECTED_HANDLER,
-    }).toValue(clientConnectedFn);
-
-    // 4. (Optional) Custom server options - override defaults
-    this.bind({
-      key: SocketIOBindingKeys.SERVER_OPTIONS,
-    }).toValue({
-      identifier: 'chat-socket-server',
-      path: '/io',
-      cors: {
-        origin: AppEnvs.get('APP_ENV_CORS_ORIGIN') ?? '*',
-        methods: ['GET', 'POST'],
-        credentials: true,
-      },
-    });
-
-    // 5. Register the component - that's it!
-    //    SocketIOComponent handles:
-    //    - Wiring the Bun engine
-    //    - Post-start hook to create SocketIOServerHelper after server starts
-    //    - Redis adapter + emitter setup (automatic)
-    //    - Binding SocketIOServerHelper to SOCKET_IO_INSTANCE
     this.component(SocketIOComponent);
 
-    // 6. SocketIOComponent shuts down its server helper on stop; disconnect the Redis helper you created.
     this.registerPostStopHook({
-      identifier: 'redis.disconnect',
+      identifier: 'chat-redis-disconnect',
       hook: async () => {
-        await this.redisHelper.disconnect();
+        await this.redisHelper?.disconnect();
       },
     });
   }
 }
+
+LoggerFactory.use({ provider: WinstonLogger });
+
+export const application = new ChatApp({
+  scope: 'ChatApp',
+  config: {
+    path: { base: '/api', isStrict: true },
+    artifacts: AutoArtifacts,
+  },
+});
 ```
 
-### How It Works
+### Authentication and message flow
 
-```
-Application Lifecycle
-═════════════════════
+```mermaid
+sequenceDiagram
+  participant Client as "Client"
+  participant Server as "SocketIOServerHelper"
+  participant Chat as "ChatService"
+  participant Redis as "Redis Pub/Sub"
 
-preConfigure()
-  └── setupSocketIO()
-        ├── Bind RedisSingleHelper → REDIS_CONNECTION
-        ├── Bind authenticateFn → AUTHENTICATE_HANDLER
-        ├── Bind clientConnectedFn → CLIENT_CONNECTED_HANDLER
-        ├── Bind server options → SERVER_OPTIONS
-        └── this.component(SocketIOComponent)
-
-initialize()
-  └── SocketIOComponent.binding()
-        ├── resolveBindings() - reads all bound values
-        └── registerPostStartHook('socket-io-initialize')
-
-start()
-  ├── startBunModule() - server starts
-  └── executePostStartHooks()
-        └── 'socket-io-initialize'
-              ├── Create SocketIOServerHelper (with Redis adapter + emitter)
-              ├── Bind to SOCKET_IO_INSTANCE
-              └── Wire into server (runtime-specific)
-
-Client connects → 'authenticate' event → authenticateFn() → 'authenticated'
-  └── clientConnectedFn({ socket }) → chatService.registerClientHandlers({ socket })
+  Client->>Server: "connect + emit authenticate"
+  Server->>Server: "authenticateFn(handshake) -> findSessionUser"
+  Server->>Client: "emit authenticated"
+  Server->>Chat: "clientConnectedFn -> join user:<id> + registerClientHandlers"
+  Client->>Chat: "emit room:join { roomId }"
+  Chat->>Chat: "verify room + membership, then socket.join(room:<id>)"
+  Client->>Chat: "emit message:send { roomId, content }"
+  Chat->>Redis: "socketIOHelper.send -> room:<id> message:new"
+  Redis-->>Client: "deliver message:new across all replicas"
 ```
 
-## 7. REST API for Chat History
+## 5. REST API for rooms and history
+
+Every REST endpoint requires JWT authentication and reads the caller's identity from `Authentication.CURRENT_USER`.
+
+> [!WARNING] Authentication alone does not authorize
+> All four routes below set `authenticate: JWT_AUTH` without `authorize`, so any signed-in user can reach every endpoint. Caller-supplied `roomId` and `peerUserId` never authorize access - only the server-side `isRoomMember` check and `userId` filter enforce ownership.
+
+Create `src/controllers/chat/chat.controller.ts`:
 
 ```typescript
 // src/controllers/chat/chat.controller.ts
+import { ChatService } from '#src/services/chat.service';
 import { z } from '@hono/zod-openapi';
 import {
+  Authentication,
   BaseRESTController,
   controller,
+  type IAuthRouteConfig,
   inject,
   OpenAPIResponse,
-  TRouteContext,
-  BindingKey,
-  BindingNamespaces,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
-import { ChatService } from '../services/chat.service';
 
-const CreateRoomSchema = z.object({
-  name: z.string().min(1).max(100),
-  description: z.string().optional(),
-  isPrivate: z.boolean().default(false),
+const RoomSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  isPrivate: z.boolean(),
+  createdBy: z.string(),
 });
-type TCreateRoom = z.infer<typeof CreateRoomSchema>;
+
+const MessageSchema = z.object({
+  id: z.string(),
+  roomId: z.string(),
+  senderId: z.string(),
+  content: z.string(),
+  editedAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+const DirectMessageSchema = z.object({
+  id: z.string(),
+  senderId: z.string(),
+  receiverId: z.string(),
+  content: z.string(),
+  createdAt: z.string(),
+});
 
 const PaginationQuerySchema = z.object({
-  limit: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
   before: z.string().optional(),
 });
-type TPaginationQuery = z.infer<typeof PaginationQuerySchema>;
+
+const JWT_AUTH = { strategies: [Authentication.STRATEGY_JWT] };
 
 const ChatRoutes = {
   GET_ROOMS: {
     method: HTTP.Methods.GET,
     path: '/rooms',
+    authenticate: JWT_AUTH,
     responses: OpenAPIResponse.json({
-      description: 'User rooms',
-      schema: z.array(z.any()),
+      description: 'Rooms the authenticated user belongs to',
+      schema: z.array(RoomSchema),
     }),
   },
   CREATE_ROOM: {
     method: HTTP.Methods.POST,
     path: '/rooms',
+    authenticate: JWT_AUTH,
     request: {
       body: OpenAPIResponse.jsonContent({
-        description: 'Room data',
-        schema: CreateRoomSchema,
+        description: 'New room details',
+        schema: z.object({
+          name: z.string().min(1).max(100),
+          description: z.string().optional(),
+          isPrivate: z.boolean().default(false),
+        }),
       }),
     },
-    responses: OpenAPIResponse.json({
-      description: 'Created room',
-      schema: z.any(),
-    }),
+    responses: {
+      [HTTP.ResultCodes.RS_2.Created]: OpenAPIResponse.jsonContent({
+        description: 'Created room',
+        schema: RoomSchema,
+      }),
+      ...OpenAPIResponse.errors(),
+    },
   },
   GET_MESSAGES: {
     method: HTTP.Methods.GET,
     path: '/rooms/{roomId}/messages',
+    authenticate: JWT_AUTH,
     request: {
       params: z.object({ roomId: z.string() }),
       query: PaginationQuerySchema,
     },
     responses: OpenAPIResponse.json({
-      description: 'Room messages',
-      schema: z.array(z.any()),
-    }),
-  },
-  GET_CONVERSATIONS: {
-    method: HTTP.Methods.GET,
-    path: '/conversations',
-    responses: OpenAPIResponse.json({
-      description: 'User conversations',
-      schema: z.array(z.any()),
+      description: 'Room messages (requires membership)',
+      schema: z.array(MessageSchema),
     }),
   },
   GET_DIRECT_MESSAGES: {
     method: HTTP.Methods.GET,
-    path: '/dm/{userId}',
+    path: '/dm/{peerUserId}',
+    authenticate: JWT_AUTH,
     request: {
-      params: z.object({ userId: z.string() }),
-      query: PaginationQuerySchema,
+      params: z.object({ peerUserId: z.string() }),
+      query: z.object({ limit: z.coerce.number().int().min(1).max(100).default(50) }),
     },
     responses: OpenAPIResponse.json({
-      description: 'Direct messages',
-      schema: z.array(z.any()),
+      description: 'Direct messages with peerUserId',
+      schema: z.array(DirectMessageSchema),
     }),
   },
-} as const;
+} satisfies Record<string, IAuthRouteConfig>;
 
 @controller({ path: '/chat' })
 export class ChatController extends BaseRESTController {
   constructor(
-    @inject({
-      key: BindingKey.build<ChatService>({
-        namespace: BindingNamespaces.SERVICE,
-        key: 'ChatService',
-      }),
-    })
-    private _chatService: ChatService,
+    @inject({ target: ChatService })
+    private chatService: ChatService,
   ) {
     super({ scope: ChatController.name });
-    this.definitions = ChatRoutes;
   }
 
   override binding() {
-    // GET /chat/rooms
     this.bindRoute({ configs: ChatRoutes.GET_ROOMS }).to({
-      handler: async (context: TRouteContext) => {
-        const userId = context.get('userId');
-        const rooms = await this._chatService.getUserRooms({ userId });
+      handler: async (context) => {
+        const userId = String(context.get(Authentication.CURRENT_USER).userId);
+        const rooms = await this.chatService.getUserRooms({ userId });
         return context.json(rooms, HTTP.ResultCodes.RS_2.Ok);
       },
     });
 
-    // POST /chat/rooms
     this.bindRoute({ configs: ChatRoutes.CREATE_ROOM }).to({
-      handler: async (context: TRouteContext) => {
-        const userId = context.get('userId');
-        const data = context.req.valid<TCreateRoom>('json');
-        const room = await this._chatService.createRoom({ ...data, createdBy: userId });
+      handler: async (context) => {
+        const userId = String(context.get(Authentication.CURRENT_USER).userId);
+        const body = context.req.valid('json');
+        const room = await this.chatService.createRoom({ ...body, createdBy: userId });
         return context.json(room, HTTP.ResultCodes.RS_2.Created);
       },
     });
 
-    // GET /chat/rooms/{roomId}/messages
     this.bindRoute({ configs: ChatRoutes.GET_MESSAGES }).to({
-      handler: async (context: TRouteContext) => {
-        const { roomId } = context.req.valid<{ roomId: string }>('param');
-        const { limit, before } = context.req.valid<TPaginationQuery>('query');
-
-        const messages = await this._chatService.getMessages({
+      handler: async (context) => {
+        const userId = String(context.get(Authentication.CURRENT_USER).userId);
+        const { roomId } = context.req.valid('param');
+        const { limit, before } = context.req.valid('query');
+        const messages = await this.chatService.getMessages({
           roomId,
-          limit: limit ? parseInt(limit) : undefined,
-          before: before ?? undefined,
+          userId,
+          limit,
+          before,
         });
-
         return context.json(messages, HTTP.ResultCodes.RS_2.Ok);
       },
     });
 
-    // GET /chat/conversations
-    this.bindRoute({ configs: ChatRoutes.GET_CONVERSATIONS }).to({
-      handler: async (context: TRouteContext) => {
-        const userId = context.get('userId');
-        const conversations = await this._chatService.getConversations({ userId });
-        return context.json(conversations, HTTP.ResultCodes.RS_2.Ok);
-      },
-    });
-
-    // GET /chat/dm/{userId}
     this.bindRoute({ configs: ChatRoutes.GET_DIRECT_MESSAGES }).to({
-      handler: async (context: TRouteContext) => {
-        const currentUserId = context.get('userId');
-        const { userId: otherUserId } = context.req.valid<{ userId: string }>('param');
-        const { limit, before } = context.req.valid<TPaginationQuery>('query');
-
-        const messages = await this._chatService.getDirectMessages({
-          userId1: currentUserId,
-          userId2: otherUserId,
-          limit: limit ? parseInt(limit) : undefined,
-          before: before ?? undefined,
+      handler: async (context) => {
+        const userId = String(context.get(Authentication.CURRENT_USER).userId);
+        const { peerUserId } = context.req.valid('param');
+        const { limit } = context.req.valid('query');
+        const messages = await this.chatService.getDirectMessages({
+          userId1: userId,
+          userId2: peerUserId,
+          limit,
         });
-
         return context.json(messages, HTTP.ResultCodes.RS_2.Ok);
       },
     });
@@ -1312,268 +1153,71 @@ export class ChatController extends BaseRESTController {
 }
 ```
 
-## 8. Client Usage
+## 6. Connect a client
 
-Clients must follow the `SocketIOServerHelper` authentication flow: **connect** → **emit `authenticate`** → **receive `authenticated`** - then they're ready to send and receive events.
-
-### JavaScript Client Example
+Clients follow `SocketIOServerHelper`'s handshake: **connect -> emit `authenticate` -> wait for `authenticated`**. Notice the client never sends `userId` in any payload - the server derives it from the token:
 
 ```typescript
-// client/chat-client.ts
-import { io, Socket } from 'socket.io-client';
-
-const SERVER_URL = 'http://localhost:3000';
-const SOCKET_PATH = '/io';
-
-class ChatClient {
-  private _socket: Socket;
-  private _authenticated = false;
-
-  constructor(opts: { token: string }) {
-    this._socket = io(SERVER_URL, {
-      path: SOCKET_PATH,
-      transports: ['websocket', 'polling'],
-      extraHeaders: {
-        Authorization: `Bearer ${opts.token}`,
-      },
-    });
-
-    this.setupLifecycle();
-  }
-
-  // ---------------------------------------------------------------------------
-  // Connection lifecycle - follows SocketIOServerHelper's auth flow
-  // ---------------------------------------------------------------------------
-  private setupLifecycle() {
-    // Step 1: Connected - now send authenticate event
-    this._socket.on('connect', () => {
-      console.log('Connected | id:', this._socket.id);
-      this._socket.emit('authenticate');
-    });
-
-    // Step 2: Authenticated - ready to use
-    this._socket.on('authenticated', (data: { id: string; time: string }) => {
-      console.log('Authenticated | id:', data.id);
-      this._authenticated = true;
-      this.setupEventHandlers();
-    });
-
-    // Authentication failed
-    this._socket.on('unauthenticated', (data: { message: string }) => {
-      console.error('Authentication failed:', data.message);
-      this._authenticated = false;
-    });
-
-    // Keep-alive ping from server (every 30s)
-    this._socket.on('ping', () => {
-      // Server is checking we're alive - no action needed
-    });
-
-    this._socket.on('disconnect', (reason: string) => {
-      console.log('Disconnected:', reason);
-      this._authenticated = false;
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Custom event handlers - registered after authentication
-  // ---------------------------------------------------------------------------
-  private setupEventHandlers() {
-    this._socket.on('message:new', (message) => {
-      console.log('New message:', message);
-    });
-
-    this._socket.on('dm:new', (message) => {
-      console.log('Direct message:', message);
-    });
-
-    this._socket.on('typing:update', (data) => {
-      const action = data.isTyping ? 'typing' : 'stopped typing';
-      console.log(`User ${data.userId} is ${action} in room ${data.roomId}`);
-    });
-
-    this._socket.on('presence:changed', (data) => {
-      console.log(`User ${data.userId} is now ${data.status}`);
-    });
-
-    this._socket.on('room:user-joined', (data) => {
-      console.log(`User ${data.userId} joined room ${data.roomId}`);
-    });
-
-    this._socket.on('room:user-left', (data) => {
-      console.log(`User ${data.userId} left room ${data.roomId}`);
-    });
-
-    this._socket.on('error', (error) => {
-      console.error('Error:', error);
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Public API
-  // ---------------------------------------------------------------------------
-  joinRoom(opts: { roomId: string; userId: string }) {
-    this._socket.emit('room:join', opts);
-  }
-
-  leaveRoom(opts: { roomId: string; userId: string }) {
-    this._socket.emit('room:leave', opts);
-  }
-
-  sendMessage(opts: { roomId: string; content: string; userId: string }) {
-    this._socket.emit('message:send', opts);
-  }
-
-  sendDirectMessage(opts: { receiverId: string; content: string; userId: string }) {
-    this._socket.emit('dm:send', opts);
-  }
-
-  startTyping(opts: { roomId: string }) {
-    this._socket.emit('typing:start', opts);
-  }
-
-  stopTyping(opts: { roomId: string }) {
-    this._socket.emit('typing:stop', opts);
-  }
-
-  disconnect() {
-    this._socket.disconnect();
-  }
-}
-
-// Usage
-const chat = new ChatClient({ token: 'your-jwt-token' });
-
-// After 'authenticated' event fires, you can use:
-// chat.joinRoom({ roomId: 'room-uuid', userId: 'user-uuid' });
-// chat.sendMessage({ roomId: 'room-uuid', content: 'Hello everyone!', userId: 'user-uuid' });
-```
-
-### Using `SocketIOClientHelper`
-
-For server-to-server or microservice communication, use the built-in `SocketIOClientHelper`:
-
-```typescript
+import { AppEnvs } from '@venizia/ignis-helpers';
 import { SocketIOClientHelper } from '@venizia/ignis-helpers/socket-io';
 
 const client = new SocketIOClientHelper({
-  identifier: 'chat-service-client',
-  host: 'http://localhost:3000',
+  identifier: 'chat-client',
+  host: AppEnvs.get('APP_ENV_CHAT_URL', { defaultValue: 'http://localhost:3000' }),
   options: {
     path: '/io',
     extraHeaders: {
-      Authorization: 'Bearer service-token',
+      Authorization: `Bearer ${AppEnvs.getRequired('APP_ENV_CHAT_TOKEN')}`,
     },
   },
   onConnected: () => {
     client.authenticate();
   },
   onAuthenticated: () => {
-    console.log('Ready!');
-
-    // Subscribe to events
     client.subscribe({
       event: 'message:new',
-      handler: (data) => console.log('New message:', data),
+      handler: (message) => {
+        console.log('New message:', message);
+      },
     });
 
-    // Emit events
-    client.emit({
-      topic: 'message:send',
-      data: { roomId: 'general', content: 'Hello from service!', userId: 'service-user' },
+    // Wait for room:user-joined before the first message:send, so it cannot race room:join.
+    // The event also fires when other users join, so greet only once.
+    let hasGreeted = false;
+    client.subscribe({
+      event: 'room:user-joined',
+      handler: (payload: { roomId: string }) => {
+        if (hasGreeted) {
+          return;
+        }
+
+        hasGreeted = true;
+        client.emit({
+          topic: 'message:send',
+          data: { roomId: payload.roomId, content: 'Hello everyone!' },
+        });
+      },
     });
 
-    // Join rooms
-    client.joinRooms({ rooms: ['room:general'] });
+    // Joins via ChatService's room:join handler (checks membership and creates RoomMember for public rooms)
+    client.emit({ topic: 'room:join', data: { roomId: 'room-uuid' } });
   },
 });
 ```
 
-## 9. Scaling with Redis
+Call `client.shutdown()` when your process exits so the socket closes cleanly. For browser bundles, import `SocketIOClientHelper` from `@venizia/ignis-helpers/socket-io/client` and pass `module: { io }`.
 
-Redis scaling is **built-in** and **automatic** when using `SocketIOComponent`. You do not need to set up the Redis adapter manually.
+## 7. Run across multiple replicas
 
-### How It Works
-
-When you bind a `RedisSingleHelper` (or any `AbstractRedisHelper` subclass) to `SocketIOBindingKeys.REDIS_CONNECTION`, the `SocketIOServerHelper` automatically:
-
-1. Creates 3 duplicate Redis connections from your helper
-2. Sets up `@socket.io/redis-adapter` for cross-instance pub/sub
-3. Sets up `@socket.io/redis-emitter` for message broadcasting
-
-```
-Process A                     Redis                     Process B
-┌─────────────┐           ┌──────────┐           ┌─────────────┐
-│ SocketIO     │──pub────► │          │ ◄──pub────│ SocketIO     │
-│ ServerHelper │◄──sub──── │  Pub/Sub │ ──sub────►│ ServerHelper │
-│              │           │          │           │              │
-│ Emitter      │──emit───► │ Streams  │ ◄──emit───│ Emitter      │
-└─────────────┘           └──────────┘           └─────────────┘
-```
-
-### Multi-Instance Deployment
-
-Run multiple instances behind a load balancer - Redis keeps them in sync:
+Redis pub/sub is wired automatically by `SocketIOComponent`. Start multiple instances on different ports pointing at the same Redis server - `socketIOHelper.send()` routes through the Redis emitter so clients on one instance receive messages sent on another:
 
 ```bash
-# Instance 1
 APP_ENV_SERVER_PORT=3001 bun run server:dev
-
-# Instance 2
 APP_ENV_SERVER_PORT=3002 bun run server:dev
-
-# Both instances share Socket.IO state via Redis
-# Clients on Instance 1 can receive messages from Instance 2
 ```
 
-All calls to `socketIOHelper.send()` go through the Redis emitter, so messages reach clients regardless of which server instance they're connected to.
+## See also
 
-### Redis Configuration
-
-The only thing you need is a `RedisSingleHelper` bound to the correct key (already done in the application setup):
-
-```typescript
-import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-
-this.redisHelper = new RedisSingleHelper({
-  name: 'chat-redis',
-  host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
-  port: AppEnvs.get('APP_ENV_REDIS_PORT', {
-    transform: raw => Parser.toNumber({ input: raw }),
-    defaultValue: 6379,
-  }),
-  password: AppEnvs.get('APP_ENV_REDIS_PASSWORD'),
-  autoConnect: false,
-});
-
-this.bind<RedisSingleHelper>({
-  key: SocketIOBindingKeys.REDIS_CONNECTION,
-}).toValue(this.redisHelper);
-```
-
-## Summary
-
-| Feature | Implementation |
-|---------|---------------|
-| Rooms | `SocketIOServerHelper` rooms + database persistence |
-| Direct Messages | `socketIOHelper.send({ destination: receiverId })` + database |
-| Typing Indicators | Custom socket events with auto-timeout (3s) |
-| Presence | `socketIOHelper.send()` broadcast on connect/disconnect |
-| History | REST API with cursor-based pagination |
-| Authentication | `SocketIOServerHelper` built-in flow (connect → authenticate → authenticated) |
-| Scaling | Redis adapter/emitter - automatic via `RedisSingleHelper` binding |
-| Runtime | Bun, through `@socket.io/bun-engine` |
-
-## Next Steps
-
-- Add file/image sharing with [Storage Helper](/extensions/helpers/storage/)
-- Add push notifications
-- Implement read receipts
-- Add message reactions
-- Deploy with [Deployment Guide](/best-practices/deployment-strategies)
-
-## See Also
-
-- [Socket.IO Component](/extensions/components/socket-io/) - Component reference
-- [Socket.IO Helper](/extensions/helpers/socket-io/) - Server + Client helper API
-- [Socket.IO Test Example](https://github.com/VENIZIA-AI/ignis/tree/main/examples/socket-io-test) - Working example with a boot-and-call smoke test
+- [Socket.IO Component](/extensions/components/socket-io/) - bindings, options, and error reference
+- [Socket.IO Helper](/extensions/helpers/socket-io/) - `SocketIOServerHelper` and `SocketIOClientHelper` API
+- [Authentication](/extensions/components/authentication/) - JWT setup for REST history routes
