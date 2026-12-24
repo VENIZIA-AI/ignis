@@ -9,6 +9,14 @@ export const RepositoryErrors = {
     statusCode: HTTP.ResultCodes.RS_4.NotFound,
     category: ErrorScopes.BUSINESS,
   },
+  ID_NOT_SCALAR: {
+    message: {
+      text: 'id must be a string, a number or a bigint',
+      code: 'core.repository.id.validate.not_scalar',
+    },
+    statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+    category: ErrorScopes.VALIDATION,
+  },
 } as const satisfies Record<string, TErrorDefinition>;
 
 /** Registers these codes with the shared key registry so a consumer gets autocomplete on `messageCode`. Augments the `/core` subpath, not the root barrel - kernel never imports the bare package, so nothing else in this program would make the root specifier resolvable for the merge. */

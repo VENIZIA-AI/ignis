@@ -11,7 +11,7 @@ import { ScopeWriteGuard } from '#src/relational/core/scope/write-guard';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { getError, Toggle } from '@venizia/ignis-helpers/core';
 import type { IExtraOptions, TCount, TRepositoryLogOptions, TWhere } from '@venizia/ignis-kernel';
-import { RepositoryOperationScopes, ScopeOperations } from '@venizia/ignis-kernel';
+import { EntityId, RepositoryOperationScopes, ScopeOperations } from '@venizia/ignis-kernel';
 import type { SQL } from 'drizzle-orm';
 import type {
   IRelationalExtraOptions,
@@ -59,8 +59,10 @@ export class PersistableRelationalRepository<
     return data;
   }
 
-  /** Guards id-based operations against a null/undefined id */
+  /** Guards id-based operations against a null/undefined id, and against an object or an array */
   protected validateId(opts: { id: unknown; operationName: string }): void {
+    EntityId.assertScalar(opts);
+
     if (opts.id !== null && opts.id !== undefined) {
       return;
     }
@@ -551,6 +553,11 @@ export class PersistableRelationalRepository<
       return { count: 0, data: shouldReturn ? [] : null };
     }
 
+    // Every id is checked before the first write: one bad row refuses the batch with no query.
+    for (const { id } of checkedRows) {
+      this.validateId({ id, operationName: 'updateEach' });
+    }
+
     return this.runInTransaction({
       transaction: options?.transaction,
       execute: async ({ transaction }) => {
@@ -558,8 +565,6 @@ export class PersistableRelationalRepository<
         const data: Array<TNullable<R>> = [];
 
         for (const { id, data: values } of checkedRows) {
-          this.validateId({ id, operationName: 'updateEach' });
-
           const rs = await this._update<R>({
             where: this.whereById({ id }),
             data: values,

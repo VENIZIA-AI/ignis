@@ -1,3 +1,4 @@
+import { RepositoryErrors } from '#src/repositories/common/errors';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { TEntityId } from './types/index.ts';
 
@@ -13,5 +14,21 @@ export class EntityId {
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the one door to the entity id brand, which exists only in the types; the empty string is refused above
     return opts.value as TEntityId;
+  }
+
+  /**
+   * Refuses an id that is an object or an array, with a 400. A by-id method puts the id into a `where`, where an object is
+   * read as an operator (`{ inq: [...] }`) and matches other rows. `null` and `undefined` pass: each caller decides.
+   */
+  static assertScalar(opts: { id: unknown; operationName: string }): void {
+    if (opts.id === null || (typeof opts.id !== 'object' && typeof opts.id !== 'function')) {
+      return;
+    }
+
+    // The value is never repeated: it can be large, or carry what must not reach a response or a log.
+    throw getError({
+      error: RepositoryErrors.ID_NOT_SCALAR,
+      message: `[${opts.operationName}] DENY to perform | id must be a string, a number or a bigint`,
+    });
   }
 }

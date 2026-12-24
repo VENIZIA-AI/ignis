@@ -132,6 +132,14 @@ export declare const RepositoryErrors: {
         readonly statusCode: 404;
         readonly category: "business";
     };
+    readonly ID_NOT_SCALAR: {
+        readonly message: {
+            readonly text: 'id must be a string, a number or a bigint';
+            readonly code: 'core.repository.id.validate.not_scalar';
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
 };
 ```
 

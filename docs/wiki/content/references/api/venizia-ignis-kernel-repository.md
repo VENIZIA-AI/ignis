@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel/repository, from the built d
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-36 exports, 36 with TSDoc. 7 more are re-exported from other entries (listed at the end).
+37 exports, 37 with TSDoc. 7 more are re-exported from other entries (listed at the end).
 
 ## `AbstractDataSource`
 
@@ -489,6 +489,31 @@ export declare const DEFAULT_MAX_LIMIT = 1000;
 ```
 
 Source: `packages/kernel/src/repositories/common/constants.ts`
+
+## `EntityId`
+
+*class*
+
+Conversions into the model types.
+
+```ts
+export declare class EntityId {
+    /** The only way into `TEntityId`. Rejects an empty string - an id that is `''` collapses a `where` to no condition. */
+    static from(opts: {
+        value: string;
+    }): TEntityId;
+    /**
+     * Refuses an id that is an object or an array, with a 400. A by-id method puts the id into a `where`, where an object is
+     * read as an operator (`{ inq: [...] }`) and matches other rows. `null` and `undefined` pass: each caller decides.
+     */
+    static assertScalar(opts: {
+        id: unknown;
+        operationName: string;
+    }): void;
+}
+```
+
+Source: `packages/kernel/src/models/common/entity-id.ts`
 
 ## `HTTPExtraRequest`
 

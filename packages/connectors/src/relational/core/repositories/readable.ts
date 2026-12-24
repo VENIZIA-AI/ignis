@@ -30,6 +30,7 @@ import {
   DataRange,
   DEFAULT_LIMIT,
   DEFAULT_MAX_LIMIT,
+  EntityId,
   ReadPermissionRegistry,
   RepositoryOperationScopes,
   RequestFilterParts,
@@ -637,6 +638,8 @@ export class ReadableRelationalRepository<
     filter?: TByIdFilter<DataObject, F>;
     options?: TFindOneOptions<ExtraOptions, TRow<DataObject, R, F>>;
   }): Promise<TNullable<TRow<DataObject, R, F>>> {
+    EntityId.assertScalar({ id: opts.id, operationName: 'findById' });
+
     return this.findOne<R, F>({
       filter: {
         ...opts.filter,

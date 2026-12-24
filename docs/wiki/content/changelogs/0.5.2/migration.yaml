@@ -54,3 +54,18 @@ cast-rule-error:
     steps:
       - "Pin `@venizia/dev-configs` to 0.5.1 and remove any temporary override you added."
   data: Nothing stored changes.
+
+by-id-object-refused:
+  symbols: [findById, updateById, deleteById, restoreById, updateEach]
+  upgrade:
+    before: |-
+      await repository.updateById({ id: { inq: ids }, data });
+    after: |-
+      await repository.updateBy({ where: { id: { inq: ids } }, data });
+    steps:
+      - "Find by-id calls whose id comes from a request body, a socket or queue payload, or a JSON column, and parse it to a string, a number or a bigint."
+      - "Replace a call that passes an array or an operator object on purpose with updateBy, deleteBy or find."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.1. A call rewritten to updateBy, deleteBy or find works there too."
+  data: Nothing stored changes.

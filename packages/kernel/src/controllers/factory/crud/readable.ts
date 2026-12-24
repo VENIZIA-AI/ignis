@@ -1,5 +1,5 @@
 import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
-import type { AbstractEntity, IdType } from '#src/models/index';
+import { type AbstractEntity, EntityId, type IdType } from '#src/models/index';
 import type { TFilter, TWhere } from '@venizia/ignis-filter';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
@@ -115,6 +115,8 @@ export abstract class ReadableCRUDController<
   async findById(opts: { context: TRouteContext<RouteEnv> }) {
     const { context } = opts;
     const { id } = context.req.valid<{ id: IdType }>('param');
+    // A custom id schema can parse to an object, and the scoped read below puts it into a `where`.
+    EntityId.assertScalar({ id, operationName: 'findById' });
     const { filter } = context.req.valid<{ filter?: Omit<TFilter<TDataObject>, 'where'> }>('query');
 
     // The read is by id, so a `where` the client sent is never read; the check reads only what the query reads.

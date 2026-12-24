@@ -9,24 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 4 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `IAuthorizationRequest`
-
-*interface*
-
-What an enforcer evaluates: an action on a resource, with optional attribute conditions and domain.
-
-```ts
-export interface IAuthorizationRequest<TAction = string, TResource = string> {
-    action: TAction;
-    resource: TResource;
-    conditions?: TAuthorizationConditions;
-    /** Resolved domain scope for this request as a casbin domain string `"<DomainType>_<id>"` (e.g. `"Merchant_7"`), or the `"SYSTEM_WIDE"` sentinel to enforce across all domains. */
-    domain?: string;
-}
-```
-
-Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
-
 ## `IAuthorizationRole`
 
 *interface*
@@ -1317,6 +1299,39 @@ export interface IModelProperties {
      * @default AuditFields.values()
      */
     stamped?: ReadonlyArray<string> | ReadonlySet<string>;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelQuerySettings`
+
+*interface*
+
+What a query runs with when it names nothing (`@model` settings.query).
+
+```ts
+export interface IModelQuerySettings {
+    /** Default filter auto-applied to all repository operations. Bypassable via shouldSkipDefaultFilter. */
+    filter?: TFilter;
+    limit?: {
+        /**
+         * Row limit when a query omits `limit`. Must be a positive integer.
+         *
+         * @default DEFAULT_LIMIT
+         */
+        default?: number;
+        /**
+         * Largest `limit` a CALLER may ask for. Must be a positive integer.
+         *
+         * Policy, not capacity - the engine's own ceiling sits far above it. The number is chosen so
+         * that reaching it means the caller is doing something unusual, and raising it is how a model
+         * says so deliberately.
+         *
+         * @default DEFAULT_MAX_LIMIT
+         */
+        max?: number;
+    };
 }
 ```
 
