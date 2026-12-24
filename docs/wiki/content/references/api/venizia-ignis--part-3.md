@@ -1120,6 +1120,14 @@ export declare class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPoli
     protected softDeleteClause(opts: {
         alias: string;
     }): SQL;
+    /** Soft-deleted permissions stay out of the join for an allow, not for a deny: deleting a permission must not lift a refusal. */
+    protected grantPermissionClause(): SQL;
+    /** An allow row that cannot be read is skipped with a log. A deny row refuses the whole load: dropped, a wider allow would win. */
+    protected refuseOrSkip(opts: {
+        row: TGrantRow;
+        reason: string;
+        args?: unknown[];
+    }): void;
     /** One statement for everything scoped to a principal: its own edges, the role_inherits edges reachable from its roles, and the grants of that closure. `UNION` in the recursive term is what terminates a cyclic role graph. */
     protected queryPrincipalPolicies(opts: {
         principal: {

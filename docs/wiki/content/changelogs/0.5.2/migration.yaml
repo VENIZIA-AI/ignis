@@ -81,6 +81,18 @@ by-id-object-refused:
       - "Pin the packages to 0.5.1. A call rewritten to updateBy, deleteBy or find works there too."
   data: Nothing stored changes.
 
+scoped-deny-never-skipped:
+  symbols: [ScopedCasbinAdapter, AuthorizationPolicyBuilder]
+  upgrade:
+    steps:
+      - "Before upgrading, run the read-only query under 'Find broken deny rows before upgrading' on the authorization errors page. It lists every deny grant that does not fully apply today."
+      - "Fix or delete each listed row. A row flagged only as soft-deleted starts to apply after the upgrade; any other flag makes every request of the principals that hold the row fail with status 500."
+      - "Check code that calls AuthorizationPolicyBuilder.grant or customGrant with a value that can be empty; it now throws."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.1. Broken deny rows are skipped again, so a wider allow wins over them."
+  data: Nothing stored changes.
+
 by-id-undefined-null:
   symbols: [findById]
   upgrade:
