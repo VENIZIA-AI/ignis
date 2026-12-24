@@ -1,13 +1,16 @@
 ---
 title: Static Asset Component - Server Upload
-description: Upload files through your application - the multipart request, the serverUpload options, labels into MetaLink, and the response.
+description: Upload files through your application via multipart/form-data, with per-request limits, custom object keys, and MetaLink labels.
 ---
 
 # Server Upload
 
-With `serverUpload` the browser sends the file to your app, and your app writes it to storage. Switch it on with `{ use: true }`, or off with `{ use: false }`.
+**When should uploaded files pass through your application server on their way to storage?** Use `serverUpload` for small images, PDFs, or local-disk buckets where one `POST` request is simpler than signing an S3 policy.
+
+Think of handing a parcel to a front-desk clerk who weighs it and logs a receipt before placing it in the vault - simple for envelopes, impractical for pallets. Because your server buffers the entire request body in memory before writing the first file, large files belong in [direct upload](./direct-upload).
 
 ```ts
+import { Authentication } from '@venizia/ignis';
 import { DiskHelper, SizeUnits } from '@venizia/ignis-helpers';
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 
@@ -16,21 +19,26 @@ export const options: TStaticAssetComponentOptions = {
     basePath: '/documents',
     bucket: 'documents',
     helper: new DiskHelper({ basePath: './app_data' }),
-    serverUpload: { use: true, maxSize: { value: 10, unit: SizeUnits.MEGABYTE }, maxFiles: 5 },
+    auth: { authenticate: { strategies: [Authentication.STRATEGY_JWT] } },
+    serverUpload: {
+      use: true,
+      maxSize: { value: 10, unit: SizeUnits.MEGABYTE },
+      maxFiles: 5,
+    },
     directUpload: { use: false },
     metaLink: { use: false },
   },
 };
 ```
 
-The route is `POST /documents/objects`.
+This registers `POST /documents/objects`. Set `serverUpload: { use: false }` to remove that route.
 
-> [!NOTE]
-> The whole request body is parsed into memory before the first file is written. A file larger than your process can hold belongs in [direct upload](./direct-upload), where the bytes never reach your app. Set `maxSize` to bound what one request can cost.
+> [!WARNING]
+> Omitting `auth` leaves `POST /documents/objects` **open** to unauthenticated callers. Omitting `serverUpload.maxSize` leaves the route bound only by the app's default body limit (5 MiB) with no per-file cap.
 
 ## The request
 
-`multipart/form-data`. Send the files in `files` (repeat the field for several), and put the labels in form fields beside them. Labels are read from the body only: a label in the URL is ignored, because an identifier in a query string lands in every access log on the way.
+Send `multipart/form-data` with one or more `files` parts and optional form fields. Labels are read from the body only; query-string labels are ignored so identifiers do not land in access logs.
 
 ```ts
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -53,85 +61,75 @@ export const uploadDocuments = async (opts: {
   form.append('folderPath', 'manuals/2026');
 
   return fetch('/documents/objects', {
-    method: 'POST',
+    method: HTTP.Methods.POST,
     headers: { [HTTP.Headers.AUTHORIZATION]: `Bearer ${opts.token}` },
     body: form,
   });
 };
 ```
 
-| Field | Meaning |
-|---|---|
-| `files` | The file or files to store. Required. |
-| `folderPath` | Target folder under the entry's scope, for example `manuals/2026` |
-| `principalType`, `principalId`, `variant`, `sequence` | Labels written to the MetaLink row. All optional |
-
-The storage helper checks `folderPath` against the entry's [`maxFolderDepth`](./api#entry-options). `sequence` is the display order within the principal, and must be an integer.
-
-A label that is not the right shape (a `sequence` of `first`, say) is the standard validation error (`422`), and nothing is written.
+| Field | Default | Meaning |
+|---|---|---|
+| `files` | required | One or more files to store. |
+| `folderPath` | none | Target folder below the entry's scope, checked against [`maxFolderDepth`](./api#entry-options). |
+| `principalType`, `principalId`, `variant`, `sequence` | none | Optional MetaLink labels. Non-integer `sequence` fails with `422` before writing anything. |
 
 > [!WARNING]
-> The labels are what the client says, not who the client is. A caller can send another user's `principalId`, and the row records it. Do not use them for authorization. When the owner or the labels must be trustworthy, use [direct upload](./direct-upload#resolvers): `resolvers.metadata` runs on your server and its result is signed into the token.
+> Labels come from the client, not your server. A caller can pass another user's `principalId`, and MetaLink records it. Never authorize from labels; use [direct upload resolvers](./direct-upload#resolvers) for signed server-side ownership and metadata.
 
 ## The response
 
-One entry per file, in the order sent:
+Returns one object per file in request order:
 
 ```json
 [
   {
     "bucket": { "name": "documents" },
-    "object": { "key": "manuals/2026/guide.pdf", "size": 48213, "contentType": "application/pdf" },
-    "link": "/documents/objects/manuals%2F2026%2Fguide.pdf",
+    "object": {
+      "key": "manuals/2026/6f1c9a0e-3b2a-4c1d-9f8e-1234567890ab/guide.pdf",
+      "size": 48213,
+      "contentType": "application/pdf"
+    },
+    "link": "/documents/objects/manuals%2F2026%2F6f1c9a0e-3b2a-4c1d-9f8e-1234567890ab%2Fguide.pdf",
     "metaLink": { "data": { "id": "..." } }
   }
 ]
 ```
 
-`link` is the URL of this controller's own object route, unless you set [`link`](./api#entry-options) on the entry. `metaLink` is present only when `metaLink` is switched on. If the row cannot be written the upload still answers `200` and the entry carries `metaLink: { "error": "META_LINK_CREATE_FAILED" }`: the bytes are stored, only the row is not.
+`link` defaults to this controller's object route unless [`link`](./api#entry-options) is set. `metaLink` appears only when enabled; if DB insertion fails after storage writes succeed, the route still returns `200` with `metaLink: { "error": "META_LINK_CREATE_FAILED" }`.
 
 ## Options
 
-`serverUpload` takes these beside `use`. All are optional.
-
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `maxSize` | `TStaticAssetLimit<ISize>` | the app's body limit (5 MiB) | Largest file |
-| `maxFiles` | `TStaticAssetLimit<number>` | `20` | Most file parts one request may carry. More answers `413` before anything is written. |
-| `objectKey` | `({ bucket, file, defaultKey }) => string` | `<keyPrefix><folderPath>/<uuid>/<name>` | The one hook that decides the stored key. |
+| `maxSize` | `TStaticAssetLimit<ISize>` | App body limit (5 MiB) | Per-file ceiling (`413 core.static_asset.upload_too_large`). Also sets a pre-read body limit of `maxFiles` x `maxSize` + framing (`413 core.request.body_too_large`). |
+| `maxFiles` | `TStaticAssetLimit<number>` | `20` | Max file parts per request (`413 core.request.too_many_files`). |
+| `objectKey` | `TStaticAssetObjectKeyResolver` | `<keyPrefix><folderPath>/<uuid>/<name>` | Hook deciding the stored key. |
 
-The route's body limit (`maxFiles` x `maxSize` plus framing) is checked before the body is read, then each file. A body over the limit answers `413` `core.request.body_too_large`; a file over `maxSize` answers `413` `core.static_asset.upload_too_large`.
+See [Configuration reference](./api#serverupload) for interactions with `configs.server.maxRequestBodySize`.
 
 ### A limit that follows the request
 
-`maxSize` and `maxFiles` take three forms: a value, a `Promise` of one, or a resolver. A resolver is called once per request with `{ context }`: before the body is read when `maxSize` is set, else in the handler. The context has `req` and `get(key)`, so the limit can follow the user, the tenant or the plan.
+`maxSize` and `maxFiles` accept a plain value, a `Promise`, or a resolver `({ context }) => ...` (`context.req` and `context.get(key)`). Resolvers run once per request (before reading the body when `maxSize` is set, else in the handler) and share the result between middleware and handler.
 
 ```ts
 import { SizeUnits, type ISize } from '@venizia/ignis-helpers/common';
 import type { TStaticAssetLimit } from '@venizia/ignis/static-asset';
 
-// A value.
-export const fixed: TStaticAssetLimit<ISize> = { value: 10, unit: SizeUnits.MEGABYTE };
-
-// A Promise of a value.
-export const fromSettings: TStaticAssetLimit<ISize> = Promise.resolve({
-  value: 20,
-  unit: SizeUnits.MEGABYTE,
-});
-
-// A resolver: the limit of this request.
-export const perPlan: TStaticAssetLimit<ISize> = async ({ context }) => {
+export const fixedLimit: TStaticAssetLimit<ISize> = { value: 10, unit: SizeUnits.MEGABYTE };
+export const asyncLimit: TStaticAssetLimit<ISize> = Promise.resolve({ value: 20, unit: SizeUnits.MEGABYTE });
+export const perPlanLimit: TStaticAssetLimit<ISize> = async ({ context }) => {
   return context.get('plan') === 'pro'
     ? { value: 100, unit: SizeUnits.MEGABYTE }
     : { value: 5, unit: SizeUnits.MEGABYTE };
 };
 ```
 
-The body limit that runs before the body and the handler that runs after it read the same answer, so a resolver is called once per request. A resolver that throws sends its own error to the client, and nothing is read or stored. A size that is not valid (not finite, negative or an unknown unit) fails with an error that names the option. A plain value is checked when the component starts; a `Promise` or a resolver is checked when it answers.
+Throwing resolvers return their error before anything is stored. Invalid plain limits fail at startup; invalid `Promise` or resolver values fail at request time (`500`).
 
 ### Choose the stored key
 
-`objectKey` receives the bucket, the file (`originalName`, `folderPath`, ...) and `defaultKey` - what the component would have written, scope included. Keep it, extend it, or ignore it.
+Default naming builds `<keyPrefix><uuid>/<name>` (or `<keyPrefix><folderPath>/<uuid>/<name>` when `folderPath` is sent; lowercased, spaces replaced with `_`). The UUID folder prevents overwrites without counting against `maxFolderDepth`. Setting `objectKey` lifts the single-segment original-filename rule to `isValidOriginalName()`.
 
 ```ts
 import type { TStaticAssetObjectKeyResolver } from '@venizia/ignis/static-asset';
@@ -143,30 +141,20 @@ export const objectKey: TStaticAssetObjectKeyResolver = ({ file, defaultKey }) =
 };
 ```
 
-Pass it as `serverUpload: { use: true, objectKey }`. Two rules hold for the default naming:
+Under a `keyPrefix`, returning a key outside scope is **refused, never rewritten** (`400 core.static_asset.object_key_out_of_scope`), so place custom prefixes after `keyPrefix`.
 
-- It puts a random uuid folder right before the name: `<keyPrefix><folderPath>/<uuid>/<name>`, the shape the direct upload uses. Two uploads of one name never overwrite each other, the folder still groups its keys for listing, and a download still carries the plain name. The uuid folder does not count against `maxFolderDepth`.
-- It lowercases the name and replaces spaces with `_`.
-- With no `objectKey` hook, the original file name must be one path segment, with or without a `keyPrefix`: a `/` in it is refused with `[upload] Invalid original file name`. An `objectKey` hook lifts that rule, because the key is yours.
+## Validation order
 
-Under a `keyPrefix`, a key outside the scope is **refused, never rewritten** (`400 core.static_asset.object_key_out_of_scope`): the application may have recorded that key elsewhere. A hook that prepends a year to a scoped default would land outside the prefix and be refused.
+Failure at any step stores nothing:
 
-## What is checked, in order
+1. **Body limit (`413`):** route ceiling (when `maxSize` is set) or 5 MiB app default runs before reading the body.
+2. **Multipart schema (`422`):** validates `files` and label shapes.
+3. **Handler (`400`, `413`):** checks bucket name, `maxFiles` (`413`), non-empty files (`400 core.static_asset.file_empty`), and per-file `maxSize` (`413 core.static_asset.upload_too_large`).
+4. **Storage helper and naming check (`400`):** confirms bucket exists, checks `folderPath` / `maxFolderDepth` (`core.storage.folder_*`), checks key validity, and the handler's naming callback rejects keys outside `keyPrefix` (`core.static_asset.object_key_out_of_scope`).
+5. **Write:** stores all files, then writes MetaLink rows if enabled.
 
-1. The multipart body is within the route's body limit, then parses with at most `maxFiles` files. (`413`)
-2. The labels have the right shape. (`422`)
-3. Every file is non-empty and within `maxSize`. (`400`, `413`)
-4. The storage helper checks the folder path and its depth. (`400`, `core.storage.folder_path_invalid` or `core.storage.folder_depth_exceeded`)
-5. The key is valid and inside the `keyPrefix`. (`400`)
-6. The storage writes the object, then the MetaLink row.
+## See also
 
-A request that fails at any step writes nothing.
-
-## Turn it off
-
-`serverUpload: { use: false }` removes `POST /objects`. Use it when files arrive by [direct upload](./direct-upload) only, or when your own code writes objects.
-
-**Files:**
-
-- [`packages/core-server/src/components/static-asset/controller/routes/upload.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/controller/routes/upload.ts) - the upload route
-- [`packages/core-server/src/components/static-asset/component/entry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/component/entry.ts) - the defaults
+- [Direct upload](./direct-upload) - bypass app memory by posting straight to S3.
+- [Security](./security) - route auth and served content-type rules.
+- [Error reference](./errors) - all upload error codes and fixes.
