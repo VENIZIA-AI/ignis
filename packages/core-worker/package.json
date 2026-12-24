@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis-worker",
-  "version": "0.5.2-1",
+  "version": "0.5.2-2",
   "description": "Runs an IGNIS application inside a browser Web Worker, so a page can call its API with no server.",
   "keywords": [
     "browser",
