@@ -1,261 +1,204 @@
 # Architectural Patterns
 
-IGNIS promotes separation of concerns, dependency injection, and modularity for scalable, maintainable applications.
+IGNIS structures a backend into clear layers wired by a dependency injection container and assembled in a deterministic 16-step boot sequence. Understanding how those pieces fit together keeps application classes small and predictable.
 
 ## 1. Layered Architecture
 
-Each layer has a single responsibility. IGNIS supports **two architectural approaches**:
+A request enters a controller, runs through a service when business rules exist, reads or writes through a repository, and reaches the database through a datasource.
 
 ```mermaid
 graph TD
-    Client[Client/API Consumer]
+    Client["Client / API Consumer"]
+    Controller["Controllers"]
+    Service["Services"]
+    Repo["Repositories"]
+    DataSource["DataSources"]
+    DB[("Database")]
 
-    Client -->|HTTP/gRPC Request| Controller[Controllers]
-
-    Controller -->|Simple CRUD| Repo[Repositories]
-    Controller -->|Complex Logic| Service[Services]
-
+    Client -->|"HTTP / gRPC Request"| Controller
+    Controller -->|"Simple CRUD"| Repo
+    Controller -->|"Business Logic"| Service
     Service --> Repo
-
-    Repo --> DataSource[DataSources]
-    DataSource --> DB[(Database)]
-
-    style Service fill:#e1f5ff,color:#212529
-    style Repo fill:#fff4e1,color:#212529
-    style Controller fill:#ffe1f5,color:#212529
+    Repo --> DataSource
+    DataSource --> DB
 ```
 
 | Layer | Responsibility | Example |
 |-------|---------------|---------|
-| **Controllers** | Handle HTTP/gRPC - parse requests, validate, format responses | `ConfigurationController` (REST), `GreeterController` (gRPC) |
-| **Services** | Business logic - orchestrate operations | `AuthenticationService` (auth logic) |
-| **Repositories** | Data access - CRUD operations | `ConfigurationRepository` (extends `DefaultRelationalRepository`) |
-| **DataSources** | Database connections | `PostgresDataSource` (connects to PostgreSQL) |
-| **Models** | Data structure - Drizzle schemas + Entity classes | `Configuration`, `User` models |
+| **Controllers** | Parse requests, validate inputs, format HTTP or gRPC responses | `ConfigurationController`, `GreeterController` |
+| **Services** | Business rules, transactions, multi-repository orchestration | `AuthenticationService` |
+| **Repositories** | Data access and query composition | `ConfigurationRepository` extending `DefaultCRUDRepository` |
+| **DataSources** | Connection pools and driver wiring | `PostgresDataSource` |
+| **Models** | Drizzle table definitions, relations, and entity settings | `Configuration`, `User` |
 
-**Key Principle - Two Approaches:**
+Call a repository directly from a controller for straightforward CRUD. Introduce a service as soon as an operation enforces business rules, touches multiple repositories, runs a transaction, or calls an external system.
 
-```
-Simple CRUD (no business logic):
-┌────────────┐
-│ Controller │──────────────┐
-└────────────┘              │
-                            ▼
-                    ┌──────────────┐
-                    │  Repository  │
-                    └──────────────┘
-                            │
-                            ▼
-                        Database
+## 2. Dependency Injection and Transports
 
-Complex Logic (validation, orchestration):
-┌────────────┐
-│ Controller │────┐
-└────────────┘    │
-                  ▼
-            ┌─────────┐
-            │ Service │
-            └─────────┘
-                  │
-                  ▼
-          ┌──────────────┐
-          │  Repository  │
-          └──────────────┘
-                  │
-                  ▼
-              Database
-```
+Decorate constructor parameters with `@inject({ target })` to resolve registered classes without writing string keys:
 
-**When to use each:**
-- **Controller → Repository** - Simple CRUD (list, get by ID, create, update, delete)
-- **Controller → Service → Repository** - Business logic, validation, orchestrating multiple repositories
-
-## 2. Dependency Injection (DI)
-
-Classes declare dependencies in their constructor - the framework automatically provides them at runtime.
-
-**Benefits:**
-- Loosely coupled code
-- Easy to test (mock dependencies)
-- Easy to swap implementations
-
-**Example (REST controller):**
 ```typescript
-@controller({ path: BASE_PATH })
-export class ConfigurationController extends _Controller {
+import { BaseRESTController, controller, inject } from '@venizia/ignis';
+import { ConfigurationRepository } from '#src/repositories';
+
+@controller({ path: '/configurations' })
+export class CustomConfigurationController extends BaseRESTController {
   constructor(
-    // The @inject decorator tells the container to provide
-    // an instance of ConfigurationRepository here.
-    @inject({
-      key: BindingKey.build<ConfigurationRepository>({
-        namespace: BindingNamespaces.REPOSITORY,
-        key: ConfigurationRepository.name,
-      }),
-    })
-    repository: ConfigurationRepository,
+    @inject({ target: ConfigurationRepository })
+    private configurationRepository: ConfigurationRepository,
   ) {
-    super(repository);
+    super({ scope: CustomConfigurationController.name });
   }
+
+  override binding(): void {}
 }
 ```
 
-**Controller Transports:**
+Controllers generated by `CRUDControllerFactory.build()` inject their repository automatically and need no constructor at all.
 
-The `@controller` decorator supports a `transport` field to distinguish between REST, gRPC and IPC controllers:
+The `@controller` decorator also selects the transport protocol:
 
 ```typescript
-// REST controller (default - transport can be omitted)
+import {
+  BaseGRPCController,
+  BaseRESTController,
+  controller,
+  ControllerTransports,
+} from '@venizia/ignis';
+import { GreeterService } from '#src/gen/greeter_pb';
+
+// REST is the default transport
 @controller({ path: '/users' })
-export class UserController extends BaseRESTController { ... }
-
-// gRPC controller (transport is required)
-@controller({ path: '/greeter', transport: 'grpc', service: GreeterService })
-export class GreeterController extends BaseGRPCController { ... }
-```
-
-REST controllers extend `BaseRESTController`, while gRPC controllers extend `BaseGRPCController`. The application must enable the appropriate transport(s) in its configuration.
-
-## 3. Component-Based Modularity
-
-Components bundle a group of related, reusable, and pluggable features into self-contained modules. A single component can encapsulate multiple providers, services, controllers, and repositories. It functions as a mini-application that plugs into any IGNIS project.
-
-**Built-in Components:**
-- `AuthenticateComponent` - JWT authentication
-- `APIReferenceComponent` - OpenAPI documentation
-- `HealthCheckComponent` - Health check endpoint
-- `RequestTrackerComponent` - Request logging
-
-**Example:**
-```typescript
-// src/application.ts
-
-export class Application extends BaseApplication {
-  // ...
-  preConfigure(): TValueOrPromise<void> {
-    // ...
-    // Registering components plugs their functionality into the application.
-    this.component(HealthCheckComponent);
-    this.component(APIReferenceComponent);
-    // ...
+export class UserController extends BaseRESTController {
+  constructor() {
+    super({ scope: UserController.name });
   }
+
+  override binding(): void {}
+}
+
+// gRPC controllers declare transport and service, and require gRPC enabled in configs.transports
+@controller({ path: '/greeter', transport: ControllerTransports.GRPC, service: GreeterService })
+export class GreeterController extends BaseGRPCController {
+  constructor() {
+    super({ scope: GreeterController.name });
+  }
+
+  override binding(): void {}
 }
 ```
-This architecture keeps the main `Application` class clean and focused on high-level assembly. The details of each feature stay neatly encapsulated within their respective components.
 
-## 4. Custom Components
+## 3. Components
 
-You can encapsulate your own logic or third-party integrations (like Socket.IO, Redis, specific Cron jobs) into reusable Components.
+A component packages related bindings, services, datasources, or routes into a reusable module. Built-in server components include `AuthenticateComponent`, `APIReferenceComponent`, `HealthCheckComponent`, and `RequestTrackerComponent`.
 
-**Structure of a Component:**
-1.  Extend `BaseComponent`.
-2.  Define default `bindings` (optional configuration/options).
-3.  Implement `binding()` to register services, providers, or attach logic to the application.
-
-**Example (`SocketIOComponent`):**
+To build your own component, extend `BaseComponent`, optionally declare default `bindings` with `initDefault: { enable: true, container: application }`, and register runtime wiring inside `binding()`:
 
 ```typescript
-import { BaseApplication, BaseComponent, inject, CoreBindings, Binding, BindingKey } from '@venizia/ignis';
+import {
+  type BaseApplication,
+  BaseComponent,
+  Binding,
+  BindingKey,
+  CoreBindings,
+  inject,
+} from '@venizia/ignis';
 
-export class MySocketComponent extends BaseComponent {
+export interface ISocketComponentOptions {
+  port: number;
+}
+
+export class SocketComponentKeys {
+  static readonly OPTIONS = BindingKey.build<ISocketComponentOptions>({
+    key: 'my.socket.options',
+  });
+}
+
+export class MySocketComponent extends BaseComponent<ISocketComponentOptions> {
   constructor(
-    @inject({ key: CoreBindings.APPLICATION_INSTANCE }) private application: BaseApplication,
+    @inject({ key: CoreBindings.APPLICATION_INSTANCE })
+    private application: BaseApplication,
   ) {
     super({
       scope: MySocketComponent.name,
-      // Automatically register bindings when component is loaded
       initDefault: { enable: true, container: application },
       bindings: {
-        // Define default configuration binding
-        'my.socket.options': Binding.bind({ key: BindingKey.build<unknown>({ key: 'my.socket.options' }) }).toValue({ port: 8080 }),
+        [SocketComponentKeys.OPTIONS]: Binding.bind({
+          key: SocketComponentKeys.OPTIONS,
+        }).toValue({ port: 8080 }),
       },
     });
   }
 
-  // The binding method is called when the application configures components (registerComponents)
   override binding(): void {
-    const options = this.application.get({ key: BindingKey.build<unknown>({ key: 'my.socket.options' }) });
-    
-    this.logger.info('Initializing Socket.IO with options: %j', options);
-    
-    // Perform setup logic, register other services, etc.
-    // this.application.bind(...).toValue(...);
+    const options =
+      this.getOptions() ?? this.application.get({ key: SocketComponentKeys.OPTIONS });
+
+    this.logger.for(this.binding.name).info('Configuring socket component | port: %d', options.port);
   }
 }
 ```
 
-## 5. Application Lifecycle Hooks
+`initDefaultBindings` only sets bindings that are not already bound, so an application can rebind `SocketComponentKeys.OPTIONS` before component configuration - or pass `{ options }` to `this.component(MySocketComponent, { options })` - to override defaults.
 
-IGNIS applications follow a predictable startup sequence with hooks for customization:
+## 4. Application Boot Sequence
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     initialize()                            │
-├─────────────────────────────────────────────────────────────┤
-│  1. printStartUpInfo()     - Log startup configuration      │
-│  2. validateEnvs()         - Empty-env check, off by default│
-│  3. registerDefaultMiddlewares() - Request id, errors, 404  │
-│  4. staticConfigure()      - Configure static file serving  │
-│  5. registerArtifacts      - Bind every class listed in     │
-│                              configs.artifacts              │
-│                                                             │
-│  ┌─────────────────────────────────────────────────────┐    │
-│  │ 6. preConfigure()  ← YOUR CODE HERE                 │    │
-│  │    - Registry calls and hand-made bindings          │    │
-│  │    - Anything the generated index cannot express    │    │
-│  └─────────────────────────────────────────────────────┘    │
-│                                                             │
-│  7. hydrateSecrets()       - Resolve secrets into env       │
-│  8. registerConfigurations() - Configure configurations     │
-│  9. registerDataSources()  - Initialize DB connections      │
-│ 10. registerComponents()   - Configure all components       │
-│ 11. registerContributedDataSources()                        │
-│                            - Datasources components added   │
-│ 12. wireSecretRotatables() - Attach rotation listeners      │
-│ 13. registerControllers()  - Mount routes to router         │
-│                                                             │
-│  ┌─────────────────────────────────────────────────────┐    │
-│  │ 14. postConfigure()  ← YOUR CODE HERE               │    │
-│  │    - Seed data                                      │    │
-│  │    - Start background jobs                          │    │
-│  │    - Custom initialization                          │    │
-│  └─────────────────────────────────────────────────────┘    │
-│                                                             │
-│ 15. verifyBindings()       - Resolve every service and      │
-│                              repository once (opt-in)       │
-│ 16. validateScopeFilterSupport()                            │
-│                            - Refuse a dead access setting   │
-└─────────────────────────────────────────────────────────────┘
-```
+Calling `initialize()` on a `BaseApplication` runs 16 named steps in fixed order and logs `Boot step n/16 <name>` for each:
 
-Sixteen steps. Each one logs `Boot step n/16 <name>`.
+1. `printStartUpInfo` - logs startup settings and runtime
+2. `validateEnvs` - checks loaded `APP_ENV_*` variables when `ALLOW_EMPTY_ENV_VALUE=false` (skipped by default)
+3. `registerDefaultMiddlewares` - installs request frame, CORS, request ID, body limit, 405, error handler, 404, `RequestTrackerComponent`, and favicon
+4. `staticConfigure` - your hook for static file routes
+5. `registerArtifacts` - binds every class declared in `configs.artifacts`
+6. `preConfigure` - your hook for registry calls and custom bindings that the artifact index cannot express
+7. `hydrateSecrets` - loads secrets into `process.env` and `AppEnvs`
+8. `registerConfigurations` - runs `configure()` on bound configurations
+9. `registerDataSources` - runs `configure()` on bound datasources
+10. `registerComponents` - runs `configure()` on bound components
+11. `registerContributedDataSources` - configures datasources added by components
+12. `wireSecretRotatables` - connects leased secrets to rotatable consumers
+13. `registerControllers` - mounts REST and gRPC routes
+14. `postConfigure` - your hook after everything is configured
+15. `verifyBindings` - resolves every service and repository once when `bootChecks.binding.doVerify` is `true`
+16. `validateScopeFilterSupport` - refuses to start if a model declares `settings.access` on an unsupported engine or without an execution runner
 
-`registerArtifacts` sits between `staticConfigure()` and `preConfigure()`, so every class in `configs.artifacts` is already bound by the time your hook runs. `hydrateSecrets()` runs after `preConfigure()` so a secrets provider registered there is available, and before `registerConfigurations()` and `registerDataSources()` so both read already-resolved values. Configurations are configured first, ahead of datasources, because they are what the rest of the application is set up from. `registerContributedDataSources()` runs once after every component, so a datasource a component adds is configured before any controller mounts. `wireSecretRotatables()` follows it, because a rotation lease may point at one of those contributed datasources. `verifyBindings()` resolves every service and repository once when `bootChecks.binding.doVerify` is on. `validateScopeFilterSupport()` runs last, so a model a component registered is checked too.
+`configs.middlewares.bodyLimit` is installed during step 3; changing it inside `staticConfigure()` or `preConfigure()` throws an error.
 
-**Lifecycle Methods:**
-
-| Method | When | Purpose |
-|--------|------|---------|
-| `staticConfigure()` | Before DI registration | Configure static file serving |
-| `preConfigure()` | After `registerArtifacts`, before the sweeps | Whatever the artifact index cannot express: registry calls, hand-made bindings |
-| `postConfigure()` | After everything is registered | Seed data, start jobs, custom logic |
-
-**Example:**
 ```typescript
-// The registration surface is the artifact index, not a hook. `registerArtifacts` reads it at step
-// 5, before `preConfigure()` runs, so everything named here is already bound by then.
-export const beConfigs: IApplicationConfigs = {
+import AutoArtifacts from '@venizia/ignis-boot/auto';
+import {
+  APIReferenceComponent,
+  AuthenticateComponent,
+  Authentication,
+  AuthenticationStrategyRegistry,
+  BaseApplication,
+  type IApplicationConfigs,
+  type IApplicationInfo,
+  JWKSIssuerAuthenticationStrategy,
+} from '@venizia/ignis';
+import type { TValueOrPromise } from '@venizia/ignis-helpers';
+import { UserRepository } from '#src/repositories';
+
+export const appConfigs: IApplicationConfigs = {
   path: { base: '/api', isStrict: true },
   artifacts: [
-    // Every decorated class under src/.
     AutoArtifacts,
-    // Then the framework components this application turns on.
     { components: [AuthenticateComponent, APIReferenceComponent] },
   ],
 };
 
 export class Application extends BaseApplication {
-  // Runs after `registerArtifacts`. Only what the index cannot express belongs here.
-  preConfigure(): TValueOrPromise<void> {
+  override getAppInfo(): IApplicationInfo {
+    return { name: 'my-api', version: '1.0.0', description: 'My API' };
+  }
+
+  override setupMiddlewares(): void {}
+
+  override staticConfigure(): void {
+    this.static({ restPath: '/public/*', folderPath: './public' });
+  }
+
+  override preConfigure(): TValueOrPromise<void> {
     AuthenticationStrategyRegistry.getInstance().register({
       container: this,
       strategies: [
@@ -264,177 +207,111 @@ export class Application extends BaseApplication {
     });
   }
 
-  // Called after all registrations complete
-  async postConfigure(): Promise<void> {
-    // Access registered services
-    const userRepository = this.get({
-      key: BindingKey.build<UserRepository>({
-        namespace: BindingNamespaces.REPOSITORY,
-        key: UserRepository.name,
-      }),
-    });
+  override async postConfigure(): Promise<void> {
+    const userRepository = this.get({ target: UserRepository });
+    const count = await userRepository.count({ where: { role: 'ADMIN' } });
 
-    // Seed initial data (findOne returns the record or null)
-    const adminExists = await userRepository.findOne({
-      filter: { where: { role: 'admin' } },
-    });
-    if (!adminExists) {
-      await userRepository.create({ data: { name: 'Admin', role: 'admin' } });
-    }
-  }
-
-  // Configure static file serving
-  staticConfigure(): void {
-    this.static({ restPath: '/public/*', folderPath: './public' });
+    this.logger.for(this.postConfigure.name).info('Admin users ready | count: %d', count.count);
   }
 }
 ```
 
-> [!WARNING]
-> Do not register new configurations, datasources, components, or controllers in `postConfigure()`. The sweeps that configure them have already run, so they are bound but never initialized. Put the class in `configs.artifacts` instead; if you must add one late, call its `configure()` yourself.
+> [!WARNING] Registration timing and multi-replica seeding
+> Do not register configurations, datasources, components, or controllers in `postConfigure()`. Their configure sweeps have already finished, so late bindings are never initialized unless you call `configure()` yourself. If you seed rows in `postConfigure()`, guard against concurrent startup across multiple replicas with a unique constraint or upsert instead of check-then-create.
 
-> [!NOTE]
-> Hand-registering in `preConfigure()` still works, but it is the old shape. A project that sets `bootChecks.binding.allowManual: false` refuses it outright while `configs.artifacts` is set, and throws naming the class and the hook.
+> [!NOTE] Disallowing manual hook registration
+> Setting `bootChecks.binding.allowManual: false` while `configs.artifacts` is configured throws an error if `preConfigure()` or `postConfigure()` registers an artifact by hand.
 
-## 6. Registration Surface & Capability Interfaces
+## 5. Artifact Registration and Capability Interfaces
 
-`RESTApplication` - the kernel layer, two classes above `BaseApplication` - implements the full resource-registration surface directly: `configuration()`, `service()`, `repository()`, `dataSource()`, `controller()`, `component()` and `registerArtifacts()`. Extend `BaseApplication` and you inherit all of it. Most applications never call the first six, because `configs.artifacts` registers every decorated class - see [Registering artifacts](/guides/core-concepts/application/bootstrapping).
+`ArtifactApplication` (inherited by `BaseApplication` through `AbstractApplication`, `RESTApplication`, and `ServerApplication`) implements `configuration()`, `component()`, `controller()`, `service()`, `repository()`, `dataSource()`, and `registerArtifacts()`. Every single-class method delegates to `registerArtifact()`, which:
 
-**How registration works:**
+1. Resolves the binding key in order: explicit `opts.binding`, class `@injectable` metadata, or `{ namespace, key: target.name }`.
+2. Records the resolved key in `MetadataRegistry` so `@inject({ target })` and `get({ target })` find it.
+3. Saves `opts.options` to pass into `instance.configure(options)` during its boot sweep.
+4. Enforces `assertNoBindingCollision` when `allowOverride` is `false` (default is `true`).
+5. Binds `.toClass(target)` with `declared?.scope ?? this.getDefaultScope({ namespace })`.
 
-Each of the six single-class methods is a one-line call into one private `registerArtifact()`, which differs only in the namespace and the default scope:
+By default, services and repositories are `TRANSIENT`; configurations, components, controllers, and datasources are `SINGLETON`.
+
+When typing helper functions that accept an application, reference the capability interfaces implemented by `BaseApplication`:
+
+| Interface | Methods |
+|-----------|---------|
+| `IServiceMixin` | `service()` |
+| `IRepositoryMixin` | `dataSource()`, `repository()` |
+| `IComponentMixin` | `component()`, `registerComponents()` |
+| `IControllerMixin` | `controller()`, `registerControllers()` |
+| `IStaticServeMixin` | `static()` |
+
+## 6. CRUD Controller Factory
+
+`CRUDControllerFactory.build()` generates a controller bound to a repository class (resolving the entity from `@repository({ model })`). Only routes listed in `routes` are created.
 
 ```typescript
-service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base> {
-  return this.registerArtifact({
-    target,
-    namespace: BindingNamespaces.SERVICE,
-    defaultScope: BindingScopes.TRANSIENT,
-    caller: this.service.name,
-    opts,
-  });
-}
-```
+import { z } from '@hono/zod-openapi';
+import {
+  Authentication,
+  AuthorizationActions,
+  controller,
+  CRUDControllerFactory,
+  CRUDRoutes,
+} from '@venizia/ignis';
+import { User } from '#src/models';
+import { UserRepository } from '#src/repositories';
 
-`registerArtifact()` then does the same five things for every kind:
-
-1. Resolves the binding in a fixed order - explicit `opts`, then the class's `@injectable` metadata, then the derived `{ namespace, key: target.name }`.
-2. Writes the resulting key back into `MetadataRegistry`, so `@inject({ target })` can read it.
-3. Stores `opts.options`, to be replayed into `instance.configure(options)` during the matching boot sweep.
-4. Runs `assertNoBindingCollision`, which throws when the key is bound and `allowOverride` is false.
-5. Binds `.toClass(target).setScope(declared?.scope ?? defaultScope)`.
-
-Step 5 is why a service is `TRANSIENT` and a component `SINGLETON` without either class saying so. Every registration method takes the same optional second argument. `opts.binding` overrides the derived `{ namespace, key }` when you need to register two classes under one contract.
-
-**Capability interfaces:**
-
-Each registration capability is declared as a TypeScript interface. `IRESTApplication` extends `IApplication` plus these five, and `BaseApplication` implements it. Reference them when you type your own application contracts:
-
-| Interface | Methods | Purpose |
-|-----------|---------|---------|
-| `IServiceMixin` | `service()` | Register service classes |
-| `IRepositoryMixin` | `dataSource()`, `repository()` | Register data layer |
-| `IComponentMixin` | `component()`, `registerComponents()` | Register modular components |
-| `IControllerMixin` | `controller()`, `registerControllers()` | Register controllers and mount routes |
-| `IStaticServeMixin` | `static()` | Serve static files |
-
-> [!NOTE]
-> Earlier releases also exported `ServiceMixin`, `RepositoryMixin`, and `ComponentMixin` as class-mixin **functions** you composed onto `AbstractApplication`. They duplicated `BaseApplication`'s own methods verbatim, drifted out of sync, and had no known consumers, so they were removed. The `IServiceMixin` / `IRepositoryMixin` / `IComponentMixin` **interfaces** remain - extend `BaseApplication` and call its registration methods directly.
-
-**Why direct methods over composed mixins?**
-- One implementation, no drift between a mixin and the base class
-- Registration is available the moment you extend `BaseApplication`
-- The interfaces still express each capability for typed contracts
-
-## 7. Controller Factory Pattern
-
-`CRUDControllerFactory.build()` generates a CRUD controller from a repository class, with the routes you list. This reduces boilerplate while maintaining full customization.
-
-**Basic Usage:**
-```typescript
-const _Controller = CRUDControllerFactory.build({
-  repository: UserRepository, // The entity comes from @repository({ model }) on the class
-  // Default: { path: true, requestSchema: true }
+const UserCRUDController = CRUDControllerFactory.build({
+  repository: UserRepository,
+  // Defaults: { path: true, requestSchema: true }
   isStrict: { path: true, requestSchema: true },
-  routes: CRUDRoutes.READ, // A listed route exists; one that is not listed does not
-});
-
-// No constructor: the container injects the repository class. The path is only here.
-@controller({ path: '/users' })
-export class UserController extends _Controller {}
-```
-
-**Per-Route Authentication:**
-```typescript
-const _Controller = CRUDControllerFactory.build({
-  repository: UserRepository,
-
-  // Apply JWT to all listed routes by default
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-
-  // Override per-route
   routes: {
-    // Public read endpoints
-    find: { authenticate: { skip: true } },
-    findById: { authenticate: { skip: true } },
-    count: { authenticate: { skip: true } },
-
-    // Protected write endpoints (use controller-level auth)
-    create: true,
-    updateById: true,
-    deleteById: true,
-  },
-});
-```
-
-**Custom Schemas Per Route:**
-```typescript
-const _Controller = CRUDControllerFactory.build({
-  repository: UserRepository,
-
-  routes: {
-    // Custom request body schema for create
-    create: {
-      authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-      request: {
-        body: z.object({
-          email: z.string().email(),
-          name: z.string().min(2),
-          // Exclude sensitive fields from client input
-        }),
-      },
-    },
-
-    // Custom response schema
+    // Spread READ leaves count, findById, and findOne with authenticate only (no authorize)
+    // unless you add authorize to each route or at controller level.
+    ...CRUDRoutes.READ,
     find: {
-      authenticate: { skip: true },
+      authorize: { action: AuthorizationActions.READ, resource: User.AUTHORIZATION_SUBJECT },
       response: {
-        schema: z.array(z.object({
-          id: z.string(),
-          name: z.string(),
-          // Exclude internal fields from response
-        })),
+        schema: z.array(z.object({ id: z.string(), name: z.string() })),
       },
+    },
+    create: {
+      authorize: { action: AuthorizationActions.CREATE, resource: User.AUTHORIZATION_SUBJECT },
+      request: {
+        body: z.object({ email: z.string().email(), name: z.string().min(2) }),
+      },
+    },
+    updateById: {
+      authorize: { action: AuthorizationActions.UPDATE, resource: User.AUTHORIZATION_SUBJECT },
+    },
+    deleteById: {
+      authorize: { action: AuthorizationActions.DELETE, resource: User.AUTHORIZATION_SUBJECT },
     },
   },
 });
+
+@controller({ path: '/users' })
+export class UserController extends UserCRUDController {}
 ```
 
-**Generated Routes:**
+Setting `authenticate: { skip: true }` on a route makes that endpoint public. Using `authenticate` without `authorize` allows any signed-in user to reach every record unless the model defines row access scopes.
 
-| Route | Method | Path | Description |
-|-------|--------|------|-------------|
-| `count` | GET | `/count` | Count records matching filter |
+| Route | Method | Path | Notes |
+|-------|--------|------|-------|
+| `count` | GET | `/count` | Count matching records |
 | `find` | GET | `/` | List records with filter |
-| `findById` | GET | `/{id}` | Get single record |
+| `findById` | GET | `/{id}` | Get one record by ID |
 | `findOne` | GET | `/find-one` | Get first matching record |
-| `create` | POST | `/` | Create new record |
-| `updateById` | PATCH | `/{id}` | Update record by ID |
+| `create` | POST | `/` | Create one record |
+| `updateById` | PATCH | `/{id}` | Update one record by ID |
 | `updateBy` | PATCH | `/` | Bulk update by filter |
-| `deleteById` | DELETE | `/{id}` | Delete by ID |
+| `deleteById` | DELETE | `/{id}` | Delete one record by ID |
 | `deleteBy` | DELETE | `/` | Bulk delete by filter |
-| `restoreById` | POST | `/{id}/restore` | Restore a soft-deleted record |
-| `restoreBy` | POST | `/restore` | Restore soft-deleted records by `where` in the query |
+| `restoreById` | POST | `/{id}/restore` | Requires a repository with `restoreById` and `restoreBy` |
+| `restoreBy` | POST | `/restore` | Requires a repository with `restoreById` and `restoreBy` |
 
-> [!TIP]
-> The routes you list are the routes that exist: `CRUDRoutes.READ` lists the four read routes, and a write route is listed by name. There is no `enabled`, `enabledRoutes` or `readonly`.
+## See Also
+
+- [Architecture Decisions](./architecture-decisions) - Trade-offs between repositories, services, and components
+- [Registering Artifacts](/guides/core-concepts/application/bootstrapping) - Generated artifact indexes and discovery
+- [API Usage Examples](./api-usage-examples) - Working route, service, and repository examples

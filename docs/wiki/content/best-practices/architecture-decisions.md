@@ -1,452 +1,231 @@
-# Architecture Decisions Guide
+# Architecture Decisions
 
-This guide helps you make informed architectural decisions when building applications with IGNIS. Learn when to use different patterns and how to scale your application.
+Knowing which abstraction to reach for keeps an IGNIS codebase small and easy to change. Use the guidelines below to choose between direct repositories, services, components, raw queries, and configuration layers.
 
-## Common Decision Points
+## 1. Direct Repository vs. Service Layer
 
-| Decision | Options | Recommendation |
-|----------|---------|----------------|
-| Service layer? | Direct repo vs Service | Use Service for business logic |
-| Component vs inline? | Reusable vs one-off | Component if used 2+ times |
-| Repository methods? | CRUD only vs custom | Start CRUD, add custom as needed |
-| Error handling? | Service vs Controller | Handle in Controller, log in Service |
-| Transactions? | Manual vs automatic | Use repository transaction support |
-
----
-
-## 1. When to Use Services vs Direct Repository
-
-### Use Direct Repository Access When:
+Reach for a generated CRUD controller or direct repository call when an endpoint only reads or writes one entity with no cross-entity business rules:
 
 ```typescript
-// Simple CRUD with no business logic
-@controller({ path: '/items' })
-export class ItemController extends CRUDControllerFactory.build({
+import {
+  Authentication,
+  AuthorizationActions,
+  controller,
+  CRUDControllerFactory,
+  CRUDRoutes,
+} from '@venizia/ignis';
+import { Item } from '#src/models';
+import { ItemRepository } from '#src/repositories';
+
+// Protected read-only CRUD; omit `authenticate` only for genuinely public catalogs.
+const ItemCRUDController = CRUDControllerFactory.build({
   repository: ItemRepository,
+  authenticate: { strategies: [Authentication.STRATEGY_JWT] },
+  authorize: { action: AuthorizationActions.READ, resource: Item.AUTHORIZATION_SUBJECT },
   routes: CRUDRoutes.READ,
-}) {}
+});
+
+@controller({ path: '/items' })
+export class ItemController extends ItemCRUDController {}
 ```
 
-**Good for:**
-- Simple read operations
-- Basic CRUD endpoints
-- Prototypes and MVPs
-- Admin panels
-
-### Use Service Layer When:
+Add a service when the operation coordinates multiple repositories, wraps writes in a transaction, enforces domain invariants, or calls external APIs:
 
 ```typescript
-// Complex business logic needs a service
+import { BaseRESTController, controller, inject, post, type TContextOf } from '@venizia/ignis';
+import { HTTP } from '@venizia/ignis-helpers';
+import { OrderService } from '#src/services';
+import { OrderRouteConfigs } from './definitions';
+
 @controller({ path: '/orders' })
 export class OrderController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKey.build<OrderService>({ key: 'services.OrderService' }) })
+    @inject({ target: OrderService })
     private orderService: OrderService,
   ) {
     super({ scope: OrderController.name });
   }
 
-  @post({ configs: RouteConfigs.CREATE_ORDER })
-  async createOrder(context: TRouteContext) {
-    const data = context.req.valid<CreateOrderInput>('json');
-    // Service handles: validation, inventory check, payment, notifications
-    const order = await this.orderService.createOrder(data);
+  override binding(): void {}
+
+  @post({ configs: OrderRouteConfigs.CREATE_ORDER })
+  async createOrder(context: TContextOf<typeof OrderRouteConfigs.CREATE_ORDER>) {
+    const data = context.req.valid('json');
+    const order = await this.orderService.createOrder({ data });
+
     return context.json(order, HTTP.ResultCodes.RS_2.Created);
   }
 }
 ```
 
-**Good for:**
-- Multiple repository interactions
-- External service calls (payments, email)
-- Complex validation rules
-- Transaction management
-- Business rule enforcement
+## 2. Component vs. Service vs. Inline
 
-### Decision Matrix
+| Pattern | Best scope | Configuration |
+|---------|------------|---------------|
+| **Component** | Shared across multiple apps or self-contained plugin | Default bindings plus optional `options` override |
+| **Service** | Domain logic inside one application | Injected config or `AppEnvs` |
+| **Inline in controller** | Single trivial endpoint (for example a simple status check) | None |
 
-| Scenario | Repository | Service |
-|----------|------------|---------|
-| Get user by ID | Yes | No |
-| Create order with payment | No | Yes |
-| List products with filters | Yes | No |
-| User registration with email | No | Yes |
-| Update product price | Yes | Maybe |
-| Process refund | No | Yes |
+Create a `BaseComponent` when a feature bundles its own default bindings, services, or routes and you want to reuse it across applications. Keep one-off endpoints inline and single-app business rules in a `@service()` class.
 
----
+## 3. Repository Methods and Raw SQL
 
-## 2. When to Create Components
+Start with the inherited methods on `DefaultCRUDRepository` (`find`, `findById`, `findOne`, `count`, `existsWith`, `create`, `createAll`, `updateById`, `updateBy`, `deleteById`, `deleteBy`). Do not add one-line pass-through methods like `findByEmail` that only forward to `findOne` - call `findOne` directly from the service.
 
-### Create a Component When:
-
-1. **Functionality is used across multiple applications**
-2. **Feature is self-contained with its own configuration**
-3. **You want to share with the team/community**
+Add a custom repository method when a query is reused in multiple places, combines multiple filter rules, or uses PostgreSQL-specific SQL:
 
 ```typescript
-// Component: Self-contained, configurable, reusable
-export class NotificationComponent extends BaseComponent {
-  constructor(
-    @inject({ key: CoreBindings.APPLICATION_INSTANCE }) private application: BaseApplication,
-  ) {
-    super({
-      scope: NotificationComponent.name,
-      initDefault: { enable: true, container: application },
-      bindings: {
-        // Default configuration - applications can rebind to override
-        'notification.options': Binding.bind({ key: BindingKey.build<unknown>({ key: 'notification.options' }) }).toValue({
-          email: { enabled: true },
-          sms: { enabled: false },
-        }),
-      },
+import { DefaultCRUDRepository, repository } from '@venizia/ignis';
+import { DurationMultipliers, type IDuration } from '@venizia/ignis-helpers';
+import { sql } from 'drizzle-orm';
+import { PostgresDataSource } from '#src/datasources';
+import { Order, orderTable } from '#src/models';
+
+@repository({ model: Order, dataSource: PostgresDataSource })
+export class OrderRepository extends DefaultCRUDRepository<typeof orderTable> {
+  async findStalePendingOrders(opts: { olderThan: IDuration; limit?: number }) {
+    const { olderThan, limit = 100 } = opts;
+    const ms = DurationMultipliers.requireMilliseconds({
+      duration: olderThan,
+      name: 'olderThan',
     });
-  }
+    const cutoff = new Date(Date.now() - ms);
 
-  // Called when the application configures components (registerComponents)
-  override binding(): void {
-    const options = this.application.get({ key: BindingKey.build<unknown>({ key: 'notification.options' }) });
-    // Register notification services based on the resolved options
-    this.application.service(EmailNotificationService);
-  }
-}
-```
-
-### Keep Inline When:
-
-1. **Feature is specific to one application**
-2. **Logic is simple and unlikely to change**
-3. **No configuration needed**
-
-```typescript
-// Inline: Simple, one-off, no need for abstraction
-@controller({ path: '/health' })
-export class HealthController extends BaseRESTController {
-  constructor() {
-    super({ scope: HealthController.name });
-  }
-
-  @get({ configs: RouteConfigs.HEALTH_CHECK })
-  healthCheck(context: TRouteContext) {
-    return context.json({ status: 'ok', timestamp: new Date() }, HTTP.ResultCodes.RS_2.Ok);
-  }
-}
-```
-
-### Component vs Service vs Inline
-
-| Pattern | Scope | Reusability | Configuration |
-|---------|-------|-------------|---------------|
-| **Component** | Cross-app | High | External config |
-| **Service** | Single app | Medium | Internal |
-| **Inline** | Single controller | None | None |
-
-
-## 3. Repository Method Design
-
-### Start with Standard CRUD
-
-Every repository gets these methods from `DefaultRelationalRepository`:
-
-```typescript
-// Inherited methods (options-object API) - use these first
-find({ filter })            // List with filters -> T[]
-findById({ id })            // Get by ID -> T | null
-findOne({ filter })         // Get first match -> T | null
-count({ where })            // Count matches -> { count }
-existsWith({ where })       // Existence check -> boolean
-
-create({ data })            // Create new -> { count, data }
-createAll({ data })         // Create many -> { count, data }
-updateById({ id, data })    // Update existing -> { count, data }
-updateBy({ data, where })   // Bulk update -> { count, data }
-deleteById({ id })          // Delete -> { count, data }
-deleteBy({ where })         // Bulk delete -> { count, data }
-```
-
-Reads return the record(s) directly; writes return `{ count, data }`. Pass `options: { shouldReturn: false }` on a write to skip the `RETURNING` round-trip.
-
-### Add Custom Methods When:
-
-1. **Query is complex and reusable**
-2. **Business logic belongs at data layer**
-3. **Performance optimization needed**
-
-```typescript
-// Custom repository methods
-export class OrderRepository extends DefaultRelationalRepository<typeof Order.schema> {
-  // Complex query that's used in multiple places
-  async findPendingOrdersOlderThan(hours: number) {
-    const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
     return this.find({
       filter: {
-        where: {
-          status: 'pending',
-          createdAt: { lt: cutoff },
-        },
+        where: { status: 'PENDING', createdAt: { lt: cutoff } },
         order: ['createdAt ASC'],
+        limit,
       },
     });
   }
 
-  // Performance-optimized query (raw SQL through the Drizzle connector)
-  async getOrderStats(userId: string) {
+  async getOrderStats(opts: { userId: string }) {
+    // Reference the Drizzle table and columns instead of hand-typing SQL table names.
     return this.dataSource.getConnector().execute(sql`
       SELECT
         COUNT(*) AS total,
-        SUM(total) AS revenue,
-        AVG(total) AS average
-      FROM orders
-      WHERE user_id = ${userId}
+        SUM(${orderTable.total}) AS revenue,
+        AVG(${orderTable.total}) AS average
+      FROM ${orderTable}
+      WHERE ${orderTable.userId} = ${opts.userId}
     `);
   }
-
-  // Business logic at data layer
-  async softDelete(id: string) {
-    return this.updateById({
-      id,
-      data: {
-        deletedAt: new Date(),
-        status: 'deleted',
-      },
-    });
-  }
 }
 ```
 
+> [!WARNING] Raw queries bypass repository guards
+> Calling `this.dataSource.getConnector().execute(...)` bypasses hidden-property exclusion, model default filters, soft-delete filters, and row access scopes. Keep raw SQL inside the owning repository, interpolate Drizzle table/column objects instead of string names, and apply every required filter explicitly. Filtering by caller-supplied `opts.userId` does not authorize the caller.
 
-## 4. Error Handling Strategy
+Design one repository per aggregate root (for example `OrderRepository` managing `Order` and `OrderItem` workflows) rather than splitting every join or lookup table into its own repository unless it has an independent lifecycle.
 
-### Controller Level: Format Response
+## 4. Error Ownership Across Layers
 
-```typescript
-@controller({ path: '/users' })
-export class UserController extends BaseRESTController {
-  @post({ configs: RouteConfigs.CREATE_USER })
-  async createUser(context: TRouteContext) {
-    try {
-      const data = context.req.valid<CreateUserInput>('json');
-      const user = await this.userService.create(data);
-      return context.json(user, HTTP.ResultCodes.RS_2.Created);
-    } catch (error) {
-      // Format error for API response - the code is always lower-cased by ApplicationError
-      if (ApplicationError.isApplicationError(error) && error.normalized.code === 'app.user.duplicate_email') {
-        return context.json({ error: 'Email already exists' }, HTTP.ResultCodes.RS_4.BadRequest);
-      }
-      throw error; // Let global handler catch unknown errors
-    }
-  }
-}
-```
+Keep error handling predictable by giving each layer one job:
 
-### Service Level: Throw Domain Errors
+- **Repository:** Let database errors bubble up untouched.
+- **Service:** Throw catalogued domain errors with `getError({ error })` and log with `this.logger.for(methodName)`.
+- **Controller:** Let `ApplicationError` reach the global error handler unless a route must translate one specific code into a custom response.
 
 ```typescript
+import { BaseService, inject, service } from '@venizia/ignis';
+import { ErrorScopes, getError, HTTP, type TErrorDefinition } from '@venizia/ignis-helpers';
+import { UserRepository } from '#src/repositories';
+
+export const UserErrors = {
+  DUPLICATE_EMAIL: {
+    statusCode: HTTP.ResultCodes.RS_4.Conflict,
+    category: ErrorScopes.BUSINESS,
+    message: { text: 'User with this email already exists', code: 'server.core.user.create.duplicate_email' },
+  },
+} satisfies Record<string, TErrorDefinition>;
+
+@service()
 export class UserService extends BaseService {
   constructor(
-    @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) })
+    @inject({ target: UserRepository })
     private userRepository: UserRepository,
   ) {
     super({ scope: UserService.name });
   }
 
-  async create(data: CreateUserInput) {
-    // Validate and throw domain-specific errors
-    const existing = await this.userRepository.findByEmail(data.email);
+  async create(opts: { data: { email: string; name: string } }) {
+    const { data } = opts;
+    const existing = await this.userRepository.findOne({
+      filter: { where: { email: data.email } },
+    });
+
     if (existing) {
-      // One message shape everywhere: { text, code, args }
       throw getError({
-        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
-        message: {
-          text: 'User with this email already exists',
-          code: MessageCode.build({ parts: ['app', 'user', 'duplicate_email'] }),
-          args: { email: data.email },
-        },
+        error: UserErrors.DUPLICATE_EMAIL,
+        message: { args: { email: data.email } },
       });
     }
 
     const created = await this.userRepository.create({ data });
 
-    // Log the id, never the email or the whole payload
-    this.logger.info('User created | id: %s', created.data.id);
+    if (created.data) {
+      // Log the id, never the email or full payload.
+      this.logger.for(this.create.name).info('User created | id: %s', created.data.id);
+    }
 
     return created;
   }
 }
 ```
 
-### Repository Level: Let Errors Bubble
+> [!WARNING] Check-then-create race condition
+> Checking `findOne` before `create` gives a clean error for normal duplicates, but two concurrent requests with the same email can both pass `findOne` before either inserts. Back uniqueness invariants with a database `UNIQUE` constraint and map PostgreSQL duplicate-key errors if concurrent writes are possible.
+
+If a controller needs to inspect a thrown error, test it with `ApplicationError.isApplicationError(error)` and match `error.normalized.code` (always lower-cased), then rethrow everything else so the global handler formats it.
+
+## 5. When to Split a Service
+
+Split a service by domain boundary (for example `AuthService`, `ProfileService`, and `NotificationService` instead of one `UserService`) when any of these show up:
+
+| Symptom | Action |
+|---------|--------|
+| One service exceeds ~500 lines | Split along domain boundaries |
+| More than ~10 injected dependencies | Extract focused sub-services |
+| Circular dependencies between services | Extract a shared lower-level service or decouple with events |
+| Tests require mocking unrelated repositories | Separate responsibilities |
+
+## 6. Configuration Strategy
+
+Separate configuration by where it changes:
+
+1. **Secrets and environment values (`AppEnvs`):** Use `AppEnvs.getRequired('APP_ENV_...')` for required values and `AppEnvs.get('APP_ENV_...', { defaultValue })` for optional ones. `AppEnvs` drops every key that does not start with `APP_ENV` (or `APPLICATION_ENV_PREFIX`). Read the runtime environment with `Environment.current`, never `process.env.NODE_ENV` directly.
 
 ```typescript
-export class UserRepository extends DefaultRelationalRepository<typeof User.schema> {
-  // Don't catch database errors here
-  // Let them bubble up to service/controller
-  async findByEmail(email: string) {
-    return this.findOne({ filter: { where: { email } } });
-  }
-}
-```
+import { AppEnvs, Environment } from '@venizia/ignis-helpers';
 
-### Error Handling Flow
-
-```
-Repository (DB errors)
-    ↓ bubbles up
-Service (catches, transforms to domain errors, logs)
-    ↓ throws
-Controller (catches, formats for API response)
-    ↓ responds
-Client (receives formatted error)
-```
-
-
-## 5. Scaling Decisions
-
-### When to Split Services
-
-**Before:**
-```typescript
-// Monolithic service doing too much
-class UserService {
-  async register(data) { /* ... */ }
-  async login(data) { /* ... */ }
-  async updateProfile(data) { /* ... */ }
-  async sendPasswordReset(email) { /* ... */ }
-  async verifyEmail(token) { /* ... */ }
-  async sendWelcomeEmail(userId) { /* ... */ }
-}
-```
-
-**After:**
-```typescript
-// Split by domain
-class AuthService {
-  async register(data) { /* ... */ }
-  async login(data) { /* ... */ }
-  async sendPasswordReset(email) { /* ... */ }
-}
-
-class ProfileService {
-  async updateProfile(data) { /* ... */ }
-  async verifyEmail(token) { /* ... */ }
-}
-
-class NotificationService {
-  async sendWelcomeEmail(userId) { /* ... */ }
-}
-```
-
-### Signs You Need to Split
-
-| Symptom | Solution |
-|---------|----------|
-| Service > 500 lines | Split by domain |
-| > 10 dependencies | Extract sub-services |
-| Circular dependencies | Restructure or use events |
-| Hard to test | Smaller, focused services |
-
-### Microservices vs Monolith
-
-| Factor | Stay Monolith | Consider Microservices |
-|--------|---------------|------------------------|
-| Team size | < 10 developers | > 20 developers |
-| Deployment | Single deploy OK | Need independent deploys |
-| Scale | Uniform scaling | Different scaling needs |
-| Data | Shared database OK | Need data isolation |
-| Complexity | Keep simple | Worth the overhead |
-
-
-## 6. Data Access Patterns
-
-### Repository per Aggregate
-
-```typescript
-// Good: One repository per aggregate root
-OrderRepository       // Manages Order + OrderItems
-UserRepository        // Manages User + UserSettings
-ProductRepository     // Manages Product + ProductVariants
-```
-
-### Avoid: Repository per Table
-
-```typescript
-// Avoid: Too granular, leads to anemic domain model
-OrderRepository
-OrderItemRepository    // Should be part of OrderRepository
-OrderStatusRepository  // Probably doesn't need its own repo
-```
-
-### When to Use Raw Queries
-
-```typescript
-// Use repository methods for most cases
-const orders = await orderRepository.find({ filter: { where: { userId } } });
-
-// Use raw queries (via the datasource's Drizzle connector) for:
-const connector = this.dataSource.getConnector();
-
-// 1. Complex aggregations
-const stats = await connector.execute(sql`
-  SELECT category, COUNT(*), AVG(price)
-  FROM products
-  GROUP BY category
-`);
-
-// 2. Performance-critical paths
-const results = await connector.execute(sql`
-  SELECT * FROM products
-  WHERE tsv @@ plainto_tsquery(${search})
-  LIMIT 10
-`);
-
-// 3. Database-specific features
-const nearby = await connector.execute(sql`
-  SELECT * FROM stores
-  WHERE ST_DWithin(location, ${point}, 5000)
-`);
-```
-
-
-## 7. Configuration Strategy
-
-### Environment Variables
-
-```typescript
-import { AppEnvs } from '@venizia/ignis-helpers';
-
-// Use for: secrets, environment-specific values
-const config = {
+export const AppConfig = {
   database: {
-    host: AppEnvs.get('APP_ENV_POSTGRES_HOST'),
-    password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD'),
+    host: AppEnvs.getRequired('APP_ENV_POSTGRES_HOST'),
+    password: AppEnvs.getRequired('APP_ENV_POSTGRES_PASSWORD'),
   },
-  stripe: {
-    secretKey: AppEnvs.get('APP_ENV_STRIPE_SECRET_KEY'),
-  },
-};
-```
-
-### Application Config
-
-```typescript
-// Use for: application defaults, feature flags
-const appConfig = {
   pagination: {
-    defaultLimit: 20,
-    maxLimit: 100,
+    limit: { default: 20, max: 100 },
   },
   features: {
-    enableBetaFeatures: process.env.NODE_ENV !== 'production',
+    enableBeta: Environment.current !== Environment.PRODUCTION,
   },
 };
 ```
 
-### Component Config
+2. **Component options (container bindings):** Bind component options before registering the component, or pass `{ options }` to `this.component(MyComponent, { options })`:
 
 ```typescript
-// Use for: component-specific settings
-// Components read their options from bindings - rebind before registering
-this.bind<IAPIReferenceOptions>({ key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS }).toValue({
+import {
+  APIReferenceBindingKeys,
+  APIReferenceComponent,
+  type IAPIReferenceOptions,
+} from '@venizia/ignis';
+
+// Inside Application.preConfigure():
+this.bind<IAPIReferenceOptions>({
+  key: APIReferenceBindingKeys.API_REFERENCE_OPTIONS,
+}).toValue({
   restOptions: {
     base: { path: '/doc' },
     doc: { path: '/openapi.json' },
@@ -454,63 +233,17 @@ this.bind<IAPIReferenceOptions>({ key: APIReferenceBindingKeys.API_REFERENCE_OPT
   },
   explorer: {
     openapi: '3.1.0',
-    info: { title: 'My API', version: '1.0.0', description: 'My API documentation' },
   },
 });
+
 this.component(APIReferenceComponent);
 ```
 
-
-## 8. Testing Strategy
-
-### What to Test at Each Layer
-
-| Layer | Test Type | Focus |
-|-------|-----------|-------|
-| **Controller** | Integration | HTTP, validation, response format |
-| **Service** | Unit | Business logic, edge cases |
-| **Repository** | Integration | Queries, data integrity |
-| **Component** | Unit | Configuration, lifecycle |
-
-### Test Pyramid
-
-```
-        /\
-       /  \      E2E (few)
-      /----\
-     /      \    Integration (some)
-    /--------\
-   /          \  Unit (many)
-  --------------
-```
-
-
-## Quick Reference
-
-### Checklist for New Features
-
-1. **[ ] Is it cross-cutting?** → Component
-2. **[ ] Has business logic?** → Service
-3. **[ ] Simple CRUD?** → Repository directly
-4. **[ ] Reusable query?** → Custom repository method
-5. **[ ] Complex validation?** → Service layer
-6. **[ ] External API?** → Service with error handling
-7. **[ ] Needs transactions?** → Service orchestrating repos
-
-### Common Mistakes to Avoid
-
-| Mistake | Better Approach |
-|---------|-----------------|
-| Fat controllers | Move logic to services |
-| Anemic services | Add business logic, not just pass-through |
-| Repository per table | Repository per aggregate |
-| Catching all errors | Let appropriate errors bubble |
-| Premature optimization | Start simple, optimize when needed |
-| Over-engineering | YAGNI - build what you need now |
-
+> [!IMPORTANT] Ignored option in APIReferenceComponent
+> `IAPIReferenceOptions` accepts `explorer.info`, but `APIReferenceComponent` ignores it and always populates OpenAPI `info` (`title`, `version`, `description`, `contact`) from `application.getAppInfo()`. Set API metadata in `getAppInfo()` instead.
 
 ## See Also
 
-- [Architectural Patterns](./architectural-patterns.md) - Layered architecture details
-- [Core Concepts](../guides/core-concepts/application/) - Framework fundamentals
-- [Performance Optimization](./performance-optimization.md) - Scaling techniques
+- [Architectural Patterns](./architectural-patterns) - Boot sequence, DI, and components
+- [Error Handling](./error-handling) - Complete error catalog and response format guide
+- [Testing Strategies](./testing-strategies) - Testing controllers, services, and repositories

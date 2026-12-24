@@ -1,436 +1,281 @@
+---
+title: Performance Optimization
+description: Profile slow code, tune Postgres queries and pools, cache safely with Redis, offload CPU work, and scale IGNIS across replicas.
+difficulty: intermediate
+---
+
 # Performance Optimization
 
-Optimize your IGNIS application for speed and scalability.
+Your IGNIS API feels instant locally, so why does latency spike under real traffic? Usually one of four bottlenecks is responsible: an oversized query, an N+1 relation loop, synchronous CPU work blocking the event loop, or hot-path string formatting in logs.
 
-## 1. Measure Performance
+Think of the event loop and database pool like checkout lanes: one shopper dragging an oversized cart (`find` with a huge `limit`) or counting coins synchronously on the main thread holds up every request behind them.
 
-Identify bottlenecks before optimizing:
+## Measure before optimizing
+
+Wrap suspect operations with `Timing.measure` to log start and duration in milliseconds:
 
 ```typescript
-import { Timing } from '@venizia/ignis-helpers';
+import { LogLevels, Timing } from '@venizia/ignis-helpers';
 
-// `logger` is optional and typed `ILogger` - it falls back to `console` when omitted.
 await Timing.measure({
   logger: this.logger,
-  scope: 'DataProcessing',
-  description: 'Process large dataset',
+  level: LogLevels.INFO,
+  scope: 'ReportService',
+  description: 'Build monthly report',
   task: async () => {
-    await processLargeDataset();
+    await buildMonthlyReport();
   },
 });
 ```
 
-Logs execution time automatically.
+> [!NOTE] Timing.measure defaults to debug level
+> If you omit `level`, `Timing.measure` logs at `debug`, which produces no output unless `DEBUG` is enabled or `LoggerFactory.use({ level })` opens debug. Omit `logger` and it falls back to `console`. See [Timing Reference](/references/utilities/performance).
 
-> **Deep Dive:** See [Timing](../references/utilities/performance.md) for advanced profiling.
+## Optimize database queries and indexes
 
-## 2. Offload CPU-Intensive Tasks
+Every repository read should follow four habits:
 
-Prevent blocking the event loop with Worker Threads:
-
-**Use Worker Threads for:**
-- Complex calculations or crypto operations
-- Large file/data processing
-- Any synchronous task > 5ms
-
-> **Deep Dive:** See [Worker Thread Helper](../extensions/helpers/worker-thread/) for implementation guide.
-
-## 3. Optimize Database Queries
-
-| Technique | Example | Impact |
-|-----------|---------|--------|
-| **Select specific fields** | `fields: { id: true, name: true }` | Reduce data transfer |
-| **Use indexes** | Create indexes on WHERE/JOIN columns | 10-100x faster queries |
-| **Mandatory Limit** | `limit: 20` | Prevent fetching massive datasets |
-| **Paginate results** | `limit: 20, offset: 0` | Prevent memory overflow |
-| **Eager load relations** | `include: [{ relation: 'creator' }]` | Solve N+1 problem |
-
-### Query Operators Reference
-
-IGNIS supports extensive query operators for filtering:
-
-| Operator | Description | Example |
-|----------|-------------|---------|
-| `eq` | Equal (handles null) | `{ status: { eq: 'ACTIVE' } }` |
-| `ne`, `neq` | Not equal | `{ status: { ne: 'DELETED' } }` |
-| `gt`, `gte` | Greater than (or equal) | `{ age: { gte: 18 } }` |
-| `lt`, `lte` | Less than (or equal) | `{ price: { lt: 100 } }` |
-| `like` | SQL LIKE (case-sensitive) | `{ name: { like: '%john%' } }` |
-| `ilike` | Case-insensitive LIKE | `{ email: { ilike: '%@gmail%' } }` |
-| `nlike`, `nilike` | NOT LIKE variants | `{ name: { nlike: '%test%' } }` |
-| `regexp` | PostgreSQL regex (`~`) | `{ code: { regexp: '^[A-Z]+$' } }` |
-| `iregexp` | Case-insensitive regex (`~*`) | `{ name: { iregexp: '^john' } }` |
-| `in`, `inq` | Value in array | `{ status: { in: ['A', 'B'] } }` |
-| `nin` | Value NOT in array | `{ role: { nin: ['guest'] } }` |
-| `between` | Range (inclusive) | `{ age: { between: [18, 65] } }` |
-| `is`, `isn` | IS NULL / IS NOT NULL | `{ deletedAt: { is: null } }` |
-| `and`, `or` | Logical operators | `{ or: [{ a: 1 }, { b: 2 }] }` |
-
-**Complex Filter Example:**
+- **Always set `limit`.** Without one, `find` and each included `many` relation return at most `settings.query.limit.default ?? 10` rows, and nothing says the result was cut. A top-level `limit` above `settings.query.limit.max` (default `1000`) throws; a relation's `limit` has no such ceiling.
+- **Select only the columns you need** with `fields: { id: true, name: true }`.
+- **Avoid N+1 queries** with `include`, and keep nesting to **at most 2 levels** (for example `User -> orders -> items`). Deeper nesting adds query construction and mapping overhead; run separate queries instead.
+- **Batch bulk writes** with `createAll({ data: items })` instead of calling `create` in a loop.
 
 ```typescript
-await repository.find({
+const users = await userRepository.find({
   filter: {
-    where: {
-      and: [
-        { status: { in: ['ACTIVE', 'PENDING'] } },
-        { createdAt: { gte: new Date('2024-01-01') } },
-        { or: [
-          { role: 'admin' },
-          { permissions: { ilike: '%manage%' } }
-        ]}
-      ]
-    },
-    limit: 50,
-  },
-});
-```
-
-### JSON Path Filtering
-
-Filter and sort by nested JSON/JSONB fields using PostgreSQL path extraction:
-
-```typescript
-// Order by nested JSON path
-await repository.find({
-  filter: {
-    order: ['metadata.nested[0].field ASC'],
-  },
-});
-
-// Ordering uses the #> operator, qualified with the table like a plain column: "table"."metadata" #> '{"nested","0","field"}'
-// Where clauses on JSON paths use #>> (text extraction)
-```
-
-> [!TIP]
-> **Avoid Deep Nesting:** While IGNIS supports deeply nested `include` filters, each level adds significant overhead to query construction and result mapping. We strongly recommend a **maximum of 2 levels** (e.g., `User -> Orders -> Items`). For more complex data fetching, consider separate queries.
-
-**Example:**
-```typescript
-await userRepository.find({
-  filter: {
-    fields: { id: true, name: true, email: true },  // ✅ Specific fields
+    fields: { id: true, name: true, email: true },
     where: { status: 'ACTIVE' },
-    limit: 20,                                       // ✅ Mandatory limit
-    include: [{ 
-      relation: 'orders',
-      scope: {
-        include: [{ relation: 'items' }]             // ✅ Level 2 (Recommended limit)
-      }
-    }],
+    limit: 20,
+    include: [
+      {
+        relation: 'orders',
+        scope: {
+          limit: 10,
+          include: [{ relation: 'items', scope: { limit: 50 } }],
+        },
+      },
+    ],
   },
 });
 ```
 
-## 4. Implement Caching
+On PostgreSQL, JSON path filters use `#>>` (text extraction) in `where` clauses and `#>` in `order` clauses (for example `order: ['metadata.nested[0].field ASC']`). See [Filter System Reference](/references/base/filter-system/quick-reference) for the full operator table.
 
-Reduce database load with caching:
-
-| Cache Type | Use Case | Implementation |
-|-----------|----------|----------------|
-| **Redis** | Distributed cache, session storage | [Redis Helper](../extensions/helpers/redis/) |
-| **In-Memory** | Single-process cache | `MemoryStorageHelper` |
-
-**Example:**
-```typescript
-// Cache expensive query results (RedisHelper uses an options-object API)
-// The transform parses and checks; UserListSchema is your own zod schema
-const cached = await redis.get({
-  key: 'users:active',
-  transform: (text) => UserListSchema.parse(JSON.parse(text)),
-});
-if (!cached) {
-  const users = await userRepository.find({ filter: { where: { active: true } } });
-  await redis.set({
-    key: 'users:active',
-    value: users,
-    options: { expiresIn: { value: 5, unit: DurationUnits.MINUTE } }, // 5 min TTL
-  });
-}
-```
-
-## 5. Production Settings
-
-| Setting | Value | Why |
-|---------|-------|-----|
-| `NODE_ENV` | `production` | Enables library optimizations; also gates error-detail leakage (unset is treated as production) |
-| `APP_ENV_LOGGER_LEVEL` | `info` or `warn` | Keep hot-path logging off the critical path |
-| Process Manager | systemd, Docker, Kubernetes | Auto-restart, supervision |
-| Horizontal Scaling | One process per CPU core | Utilize all CPUs |
-
-Bun has no PM2-style cluster mode, and `Bun.serve` is started without `reusePort` - two processes cannot share a port. Scale out with one process per port behind a reverse proxy, or with container replicas:
-
-```bash
-# Each replica binds its own port; nginx / a load balancer fans out across them
-APP_ENV_SERVER_PORT=3000 NODE_ENV=production bun run dist/index.js &
-APP_ENV_SERVER_PORT=3001 NODE_ENV=production bun run dist/index.js &
-```
-
-```bash
-# Or let the orchestrator do it
-docker compose up -d --scale app=4
-```
-
-## 6. Transaction Support
-
-Use transactions to ensure atomicity across multiple database operations:
+Define composite and partial indexes on your table const before passing it to `ModelFactory.defineEntity`. Use `.inlineParams()` on partial index predicates so Drizzle migrations emit literal SQL instead of `$1`:
 
 ```typescript
-await userRepository.runInTransaction({
-  transactionOptions: { isolationLevel: 'READ COMMITTED' }, // or 'REPEATABLE READ' | 'SERIALIZABLE'
-  execute: async ({ transaction }) => {
-    // Pass the transaction to all operations
-    const user = await userRepository.create({
-      data: { name: 'John', email: 'john@example.com' },
-      options: { transaction },
-    });
+import {
+  ModelFactory,
+  PostgresIdEnricher,
+  PostgresTzEnricher,
+} from '@venizia/ignis';
+import { eq } from 'drizzle-orm';
+import { index, pgTable, text } from 'drizzle-orm/pg-core';
 
-    await orderRepository.create({
-      data: { userId: user.data.id, total: 100 },
-      options: { transaction },
-    });
+export const userTable = pgTable(
+  'User',
+  {
+    ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
+    email: text('email').notNull().unique(),
+    status: text('status').notNull(),
+    ...PostgresTzEnricher.generateColumnDefs(),
   },
-});
+  (table) => {
+    return [
+      index('idx_user_status_created').on(table.status, table.createdAt),
+      index('idx_active_email')
+        .on(table.email)
+        .where(eq(table.status, 'ACTIVE').inlineParams()),
+    ];
+  },
+);
+
+export class User extends ModelFactory.defineEntity({ table: userTable }) {}
 ```
 
-It commits when `execute` resolves, and rolls back when it throws. See [Transactions](/guides/core-concepts/persistent/transactions#runintransaction).
+Keep transactions short and use the default `IsolationLevels.READ_COMMITTED` unless you have strict consistency requirements - `REPEATABLE READ` and `SERIALIZABLE` reduce concurrency and can trigger retries. See [Transactions](/guides/core-concepts/persistent/transactions).
 
-**Transaction Isolation Levels:**
+## Tune connection pooling
 
-| Level | Description | Use Case |
-|-------|-------------|----------|
-| `READ COMMITTED` | See committed data only (default) | Most CRUD operations |
-| `REPEATABLE READ` | Consistent reads within transaction | Reports, aggregations |
-| `SERIALIZABLE` | Full isolation, may retry | Financial transactions |
-
-> [!WARNING]
-> Higher isolation levels reduce concurrency. Use `READ COMMITTED` unless you have specific consistency requirements.
-
-## 7. Database Connection Pooling
-
-Connection pooling significantly improves performance by reusing database connections instead of creating new ones for each request.
-
-**Configure in DataSource:**
+Assign a configured `pg.Pool` to `this.client` in `configure()`; `NodePostgresDriver` initializes the Drizzle connector lazily on first use, and `application.stop()` closes registered datasources automatically:
 
 ```typescript
-import { Pool } from 'pg';
-import { datasource } from '@venizia/ignis';
-import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
+import { BasePostgresDataSource, datasource } from '@venizia/ignis';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
+import { Pool } from 'pg';
 
-// IDataSourceConfigs: your settings interface (host/port/user/password/database)
+export interface IPostgresSettings {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+}
+
 @datasource({ driver: NodePostgresDriver })
-export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfigs> {
+export class PostgresDataSource extends BasePostgresDataSource<IPostgresSettings> {
+  constructor(opts: { settings: IPostgresSettings }) {
+    super({ name: PostgresDataSource.name, config: opts.settings });
+  }
+
   override configure(): void {
-    // Keep the pool on `this.client` - NodePostgresDriver above wires the driver and Drizzle
-    // connector from it lazily, on first getConnector()/beginTransaction()
     this.client = new Pool({
       host: this.settings.host,
       port: this.settings.port,
       user: this.settings.user,
       password: this.settings.password,
       database: this.settings.database,
-
-      // Connection pool settings
-      max: 20,                      // Maximum connections in pool
-      min: 5,                       // Minimum connections to maintain
-      idleTimeoutMillis: 30000,     // Close idle connections after 30s
-      connectionTimeoutMillis: 5000, // Fail if can't connect in 5s
-      maxUses: 7500,                // Close connection after 7500 queries
+      max: 20,
+      min: 5,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 5_000,
+      maxUses: 7_500,
     });
   }
+
+  override getConnectionString(): string {
+    const user = encodeURIComponent(this.settings.user);
+    const password = encodeURIComponent(this.settings.password);
+
+    return `postgresql://${user}:${password}@${this.settings.host}:${this.settings.port}/${this.settings.database}`;
+  }
 }
 ```
 
-**Recommended Pool Sizes:**
+Watch `pool.totalCount`, `pool.idleCount`, and `pool.waitingCount`: persistent `waitingCount > 0` means `max` is too low (or queries are holding connections too long); `idleCount === totalCount` means `max` can be lowered.
 
-| Server RAM | Concurrent Users | Max Pool Size | Min Pool Size |
-|------------|------------------|---------------|---------------|
-| < 2GB | < 100 | 10 | 2 |
-| 2-4GB | 100-500 | 20 | 5 |
-| 4-8GB | 500-1000 | 30 | 10 |
-| > 8GB | > 1000 | 50+ | 15 |
+## Process large datasets in bounded batches
 
-**Formula:** `max_connections = (number_of_cores * 2) + effective_spindle_count`
-
-For most applications: `max_connections = CPU_cores * 2 + 1`
-
-**Monitoring Pool Health:**
+Page through large tables with `limit` and `offset`, and run independent item work with bounded concurrency via `Execution.withLimit` instead of awaiting items one by one in a loop:
 
 ```typescript
-// Log pool statistics periodically
-const pool = new Pool({ /* ... */ });
+import { Execution } from '@venizia/ignis-helpers';
 
-setInterval(() => {
-  this.logger.info('[pool] Stats | total: %d | idle: %d | waiting: %d',
-    pool.totalCount,
-    pool.idleCount,
-    pool.waitingCount
-  );
-}, 60000); // Every minute
+const processUsersInBatches = async (opts: {
+  batchSize: number;
+  concurrency: number;
+}) => {
+  let offset = 0;
+  let hasMore = true;
+
+  while (hasMore) {
+    const batch = await userRepository.find({
+      filter: { limit: opts.batchSize, offset, order: ['id ASC'] },
+    });
+
+    await Execution.withLimit({
+      limit: opts.concurrency,
+      tasks: batch.map((user) => {
+        return async () => {
+          await processUser({ user });
+        };
+      }),
+    });
+
+    hasMore = batch.length === opts.batchSize;
+    offset += opts.batchSize;
+  }
+};
 ```
 
-**Warning Signs:**
-- `waitingCount > 0` consistently → Increase `max`
-- `idleCount === totalCount` always → Decrease `max`
-- Connection timeouts → Check network, increase `connectionTimeoutMillis`
+## Cache shared reads with Redis
 
-## 8. Query Optimization Tips
-
-### Use Indexes Strategically
+Use `RedisSingleHelper` for shared caches across replicas (`MemoryStorageHelper` is single-process only: each replica holds a separate copy). Always disconnect Redis clients in a post-stop hook so the process exits cleanly:
 
 ```typescript
-// Create indexes on frequently queried columns
-export const User = pgTable('User', {
-  id: text('id').primaryKey(),
-  email: text('email').notNull().unique(),  // Implicit unique index
-  status: text('status').notNull(),
-  createdAt: timestamp('created_at').notNull(),
-}, (table) => {
-  return [
-    // Composite index for common query patterns
-    index('idx_user_status_created').on(table.status, table.createdAt),
-    // Partial index for active users only. Without inlineParams() the migration holds $1
-    index('idx_active_email').on(table.email).where(eq(table.status, 'ACTIVE').inlineParams()),
-  ];
+import { z } from '@hono/zod-openapi';
+import { AppEnvs, DurationUnits, RedisSingleHelper } from '@venizia/ignis-helpers';
+
+const CountrySchema = z.object({ code: z.string(), name: z.string() });
+const CountryListSchema = z.array(CountrySchema);
+
+const redis = new RedisSingleHelper({
+  name: 'catalog-cache',
+  host: AppEnvs.getRequired('APP_ENV_REDIS_HOST'),
+  port: AppEnvs.getRequired('APP_ENV_REDIS_PORT'),
+  password: AppEnvs.getRequired('APP_ENV_REDIS_PASSWORD'),
 });
-```
 
-### Avoid N+1 Queries
-
-```typescript
-// ❌ BAD - N+1 queries (find returns a plain array)
-const users = await userRepository.find({ filter: { limit: 100 } });
-for (const user of users) {
-  user.posts = await postRepository.find({ filter: { where: { authorId: user.id } } });
-}
-
-// ✅ GOOD - Single query with relations
-const users = await userRepository.find({
-  filter: {
-    limit: 100,
-    include: [{ relation: 'posts' }],
+// Close the client when the application stops.
+application.registerPostStopHook({
+  identifier: 'close-catalog-cache',
+  hook: async () => {
+    await redis.disconnect();
   },
 });
-```
 
-### Batch Operations
-
-```typescript
-// ❌ BAD - Many individual inserts
-for (const item of items) {
-  await repository.create({ data: item });
-}
-
-// ✅ GOOD - Batch insert
-await repository.createAll({ data: items });
-```
-
-## 9. Memory Management
-
-### Stream Large Datasets
-
-```typescript
-// ❌ BAD - Load all records into memory
-const allUsers = await userRepository.find({ filter: { limit: 100000 } });
-
-// ✅ GOOD - Process in batches
-const batchSize = 1000;
-let offset = 0;
-let hasMore = true;
-
-while (hasMore) {
-  // find returns a plain array
-  const batch = await userRepository.find({
-    filter: { limit: batchSize, offset },
+const getPublicCountries = async () => {
+  const cached = await redis.get({
+    key: 'catalog:countries:public',
+    transform: (text) => {
+      return CountryListSchema.parse(JSON.parse(text));
+    },
   });
 
-  for (const user of batch) {
-    await processUser(user);
+  if (cached) {
+    return cached;
   }
 
-  hasMore = batch.length === batchSize;
-  offset += batchSize;
-}
+  const countries = await countryRepository.find({
+    filter: { where: { isPublic: true }, limit: 300 },
+  });
+
+  await redis.set({
+    key: 'catalog:countries:public',
+    value: countries,
+    options: { expiresIn: { value: 5, unit: DurationUnits.MINUTE } },
+  });
+
+  return countries;
+};
 ```
 
-### Avoid Memory Leaks in Long-Running Processes
+> [!WARNING] Never cache scoped rows by id alone
+> Caching a tenant-scoped or user-scoped record under `user:<id>` bypasses row access filters on later reads. Cache only public reference data, or include the full access scope (such as tenant and principal scope) in the cache key.
+
+See [Redis Helper](/extensions/helpers/redis/) for Sentinel, Cluster, and pipeline options.
+
+## Offload CPU work and scale replicas
+
+Move synchronous CPU-heavy tasks (crypto, compression, large data transforms taking more than a few milliseconds) off the main thread with [Worker Thread Helper](/extensions/helpers/worker-thread/).
+
+`Bun.serve` starts without `reusePort`, so two IGNIS processes cannot share one port. Scale across CPU cores by running one container replica per core or binding separate ports behind a reverse proxy (`APP_ENV_SERVER_PORT=3000`, `3001`, ...).
+
+## Zero-allocation logging on hot paths
+
+For latency-critical loops (trading engines, high-frequency telemetry), use `HfLogger` instead of the standard logger. `HfLogger` writes into a lazy 16 MiB ring buffer (65,536 entries x 256 bytes) and drains in batches through `HfLogFlusher`:
 
 ```typescript
-// ❌ BAD - Growing array in long-running process
-const processedIds: string[] = [];
-// This array grows forever!
+import { HfLogFlusher, HfLogger, LogLevels } from '@venizia/ignis-helpers';
 
-// ✅ GOOD - Use Set with cleanup or external storage
-const processedIds = new Set<string>();
-
-// Periodically clear or use Redis
-setInterval(() => {
-  if (processedIds.size > 10000) {
-    processedIds.clear();
-  }
-}, 3600000); // Every hour
-```
-
-## 10. High-Frequency Logging
-
-For performance-critical applications like HFT systems, use `HfLogger` instead of standard logging.
-
-### Standard Logger vs HfLogger
-
-| Feature | Standard Logger | HfLogger |
-|---------|-----------------|----------|
-| Latency | ~1-10 microseconds | ~100-300 nanoseconds |
-| Allocation | Per-call string formatting | Zero in hot path |
-| Use case | General application | Trading, real-time systems |
-
-### HfLogger Usage
-
-```typescript
-import { HfLogger, HfLogFlusher } from '@venizia/ignis-helpers';
-
-// At initialization (once):
-const logger = HfLogger.get('OrderEngine');
+const hfLogger = HfLogger.get('OrderEngine');
 const MSG_ORDER_SENT = HfLogger.encodeMessage('Order sent');
-const MSG_ORDER_FILLED = HfLogger.encodeMessage('Order filled');
 
-// Start background flusher (writes to stdout by default; pass { filePath } or { sink })
 const flusher = new HfLogFlusher();
-flusher.start(100); // Flush interval in ms - 100 is also the default
+flusher.start(); // Default flush interval: 100 ms
 
-// In hot path (~100-300ns, zero allocation):
-logger.log('info', MSG_ORDER_SENT);
-logger.log('info', MSG_ORDER_FILLED);
+application.registerPostStopHook({
+  identifier: 'stop-hf-logger',
+  hook: async () => {
+    flusher.stop();
+    await flusher.flush();
+  },
+});
+
+// Zero-allocation hot path:
+hfLogger.log(LogLevels.INFO, MSG_ORDER_SENT);
 ```
 
-**Key points:**
-- `log(level, bytes)` is the zero-allocation path. Passing a string, or any `...args`, falls back to formatting
-- Levels are the same five as `ILogger`: `debug`, `info`, `warn`, `error`, `emerg`
-- Pre-encode messages at initialization, not in hot path
-- HfLogger uses a lock-free ring buffer (64K entries x 256 bytes = 16MB), allocated lazily on first use
-- Scope truncates at 32 UTF-8 bytes, message at 213 - silently
-- For the standard logger, narrow output with `APP_ENV_LOGGER_LEVEL` in production and keep debug lines behind the `DEBUG` gate (pre-computed at module load, near-zero cost when off)
+Keep these silent limits in mind:
 
-> **Deep Dive:** See [HfLogger](../extensions/helpers/logger/hf-logger.md) for the complete API.
+- Only `log(level, preEncodedBytes)` is zero-allocation; passing a string or `...args` falls back to formatting.
+- Scope truncates silently at **32 UTF-8 bytes** and messages at **213 UTF-8 bytes**.
+- If the producer laps the ring before a flush, older entries are overwritten and the flusher logs a dropped-count warning.
 
-## Performance Checklist
+See [HfLogger](/extensions/helpers/logger/hf-logger) for custom sinks and batch sizing.
 
-| Category | Check | Impact |
-|----------|-------|--------|
-| **Database** | Connection pooling configured | High |
-| **Database** | Indexes on WHERE/JOIN columns | High |
-| **Database** | Limit on all queries | High |
-| **Queries** | Using `fields` to select specific columns | Medium |
-| **Queries** | Relations limited to 2 levels | Medium |
-| **Queries** | Batch operations for bulk data | High |
-| **Memory** | Large datasets processed in batches | High |
-| **Caching** | Expensive queries cached | High |
-| **Workers** | CPU-intensive tasks offloaded | High |
-| **Logging** | HfLogger for hot paths (HFT); `APP_ENV_LOGGER_LEVEL` in production | High |
-| **Monitoring** | Performance logging enabled | Low |
+## See also
 
-## See Also
-
-- [Data Modeling](./data-modeling) - Schema design for performance
-- [Deployment Strategies](./deployment-strategies) - Production scaling
-- [Common Pitfalls](./common-pitfalls) - Performance mistakes to avoid
+- [Filter System Reference](/references/base/filter-system/quick-reference)
+- [HfLogger](/extensions/helpers/logger/hf-logger)
+- [Deployment Strategies](./deployment-strategies)
