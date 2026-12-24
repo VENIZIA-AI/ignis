@@ -94,7 +94,7 @@ the filter has neither `include` nor `fields`, and the Drizzle Core API path is 
 is roughly 15-20% faster. Relations and field selection force the query API.
 
 `PersistableRelationalRepository` adds guards that are easy to miss: `validateId` refuses a
-null/undefined id and (through `EntityId.assertScalar`, also on `findById`) an object or array id, and `validateWhereCondition` requires an explicit force flag before a table-wide
+null/undefined id and (through `EntityId.assertScalar`, also on `findById`) an id that is not a string, number or bigint, and `validateWhereCondition` requires an explicit force flag before a table-wide
 update or delete can run.
 
 `SoftDeletableRelationalRepository` needs both a `deletedAt` column and

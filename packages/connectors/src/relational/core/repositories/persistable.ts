@@ -59,7 +59,7 @@ export class PersistableRelationalRepository<
     return data;
   }
 
-  /** Guards id-based operations against a null/undefined id, and against an object or an array */
+  /** Guards id-based operations against a null/undefined id, and against any type but string, number and bigint */
   protected validateId(opts: { id: unknown; operationName: string }): void {
     EntityId.assertScalar(opts);
 

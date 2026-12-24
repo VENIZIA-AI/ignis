@@ -17,11 +17,20 @@ export class EntityId {
   }
 
   /**
-   * Refuses an id that is an object or an array, with a 400. A by-id method puts the id into a `where`, where an object is
-   * read as an operator (`{ inq: [...] }`) and matches other rows. `null` and `undefined` pass: each caller decides.
+   * Lets through a string, a number, a bigint, `null` and `undefined`, and refuses everything else with a 400. A by-id method
+   * puts the id into a `where`, where an object is read as an operator (`{ inq: [...] }`) and matches other rows. What a
+   * `null` or `undefined` id means is each caller's decision.
    */
   static assertScalar(opts: { id: unknown; operationName: string }): void {
-    if (opts.id === null || (typeof opts.id !== 'object' && typeof opts.id !== 'function')) {
+    const kind = typeof opts.id;
+    const isAllowed =
+      opts.id === null ||
+      kind === 'undefined' ||
+      kind === 'string' ||
+      kind === 'number' ||
+      kind === 'bigint';
+
+    if (isAllowed) {
       return;
     }
 

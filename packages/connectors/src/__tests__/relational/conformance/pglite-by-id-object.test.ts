@@ -69,6 +69,8 @@ const forged: string[] = [
   JSON.parse('["mine","victim"]'),
   JSON.parse('{}'),
   JSON.parse('[]'),
+  JSON.parse('true'),
+  JSON.parse('false'),
 ];
 
 const refused = {
