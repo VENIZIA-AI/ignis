@@ -1,95 +1,74 @@
 ---
 title: Pino Provider
-description: "Throughput logger provider: NDJSON output, one-line registration via LoggerFactory.use, optional peers, and differences from Winston."
+description: "Throughput logger provider: setup, peer ranges, output modes, and Winston differences."
 difficulty: intermediate
 ---
 
 # Pino Provider
 
-`PinoLogger` is the throughput provider behind `ILogger`, exported from `@venizia/ignis-helpers/pino`. The default provider is `ConsoleLogger`, and `@venizia/ignis` selects `WinstonLogger` at startup unless your application chooses another provider.
-
-| Provider | Default output | Typical throughput (per line) |
-|---|---|---|
-| Winston | Colorized console, rotating info/error files, UDP | ~1.2 to 1.6 us/line |
-| Pino | Newline-delimited JSON (NDJSON) | ~0.5 to 0.6 us/line |
-
-Measured per log line on the same machine; exact latency depends on hardware and destination.
+`PinoLogger` implements `ILogger` on `pino` via `@venizia/ignis-helpers/pino`. It writes NDJSON to stdout by default and supports one destination.
 
 ## Registration
 
-Call `LoggerFactory.use` once at your entrypoint:
-
 ```typescript
-// src/index.ts
-import { LogLevels, LoggerFactory } from '@venizia/ignis-helpers';
+import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers';
 import { PinoLogger } from '@venizia/ignis-helpers/pino';
 
 LoggerFactory.use({ provider: PinoLogger, level: LogLevels.INFO });
 ```
 
-Because your app chose a provider, `@venizia/ignis` keeps Pino and does not select Winston. Every `BaseHelper.logger` and `LoggerFactory.getLogger()` wrapper (including wrappers captured at import time) switches to Pino on its next call.
+`@venizia/ignis` keeps Pino instead of selecting Winston. Direct Winston calls (`Logger.get`, `WinstonLoggerFactory.defineCustomLogger`) bypass `LoggerFactory.use()`.
 
-`Logger.get(...)` and `WinstonLoggerFactory.defineCustomLogger(...)` name Winston explicitly and do not follow `LoggerFactory.use()`.
+## Optional peers
 
-## Installing peers
+| Peer | Range | Needed when |
+|---|---|---|
+| `pino` | `^10.4.0` | Always |
+| `pino-pretty` | `^13.2.0` | `APP_ENV_LOGGER_FORMAT === 'text'` and no folder path |
+| `pino-roll` | `^4.0.0` | `APP_ENV_LOGGER_FOLDER_PATH` is non-blank |
 
-The root barrel (`@venizia/ignis-helpers`) never imports `pino`. Install only the optional peers you need:
-
-| Peer | Needed when |
-|---|---|
-| `pino` | Always when importing `@venizia/ignis-helpers/pino` |
-| `pino-pretty` | `APP_ENV_LOGGER_FORMAT=text` **and** `APP_ENV_LOGGER_FOLDER_PATH` is unset or blank |
-| `pino-roll` | `APP_ENV_LOGGER_FOLDER_PATH` is set (non-blank) |
-
-A missing peer throws an install-hint error before any worker thread spawns.
+A missing `pino` fails on import; missing `pino-pretty` or `pino-roll` throws before spawning a worker thread.
 
 ## Output modes
 
-`APP_ENV_LOGGER_FOLDER_PATH` takes priority over `APP_ENV_LOGGER_FORMAT`.
+`APP_ENV_LOGGER_FOLDER_PATH` takes priority over `APP_ENV_LOGGER_FORMAT`. `'text'` matching is strict and case-sensitive (no trim).
 
 | Condition | Output |
 |---|---|
-| `APP_ENV_LOGGER_FOLDER_PATH` is set (non-blank) | Single rotating file via `pino-roll` (wins over `text` format) |
-| No folder path, and `APP_ENV_LOGGER_FORMAT=text` | Pretty lines via `pino-pretty` worker thread |
-| No folder path, and unset, `json`, or any other value | NDJSON to stdout |
+| `APP_ENV_LOGGER_FOLDER_PATH` non-blank | Single rotating file via `pino-roll` |
+| No folder path, `APP_ENV_LOGGER_FORMAT === 'text'` | Pretty lines via `pino-pretty` |
+| Anything else | NDJSON to stdout |
 
-Text color follows the [Color rules](./reference/debug-and-env#color). When those rules return `undefined`, `pino-pretty` still suppresses color if stdout is not a terminal.
+Color follows [Color](./reference/debug-and-env#color); when `undefined`, `pino-pretty` suppresses color on non-TTY stdout.
 
-### `pino-roll` environment mapping
+### `pino-roll` mapping
 
-| Variable | `pino-roll` behavior |
+| Variable | Behavior |
 |---|---|
-| `APP_ENV_LOGGER_FILE_FREQUENCY` | `'1h'` -> hourly (default); `'1d'`/`'24h'` -> daily; anything else warns and uses hourly |
-| `APP_ENV_LOGGER_FILE_MAX_SIZE` | Max file size (default `'100m'`) |
-| `APP_ENV_LOGGER_FILE_MAX_FILES` | Default `'5d'` (120 hourly / 5 daily); `'Nd'` scales; int is count; invalid warns |
-| `APP_ENV_LOGGER_FILE_DATE_PATTERN` | Not supported (ignored by `pino-roll`) |
+| `APP_ENV_LOGGER_FILE_FREQUENCY` | Unset/`'1h'` -> `'hourly'`; `'1d'`/`'24h'` -> `'daily'`; `""` or invalid warns and uses `'hourly'` |
+| `APP_ENV_LOGGER_FILE_MAX_SIZE` | Blank/unset defaults to `'100m'` |
+| `APP_ENV_LOGGER_FILE_MAX_FILES` | Unset -> `'5d'` (`120` hourly / `5` daily); `'<n>d'` scales; `'<n>'` is literal count; invalid non-empty warns and uses `'5d'` |
+| `APP_ENV_LOGGER_FILE_DATE_PATTERN` | Ignored |
 
-`APP_ENV_LOGGER_LEVEL` sets the floor (default `'debug'`). `emerg` is registered as custom level `70`, above `error` (`50`). See [Environment variables](./reference/debug-and-env#environment-variables).
+Files write to `path.join(folderPath, Defaults.APPLICATION_NAME)` with `mkdir: true`.
 
-## Same as Winston vs different
+## Differences from Winston
 
-Shared behavior:
-
-- `[Scope] ` message prefix
-- Argument formatting via `LogFormat.message` and [Redaction](/extensions/helpers/redaction/)
-- Five-level vocabulary (`debug`, `info`, `warn`, `error`, `emerg`)
-- Shared `LoggerDebugGate` rule for `debug()`
-
-Intentional differences (Pino stays Pino-native):
+Shared behavior matches [Logger](/extensions/helpers/logger/) (`[Scope] `, `LogFormat.message`, [Redaction](/extensions/helpers/redaction/), five levels, `LoggerDebugGate`). Differences:
 
 | Aspect | Winston | Pino |
 |---|---|---|
 | JSON fields | `level` (string), `message`, `label`, `timestamp` (ISO) | `level` (number), `msg`, `name`, `time` (epoch ms), `pid`, `hostname` |
-| Text mode | Built-in console formatter | `pino-pretty` optional peer |
-| File mode | Split info/error files with date pattern | Single `pino-roll` file, no date pattern |
-| Level gating order | Checks `isLevelEnabled` before `LogFormat.message` | Runs `LogFormat.message` before calling Pino |
-| UDP | `DgramTransport` | Not supported |
-| Console + file together | Yes | No (one destination) |
-| Uncaught-exception file | Yes (`exceptionHandlers`) | No |
+| Text mode | Built-in | `pino-pretty` peer |
+| File mode | Split info/error files with date pattern | Single `pino-roll` file |
+| Level gating order | Checks `isLevelEnabled` before formatting | Formats before calling Pino |
+| UDP | `DgramTransport` | Unsupported |
+| Console + file | Yes | No (one destination) |
+| Exception file | Yes (`exceptionHandlers`) | No |
 
 ## Replacing the backing instance
 
-Use `PinoBackingLogger.set({ instance })` to inject a custom pino instance (for example, an in-memory stream in tests). Replacing an active transport flushes and closes its worker stream.
+`PinoLogger.get(scope)` takes no custom-instance parameter. Use `PinoBackingLogger.set({ instance })` (closes the default transport created by `PinoBackingLogger.get()`, not externally built destinations, so callers own calling `destination.end()` on replacement or shutdown):
 
 ```typescript
 import { PinoBackingLogger, PinoDestination } from '@venizia/ignis-helpers/pino';
@@ -104,7 +83,6 @@ PinoBackingLogger.set({ instance });
 
 ## See also
 
-- [Logger overview](/extensions/helpers/logger/) - standard usage and provider selection
-- [Logger reference](./reference) - architecture, `ILoggerProvider`, and full API summary
-- [Debug and environment variables](./reference/debug-and-env) - color rules, `DEBUG` gate, and all env vars
-- [Redaction](/extensions/helpers/redaction/) - secret masking and string truncation
+- [Logger](/extensions/helpers/logger/) - overview and provider selection
+- [Debug and environment variables](./reference/debug-and-env) - `DEBUG` gate, color, and env vars
+- [Redaction](/extensions/helpers/redaction/) - secret masking and string capping
