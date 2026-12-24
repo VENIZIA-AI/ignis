@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis",
-  "version": "0.5.2-2",
+  "version": "0.5.2-3",
   "description": "A TypeScript server framework for Bun and Hono: controllers, services, repositories and OpenAPI from one set of schemas.",
   "keywords": [
     "access-control",
