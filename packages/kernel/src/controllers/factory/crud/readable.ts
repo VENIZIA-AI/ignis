@@ -1,7 +1,7 @@
 import type { TAnyObjectSchema } from '#src/controllers/common/schema-builders';
 import { type AbstractEntity, EntityId, type IdType } from '#src/models/index';
 import type { TFilter, TWhere } from '@venizia/ignis-filter';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, type TNullable } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
 import type { TEntityDataObject, TEntityPersistObject, TRouteContext } from '../../common/index.ts';
 import { ResponseFormats } from '../../common/index.ts';
@@ -134,10 +134,16 @@ export abstract class ReadableCRUDController<
       scope: 'findById',
       args: filter,
       task: async () => {
-        const lookup = scopedWhere
-          ? this.repository.findOne({ filter: { ...filter, where: scopedWhere } })
-          : this.repository.findById({ id, filter });
-        const record = await lookup;
+        // A `where` drops an undefined value, so the scoped read would answer any row in scope.
+        let record: TNullable<TDataObject> = null;
+
+        if (id !== undefined) {
+          const lookup = scopedWhere
+            ? this.repository.findOne({ filter: { ...filter, where: scopedWhere } })
+            : this.repository.findById({ id, filter });
+          const found = await lookup;
+          record = found;
+        }
 
         return this.respond<TDataObject>({
           context,

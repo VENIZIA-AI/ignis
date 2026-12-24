@@ -189,6 +189,11 @@ export class ReadableSearchRepository<
     const { id, filter, options } = opts;
     EntityId.assertScalar({ id, operationName: 'findById' });
 
+    // A `where` drops an undefined value, so the query would answer any document.
+    if (id === undefined) {
+      return Promise.resolve(null);
+    }
+
     return this.findOne<R, F>({ filter: { ...filter, where: { id } }, options });
   }
 
