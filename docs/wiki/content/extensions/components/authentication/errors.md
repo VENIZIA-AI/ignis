@@ -1,251 +1,160 @@
 ---
 title: Authentication Errors
-description: Every error the Authentication component throws, organized by source, with cause and fix
+description: Every startup and runtime error thrown by AuthenticateComponent, its token services, strategies, and controllers.
 difficulty: intermediate
 ---
 
 # Authentication Errors
 
-Every error message the Authentication component and its services throw, with cause and fix. See the [Overview](./) for initial setup.
+Reference for every error thrown by `AuthenticateComponent` and its services, strategies, and controllers. `getError()` defaults to status `400` unless noted.
 
-## Find what you need
+Runtime verification failures return sanitized `401` errors carrying a machine code from `AuthenticationErrors`. Underlying `verify()` reasons (expiration, bad signature) stay on `error.cause` for server logs (`logLevel: 'warn'`). `generate()` logs the cause at `error` level and throws `500` without `cause`.
 
-| Error is thrown by | Go to |
-|---|---|
-| Startup, while wiring the component | [AuthenticateComponent (startup)](#authenticatecomponent-startup) |
-| `verify`/`generate`/`extractCredentials`, shared by JWS, JWKS, and Basic | [Bearer token services (runtime)](#bearer-token-services-runtime) |
-| The `JWSTokenService` constructor | [JWSTokenService (constructor)](#jwstokenservice-constructor) |
-| `JWKSIssuerTokenService` init or key parsing | [JWKSIssuerTokenService (init + runtime)](#jwksissuertokenservice-init-runtime) |
-| `JWKSVerifierTokenService` signing calls | [JWKSVerifierTokenService (runtime)](#jwksverifiertokenservice-runtime) |
-| Basic auth credential decoding | [BasicTokenService (runtime)](#basictokenservice-runtime) |
-| "Descriptor not found" or a strategy registration issue | [AuthenticationStrategyRegistry (startup + runtime)](#authenticationstrategyregistry-startup-runtime) |
-| "Authentication failed" at request time | [AuthenticationProvider (runtime)](#authenticationprovider-runtime) |
-| The built-in `/auth` controller | [Auth controller factory](#auth-controller-factory) |
+## AuthenticationErrors codes
 
-- **Startup errors (400 unless noted)** come from `AuthenticateComponent.binding()` and stop the application before it serves traffic.
-- **Runtime errors (401)** come from request-time credential extraction, verification, or strategy exhaustion.
-- **Structural errors (500)** come from calling an unsupported operation - signing on a verify-only service, for example - or accessing uninitialized state.
-- All of them go through `getError()`. It defaults `statusCode` to `400` when you don't set one - so every "startup" error below is a 400 unless the table says otherwise.
+All 15 entries use status `401` and `ErrorScopes.AUTH`. Throw sites may override the text message while keeping the code and status.
 
-```mermaid
-flowchart LR
-    REQ["Incoming Request"] --> MW["Auth Middleware"]
-    MW --> SKIP{"Skip auth?"}
-    SKIP -->|"Yes"| PASS["Pass through"]
-    SKIP -->|"No"| EXTRACT["Extract credentials"]
-    EXTRACT -->|"Missing/wrong/malformed"| E401["401"]
-    EXTRACT -->|"OK"| VERIFY["Verify token / credentials"]
-    VERIFY -->|"Invalid/expired"| E401
-    VERIFY -->|"Valid"| USER["Set CURRENT_USER"]
-    USER --> NEXT["Next middleware"]
+| Constant | Code | Default message |
+|---|---|---|
+| `HEADER_MISSING` | `core.authentication.header_missing` | `Missing authorization header` |
+| `SCHEME_INVALID` | `core.authentication.scheme_invalid` | `Unsupported authorization scheme` |
+| `HEADER_MALFORMED` | `core.authentication.header_malformed` | `Malformed authorization header` |
+| `TOKEN_MISSING` | `core.authentication.token_missing` | `Missing request token` |
+| `TOKEN_INVALID` | `core.authentication.token_invalid` | `Invalid or expired token` |
+| `TOKEN_PAYLOAD_INVALID` | `core.authentication.token_payload_invalid` | `Invalid token payload` |
+| `CREDENTIALS_MALFORMED` | `core.authentication.credentials_malformed` | `Malformed credentials` |
+| `CREDENTIALS_INVALID` | `core.authentication.credentials_invalid` | `Invalid username or password` |
+| `FAILED` | `core.authentication.failed` | `Authentication failed` |
+| `USER_UNRESOLVED` | `core.authentication.user_unresolved` | `Failed to identify authenticated user` |
+| `ASSERTION_MISSING` | `core.authentication.service.assertion_missing` | `Missing service assertion` |
+| `ASSERTION_INVALID` | `core.authentication.service.assertion_invalid` | `Invalid service assertion` |
+| `CALLER_NOT_ALLOWED` | `core.authentication.service.caller_not_allowed` | `Service caller is not allowed` |
+| `REQUEST_BINDING_MISMATCH` | `core.authentication.service.request_binding_mismatch` | `Service assertion does not match this request` |
+| `PRINCIPAL_UNRESOLVED` | `core.authentication.service.principal_unresolved` | `Service caller resolved to no principal` |
 
-    style E401 fill:#f8d7da,stroke:#dc3545,color:#212529
-    style PASS fill:#d4edda,stroke:#28a745,color:#212529
-    style NEXT fill:#d4edda,stroke:#28a745,color:#212529
-```
+## Component startup and configuration errors
 
-## AuthenticateComponent (startup)
+Thrown during `AuthenticateComponent.binding()`, claims/URL validation, or token service construction. `{scope}` is `defineJWSAuth`, `defineJWKSAuth`, `defineServiceAuth`, or the token service class name.
 
-Thrown during `binding()` while validating options and wiring services.
+| Message | Status | Cause and fix |
+|---|---|---|
+| `[AuthenticateComponent] At least one of jwtOptions, basicOptions or serviceOptions must be provided` | 400 | Bind `JWT_OPTIONS`, `BASIC_OPTIONS`, or `SERVICE_OPTIONS` |
+| `[AuthenticateComponent] Unknown JOSE standard: {standard}` | 400 | Use `JOSEStandards.JWS` or `JOSEStandards.JWKS` |
+| `[AuthenticateComponent] Cannot load 'jose', which JWT and service authentication need. Please install it \| Error: {reason}` | 400 | Install `jose` in your project |
+| `[defineJWSAuth] Invalid jwtSecret \| Provided: {jwtSecret}` | 400 | `jwtSecret` is missing or `'unknown_secret'`; set a real secret |
+| `[{scope}] jwtSecret is too short: {n} bytes, at least 32 are required \| Generate one with: openssl rand -base64 48` | 500 | Generate a secret of at least 32 UTF-8 bytes |
+| `[defineJWSAuth] getTokenExpiresFn is required` | 400 | Provide `getTokenExpiresFn` returning seconds |
+| `[{scope}] \`sign\` was removed \| put the issuer and the audience in \`claims: { issuer, audience }\`...` | 500 | Move `issuer`/`audience` into `claims` |
+| `[{scope}] verify must be an object \| its checks (maxTokenAge, subject, ...) would be dropped silently` | 500 | Pass a plain `IJWTVerifyOptions` object or omit `verify` |
+| `[{scope}] verify.{issuer\|audience} was removed \| set claims.{issuer\|audience}...` | 500 | Move `issuer`/`audience` into `claims` |
+| `[{scope}] claims is required \| pass claims: { issuer: string, audience: string \| string[] }...` | 500 | Pass `claims: { issuer: '...' }` |
+| `[{scope}] claims holds unknown keys {keys} \| accepted: issuer, audience` | 500 | Remove extra or misspelled keys from `claims` |
+| `[{scope}] claims.issuer is required \| a non-empty string` | 500 | Set a non-empty `claims.issuer` string |
+| `[{scope}] claims.audience must be a non-empty string or a non-empty list of them \| or leave it out` | 500 | Pass a non-empty string/string array or omit `audience` |
+| `[{scope}] verify.algorithms is required \| the accepted JWS algorithms...` | 500 | Pass `verify: { algorithms: ['ES256'] }` on JWKS verifiers |
+| `[{scope}] the algorithm 'none' is refused \| a token with no signature verifies nothing` | 500 | Remove `'none'` from `headerAlgorithm` or `verify.algorithms` |
+| `[defineJWKSAuth] keys.private and keys.public are required for issuer mode` | 400 | Provide both `keys.private` and `keys.public` |
+| `[defineJWKSAuth] keys.format is required and must be one of: pem, jwk` | 400 | Use `JWKSKeyFormats.PEM` or `JWKSKeyFormats.JWK` |
+| `[defineJWKSAuth] kid is required for issuer mode` | 400 | Set a key ID string |
+| `[defineJWKSAuth] getTokenExpiresFn is required for issuer mode` | 400 | Provide `getTokenExpiresFn` |
+| `[defineJWKSAuth] jwksURL is required for verifier mode` | 400 | Set the issuer's `/certs` URL |
+| `[defineJWKSAuth] Invalid JWKS mode: {mode}` | 400 | Use `JWKSModes.ISSUER` or `JWKSModes.VERIFIER` |
+| `[{scope}] {label} is not a valid URL` | 500 | Pass a valid absolute URL |
+| `[{scope}] {label} must use https \| scheme: {scheme}` | 500 | Use `https:` for `jwksURL` or caller URL |
+| `[{scope}] {label} uses port 0 \| the host is '{host}'` | 500 | Specify a non-zero port |
+| `[{scope}] {label} uses http: and the origin '{origin}' is not trusted \| use https, or list the origin in jwks.trusted` | 500 | Use `https:` or add the exact origin to `jwks.trusted` |
+| `[{scope}] jwks.trusted must be a list of origins` | 500 | Pass an array of exact origin strings |
+| `[{scope}] jwks.trusted holds {entry} \| list exact origins only...` | 500 | Use exact parser origins (`http://auth:3000`, `http://[fd00::1]:8443`) - no path, query, uppercase, wildcard, default port, `0.0.0.0`, `[::]`, or port `0` |
+| `[defineBasicAuth] verifyCredentials function is required` | 400 | Provide `verifyCredentials` in `BASIC_OPTIONS` |
+| `[defineServiceAuth] name is required \| it is the issuer this service stamps and the audience it demands` | 400 | Set `name` in `SERVICE_OPTIONS` |
+| `[defineServiceAuth] resolvePrincipal is required \| the framework proves WHICH SERVICE called, the application decides who that acts as` | 400 | Provide `resolvePrincipal` in `SERVICE_OPTIONS` |
+| `[defineControllers] Auth controller requires jwtOptions to be configured` | 400 | Bind `JWT_OPTIONS` when `useAuthController: true` |
 
-| Message | Status | Cause | Fix |
-|---------|--------|-------|-----|
-| `[AuthenticateComponent] At least one of jwtOptions, basicOptions or serviceOptions must be provided` | 400 | None of `JWT_OPTIONS`, `BASIC_OPTIONS` or `SERVICE_OPTIONS` is bound | Bind one of the three - see [Setup](./#common-tasks) |
-| `[AuthenticateComponent] Unknown JOSE standard: {standard}` | 400 | `jwtOptions.standard` is not `'JWS'` or `'JWKS'` | Use `JOSEStandards.JWS` or `JOSEStandards.JWKS` |
-| `[defineJWSAuth] Invalid jwtSecret \| Provided: {jwtSecret}` | 400 | `jwtSecret` falsy or equals placeholder `'unknown_secret'` | Set a real secret - `APP_ENV_JWT_SECRET`, for example |
-| `[defineJWSAuth] claims is required \| pass claims: { issuer: string, audience?: ... } ...` | 500 | No `claims` object | Pass `claims: { issuer: string, audience: string \| string[] }` |
-| `[defineJWSAuth] claims.issuer is required` | 500 | `issuer` is missing, empty or not a string | Set a non-empty `issuer` |
-| `[defineJWSAuth] claims.audience must be a non-empty string or a non-empty list of them` | 500 | `audience` is set but is `null`, empty, blank, an empty list, or holds a non-string | Set a non-empty `audience`, or leave it out: it is optional |
-| `[defineJWSAuth] claims holds unknown keys ["audiance"] \| accepted: issuer, audience` | 500 | A misspelt or extra key in `claims` | Remove or correct the named key |
-| `[defineJWSAuth] \`sign\` was removed` / `verify.issuer was removed` / `verify.audience was removed` | 500 | An option from before `claims` | Move the value to `claims.issuer` or `claims.audience` |
-| `[defineJWSAuth] verify must be an object` | 500 | `verify` is a string, a number, a list or `null` | Pass an object, or remove it |
-| `[defineJWSAuth] the algorithm 'none' is refused` | 500 | `headerAlgorithm` or `verify.algorithms` names `none` | Name a real algorithm |
-| `[verify] Invalid or expired token` with cause `A service assertion is not a user token` | 401 | A token with `typ: svc+jwt` reached the user-token path | Send service assertions in the `x-service-assertion` header |
-| `[defineJWKSAuth] jwksURL uses http: and the origin '{origin}' is not trusted` | 500 | A plain-http JWKS URL whose origin is neither loopback nor in `jwks.trusted` | Use `https:`, or add the origin (`http://host:port`) to `jwks.trusted` |
-| `[defineJWKSAuth] jwksURL uses port 0` | 500 | A plain-http JWKS URL on port 0 | Name the real port |
-| `[defineJWKSAuth] jwksURL must use https \| scheme: {scheme}` | 500 | A JWKS URL that is not `http:` or `https:` | Use `https:` |
-| `[defineServiceAuth] jwks.trusted holds "{entry}" \| list exact origins only ...` | 500 | An entry that is not an exact origin (see the list below the table) | List exact origins, for example `http://identity-service`, `http://10.0.0.5:8080` or `http://[fd00::1]:8443` |
-| `[defineJWKSAuth] verify.algorithms is required` | 500 | A JWKS verifier without `verify.algorithms` | Pass the algorithms the issuer signs with, for example `verify: { algorithms: ['RS256'] }` |
-| `[defineJWSAuth] jwtSecret is too short: {n} bytes, at least 32 are required` | 500 | `jwtSecret` is shorter than 32 UTF-8 bytes | Generate a longer secret, for example `openssl rand -base64 48` |
-| `[defineJWSAuth] getTokenExpiresFn is required` | 400 | `getTokenExpiresFn` missing from JWS options | Provide `() => AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', { transform: raw => Parser.toNumber({ input: raw }), defaultValue: 86400 })` |
-| `[defineJWKSAuth] keys.private and keys.public are required for issuer mode` | 400 | Issuer mode missing one or both keys | Provide `keys.private` and `keys.public` |
-| `[defineJWKSAuth] keys.format is required and must be one of: pem, jwk` | 400 | `keys.format` missing or invalid | Use `JWKSKeyFormats.PEM` or `JWKSKeyFormats.JWK` |
-| `[defineJWKSAuth] kid is required for issuer mode` | 400 | `kid` (Key ID) not provided | Provide a unique `kid` string |
-| `[defineJWKSAuth] getTokenExpiresFn is required for issuer mode` | 400 | `getTokenExpiresFn` missing | Provide a token-expiry function |
-| `[defineJWKSAuth] jwksURL is required for verifier mode` | 400 | Verifier mode missing `jwksURL` | Provide the issuer's `/certs` URL |
-| `[defineJWKSAuth] Invalid JWKS mode: {mode}` | 400 | `mode` is not `'issuer'` or `'verifier'` | Use `JWKSModes.ISSUER` or `JWKSModes.VERIFIER` |
-| `[defineBasicAuth] verifyCredentials function is required` | 400 | `BASIC_OPTIONS` bound without a `verifyCredentials` callback | Provide the callback - see [Setup](./#common-tasks) |
-| `[defineServiceAuth] name is required \| it is the issuer this service stamps and the audience it demands` | 400 | `SERVICE_OPTIONS` bound without `name` | Set `name` to this service's own identifier |
-| `[defineServiceAuth] resolvePrincipal is required` | 400 | `SERVICE_OPTIONS` bound without `resolvePrincipal` | Provide the callback that turns a caller name into one of your principals |
-| `[defineControllers] Auth controller requires jwtOptions to be configured` | 400 | `useAuthController: true` but no `jwtOptions` bound | Bind `JWT_OPTIONS` before enabling the auth controller |
+`applicationSecret` is optional and never validated; omitting it leaves AES payload encryption off.
 
-The full messages of the rows above that are shortened (each `[defineJWKSAuth]` message also comes as `[defineServiceAuth] callers["{name}"].jwksURL ...`):
+## Bearer token, JWS, and JWKS runtime errors
 
-- `[defineJWKSAuth] jwksURL uses http: and the origin '{origin}' is not trusted | use https, or list the origin in jwks.trusted`
-- `[defineJWKSAuth] jwksURL uses port 0 | the host is '{host}'`
-- `[defineJWSAuth] jwtSecret is too short: {n} bytes, at least 32 are required | Generate one with: openssl rand -base64 48` (also `[JWSTokenService]`). The message never shows the secret.
-- `[defineServiceAuth] resolvePrincipal is required | the framework proves WHICH SERVICE called, the application decides who that acts as`
+### AbstractBearerTokenService and ROLES_CODEC
 
-For the first row: a service that only verifies assertions binds `SERVICE_OPTIONS` alone.
+| Message | Status / Code | Method | Cause and fix |
+|---|---|---|---|
+| `Unauthorized user! Missing authorization header` | 401 (`HEADER_MISSING`) | `extractCredentials` | Send `Authorization: Bearer <token>` |
+| `Unauthorized user! Invalid schema of request token!` | 401 (`SCHEME_INVALID`) | `extractCredentials` | Header does not start with `Bearer` |
+| `Authorization header value is invalid format. It must follow the pattern: 'Bearer xx.yy.zz'...` | 401 (`HEADER_MALFORMED`) | `extractCredentials` | Header does not split into 2 space-separated parts |
+| `[verify] Invalid request token!` | 401 (`TOKEN_MISSING`) | `verify` | Token part is empty |
+| `[verify] Invalid or expired token` | 401 (`TOKEN_INVALID`) | `verify` | Verification failed (expired, bad signature, wrong claims, or `cause`: `[verify] A service assertion is not a user token` when `typ: svc+jwt` hits Bearer) |
+| `[generate] Invalid token payload!` | 401 (`TOKEN_PAYLOAD_INVALID`) | `generate` | Payload is null or undefined |
+| `[generate] Failed to generate token` | 500 | `generate` | Signing failed; check server `error` log |
+| `[decryptPayload] An encrypted claim is not a string` | 401 | `decryptPayload` | Non-standard claim is not an encrypted string (mismatched AES config or forged token) |
+| `[decryptPayload] The decrypted claims carry no userId` | 401 | `decryptPayload` | Decrypted payload has no `userId` |
+| `[ROLES_CODEC] The {id\|identifier} of a role cannot hold the separator "\|"` | 500 | `ROLES_CODEC.serialize` | Remove `\|` from role `id` and `identifier` |
+| `[ROLES_CODEC] The priority of a role must be a whole number \| identifier: {identifier}` | 500 | `ROLES_CODEC.serialize` | Pass an integer `priority` |
+| `[ROLES_CODEC] The roles field is not a list of id\|identifier\|priority strings` | 401 | `ROLES_CODEC.deserialize` | Malformed roles claim (wrapped as `TOKEN_INVALID` by `verify()`) |
 
-The `claims is required` message also appears with the `[defineJWKSAuth]`, `[JWSTokenService]`, `[JWKSIssuerTokenService]` and `[JWKSVerifierTokenService]` prefixes.
+### JWSTokenService, JWKSIssuerTokenService, and JWKSVerifierTokenService
 
-An entry in `jwks.trusted` is refused when it:
+| Message | Status | Source | Cause and fix |
+|---|---|---|---|
+| `[JWSTokenService] Invalid jwtSecret` | 500 | `JWSTokenService` | Missing `jwtSecret` in `JWS_OPTIONS` |
+| `[JWSTokenService] Invalid getTokenExpiresFn` | 500 | `JWSTokenService` | Missing `getTokenExpiresFn` in `JWS_OPTIONS` |
+| `[getSigningKey] Invalid jwtSecret!` | 400 | `JWSTokenService` | Uninitialized `jwtSecret` buffer |
+| `[JWKSIssuerTokenService] Unknown key driver: {driver}` | 500 | `JWKSIssuerTokenService` | Use `JWKSKeyDrivers.TEXT` or `JWKSKeyDrivers.FILE` |
+| `[JWKSIssuerTokenService] Invalid raw.priv key!` | 500 | `JWKSIssuerTokenService` | Empty private key content or file |
+| `[JWKSIssuerTokenService] Invalid raw.pub key!` | 500 | `JWKSIssuerTokenService` | Empty public key content or file |
+| `[JWKSIssuerTokenService] Invalid JWK key material` | 500 | `JWKSIssuerTokenService` | JWK parse failed, not a JSON object (`A JWK must be a JSON object`), `keys.public` had private members (`d`, `p`, `q`, `dp`, `dq`, `qi`, `k`), or `importJWK()` failed; check server `error` log |
+| `[JWKSIssuerTokenService] The public key material carries PRIVATE members ({members}) \| this key would be published at the JWKS endpoint \| pass the public half in keys.public` | 500 | `JWKSIssuerTokenService` | The key about to be published at `/certs` still holds private members. With `keys.format: 'jwk'` you normally see `Invalid JWK key material` instead, and this text in the server `error` log. Pass the public half in `keys.public` |
+| `[JWKSIssuerTokenService] Unknown key format: {format}` | 500 | `JWKSIssuerTokenService` | Use `JWKSKeyFormats.PEM` or `JWKSKeyFormats.JWK` |
+| `[getSigningKey] Invalid privateKey!` | 400 | `JWKSIssuerTokenService` | Private key unavailable (init incomplete) |
+| `[JWKSIssuerTokenService] JWKS not initialized yet. Call getJWKSAsync() instead.` | 500 | `JWKSIssuerTokenService` | Sync `getJWKS()` called before init; use `await getJWKSAsync()` |
+| `[JWKSVerifierTokenService] Verifier mode cannot sign tokens` | 500 | `JWKSVerifierTokenService` | `generate()`, `getSigner()`, or `getSigningKey()` called in verifier mode |
+| `[JWKSVerifierTokenService] Verifier mode has no token expiry` | 500 | `JWKSVerifierTokenService` | `getDefaultTokenExpiresFn()` called in verifier mode |
 
-- is not exactly the origin the URL parser writes: a bare host, a path, a trailing slash, a query, userinfo, upper case, a default port or a wildcard;
-- is a number the URL parser rewrites (`http://2130706433`, `http://010.0.0.5`), or an IPv4-mapped IPv6 address;
-- is `http://0.0.0.0`, `http://[::]` or names port 0;
-- uses a scheme other than `http` or `https`;
-- is not a string.
+With `JWKSKeyDrivers.FILE`, filesystem errors (`ENOENT`, `EACCES`) from `readFile()` propagate unwrapped during initialization.
 
-> [!NOTE]
-> `applicationSecret` is optional and not validated. Every token service treats it as optional - omitting it disables AES payload encryption, nothing more. Its presence is never checked.
+## Basic auth errors
 
-## Bearer token services (runtime)
+| Message | Status / Code | Method | Cause and fix |
+|---|---|---|---|
+| `[BasicTokenService] Invalid verifyCredentials function` | 500 | `constructor` | Missing `verifyCredentials` in `BASIC_OPTIONS` |
+| `Unauthorized! Missing authorization header` | 401 (`HEADER_MISSING`) | `extractCredentials` | Send `Authorization: Basic <base64>` |
+| `Unauthorized! Invalid authorization schema, expected Basic` | 401 (`SCHEME_INVALID`) | `extractCredentials` | Header does not start with `Basic` |
+| `Unauthorized! Invalid authorization header format` | 401 (`HEADER_MALFORMED`) | `extractCredentials` | Header does not split into 2 parts |
+| `Unauthorized! Invalid base64 credentials format` | 401 (`CREDENTIALS_MALFORMED`) | `extractCredentials` | Base64 decode failed, missing `:`, or empty username |
+| `Unauthorized! Invalid username or password` | 401 (`CREDENTIALS_INVALID`) | `verify` | `verifyCredentials` returned `null` |
 
-Shared by `JWSTokenService`, `JWKSIssuerTokenService`, and `JWKSVerifierTokenService` via `AbstractBearerTokenService`.
+## Service assertion errors
 
-| Message | Status | Method | Cause | Fix |
-|---------|--------|--------|-------|-----|
-| `Unauthorized user! Missing authorization header` | 401 | `extractCredentials` | No `Authorization` header | Send `Authorization: Bearer <token>` |
-| `Unauthorized user! Invalid schema of request token!` | 401 | `extractCredentials` | Header doesn't start with `Bearer` | Use the `Bearer` scheme |
-| `Authorization header value is invalid format. It must follow the pattern: 'Bearer xx.yy.zz' ...` | 401 | `extractCredentials` | Header doesn't split into exactly 2 parts | Check for extra whitespace or a malformed token |
-| `[verify] Invalid request token!` | 401 | `verify` | Token value is empty | Ensure the token half of the header isn't blank |
-| `[verify] Invalid or expired token` | 401 | `verify` | `doVerify()` threw - expired, malformed, or bad signature | Check application logs for the real cause (see below) |
-| `[generate] Invalid token payload!` | 401 | `generate` | Payload is null/undefined | Pass a non-null `IJWTTokenPayload` |
-| `[generate] Failed to generate token` | 500 | `generate` | Signing failed (key/algorithm issue) | Check application logs for the real cause |
+| Message | Status / Code | Source | Cause and fix |
+|---|---|---|---|
+| `Missing service assertion` | 401 (`ASSERTION_MISSING`) | `ServiceAuthenticationStrategy` | Request has no `x-service-assertion` header |
+| `Invalid service assertion` | 401 (`ASSERTION_INVALID`) | `ServiceAssertionVerifierService` | Undecodable JWT, missing/non-string `iss`, missing `htm`/`htu`/`jti`, bad signature, wrong `aud`/`typ`, expired, or exceeds `acceptMaxAge`; check `warn` log `cause` |
+| `Service caller is not allowed` | 401 (`CALLER_NOT_ALLOWED`) | `ServiceAssertionVerifierService` | Caller `iss` is not in `SERVICE_OPTIONS.callers` |
+| `Service assertion does not match this request` | 401 (`REQUEST_BINDING_MISMATCH`) | `ServiceAssertionVerifierService` | Signed `htm`/`htu` does not match request method and percent-encoded pathname |
+| `Service caller resolved to no principal` | 401 (`PRINCIPAL_UNRESOLVED`) | `ServiceAuthenticationStrategy` | `resolvePrincipal` returned `null` or no `userId` |
+| `[ServiceAssertionSignerService] This service has no signing keys \| it can verify assertions but not mint them` | 500 | `ServiceAssertionSignerService` | `sign()` or `getPublicJWKS()` called without `SERVICE_OPTIONS.keys` |
+| `[ServiceAssertionSignerService] Only the 'pem' key format is supported \| got: {format}` | 500 | `ServiceAssertionSignerService` | Set `keys.format` to `JWKSKeyFormats.PEM` |
+| `[ServiceAssertionSignerService] The public key material carries a private exponent \| this key would be published at the certs endpoint` | 500 | `ServiceAssertionSignerService` | Pass the public PEM key in `keys.public` |
 
-> [!TIP]
-> Errors are sanitized on the wire. `verify()` and `generate()` never leak the original `error.message` to the client. The full error is logged at `error` level - run `grep "Failed to verify token" logs/application.log` to find it.
+## Strategy registry, middleware, controller, and schema errors
 
-## JWSTokenService (constructor)
-
-| Message | Status | Cause | Fix |
-|---------|--------|-------|-----|
-| `[JWSTokenService] Invalid jwtSecret` | 500 | `jwtSecret` falsy in injected options | Fix the `JWT_OPTIONS` binding |
-| `[JWSTokenService] Invalid getTokenExpiresFn` | 500 | `getTokenExpiresFn` falsy in injected options | Fix the `JWT_OPTIONS` binding |
-| `[getSigningKey] Invalid jwtSecret!` | 400 | `jwtSecret` Uint8Array is null | Should not happen after constructor validation - report if seen |
-
-## JWKSIssuerTokenService (init + runtime)
-
-| Message | Status | Method | Cause | Fix |
-|---------|--------|--------|-------|-----|
-| `[JWKSIssuerTokenService] Unknown key driver: {driver}` | 500 | `resolveKeyContent` | `keys.driver` not `'text'` or `'file'` | Use `JWKSKeyDrivers.TEXT` or `.FILE` |
-| `[JWKSIssuerTokenService] Invalid raw.priv key!` | 500 | `parseKeyMaterial` | Resolved private key content is empty | Check the file path or inline string |
-| `[JWKSIssuerTokenService] Invalid raw.pub key!` | 500 | `parseKeyMaterial` | Resolved public key content is empty | Check the file path or inline string |
-| `[JWKSIssuerTokenService] Invalid JWK key material` | 500 | `parseKeyMaterial` | JWK JSON parse or `importJWK()` failed | Validate the JWK is well-formed JSON (see below) |
-| `[JWKSIssuerTokenService] The public key material carries PRIVATE members ({members})` | 500 | `assertPublicJWK` | `keys.public` is a private JWK: one of its private members is present | Pass the public half in `keys.public` |
-| `[JWKSIssuerTokenService] Unknown key format: {format}` | 500 | `parseKeyMaterial` | `keys.format` not `'pem'` or `'jwk'` | Use `JWKSKeyFormats.PEM` or `.JWK` |
-| `[getSigningKey] Invalid privateKey!` | 400 | `getSigningKey` | Private key null - init incomplete or failed | Ensure `initialize()` succeeded; check logs |
-| `[JWKSIssuerTokenService] JWKS not initialized yet. Call getJWKSAsync() instead.` | 500 | `getJWKS` | Sync `getJWKS()` called before lazy init completed | Use `await getJWKSAsync()` instead |
-
-The full message of the last row is `[JWKSIssuerTokenService] The public key material carries PRIVATE members ({members}) | this key would be published at the JWKS endpoint | pass the public half in keys.public`. Only `keys.format: 'jwk'` can reach it: `importSPKI` rejects a private PEM outright. The private members are `d`, `p`, `q`, `dp`, `dq`, `qi` and `k`.
-
-> [!WARNING]
-> File read errors are not wrapped. With `JWKSKeyDrivers.FILE`, `readFile()` errors (`ENOENT`, `EACCES`, ...) surface as raw filesystem errors during initialization - they are not caught and re-thrown as `getError()`.
-
-## JWKSVerifierTokenService (runtime)
-
-| Message | Status | Method | Cause |
-|---------|--------|--------|-------|
-| `[JWKSVerifierTokenService] Verifier mode cannot sign tokens` | 500 | `getSigner` | `generate()` called on a verify-only service |
-| `[JWKSVerifierTokenService] Verifier mode cannot sign tokens` | 500 | `getSigningKey` | Signing key accessed on a verify-only service |
-| `[JWKSVerifierTokenService] Verifier mode has no token expiry` | 500 | `getDefaultTokenExpiresFn` | Token expiry accessed on a verify-only service |
-
-**Fix:** token generation must happen on the **issuer** service. If one application needs both signing and verification, use `JWKSModes.ISSUER` everywhere - an issuer can both sign and verify.
-
-## BasicTokenService (runtime)
-
-| Message | Status | Method | Cause | Fix |
-|---------|--------|--------|-------|-----|
-| `[BasicTokenService] Invalid verifyCredentials function` | 500 | `constructor` | `verifyCredentials` missing from injected options | Provide the callback in `BASIC_OPTIONS` |
-| `Unauthorized! Missing authorization header` | 401 | `extractCredentials` | No `Authorization` header | Send `Authorization: Basic <base64>` |
-| `Unauthorized! Invalid authorization schema, expected Basic` | 401 | `extractCredentials` | Header doesn't start with `Basic` | Use the `Basic` scheme |
-| `Unauthorized! Invalid authorization header format` | 401 | `extractCredentials` | Header doesn't split into exactly 2 parts | Check the header value |
-| `Unauthorized! Invalid base64 credentials format` | 401 | `extractCredentials` | Base64 decode failed, or no `:` separator, or empty username | Verify the client encodes `username:password` correctly |
-| `Unauthorized! Invalid username or password` | 401 | `verify` | `verifyCredentials` callback returned `null` | Expected on wrong credentials - check your callback's lookup logic if unexpected |
-
-## AuthenticationStrategyRegistry (startup + runtime)
-
-Inherited from `AbstractAuthRegistry`.
-
-| Message | Status | Method | Cause | Fix |
-|---------|--------|--------|-------|-----|
-| `[getKey] Invalid name \| name: {name}` | 400 | `getKey` | Strategy name empty or falsy | Pass a non-empty strategy name |
-| `[AuthenticationStrategyRegistry] No items registered` | 400 | `getDefaultName` | No strategies registered yet | Register at least one strategy |
-| `[AuthenticationStrategyRegistry] Descriptor not found: {name}` | 400 | `resolveDescriptor` | Your code resolves a strategy name that was never registered. A route answers `401` (`any`) or `500` (`all`) instead and logs this | Register it after the component - see below |
-| `[AuthenticationStrategyRegistry] Failed to resolve: {name}` | 400 | `resolveDescriptor` | Strategy registered but the container returned null | Check the strategy's own constructor dependencies |
-
-**Fix for "Descriptor not found":** strategies are **not** auto-registered by `AuthenticateComponent`.
-
-```typescript
-this.component(AuthenticateComponent);
-
-AuthenticationStrategyRegistry.getInstance().register({
-  container: this,
-  strategies: [{ name: Authentication.STRATEGY_JWT, strategy: JWSAuthenticationStrategy }],
-});
-```
-
-## AuthenticationProvider (runtime)
-
-The middleware that executes strategies in the configured mode.
-
-| Message | Status | Method | Cause |
-|---------|--------|--------|-------|
-| `Authentication failed. Tried strategies: {strategies}` | 401 | `executeAnyMode` | Every strategy failed in `'any'` mode, or answered without a `userId` |
-| `Failed to identify authenticated user` | 401 | `executeAllMode` | All strategies passed in `'all'` mode, but the first strategy's `userId` is falsy |
-| `Invalid authentication mode \| mode: {mode}` | 500 | `createAuthenticateMiddleware` | `mode` is not `'any'` or `'all'` |
-| `Authentication is not available` | 500 | `executeAllMode` | A strategy `'all'` mode requires does not resolve. The server log names it |
-| `[{controller}] Route "{method} {path}": authenticate names no strategy` | boot | `buildRouteMiddlewares` | A route's `authenticate` has no strategy. Name one, or remove `authenticate` for a public route |
-
-**Fix for "Authentication failed":** verify the client sends the right header - `Bearer <token>` or `Basic <base64>`. Common causes: an expired token, a token signed with a different key, or the wrong strategy name in the route config.
-
-## Auth controller factory
-
-| Message | Status | Method | Cause | Fix |
-|---------|--------|--------|-------|-----|
-| `[AuthController] Failed to init auth controller \| Invalid injectable authentication service!` | 400 | `constructor` | DI could not resolve the service at `controllerOpts.serviceKey` | Register your service before the component |
-
-```typescript
-this.service(AuthenticationService);
-
-this.bind<TAuthenticationRESTOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
-  useAuthController: true,
-  controllerOpts: { restPath: '/auth', serviceKey: 'services.AuthenticationService' },
-});
-
-this.component(AuthenticateComponent);
-```
-
-## Error categories
-
-```mermaid
-flowchart TB
-    subgraph S400["Startup (400)"]
-        A1["Missing options / secrets / functions"]
-        A2["JWKS key + format validation"]
-        A3["Mode validation"]
-        A4["DI resolution"]
-    end
-    subgraph S401["Runtime (401)"]
-        B1["Missing/wrong/malformed header"]
-        B2["Token or credential verification"]
-        B3["Strategy exhaustion"]
-    end
-    subgraph S500["Structural (500)"]
-        C1["Unsupported operation"]
-        C2["Uninitialized state"]
-        C3["Key/file I/O"]
-    end
-
-    style S400 fill:#fff3cd,stroke:#ffc107,color:#212529
-    style S401 fill:#f8d7da,stroke:#dc3545,color:#212529
-    style S500 fill:#d1ecf1,stroke:#0dcaf0,color:#212529
-```
+| Message | Status / Code | Source | Cause and fix |
+|---|---|---|---|
+| `[getKey] Invalid name \| name: {name}` | 400 | `AuthenticationStrategyRegistry` | Empty or falsy strategy name |
+| `[AuthenticationStrategyRegistry] No items registered` | 400 | `AuthenticationStrategyRegistry` | `getDefaultName()` called with no strategies registered |
+| `[AuthenticationStrategyRegistry] Descriptor not found: {name}` | 400 | `AuthenticationStrategyRegistry` | Register strategy via `AuthenticationStrategyRegistry.getInstance().register(...)` after `AuthenticateComponent` (on routes, `'any'` returns `401` and `'all'` returns `500` `Authentication is not available` while logging this) |
+| `[AuthenticationStrategyRegistry] Failed to resolve: {name}` | 400 | `AuthenticationStrategyRegistry` | Container returned null; check strategy constructor dependencies |
+| `[{scope}] Unknown authentication strategy \| unregistered: {list} \| registered: {list}...` | 400 | `assertRegistered` | Register the missing strategy name before controllers bind |
+| `Authentication failed. Tried strategies: {strategies}` | 401 (`FAILED`) | `AuthenticationProvider` | All `'any'` strategies failed or returned no `userId`; first failure is on `cause` |
+| `Failed to identify authenticated user` | 401 (`USER_UNRESOLVED`) | `AuthenticationProvider` | First strategy in `'all'` mode returned no `userId` (in `'any'` mode this is caught per strategy and returned as `FAILED` with `USER_UNRESOLVED` on `cause`) |
+| `Invalid authentication mode \| mode: {mode}` | 500 | `AuthenticationProvider` | `mode` is not `'any'` or `'all'` |
+| `Authentication is not available` | 500 | `AuthenticationProvider` | A required strategy in `'all'` mode failed to resolve (server `error` log names it) |
+| `[{controller}] Route "{method} {path}": authenticate names no strategy \| name one in authenticate.strategies, or remove authenticate for a public route` | 400 (boot) | `buildRouteMiddlewares` | Route sets `authenticate` with empty or missing `strategies` |
+| `[AuthController] Failed to init auth controller \| Invalid injectable authentication service!` | 400 | `AuthControllerFactory` | Register your `IAuthService` at `controllerOpts.serviceKey` before `AuthenticateComponent` |
+| `[AuthController] {refreshToken\|getUserInformation} is not supported.` | 501 | `AuthControllerFactory` | Implement the optional `IAuthService` method for that endpoint |
+| `[AuthModelColumn.{buildUser\|buildPermission\|buildPolicyDefinition}] Invalid idType \| idType: {idType}` | 400 | `AuthModelColumn` | Pass `'number'` or `'string'` for `idType` |
 
 ## See also
 
-- [Overview](./) - initial setup and binding keys
-- [Usage & Examples](./usage) - securing routes, auth flows, and API endpoints
-- [API Reference](./api) - architecture, service internals, and strategy registry
+- [Authentication Overview](./) - minimal setup and mechanism choice
+- [Authentication Usage](./usage) - route protection, `IAuthService`, JWKS, service assertions, and entity column helpers
+- [Authentication Reference](./api) - binding keys, option tables, services, and registry methods
