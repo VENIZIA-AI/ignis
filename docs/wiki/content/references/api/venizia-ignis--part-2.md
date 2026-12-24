@@ -49,6 +49,8 @@ export declare class CustomGrantExpander extends BaseHelper {
     private qualifiedTable;
     /** `AND <alias>.<col> IS NULL` when soft-delete is on, else empty. The alias is emitted raw to match the unquoted FROM alias - quoting folds it to a different case and breaks the join. */
     private softDeleteClause;
+    /** `, <is live> AS "isLive"` when soft-delete is on, else empty. */
+    private liveSelection;
     /** Resolve `(subject, method)` pairs to catalogued operations. One query for the whole extraction. */
     private queryOperationCatalog;
 }

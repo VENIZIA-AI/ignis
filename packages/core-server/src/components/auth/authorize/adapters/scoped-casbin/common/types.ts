@@ -6,6 +6,8 @@ export type TDomainHierarchyEdge = { child: string; parent: string };
 
 /** A grant row as fetched, before it becomes casbin lines. Permission columns are null when the join misses. */
 export type TGrantRow = {
+  /** The row's own id, named when a deny row is refused. */
+  grantId?: string;
   subjectId: IdType;
   objectCode: TNullable<string>;
   objectSubject: TNullable<string>;
