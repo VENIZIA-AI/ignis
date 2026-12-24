@@ -14,12 +14,12 @@ Find API docs, type definitions, and usage examples for every class, component, 
 <p>Application, Controller, Service, Repository, Model</p>
 </a>
 
-<a href="/ignis/extensions/components/" class="guide-card">
+<a href="/extensions/components/" class="guide-card">
 <h3>Components</h3>
 <p>Auth, Mail, Socket.IO, API Reference, Health Check</p>
 </a>
 
-<a href="/ignis/extensions/helpers/" class="guide-card">
+<a href="/extensions/helpers/" class="guide-card">
 <h3>Helpers</h3>
 <p>Logger, Redis, Queue, Storage, Cron, Crypto</p>
 </a>
@@ -68,7 +68,7 @@ Find API docs, type definitions, and usage examples for every class, component, 
 <span class="stage-num">3</span>
 <h4>Adding Features</h4>
 </div>
-<p><a href="/ignis/extensions/components/authentication/">Auth</a> → <a href="/ignis/extensions/components/socket-io/">Real-time</a> → <a href="/ignis/extensions/components/mail/">Email</a> → <a href="/ignis/extensions/components/api-reference">API Reference</a></p>
+<p><a href="/extensions/components/authentication/">Auth</a> → <a href="/extensions/components/socket-io/">Real-time</a> → <a href="/extensions/components/mail/">Email</a> → <a href="/extensions/components/api-reference">API Reference</a></p>
 <span class="stage-desc">Pre-built components for common features</span>
 </div>
 
@@ -77,7 +77,7 @@ Find API docs, type definitions, and usage examples for every class, component, 
 <span class="stage-num">4</span>
 <h4>Infrastructure</h4>
 </div>
-<p><a href="/ignis/extensions/helpers/logger/">Logging</a> → <a href="/ignis/extensions/helpers/redis/">Caching</a> → <a href="/ignis/extensions/helpers/queue/">Queues</a> → <a href="/ignis/extensions/helpers/cron/">Scheduling</a></p>
+<p><a href="/extensions/helpers/logger/">Logging</a> → <a href="/extensions/helpers/redis/">Caching</a> → <a href="/extensions/helpers/queue/">Queues</a> → <a href="/extensions/helpers/cron/">Scheduling</a></p>
 <span class="stage-desc">Background jobs, caching, and observability</span>
 </div>
 
@@ -95,7 +95,7 @@ Find API docs, type definitions, and usage examples for every class, component, 
 <span class="stage-num">6</span>
 <h4>Production Ready</h4>
 </div>
-<p><a href="./base/middlewares">Error Handling</a> → <a href="/ignis/extensions/components/health-check">Health Checks</a> → <a href="./configuration/environment-variables">Configuration</a> → <a href="./base/bootstrapping">Auto-Discovery</a></p>
+<p><a href="./base/middlewares">Error Handling</a> → <a href="/extensions/components/health-check">Health Checks</a> → <a href="./configuration/environment-variables">Configuration</a> → <a href="./base/bootstrapping">Auto-Discovery</a></p>
 <span class="stage-desc">Production deployment, monitoring, and reliability</span>
 </div>
 
