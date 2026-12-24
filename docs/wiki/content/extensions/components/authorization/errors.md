@@ -137,29 +137,37 @@ See [`AuthorizeReadChecker`](./api#authorizereadchecker) for bypass rules, defau
 
 **Broken `allow` rows are skipped and logged at `error` level (no throw):** missing or soft-deleted `Permission` target; non-custom grant with no `action`; custom grant failing `CustomGrantExpander.rejectCustomRow()` (unmapped `metadata.columnName`, invalid or empty `metadata.ops`, `metadata.ops` present with `action !== 'custom'`, target `Permission.method !== '*'`); unresolvable `metadata.ops` entries (valid entries in the same row still expand).
 
-**A broken `deny` row is never skipped.** A skipped `deny` would let a wider `allow` win, so the policy load fails with status 500 and the error names the grant: `[GrantEffect.refusal] A DENY grant cannot be applied in full, the policies are not loaded | grant id: <id>`. Every request of the principals that hold the row fails until the row is fixed, and nothing is cached. This covers each case above, one unresolvable operation among valid ones, and an effect written other than exactly `deny` (such as `DENY`). A `deny` whose permission is soft-deleted still applies.
+**A broken `deny` row is never skipped.** A skipped `deny` would let a wider `allow` win, so the policy load fails with status 500 and the error names the grant: `[GrantEffect.refusal] A DENY grant cannot be applied in full, the policies are not loaded | grant id: <id>`. Every request of the principals that hold the row fails until the row is fixed, and nothing is cached. This covers each case above, one unresolvable operation among valid ones, an operation with no code or no action, and any effect that is set and is neither an `allow` nor exactly `deny` (`DENY`, `denied`, an empty string). A `deny` whose permission is soft-deleted still applies.
+
+A broken `deny` on a role refuses every request of everyone who holds the role, in every domain, also when the row names one domain. A `NULL` effect counts as `allow`. A misspelled `allow`, such as `ALLOW`, is logged and gives nothing.
+
+The adapter cannot detect a `deny` with a misspelled action, domain or subject type: it loads, or stays unattached, and matches nothing.
+
+Soft-deleting a resource node does not take away what a grant on its parent allows: `resource_inherits` still passes it down.
 
 ### Find broken deny rows before upgrading
 
 Run this read-only query before you upgrade to 0.5.2. Change the table and column names if your entities differ.
 
 ```sql
--- READ-ONLY. PostgreSQL 16+ (IS JSON). Lists every deny grant that does not fully apply before 0.5.2.
+-- READ-ONLY. PostgreSQL 16+ (IS JSON). Lists every grant that 0.5.2 treats as a deny and that did not fully apply before it:
+-- every effect that is set and is not "allow" in any spelling. An "ALLOW" or NULL effect is never listed.
 -- From 0.5.2: a row flagged only permission_soft_deleted or operation_soft_deleted starts to apply;
 -- a row with any other flag refuses every request of the principals that hold it.
+-- Assumes a jsonb metadata column.
 -- Default names: "PolicyDefinition", "Permission", soft-delete column deleted_at. Add your schema if needed.
 -- No soft delete: remove both deleted_at filters and set permission_soft_deleted and operation_soft_deleted to FALSE.
 -- metadata column not mapped on the adapter: EVERY row with action = 'custom' is affected, whatever the columns say.
 WITH deny AS (
   SELECT
-    d.id, d.subject_type, d.subject_id, d.target_type, d.target_id, d.action, d.effect,
+    d.id, d.subject_type, d.subject_id, d.target_type, d.target_id, d.action, d.effect::text AS effect,
     CASE
       WHEN jsonb_typeof(d.metadata) = 'string' THEN
         CASE WHEN (d.metadata #>> '{}') IS JSON OBJECT THEN (d.metadata #>> '{}')::jsonb END
       ELSE d.metadata
     END AS meta
   FROM "PolicyDefinition" d
-  WHERE d.variant = 'grant' AND lower(trim(d.effect)) = 'deny' AND d.deleted_at IS NULL
+  WHERE d.variant = 'grant' AND d.effect IS NOT NULL AND lower(trim(d.effect::text)) <> 'allow' AND d.deleted_at IS NULL
 ),
 read AS (
   SELECT
@@ -184,7 +192,7 @@ checked AS (
     effect <> 'deny' AS effect_not_exact,
     permission_id IS NULL AS permission_missing,
     permission_id IS NOT NULL
-      AND (coalesce(code, '') = '' OR (action = 'custom' AND (subject IS NULL OR method IS NULL))) AS permission_unreadable,
+      AND (coalesce(code, '') = '' OR (action = 'custom' AND (coalesce(subject, '') = '' OR coalesce(method, '') = ''))) AS permission_unreadable,
     permission_deleted_at IS NOT NULL AS permission_soft_deleted,
     ops IS NULL AND coalesce(action, '') = '' AS no_action,
     ops IS NULL AND coalesce(action = 'custom', FALSE) AS custom_without_ops,
@@ -208,17 +216,27 @@ checked AS (
           SELECT 1 FROM "Permission" o
           WHERE o.subject = read.subject AND o.method = op AND o.method <> '*' AND o.deleted_at IS NULL
         )
-    ) AS operation_soft_deleted
+    ) AS operation_soft_deleted,
+    (
+      SELECT string_agg(op, ', ') FROM jsonb_array_elements_text(ops) op
+      WHERE action = 'custom' AND permission_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM "Permission" o
+        WHERE o.subject = read.subject AND o.method = op AND o.method <> '*'
+          AND (coalesce(o.code, '') = '' OR coalesce(o.action, '') = '')
+      )
+    ) AS unreadable_operations
   FROM read
 )
 SELECT
   id, subject_type, subject_id, target_type, target_id, code, action, effect, meta,
   effect_not_exact, permission_missing, permission_unreadable, permission_soft_deleted, no_action, custom_without_ops,
-  ops_without_custom_action, custom_not_on_resource_node, unknown_operations, operation_soft_deleted
+  ops_without_custom_action, custom_not_on_resource_node, unknown_operations, operation_soft_deleted,
+  unreadable_operations
 FROM checked
 WHERE effect_not_exact OR permission_missing OR permission_unreadable OR permission_soft_deleted OR no_action
   OR custom_without_ops OR ops_without_custom_action OR custom_not_on_resource_node
   OR unknown_operations IS NOT NULL OR operation_soft_deleted IS NOT NULL
+  OR unreadable_operations IS NOT NULL
 ORDER BY subject_type, subject_id, id;
 ```
 

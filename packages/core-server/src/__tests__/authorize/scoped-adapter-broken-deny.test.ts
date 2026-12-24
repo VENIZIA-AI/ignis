@@ -56,7 +56,7 @@ const addPermission = async (opts: {
 const addGrant = async (opts: {
   targetId: string;
   action: string;
-  effect: string;
+  effect: string | null;
   ops?: string[];
   subjectType?: string;
   subjectId?: string;
@@ -223,11 +223,28 @@ describe('a deny that cannot become all of its lines refuses the load and names 
     });
   }
 
-  for (const effect of ['DENY', 'Deny', ' deny ']) {
+  for (const effect of ['DENY', 'Deny', ' deny ', 'denied', 'forbid', '', ' allow x']) {
     test(`the effect written '${effect}'`, async () => {
       const grantId = await addGrant({ targetId: 'find', action: 'read', effect });
 
       await refusedLoad(grantId);
+    });
+  }
+
+  for (const column of ['code', 'action']) {
+    test(`a custom deny on an operation whose ${column} is empty or null`, async () => {
+      const grantId = await addGrant({
+        targetId: 'node',
+        action: 'custom',
+        effect: 'deny',
+        ops: ['find'],
+      });
+
+      for (const value of ["''", 'NULL']) {
+        await db.exec(`UPDATE "Permission" SET ${column} = ${value} WHERE id = 'find'`);
+
+        await refusedLoad(grantId);
+      }
     });
   }
 
@@ -297,6 +314,26 @@ describe('a broken allow row is still skipped', () => {
       expect(decision7).toBe('allow');
     });
   }
+});
+
+describe('an effect that is not a refusal', () => {
+  test('a misspelled allow gives nothing and does not refuse the load', async () => {
+    await db.exec(`DELETE FROM "PolicyDefinition" WHERE variant = 'grant'`);
+    await addGrant({ targetId: 'find', action: 'read', effect: 'ALLOW' });
+
+    const answer = await decide();
+
+    expect(answer).toBe('deny');
+  });
+
+  test('a null effect allows', async () => {
+    await db.exec(`DELETE FROM "PolicyDefinition" WHERE variant = 'grant'`);
+    await addGrant({ targetId: 'find', action: 'read', effect: null });
+
+    const answer = await decide();
+
+    expect(answer).toBe('allow');
+  });
 });
 
 describe('the policy builders refuse what would become a broken row', () => {

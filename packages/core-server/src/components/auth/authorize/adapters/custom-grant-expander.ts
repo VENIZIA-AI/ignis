@@ -151,6 +151,23 @@ export class CustomGrantExpander extends BaseHelper {
         });
 
         const emitted = isDeny ? entries : entries.slice(-1);
+        const isUnreadable = emitted.some((entry) => {
+          return !entry.code || !entry.action;
+        });
+
+        // Such a line matches nothing: for a deny that lifts the refusal.
+        if (isDeny && isUnreadable) {
+          this.logger
+            .for(this.expandCustomGrants.name)
+            .error(
+              'Operation without a code or an action in a deny grant | subject id: %s | resource: %s | operation: %s',
+              row.subjectId,
+              row.objectSubject,
+              op,
+            );
+
+          throw GrantEffect.refusal({ grantId: row.grantId });
+        }
 
         for (const entry of emitted) {
           lines.push(

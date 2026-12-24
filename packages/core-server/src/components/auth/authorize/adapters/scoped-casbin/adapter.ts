@@ -229,7 +229,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
   protected grantPermissionClause(): SQL {
     const live = this.softDeleteClause({ alias: 'permission' });
 
-    return sql` AND (lower(trim(policyDefinition.effect::text)) = ${AuthorizationDecisions.DENY} OR (TRUE${live}))`;
+    return sql` AND ((policyDefinition.effect IS NOT NULL AND lower(trim(policyDefinition.effect::text)) <> ${AuthorizationDecisions.ALLOW}) OR (TRUE${live}))`;
   }
 
   /** An allow row that cannot be read is skipped with a log. A deny row refuses the whole load: dropped, a wider allow would win. */
@@ -405,13 +405,23 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
     const customRows: TCustomGrantRow[] = [];
 
     for (const row of rows) {
-      // Casbin compares the effect as written: `DENY` would be neither an allow nor a deny.
+      // Casbin compares the effect as written, so only the exact `deny` refuses anything.
       if (GrantEffect.isDeny(row.effect) && row.effect !== AuthorizationDecisions.DENY) {
         this.refuseOrSkip({
           row,
-          reason: 'Grant row effect is not written exactly as "deny" | subject: %s_%s',
+          reason: 'Grant row effect is neither "allow" nor exactly "deny" | subject: %s_%s',
           args: [subjectType, row.subjectId],
         });
+      }
+
+      if (GrantEffect.isMisspelledAllow(row.effect)) {
+        this.logger
+          .for(this.buildGrantLines.name)
+          .error(
+            'Grant row effect is not written exactly as "allow" - it may confer nothing | subject: %s_%s',
+            subjectType,
+            row.subjectId,
+          );
       }
 
       if (!row.objectCode) {

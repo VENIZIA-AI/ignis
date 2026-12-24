@@ -201,7 +201,7 @@ it. Partial coverage never collapses, and a single leftover operation becomes a 
 rather than a one-operation custom row. `exact: true` opts out of collapsing entirely. `planGrant`
 throws on an unknown operation while the reader logs and skips - a write is one deliberate act by a
 caller who can be corrected, a read is a bulk operation over data that may already be inconsistent,
-where one bad `allow` row must not deny a user their remaining permissions. A bad `deny` row does refuse the load: skipping it would widen access.
+where one bad `allow` row must not deny a user their remaining permissions. A bad `deny` row does refuse the load: skipping it would widen access. `GrantEffect.isDeny` reads any set effect that is not an `allow` as a deny.
 
 The per-request cost budget: `evaluate()` on a ~1000-line payload must stay under 50ms (measured ~2ms; the guard is loose on purpose to avoid CI flakes), guarded by `scoped-enforce-parity.test.ts`.
 

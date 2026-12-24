@@ -258,7 +258,7 @@ Opt-in constructor hook returning business-table `g3` edges (`Promise<Array<{ ch
 
 Custom grant rows target a coarse resource node (`Permission.method === '*'`) with `action = 'custom'` and `metadata = { ops: string[] }` (bare method names). Reading requires `entities.policyDefinition.metadata.columnName`. `CustomGrantExpander` runs one batched catalog query per extraction and emits one `p` line per valid operation using its catalogued action.
 
-`rejectCustomRow()` logs an `error` and skips rows when: `metadata.columnName` is unmapped, `metadata.ops` is invalid/empty, `metadata.ops` is present with `action !== 'custom'`, or `Permission.method !== '*'`. Unknown operation names are logged and skipped individually while valid operations in the same row still expand. That is for `allow` rows: any of these on a `deny` row [fails the load](./errors), and a `deny` still resolves a soft-deleted operation.
+`rejectCustomRow()` logs an `error` and skips rows when: `metadata.columnName` is unmapped, `metadata.ops` is invalid/empty, `metadata.ops` is present with `action !== 'custom'`, or `Permission.method !== '*'`. Unknown operation names are logged and skipped individually while valid operations in the same row still expand. That is for `allow` rows: any of these on a `deny` row [fails the load](./errors), and a `deny` still resolves a soft-deleted operation. Any effect that is set and is not an `allow` counts as a `deny`.
 
 ### BaseFilteredAdapter
 
