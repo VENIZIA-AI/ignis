@@ -1,157 +1,91 @@
+---
+title: Components
+description: Bundle services, controllers, bindings, and defaults into reusable plug-in modules, and use IGNIS built-in components.
+difficulty: intermediate
+---
+
 # Components
 
-Components are reusable, pluggable modules that encapsulate a group of related features. A component acts as a powerful container for various resources--including providers, services, controllers, repositories, and even entire mini-applications--making it easy to share and integrate complex functionality across projects.
+Need to add authentication, health checks, or a shared domain feature without wiring ten bindings by hand? Bundle them into a component and attach it in one line.
 
-> **Deep Dive:** See [Components Reference](../../references/base/components.md) for detailed implementation patterns, directory structure, and best practices.
+A component acts like an expansion card: you plug it into the application once, and it brings its own services, routes, middleware, and default settings. Without components, every app repeats the same setup code across `preConfigure()`.
 
-## What is a Component?
+## A small component
 
-A component is a class that extends `BaseComponent` and is responsible for:
+Extend `BaseComponent`, inject `CoreBindings.APPLICATION_INSTANCE`, and register the component's services and controllers in `binding()`:
 
-- **Binding Dependencies**: Registering services, controllers, repositories, providers, or other resources with the application's dependency injection container.
-- **Configuring Features**: Setting up middlewares, initializing services, or performing any other setup required for the feature to work.
-
-A single component can bundle everything needed for a specific domain. `AuthenticateComponent`, for example, carries services for token management, repositories for user data, and controllers for login and signup endpoints. It is a plug-and-play mini-application.
-
-## Built-in Components
-
-IGNIS includes ready-to-use components for common features. The following are exported from the main barrel (`@venizia/ignis`):
-
-| Component | Description |
-| :--- | :--- |
-| **AuthenticateComponent** | JWT + Basic auth strategies, token services, strategy registry |
-| **AuthorizeComponent** | Casbin-based RBAC, permission mapping, `authorize()` middleware |
-| **HealthCheckComponent** | `GET /health`, `POST /health/ping`, and `GET /health/stats` when you opt in |
-| **APIReferenceComponent** | Scalar (the default) or Swagger UI for API documentation |
-| **RequestTrackerComponent** | Request body parsing and the access log |
-
-The following components require direct subpath imports:
-
-| Component | Import From | Description |
-| :--- | :--- | :--- |
-| **MailComponent** | `@venizia/ignis/mail` | Nodemailer/Mailgun transporters with queue executors |
-| **SocketIOComponent** | `@venizia/ignis/socket-io` | Socket.IO server with Redis adapter |
-| **StaticAssetComponent** | `@venizia/ignis/static-asset` | File upload/download CRUD, S3 (incl. MinIO)/Disk storage |
-| **WebSocketComponent** | `@venizia/ignis/websocket` | Native WebSocket support |
-
-The `x-request-id` header is not a component feature. `RESTApplication.registerDefaultMiddlewares()` installs it on every application, before `initialize()` runs.
-
-See the [**Built-in Components Reference**](../../extensions/components/) for detailed documentation.
-
-## Creating a Simple Component
-
-```typescript
+```ts
+// src/components/notification/component/notification.component.ts
 import {
   BaseApplication,
   BaseComponent,
-  BaseRESTController,
-  Binding,
-  controller,
+  BaseService,
   CoreBindings,
   inject,
-  TValueOrPromise, BindingKey,
+  type TValueOrPromise,
 } from '@venizia/ignis';
 
-// Define a service
-class NotificationService {
-  send(opts: { message: string }) { /* ... */ }
-}
-
-// Define a controller
-@controller({ path: '/notifications' })
-class NotificationController extends BaseRESTController {
-  constructor(
-    @inject({ key: BindingKey.build<NotificationService>({ key: 'services.NotificationService' }) })
-    private _notificationService: NotificationService
-  ) {
-    super({ scope: NotificationController.name });
+class NotificationService extends BaseService {
+  constructor() {
+    super({ scope: NotificationService.name });
   }
 }
 
-// Create the component
 export class NotificationComponent extends BaseComponent {
   constructor(
     @inject({ key: CoreBindings.APPLICATION_INSTANCE })
-    private _application: BaseApplication,
+    private readonly application: BaseApplication,
   ) {
     super({
       scope: NotificationComponent.name,
-      initDefault: { enable: true, container: _application },
-      bindings: {
-        'services.NotificationService': Binding.bind({ key: BindingKey.build<NotificationService>({ key: 'services.NotificationService' }) })
-          .toClass(NotificationService),
-      },
+      initDefault: { enable: true, container: application },
     });
   }
 
   override binding(): TValueOrPromise<void> {
-    this._application.controller(NotificationController);
+    this.application.service(NotificationService);
   }
 }
 ```
 
-## Component Lifecycle
+Register it inside `preConfigure()` with `this.component(NotificationComponent)`. IGNIS binds it as a singleton under `components.<ClassName>` and runs `configure(opts)` during `initialize()`.
 
-| Stage | Method | Description |
-| :--- | :--- | :--- |
-| **1. Instantiation** | `constructor()` | Component is created. Define default `bindings` here. |
-| **2. Init Defaults** | `initDefaultBindings()` | If `initDefault.enable` is `true`, default bindings are registered in the container (only if not already bound). |
-| **3. Configuration** | `binding()` | Called during startup. Register controllers and additional resources here. |
+## Built-in components
 
-The `configure()` method is **idempotent** -- calling it multiple times has no effect after the first call.
+- **Main barrel (`@venizia/ignis`)**: `AuthenticateComponent`, `AuthorizeComponent`, `HealthCheckComponent`, `ServerInfoComponent`, `APIReferenceComponent`, `RequestTrackerComponent`.
+- **Subpath imports**: `GRPCComponent` (`@venizia/ignis/grpc`), `MailComponent` (`@venizia/ignis/mail`), `SocketIOComponent` (`@venizia/ignis/socket-io`), `StaticAssetComponent` (`@venizia/ignis/static-asset`), `WebSocketComponent` (`@venizia/ignis/websocket`).
 
-## Registering a Component
+`x-request-id` is installed by `RESTApplication.registerDefaultMiddlewares()`, not by `RequestTrackerComponent`. See [Built-in Components](/extensions/components/) and [Components Reference](/references/base/components) for details and lifecycle options.
 
-Register components in your application's `preConfigure` method:
+## Configuring options
 
-```typescript
-// src/application.ts
-export class Application extends BaseApplication {
-  preConfigure(): TValueOrPromise<void> {
-    this.component(HealthCheckComponent);
-    this.component(APIReferenceComponent);
-    this.component(NotificationComponent);
-  }
-}
+Pass `{ options }` at the call site, or bind the component's options key before registering (call-site `{ options }` wins on components that support both):
+
+```ts
+// Call-site options (inside preConfigure)
+this.component(HealthCheckComponent, {
+  options: { restOptions: { path: '/status' } },
+});
 ```
 
-Components are bound as **singletons** automatically when registered via `this.component()`.
+```ts
+// Pre-bound options key (inside preConfigure)
+import { HealthCheckBindingKeys, HealthCheckComponent, type IHealthCheckOptions } from '@venizia/ignis';
 
-## Customizing Component Options
-
-Most components accept configuration options. Override them before registration:
-
-```typescript
-// src/application.ts
-export class Application extends BaseApplication {
-  preConfigure(): TValueOrPromise<void> {
-    // Override options BEFORE registering component
-    this.bind<IHealthCheckOptions>({ key: HealthCheckBindingKeys.HEALTH_CHECK_OPTIONS })
-      .toValue({ restOptions: { path: '/api/health' } });
-
-    this.component(HealthCheckComponent);
-  }
-}
+this.bind<IHealthCheckOptions>({ key: HealthCheckBindingKeys.HEALTH_CHECK_OPTIONS }).toValue({
+  restOptions: { path: '/status' },
+});
+this.component(HealthCheckComponent);
 ```
 
-> **Next Steps:**
-> - [Creating Components Guide](./components-guide.md) - Step-by-step tutorial for building your own components
-> - [Components Reference](../../references/base/components.md) - Directory structure, keys, types, constants patterns
-> - [Built-in Components](../../extensions/components/) - Detailed documentation for each component
+## Limits
 
-## See Also
+- `configure()` is idempotent: once `this.isConfigured` is `true`, a second call returns immediately without changing options or re-running `binding()`.
+- Components auto-discovered via `@component()` and `configs.artifacts` receive `this.options === undefined`; bind their options keys before boot instead.
+- A datasource registered inside a component's `binding()` is picked up in a second sweep; a component registered inside a datasource is not configured.
 
-- **Related Concepts:**
-  - [Application](/guides/core-concepts/application/) - Registering components
-  - [Dependency Injection](/guides/core-concepts/dependency-injection) - Component bindings
-  - [Creating Components](./components-guide) - Build your own components
+## See also
 
-- **References:**
-  - [BaseComponent API](/references/base/components) - Complete API reference
-  - [Authentication Component](/extensions/components/authentication/) - JWT authentication
-  - [Health Check Component](/extensions/components/health-check) - Health endpoints
-  - [API Reference Component](/extensions/components/api-reference) - API documentation
-  - [Socket.IO Component](/extensions/components/socket-io/) - WebSocket support
-
-- **Best Practices:**
-  - [Architectural Patterns](/best-practices/architectural-patterns) - Component design patterns
+- [Creating Components Guide](./components-guide)
+- [Components Reference](/references/base/components)
+- [Built-in Components](/extensions/components/)
