@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis-connectors",
-  "version": "0.5.2-1",
+  "version": "0.5.2-2",
   "description": "One repository API for PostgreSQL, SQLite, Typesense, Meilisearch and other IGNIS servers.",
   "homepage": "https://ignis.venizia.ai",
   "license": "MIT",
