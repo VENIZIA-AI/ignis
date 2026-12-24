@@ -888,7 +888,15 @@ On any error inside `pool.use`, the pool **destroys** the borrowed enforcer (fai
 
 ### invalidateUserCache() / rebuildUserCache()
 
-Redis-only - both throw if caching is disabled. `invalidateUserCache` deletes the user's shared Redis key; the next request rebuilds lazily. `rebuildUserCache` deletes, then immediately re-extracts (on a throwaway enforcer) and re-caches. The key is shared in Redis, so one call is correct across every instance.
+Redis-only - both throw if caching is disabled. `invalidateUserCache` marks a new generation under `<key>:generation` and deletes the user's key; the next request rebuilds lazily. `rebuildUserCache` does the same, then re-extracts (on a throwaway enforcer) and re-caches. Lines read before an invalidate carry the old generation and are not served, also when another process read them. The mark lasts twice `expiresIn`.
+
+Limits:
+
+- Call `invalidateUserCache` after the revoke is committed, never before.
+- A lagging database replica can still hand a rebuild the old rows.
+- An adapter that loads from a remote service must throw when it cannot get all the lines. Never return a part of them, and check what that service caches itself.
+- Deleting the key by hand starts no generation, so a load already running can write the old lines back.
+- Every process that shares the key needs this behaviour, which ships after `0.5.2-2`. An older one neither marks a generation nor checks it.
 
 Source -> [`enforcers/casbin.enforcer.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize/enforcers/casbin.enforcer.ts)
 
@@ -1110,7 +1118,7 @@ new ScopedCasbinAdapter({
 
 `domains` is the principal's own domain closure, reconstructed from rows `queryPrincipalPolicies` already fetched (the `join_domain` seed plus both ends of every `domainEdge` row) rather than a third query. The hook returns `{ child, parent }` pairs as already-formed `<Type>_<id>` tokens; `loadFilteredPolicy` turns each into a `g3, <child>, <parent>` line, the exact shape a real `domain_inherits` row produces - nothing downstream can tell which source produced a given edge. A hook edge duplicating a real `domain_inherits` row is harmless: `DomainHierarchyRoleManager.addLink` stores parents in a `Set`, so the duplicate `addLink` call is a no-op.
 
-A throwing hook is caught, logged, and treated as no edges for that one load - the rows already gathered (direct grants, role assignments, table-sourced `g3` rows) still load normally. This is the fail-secure direction: a missing `g3` edge only narrows what `g`/`g2`/`g3` reach, it can never widen it. The hook cannot join `queryPrincipalPolicies`'s wave (it needs that query's rows to compute `domains`) but does not wait on the independent `queryEdgePolicies` either - both resolve concurrently once the closure is known.
+A throwing hook fails the load: the request errors and nothing is cached. Without an edge, a `deny` declared at a parent domain does not match, so a partial line set could grant what the full one refuses. The hook cannot join `queryPrincipalPolicies`'s wave (it needs that query's rows to compute `domains`) but does not wait on the independent `queryEdgePolicies` either - both resolve concurrently once the closure is known.
 
 > [!WARNING]
 > `domains` is a **membership closure**, built from `join_domain` rows plus both ends of every `domainEdge` row. It is **not** the set of domains the principal holds a role in through `assign_role`. A principal can hold `assign_role` at a domain it never joined. Porting a hook from a mechanism that derived its domains from `assign_role` will silently lose access for exactly those principals - no error, no log, just fewer `g3` edges than before. Measured on one production dataset: 17 principals held `assign_role` with no matching `join_domain`, 3 of them pointing at live records.

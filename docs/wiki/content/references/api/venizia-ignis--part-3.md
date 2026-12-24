@@ -1077,10 +1077,9 @@ export declare class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPoli
     }): void;
     /**
      * Calls the `resolveDomainEdges` hook, if supplied, and turns its edges into `g3` lines using
-     * the same shape the DOMAIN_EDGE branch emits. A throwing hook is logged and treated as no
-     * edges - the rows already gathered for this principal still load. This is the safe direction:
-     * a missing hierarchy edge can only narrow what `g`/`g2`/`g3` reach, never widen it, so the
-     * failure degrades to less access rather than either an outage or excess access.
+     * the same shape the DOMAIN_EDGE branch emits. A throwing hook fails the load: without an edge a
+     * DENY declared at a parent domain does not match, so a partial line set can grant what the full
+     * one refuses, and it would be cached.
      */
     protected resolveDomainEdgeLines(opts: {
         principal: {

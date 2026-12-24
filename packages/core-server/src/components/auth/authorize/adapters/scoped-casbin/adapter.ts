@@ -16,12 +16,7 @@ import type {
 } from '../common/index.ts';
 import { CustomGrantExpander, type TCustomGrantRow } from '../custom-grant-expander.ts';
 import { ScopedCasbinSoftDelete } from '../scoped-casbin-soft-delete.ts';
-import {
-  DEFAULT_SCHEMA,
-  type TDomainHierarchyEdge,
-  type TGrantRow,
-  type TResolveDomainEdgesFn,
-} from './common/index.ts';
+import { DEFAULT_SCHEMA, type TGrantRow, type TResolveDomainEdgesFn } from './common/index.ts';
 import { PrincipalPolicyEdges, type TPrincipalPolicyRow } from './policy-edges.ts';
 
 /**
@@ -172,10 +167,9 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
 
   /**
    * Calls the `resolveDomainEdges` hook, if supplied, and turns its edges into `g3` lines using
-   * the same shape the DOMAIN_EDGE branch emits. A throwing hook is logged and treated as no
-   * edges - the rows already gathered for this principal still load. This is the safe direction:
-   * a missing hierarchy edge can only narrow what `g`/`g2`/`g3` reach, never widen it, so the
-   * failure degrades to less access rather than either an outage or excess access.
+   * the same shape the DOMAIN_EDGE branch emits. A throwing hook fails the load: without an edge a
+   * DENY declared at a parent domain does not match, so a partial line set can grant what the full
+   * one refuses, and it would be cached.
    */
   protected async resolveDomainEdgeLines(opts: {
     principal: { type: string; id: IdType };
@@ -185,23 +179,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
       return [];
     }
 
-    let edges: TDomainHierarchyEdge[];
-
-    try {
-      const result = await this.resolveDomainEdges(opts);
-      edges = result;
-    } catch (error) {
-      this.logger
-        .for(this.resolveDomainEdgeLines.name)
-        .error(
-          'resolveDomainEdges hook threw - continuing without its edges for this load | principal: %s_%s | error: %s',
-          opts.principal.type,
-          opts.principal.id,
-          error,
-        );
-
-      return [];
-    }
+    const edges = await this.resolveDomainEdges(opts);
 
     return edges.map((edge) => {
       return `${AuthorizationPolicyVariants.DOMAIN_INHERITS.rule}, ${edge.child}, ${edge.parent}`;

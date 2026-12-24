@@ -8,7 +8,6 @@ import type {
 } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import { ScopedCasbinAdapter } from '#src/components/auth/authorize/adapters/scoped-casbin/index';
 import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
-import type { ILogger } from '@venizia/ignis-helpers/core';
 import { describe, expect, it } from 'bun:test';
 import type { Model } from 'casbin';
 import { type SQL } from 'drizzle-orm';
@@ -154,47 +153,23 @@ describe('ScopedCasbinAdapter - resolveDomainEdges supplied', () => {
     expect(receivedDomains).toContain('Organizer_B');
   });
 
-  it('a throwing hook is logged and does not abort the load - rows already gathered still produce their lines', async () => {
-    const messages: string[] = [];
-
-    const noop = (): void => {};
-
-    const errorLogger: ILogger = {
-      debug: noop,
-      info: noop,
-      warn: noop,
-      error: (template: string, ...args: unknown[]): void => {
-        messages.push(`${template} ${args.join(' ')}`);
-      },
-      emerg: noop,
-      log: noop,
-      for: () => {
-        return errorLogger;
-      },
-    };
-
+  it('a throwing hook fails the load, so no partial line set reaches the model or the cache', async () => {
     const adapter = buildAdapter({
       rows: ROWS_WITH_CLOSURE,
       resolveDomainEdges: async () => {
         throw new Error('tenant table unreachable');
       },
     });
-    adapter.logger = errorLogger;
 
-    const lines = await capturedLinesFor(adapter);
+    let error: unknown;
 
-    // Everything gathered before the hook ran is intact: the membership line and the grant line.
-    expect(lines).toContain('g2, User_u1, Merchant_9');
-    expect(lines).toContain('p, User_u1, ANY_MEMBER, Order.find, read, allow');
-    // The table-sourced g3 edge survives; only the hook's contribution for this call is missing.
-    expect(lines).toContain('g3, Merchant_9, Organizer_B');
+    try {
+      await capturedLinesFor(adapter);
+    } catch (err) {
+      error = err;
+    }
 
-    expect(messages.length).toBeGreaterThan(0);
-    expect(
-      messages.some((message) => {
-        return message.includes('resolveDomainEdges');
-      }),
-    ).toBe(true);
+    expect(String(error)).toContain('tenant table unreachable');
   });
 
   it('a hook edge duplicating a real domain_inherits row is harmless at the line level - both are emitted, neither corrupts the other', async () => {
