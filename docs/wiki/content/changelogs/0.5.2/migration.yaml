@@ -92,3 +92,14 @@ scoped-deny-never-skipped:
     steps:
       - "Pin the packages to 0.5.1. Broken deny rows are skipped again, so a wider allow wins over them."
   data: Nothing stored changes.
+
+by-id-undefined-null:
+  symbols: [findById]
+  upgrade:
+    steps:
+      - "Find findById calls whose id can be undefined, such as an optional field or a missing property, and check the id before the call."
+      - "Expect null, or the not found error with isStrict, where such a call returned a record before."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.1. An undefined id returns an arbitrary record again."
+  data: Nothing stored changes.

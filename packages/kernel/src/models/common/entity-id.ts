@@ -22,13 +22,13 @@ export class EntityId {
    * `null` or `undefined` id means is each caller's decision.
    */
   static assertScalar(opts: { id: unknown; operationName: string }): void {
-    const kind = typeof opts.id;
+    const idType = typeof opts.id;
     const isAllowed =
       opts.id === null ||
-      kind === 'undefined' ||
-      kind === 'string' ||
-      kind === 'number' ||
-      kind === 'bigint';
+      idType === 'undefined' ||
+      idType === 'string' ||
+      idType === 'number' ||
+      idType === 'bigint';
 
     if (isAllowed) {
       return;

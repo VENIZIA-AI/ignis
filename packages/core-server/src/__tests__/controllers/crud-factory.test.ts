@@ -525,3 +525,54 @@ describe('CRUDControllerFactory.build - an id a custom schema turns into an obje
     expect(reads).toEqual([]);
   });
 });
+
+describe('CRUDControllerFactory.build - an id a custom schema turns into undefined', () => {
+  for (const baseWhere of [undefined, { email: 'x@y.z' }]) {
+    test(`answers no record and reads nothing ${baseWhere ? 'with' : 'without'} a base where`, async () => {
+      const reads: unknown[] = [];
+
+      const read = async (opts: unknown) => {
+        reads.push(opts);
+
+        return { id: 1, email: 'x@y.z' };
+      };
+
+      const reading = Object.assign(
+        fakeCRUDRepository({ repository: CRUDFactoryAccountRepository, records: [] }),
+        { findOne: read, findById: read },
+      );
+
+      const Controller = CRUDControllerFactory.build({
+        repository: CRUDFactoryAccountRepository,
+        routes: {
+          findById: {
+            request: {
+              params: z.object({
+                id: z.string().transform((): number | undefined => {
+                  return undefined;
+                }),
+              }),
+            },
+          },
+        },
+      });
+
+      @controller({ path: '/accounts' })
+      class UndefinedIdController extends Controller {
+        override async getBaseWhere() {
+          return baseWhere;
+        }
+      }
+
+      const restController = new UndefinedIdController(reading);
+      await restController.configure();
+
+      const response = await restController.getRouter().request('/anything');
+      const body = await response.text();
+
+      expect(response.status).toBe(HTTP.ResultCodes.RS_2.Ok);
+      expect(body).not.toContain('x@y.z');
+      expect(reads).toEqual([]);
+    });
+  }
+});

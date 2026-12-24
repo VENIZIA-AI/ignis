@@ -156,6 +156,25 @@ describe('by-id methods refuse an object or an array as the id', () => {
     transaction.mockRestore();
   });
 
+  test('an undefined id finds nothing and runs no query', async () => {
+    const { plain, soft } = build();
+    const findOne = spyOn(plain, 'findOne');
+    const softFindOne = spyOn(soft, 'findOne');
+    const missing: string = [][0]!;
+
+    const found = await plain.findById({ id: missing });
+    const softFound = await soft.findById({ id: missing });
+    const strictError = await captureRejection(() => {
+      return soft.findById({ id: missing, options: { isStrict: true } });
+    });
+
+    expect(found).toBeNull();
+    expect(softFound).toBeNull();
+    expect(strictError).toMatchObject({ statusCode: 404 });
+    expect(findOne).not.toHaveBeenCalled();
+    expect(softFindOne).not.toHaveBeenCalled();
+  });
+
   test('a string id works as before, and a null id still finds nothing', async () => {
     const { plain } = build();
 
