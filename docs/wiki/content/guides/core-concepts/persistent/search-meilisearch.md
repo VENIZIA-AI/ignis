@@ -1,203 +1,166 @@
+---
+title: Search & Meilisearch
+description: Use Meilisearch with IGNIS search collections, async task awaiting, exact counts, and compile-time capability narrowing.
+difficulty: intermediate
+---
+
 # Search & Meilisearch
 
-IGNIS ships a **meilisearch connector** under `@venizia/ignis-connectors/meilisearch`. It shares the entire search paradigm with the Typesense connector: the same `@model`/`@repository`/`@datasource` decorators and the same `SearchCollectionFactory.define` and `field` DSL. It also shares the same repository tiers and controller factory. All of that lives in the engine-neutral `@venizia/ignis-connectors/search` module.
+**Running Meilisearch and want IGNIS repositories and search controllers without hiding how Meilisearch works?** `@venizia/ignis-connectors/meilisearch` shares the neutral `@venizia/ignis-connectors/search` layer with Typesense while surfacing real engine differences at compile time or runtime.
 
-What it does **not** share is the pretence that the two engines are the same. Where Meilisearch differs from Typesense, IGNIS surfaces the difference rather than papering over it.
+Think of Typesense as a teller who hands back a receipt immediately and Meilisearch as a ticket counter that hands you a queue number: every write returns a task uid and stays invisible until the task finishes. IGNIS awaits each task inside the connector so repository contracts stay aligned, while keeping Meilisearch's schemaless settings, index swaps, and concurrency limits explicit.
 
-> [!IMPORTANT] Subpath-only import
-> `meilisearch` is an **optional peer dependency**. The connector is never re-exported from the `@venizia/ignis` root barrel, so apps that don't use it never pull in the client.
->
-> ```typescript
-> import { MeilisearchDataSource } from '@venizia/ignis-connectors/meilisearch';
-> import { BaseSearchEntity, SearchCollectionFactory, field } from '@venizia/ignis-connectors/search';
-> ```
->
-> Install it alongside the framework:
->
-> ```bash
-> bun add meilisearch
-> ```
+Install the optional peer dependency (`meilisearch` `^0.62.0 || ^0.63.0 || ^0.64.0`):
 
-## Defining a Collection
+```bash
+bun add meilisearch
+```
 
-The collection DSL is the same one the Typesense connector uses. What changes is which flags matter.
+`@venizia/ignis` never re-exports Meilisearch, and `@venizia/ignis-connectors/meilisearch` does not re-export the neutral search layer. Import `MeilisearchDataSource` from `@venizia/ignis-connectors/meilisearch`, entities and repositories from `@venizia/ignis-connectors/search`, and `SearchControllerFactory` from `@venizia/ignis-connectors/search/controllers`.
 
-```typescript
-import { BaseSearchEntity, SearchCollectionFactory, field } from '@venizia/ignis-connectors/search';
+## Defining a collection
+
+Use the same collection DSL as [Search & Typesense](./search-typesense). Because Meilisearch is **schemaless**, the compiler emits an index `uid`, `primaryKey`, and settings object instead of typed columns:
+
+```ts
+// src/models/entities/article.model.ts
 import { model } from '@venizia/ignis';
+import {
+  BaseSearchEntity,
+  field,
+  SearchCollectionFactory,
+  type TSearchDocument,
+} from '@venizia/ignis-connectors/search';
 
 @model()
-export class ArticleDocument extends BaseSearchEntity {
+export class ArticleDocument extends BaseSearchEntity<typeof ArticleDocument.schema> {
   static override schema = SearchCollectionFactory.define({
     name: 'articles',
     fields: [
       field.id(),
       field.string('title', { searchable: true }),
       field.string('body', { searchable: true }),
+      field.string('category', { filterable: true }),
       field.number('score', { filterable: true, sortable: true }),
     ],
     synonyms: [{ id: 'jacket', synonyms: ['jacket', 'coat', 'blazer'] }],
   });
 }
+
+export type TArticleDocument = TSearchDocument<typeof ArticleDocument.schema>;
 ```
 
-Meilisearch is **schemaless**: it has no field schema at all. A collection therefore compiles to an index uid plus a settings object, not to a list of typed fields.
-
-| DSL | Meilisearch |
-| --- | --- |
-| `field.id()` | `primaryKey` |
-| `searchable: true` | `searchableAttributes` |
-| `filterable: true` | `filterableAttributes` |
+| DSL | Compiled Meilisearch setting |
+| :--- | :--- |
+| `field.id()` | `primaryKey: 'id'` |
+| `searchable: true` | `searchableAttributes` (stays `['*']` if none set) |
+| `filterable: true` | `filterableAttributes` (required for filtering and faceting) |
 | `sortable: true` | `sortableAttributes` |
-| `field.vector(...)` | an `embedders` entry |
-| `synonyms` | a flat `synonyms` dictionary |
-| `engineOverrides.meilisearch` | merged last onto settings |
+| `field.vector(...)` | `embedders` entry |
+| `synonyms` | Flat `synonyms` dictionary |
+| `engineOverrides.meilisearch` | Shallow-merged last onto `settings` |
 
-The `searchable` and `filterable` flags are **load-bearing here** and are silently dropped by the Typesense compiler, which indexes every field by default. If no field declares `searchable`, IGNIS leaves `searchableAttributes` at Meilisearch's own `['*']` default. Emitting an empty array instead would disable search entirely.
+Accepted-and-ignored options and compiler rules:
 
-## The DataSource
+- **`facet: true` is accepted and ignored.** Meilisearch facets only on `filterableAttributes`, and the compiler reads `filterable: true`, not `facet: true`. Always set `filterable: true` on fields you filter or facet on.
+- **`defaultSort` is validated, then ignored.** The compiler verifies `defaultSort` is marked `sortable: true` and omits it from `settings` because Meilisearch has no `default_sorting_field`.
+- **`optional` and `nullable` are ignored by the compiler.** `nullable` still fills absent keys with `null` in JS via `SearchBaseRepository` (see [Nullable fields](./search-typesense#nullable-fields)).
+- **Geo and vector limits.** A geopoint field must be named `_geo` (shaped `{ lat, lng }`, max one), and vector distance must be `VectorDistances.COSINE` (`l2`/`ip` throw).
 
-```typescript
+## DataSource and async task polling
+
+Extend `MeilisearchDataSource` with `@datasource()` (no `driver` needed):
+
+```ts
+// src/datasources/article-search.datasource.ts
 import { datasource } from '@venizia/ignis';
 import { MeilisearchDataSource } from '@venizia/ignis-connectors/meilisearch';
+import { AppEnvs, DurationUnits } from '@venizia/ignis-helpers';
 
 @datasource()
-export class ArticleSearchDataSource extends MeilisearchDataSource {}
-```
-
-No `driver` in the decorator, and that is not an omission. A relational datasource has to name one, because a single `BasePostgresDataSource` runs on either `pg` or `postgres` and something must pick. A search datasource has already picked: `extends MeilisearchDataSource` **is** the engine reference, and it is what carries the `meilisearch` package into your bundle. Naming the engine twice would just be a second chance to disagree with yourself.
-
-Configured through `IMeilisearchDataSourceSettings`:
-
-```typescript
-import { AppEnvs } from '@venizia/ignis-helpers';
-
-new ArticleSearchDataSource({
-  name: 'search',
-  config: {
-    host: AppEnvs.get('APP_ENV_MEILISEARCH_HOST'),
-    apiKey: AppEnvs.get('APP_ENV_MEILISEARCH_API_KEY'),
-    taskTimeout: { value: 5, unit: DurationUnits.MINUTE },
-  },
-});
-```
-
-Provisioning is governed by the same `APP_ENV_AUTO_PROVISION_COLLECTION` flag as every other search datasource. It is **off** unless set to a true word (`true`, `1`, `yes`, `on`, `y`, `enabled`); a value that is no boolean word stops the boot.
-
-## Writes await their task
-
-Every Meilisearch write returns a `taskUid` and the document is **not searchable until that task reaches `succeeded`**. Typesense writes are synchronous.
-
-IGNIS resolves this by awaiting the task inside the connector, so the repository contract is identical on both engines:
-
-```typescript
-await repository.create({ data: article });
-// The document is retrievable here. No sleep, no retry loop.
-```
-
-The cost is real and worth knowing: each write polls until its task completes. The client SDK's own `waitForTask` defaults to a 5-second timeout, which is far too short for a bulk import. IGNIS never relies on it - configure `taskTimeout` (a `{ value, unit }` duration, 5 minutes by default; `taskInterval` is the first poll interval, 50 ms by default) instead. A task that fails raises the standard sanitized dependency error; one that never terminates raises a `core.search_engine.task_timeout`.
-
-If you want fire-and-forget writes, reach the raw client:
-
-```typescript
-const client = dataSource.getClient(); // the raw `Meilisearch` SDK client
-await client.index('articles').addDocuments([article]); // returns a taskUid, does not await
-```
-
-## `count()` is exact
-
-Meilisearch's search route reports `estimatedTotalHits`, and its exhaustive `totalHits` is capped by the index-level `pagination.maxTotalHits` setting (default **1000**).
-
-IGNIS never counts through the search route. `count()` calls `POST /documents/fetch` with `limit: 0` and reads the exact `total`, which the engine's own documentation states is unaffected by `maxTotalHits`. A filtered count over 50,000 matching documents returns 50,000.
-
-`ISearchResult.isFoundExact` reports the truth for the **search** route: always `true` on Typesense, and on Meilisearch `true` only in the exhaustive page mode. It travels all the way out through the generated REST response. An API consumer paginating your endpoint can tell an estimate from an exhaustive count.
-
-## Capability differences are compile-time, not runtime
-
-`SearchBaseRepository` is generic on its datasource, so `this.connector` resolves to the concrete connector type. Engine-only verbs are therefore a matter for the compiler, not a runtime capability check:
-
-```typescript
-class ArticleRepository extends DefaultSearchRepository<TArticle, MeilisearchDataSource> {
-  swap() {
-    return this.connector.swap.indexes({ pairs: [['articles', 'articles_next']] }); // required
-    // this.connector.alias -> compile error: property does not exist
-  }
-}
-
-class PortableRepository extends DefaultSearchRepository<TDocument> {
-  swap() {
-    return this.connector.alias?.upsert({ name, collection }); // the `?.` is forced
+export class ArticleSearchDataSource extends MeilisearchDataSource {
+  constructor() {
+    super({
+      name: ArticleSearchDataSource.name,
+      config: {
+        host: AppEnvs.getRequired('APP_ENV_MEILISEARCH_HOST'),
+        apiKey: AppEnvs.get('APP_ENV_MEILISEARCH_API_KEY'),
+        taskTimeout: { value: 5, unit: DurationUnits.MINUTE },
+      },
+    });
   }
 }
 ```
 
-| Verb group | Typesense | Meilisearch |
-| --- | --- | --- |
-| `collection`, `document`, `search`, `multiSearch` | required | required |
-| `document.updateBy` | native | emulated (see below) |
-| `document.count` | `per_page: 0` search | `documents/fetch` `limit: 0` |
-| `alias` | required | **absent** |
-| `swap` | absent | **required** |
-| `synonymSet` (named, linkable) | required | absent |
-| `synonyms` (flat dictionary) | absent | required |
+| Option | Purpose | Default |
+| :--- | :--- | :--- |
+| `config.host` | Meilisearch base URL | required |
+| `config.apiKey` | Meilisearch API key | none |
+| `config.taskTimeout` | Max wait for a write task (`{ value, unit }`) | `{ value: 5, unit: DurationUnits.MINUTE }` |
+| `config.taskInterval` | Initial poll interval; doubles up to `1000 ms` | `{ value: 50, unit: DurationUnits.MILLISECOND }` |
+| `autoProvision` | Create indexes and apply settings in `configure()` | `false` (`APP_ENV_AUTO_PROVISION_COLLECTION`) |
 
-## Behaviours to know before you commit
+Every repository write awaits its task via IGNIS's own poller (bypassing the SDK's 5-second default timeout) so documents are immediately searchable on return. Failed tasks raise mapped `4xx` or sanitized `503 core.search_engine.dependency_unavailable`; timed-out tasks raise `504 core.search_engine.task_timeout`. `createCollection` and `ensureCollection` tolerate `index_already_exists` for idempotent restarts.
 
-**`create()` rejects duplicates, but the check is not atomic.** Meilisearch's `addDocuments` is add-or-replace; it has no conditional insert. The neutral contract says `create()` returns 409 on a duplicate id, matching Typesense.
+For fire-and-forget writes, drop to the raw client (`dataSource.getClient()`). Validate caller-supplied index names and documents before calling the raw client because it skips repository guards:
 
-To honour it, IGNIS reads the id first and throws `409 core.search_engine.already_exists` if it exists. Two concurrent creates of the same id can both pass that check, and the second write wins.
+```ts
+const client = dataSource.getClient();
+await client.index('articles').addDocuments([article]);
+```
 
-If you want last-write-wins, say so through the connector. There is no repository `upsert()` - the call is `this.connector.document.upsert({ collection: this.collectionName, document })`.
+## Compile-time capabilities and behavior differences
 
-**`updateById` on a missing id throws `404`, it does not upsert.** Meilisearch's `updateDocuments` is add-or-update, so a missing id would silently fabricate a record. IGNIS checks existence before any write and throws `404 core.search_engine.not_found` instead - matching Typesense and the neutral contract. (This is the deliberate search-family divergence from the PostgreSQL connector, where a missing-id `updateById` is a silent `{ count: 0 }`.)
+`SearchBaseRepository` is generic on its datasource, so engine-only connector verbs are enforced at compile time:
 
-**`updateBy` is emulated and is not atomic.** Meilisearch has no update-by-filter endpoint. IGNIS pages primary keys out of `documents/fetch`, then issues merge-`PUT` batches. A concurrent write to a matched document may be overwritten.
+```ts
+import { DefaultSearchRepository } from '@venizia/ignis-connectors/search';
+import { MeilisearchDataSource } from '@venizia/ignis-connectors/meilisearch';
 
-The experimental `documents/edit` route would do this server-side, but it is gated behind a feature flag and documented as breaking between minor versions. It also has an open correctness bug, so IGNIS does not use it.
+export class ArticleRepository extends DefaultSearchRepository<
+  TArticleDocument,
+  MeilisearchDataSource
+> {
+  swapIndexes(opts: { nextCollection: string }) {
+    return this.connector.swap.indexes({
+      pairs: [[this.collectionName, opts.nextCollection]],
+    });
+  }
+}
+```
 
-**`import`/`createAll` is batch-atomic.** Documents are added in batches, each batch's task awaited before the next starts. A batch either lands whole or throws, so `count.fail` is structurally always `0`.
+| Capability | Typesense | Meilisearch |
+| :--- | :--- | :--- |
+| `alias` / `swap` | `alias` required (`swap` absent) | `swap` required (`alias` absent) |
+| `synonymSet` / `synonyms` | `synonymSet` required | `synonyms` (flat dictionary) required |
+| `collection.patchSchema` | Native | Throws `501 core.not_supported` (use `ensureCollection`) |
+| `document.count` | `per_page: 0` search | `POST /documents/fetch` (`limit: 0`) - exact, uncapped |
+| `document.updateBy` | Native | Emulated via `documents/fetch` + merge-PUT batches |
+| `multiSearch` (`union: true`) | Supported | Throws `501 core.not_supported` (`union: false`) |
+| `is: null` / `exists` in `where` | Unsupported (`400`) | Supported (`IS NULL` / `EXISTS`) |
+| Dotted keys in `where` | Supported when declared | Throws `400` |
+| `skip` / `offset` pagination | Native `offset`/`limit` | `page`/`hitsPerPage` (`skip` must be a multiple of `limit`) |
 
-When a batch fails, the batches after the failure point did not land. The thrown error's `details` carry `{ totalCount, processedCount }`, so a caller can resume from `processedCount` rather than replaying the whole import.
+### Concurrency, errors, and query limits
 
-**Meilisearch error classification reads the real SDK error shape.** A thrown `MeilisearchApiError` carries its body under `error.cause.code` and its HTTP status under `error.response.status`, not top-level `code`/`httpStatus`. Reading only the flat shape misclassifies a legitimate 404 (for example the existence probe inside `create()`) as an unrelated 503 dependency failure. The same two shapes feed the mapping of an engine 400, 404, 409 or 422 to its 4xx error. The classifier checks both the flat shape (task-error responses) and the nested `cause`/`response` shape (thrown SDK errors).
-
-**`createCollection`/`ensureCollection` are idempotent.** An `index_already_exists` failure is tolerated and logged rather than thrown. Boot-time provisioning against an already-provisioned collection (a restart, a second app instance) succeeds instead of crashing.
-
-**`properties.hidden` is supported on Meilisearch by asking the engine for the visible fields, and by JS-side stripping.** Meilisearch has no per-query field-exclusion param (only the index-level `displayedAttributes` setting), so the dialect cannot send an exclusion. It sends the include list instead: a model that hides fields asks for `attributesToRetrieve` = every declared field that is visible, plus `id`, so the engine never returns a hidden value, not in the document and not in `_formatted` (which holds every retrieved attribute). A `filter.fields` selection loses any hidden field it names.
-
-The guarantee is also upheld one layer up, for an engine that answers otherwise: `SearchBaseRepository` strips hidden fields from every document `find()`/`findOne()`/`search()` returns, and from every hit's `highlight`, before it reaches the caller. A model with `properties.hidden` works identically to Typesense from the caller's point of view - no throw, no leak.
-
-**A geopoint field must be named `_geo`.** Meilisearch supports exactly one geo field, shaped `{ lat, lng }`, under that reserved name. The compiler throws on any other name, and on a second geo field.
-
-**`filter.order` accepts declared fields only.** An entry on a field the collection does not declare gets `400 Field NOT FOUND` before the engine is called, as on Typesense. A geo sort (`_geoPoint(lat, lng):asc`) is not a declared field: send it through `mode: 'raw'`.
-
-**Vector distance is cosine only.** `field.vector(..., { distance: 'l2' })` throws.
-
-**Engine-specific knobs never reach the neutral schema.** The neutral search input carries only fields every engine supports. Typesense-only tuning (`num_typos`, `pinned_hits`, `preset`, ...) travels through `engineParams` with wire names and is passed verbatim to the engine. Sending it to a Meilisearch datasource is a caller error.
-
-The dialect still raises a named error for known-foreign knobs arriving via untyped input. Use `engineParams` (or `mode: 'raw'`) for Meilisearch-native tuning such as `rankingScoreThreshold`. Over HTTP a search controller refuses `engineParams` unless it lists the knob in `query.allow.tuning`. Meilisearch binds no typed tuning (its datasource leaves `$inferTuning` unset), so `query.tuning` is closed for a Meilisearch repository, `query.allow.tuning` takes no name, and no HTTP allow-list is possible for Meilisearch: its knobs stay server-side `engineParams` on repository calls. A controller also never accepts one that selects rows or fields: see [Engine parameters over HTTP](./search-typesense#engine-parameters-over-http). `searchCount()`, `facets()` and `suggest()` take `engineParams` too, passed the same way.
-
-**Facets come back as `ISearchFacetCount[]`, the same shape as Typesense.** `facetCounts` holds one entry per field, built from Meilisearch's `facetDistribution` (`{ fieldName, counts: [{ value, count }] }`), with `stats: { min, max }` for a numeric field from `facetStats`. `repository.facets({ facetBy })` and `repository.searchCount()` work here too; `maxFacetValues` and `facetQuery` throw, because Meilisearch sets the first in an index setting and searches facet values on its own route. `suggest()` works, and `highlight: false` adds nothing, because Meilisearch highlights only the fields you name.
-
-**`multiSearch` batches but does not merge.** `union: true` throws. Meilisearch merges results through its `federation` option, which this connector does not model, so `getCapabilities()` honestly reports `union: false`.
-
-**Result grouping does not exist.** `groupBy`, `groupLimit` and `groupMissingValues` all throw. Meilisearch's `distinct` search param deduplicates on one attribute; it does not group hits. Reach the raw client if that is what you want.
+- **Non-atomic write checks (race conditions).** `create()` checks existence by id to enforce `409 core.search_engine.already_exists`, so two concurrent creates of the same id can both pass and the second overwrites the first (use `this.connector.document.upsert` for intentional last-write-wins). `updateById()` checks existence (throwing `404 core.search_engine.not_found`), awaits `updateDocuments`, then re-reads, so a concurrent write can alter the returned document. `updateBy()` pages ids from `documents/fetch` (1000/page) and sends merge-PUT batches of 1000, so concurrent writes to matched documents may be overwritten.
+- **Known connector quirks (`deleteById` and `updateBy`).** `MeilisearchConnector.deleteDocument` returns `true` unconditionally once the task finishes unless `document_not_found`/404 is thrown; on a real server where missing-id deletes finish with `deletedDocuments: 0`, `deleteById()` without `defaultWhere` can return `{ count: 1, data: null }` instead of `{ count: 0, data: null }`. `MeilisearchConnector.updateByFilter` does not reject an empty `document: {}` (unlike Typesense, which throws `400`), so it pages all matching ids and sends no-op merge-PUT batches.
+- **Batch-atomic imports (`import` / `createAll`).** Each batch awaits its task before the next starts (`count.fail` is always `0`). On failure, later batches did not run and `error.extra.details` carries `{ totalCount, processedCount }` for resuming.
+- **Exact counts and `isFoundExact`.** `count()` uses `documents/fetch` (`limit: 0`), unaffected by Meilisearch's `pagination.maxTotalHits` (default `1000`). On `search()`, `isFoundExact` is `true` only when `totalHits` is returned (`false` for `estimatedTotalHits`).
+- **Hidden fields (`properties.hidden`).** Because Meilisearch has no per-query exclusion param, IGNIS sends visible declared fields plus `id` in `attributesToRetrieve` and strips hidden keys from documents and `_formatted` highlights in `SearchBaseRepository`. Warning: `dataSource.multiSearch()` merges `properties.hidden` into `excludeFields`, which `MeilisearchQueryDialect` rejects with an error saying `'excludeFields' is not supported`.
+- **Unsupported query options throw.** `filter.order` accepts declared fields only (`400 core.search_engine.unknown_field`; send `_geoPoint(lat, lng):asc` via `mode: 'raw'`). `maxFacetValues`, `facetQuery`, `snippetThreshold`, `groupBy`, `groupLimit`, `groupMissingValues`, `queryByWeights`, and Typesense-only tuning knobs throw. `searchCount()`, `facets()`, and `suggest()` work within these limits.
+- **No HTTP tuning allowlist.** `MeilisearchDataSource` leaves `$inferTuning` unset, so `SearchControllerFactory` closes `query.tuning` and `query.allow.tuning`. Pass Meilisearch-native params (like `rankingScoreThreshold`) via server-side `engineParams` or `mode: 'raw'`.
+- **Error classification.** Reads both `MeilisearchApiError` (`cause.code` + `response.status`) and flat task-error payloads (`code`), mapping engine 400/404/409/422 errors to `4xx`.
 
 ## Vector and hybrid search
 
-Vector fields compile to `embedders`, and `mode: 'semantic'` / `mode: 'hybrid'` translate to Meilisearch's `hybrid: { semanticRatio, embedder }` plus an optional `vector`. The neutral `alpha` maps to `semanticRatio`; `mode: 'semantic'` pins it to `1.0`, and an omitted `alpha` on `hybrid` defaults to `0.5`.
+`field.vector` compiles to `embedders` (`openai`, `huggingface`, `ollama`, `rest`, or `userProvided`). `mode: SearchModes.SEMANTIC` pins `semanticRatio: 1` and `mode: SearchModes.HYBRID` maps `alpha` to `semanticRatio` (default `0.5`), passing `vector` when `nearVector` is set.
 
-This path is compiled and translated but is **not exercised end to end** by the framework's test suite. Meilisearch has also moved its vector store in and out of `/experimental-features` across server versions. Verify against your target server version before depending on it.
+> [!WARNING] Verify vector search against your server version
+> IGNIS compiles and translates Meilisearch vector and hybrid queries, but its test suite does not run them end-to-end against a live server, and Meilisearch has moved vector feature gates across versions. Verify against your target server version before production use.
 
-## Adding another search engine
+## See also
 
-The neutral paradigm lives in `@venizia/ignis-connectors/search` and imports no engine. To add one:
-
-1. Implement `ISearchConnector`, declaring **only** the optional verb groups your engine actually has.
-2. Write a compiler from `ISearchCollectionDefinition` to the engine's schema or settings.
-3. Write an `ISearchQueryDialect`. All seven members are required: `build`, `toWhere`, `compileWhere`, `canExpress`, `conjoin`, `applySearchInput`, `toWireParams`.
-4. Subclass `BaseSearchDataSource`.
-5. Register a sub-path export and an optional peer dependency.
-6. Pass `runConnectorConformance`.
-
-That last step is the contract. A seam only one engine can satisfy is not a seam.
+- [Search & Typesense](./search-typesense) - Collection DSL, search modes, and `SearchControllerFactory`
+- [Connectors](/references/base/connectors) - Engine-neutral connector tiers and adding new engines
+- [Model Settings](./model-settings) - Shared `@model` settings (`properties.hidden`, `query.filter`, `query.limit`)
