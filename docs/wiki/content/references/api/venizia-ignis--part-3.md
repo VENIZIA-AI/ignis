@@ -851,19 +851,20 @@ Source: `packages/core-server/src/components/auth/authenticate/services/bearer/j
 
 *const*
 
-Zod schema of the JWT payload: `userId`, the `roles` (id, identifier, integer priority) and optional `clientId`, `provider` and `email`.
+Zod schema of the JWT payload: `userId`, and optional `roles` (id, identifier, integer priority), `clientId`, `provider`, `email` and `name`.
 
 ```ts
 export declare const JWTTokenPayloadSchema: z.ZodObject<{
     userId: z.ZodUnion<[z.ZodString, z.ZodNumber]>;
-    roles: z.ZodArray<z.ZodObject<{
+    roles: z.ZodOptional<z.ZodArray<z.ZodObject<{
         id: z.ZodUnion<[z.ZodString, z.ZodNumber]>;
         identifier: z.ZodString;
         priority: z.ZodNumber;
-    }, z.core.$strip>>;
+    }, z.core.$strip>>>;
     clientId: z.ZodOptional<z.ZodString>;
     provider: z.ZodOptional<z.ZodString>;
     email: z.ZodOptional<z.ZodEmail>;
+    name: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 ```
 

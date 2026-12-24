@@ -383,7 +383,7 @@ export declare class StaticAssetObjectLink {
     }): string;
     /** Encodes an object path into a SINGLE url segment: `{objectName}` matches one segment only, so `/` must be percent-encoded too (Hono decodes it back before the handler reads the param). */
     private static encodeObjectPath;
-    /** The URL of one object, in the shape its controller serves: a raw path with `rawObjectPath`, a percent-encoded one without. */
+    /** The URL of one object, in the shape its controller serves: with `rawObjectPath` each segment is percent-encoded and the slashes stay, without it the whole key is one segment. */
     static build(opts: IObjectLocation & {
         basePath: string;
         rawObjectPath?: boolean;
