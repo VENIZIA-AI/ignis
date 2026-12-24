@@ -1,42 +1,28 @@
 ---
 title: gRPC ports and protocols
-description: The application port and the native gRPC port, and which protocol each client should use
+description: Choose between the application port (Connect, gRPC-Web) and the native HTTP/2 gRPC port
 ---
 
 # gRPC ports and protocols
 
-One set of controllers answers on up to two ports. The application port serves Connect and gRPC-Web. The optional native port serves gRPC, and is off by default.
+Why can one set of gRPC controllers listen on two ports? `Bun.serve` runs HTTP/1.1 and sends no HTTP/2 response trailers, which native gRPC requires. The application port serves Connect and gRPC-Web beside REST; an optional `node:http2` port serves native gRPC.
 
-| | Application port | Native gRPC port |
+| Aspect | Application port | Native gRPC port |
 |---|---|---|
-| Server | `Bun.serve`, with REST routes | `node:http2` listener |
-| Protocols | Connect, gRPC-Web | gRPC only |
+| Default | On | Off |
+| Server | `Bun.serve` (with REST) | `node:http2` listener |
+| Protocols | Connect, gRPC-Web | Native gRPC only |
 | HTTP version | 1.1 | 2 |
-| RPC path | `{base}{controller path}/pkg.Service/Method` | `/pkg.Service/Method` |
-| Call kinds | unary, server stream, client stream | all four, bidi included |
-| TLS | not configured by IGNIS: use a proxy | [`native.tls`](/guides/core-concepts/grpc/tls) |
-| Default | on | off |
+| Path | `{base}{controller path}/pkg.Service/Method` | `/pkg.Service/Method` |
+| Call kinds | Unary, server stream, client stream | All four (bidi included) |
+| Clients | Browsers, `curl` (JSON unary), Connect clients | `@grpc/grpc-js`, `grpcurl`, Go/Java/etc., bidi clients |
+| TLS | Reverse proxy | [`native.tls`](/guides/core-concepts/grpc/tls) |
 
-## Which protocol to choose: Connect, gRPC-Web or gRPC
-
-| Client | Protocol | Port |
-|---|---|---|
-| Browser | Connect, or gRPC-Web | application |
-| TypeScript service | Connect, or gRPC | either |
-| `curl`, quick checks | Connect (plain JSON, unary) | application |
-| grpc-go, grpc-java, `@grpc/grpc-js`, `grpcurl` | gRPC | native |
-| Existing gRPC-Web client | gRPC-Web | application |
-| Anything that needs bidi | gRPC | native |
-
-A browser cannot stream a request body: from a browser only unary and server streaming work.
+Browsers cannot stream request bodies over HTTP/1.1, so browser callers only use unary and server-streaming RPCs.
 
 ## Connect and gRPC-Web clients on the application port
 
-Both use the base URL up to the controller path.
-
-```bash
-bun add @connectrpc/connect-web
-```
+Point `@connectrpc/connect-web` at the URL up to the controller path (`bun add @connectrpc/connect-web`):
 
 ```typescript
 import { createClient } from '@connectrpc/connect';
@@ -49,30 +35,27 @@ const connectClient = createClient(GreeterService, createConnectTransport({ base
 const grpcWebClient = createClient(GreeterService, createGrpcWebTransport({ baseUrl }));
 ```
 
-A page on another origin also needs CORS: set `middlewares.cors` in the [application config](/references/base/middlewares). The CORS middleware answers the preflight of an RPC route.
+For cross-origin browser calls, configure `middlewares.cors` in the [application config](/references/base/middlewares); IGNIS answers preflight requests for RPC routes automatically.
 
 ## Turn on the native gRPC port
 
-`Bun.serve` sends no response trailers, which gRPC needs, so native clients get their own port. Add the peer and set `native`.
-
-```bash
-bun add @connectrpc/connect-node
-```
+Install `@connectrpc/connect-node` (`^2.2.0`) and bind `native` in `preConfigure()`:
 
 ```typescript
 import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 
-// in preConfigure()
+// inside preConfigure()
 this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
-  native: { use: true, port: 50051 },   // listens on 127.0.0.1, clear text
+  native: { use: true, port: 50051 },
 });
 ```
 
-To serve other machines, set `host` and read [gRPC TLS](/guides/core-concepts/grpc/tls). Every option is in [gRPC configuration](/guides/core-concepts/grpc/configuration).
+> [!WARNING] Clear-text loopback by default
+> Omitting `host` and `tls` binds `127.0.0.1` in clear text (`tls: { use: false }`), with `concurrentStreams: 100` and `shutdownTimeout` of 10 seconds. For remote traffic, set `host` and configure [TLS](/guides/core-concepts/grpc/tls) or front it with a TLS proxy. See [Configuration](/guides/core-concepts/grpc/configuration) for every option.
 
 ## Call the native gRPC port
 
-Clients call `/pkg.Service/Method` with no base or controller path.
+Clients call `/pkg.Service/Method` without base or controller prefixes:
 
 ```typescript
 import { createClient } from '@connectrpc/connect';
@@ -85,20 +68,16 @@ const client = createClient(
 );
 ```
 
-The server has no reflection or health service. Give `grpcurl` the `.proto`:
+IGNIS serves no reflection or health service, so pass the `.proto` to `grpcurl`:
 
 ```bash
 grpcurl -plaintext -import-path proto -proto greeter/v1/greeter.proto \
   -d '{"name":"Ada"}' 127.0.0.1:50051 greeter.v1.GreeterService/SayHello
 ```
 
-## What the native gRPC port serves
+## Native port rules
 
-| Topic | Rule |
-|---|---|
-| Routes | RPC paths only, with POST. A REST route is not reachable |
-| Two controllers of one service | the boot fails: the path has one owner |
-| Global middleware | runs with the headers only: it reads no body, and cannot change an answer after `next()` |
-| A global middleware that answers | a [mapped code](/guides/core-concepts/grpc/errors#when-a-middleware-answers-before-the-rpc), with headers |
-| Client address | `getConnInfo` from `hono/bun` answers it |
-| Bound port | with `port: 0`, read it from [`getAddress()`](/guides/core-concepts/grpc/testing#call-the-native-grpc-port-in-a-test) |
+- **RPC `POST` paths only:** REST routes and non-`POST` requests return `unimplemented`.
+- **One owner per path:** Mounting two controllers for the same `/pkg.Service/Method` fails boot.
+- **Global middleware:** Receives headers only; cannot read request bodies or edit responses after `next()`. Early answers become [mapped gRPC errors](/guides/core-concepts/grpc/errors#when-a-middleware-answers-before-the-rpc) keeping headers.
+- **Client IP and `port: 0`:** `getConnInfo` from `hono/bun` returns the peer IP; read an ephemeral port via [`getAddress()`](/guides/core-concepts/grpc/testing#call-the-native-grpc-port-in-a-test).

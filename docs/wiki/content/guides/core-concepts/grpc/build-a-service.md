@@ -1,25 +1,25 @@
 ---
 title: Build a gRPC service
-description: Add a gRPC service to an IGNIS application, from a proto file to the first call
+description: Go from a .proto file to a working unary and server-streaming gRPC service in IGNIS
 ---
 
 # Build a gRPC service
 
-You write a `.proto` file, generate TypeScript from it, add one controller, and call it. The example serves a unary call and a server stream with [ConnectRPC](https://connectrpc.com/).
+How do you add a Protobuf service to an IGNIS app and make your first typed call? Define a `.proto` contract, generate TypeScript descriptors, wire one controller, and enable the gRPC transport.
 
-Start from a running IGNIS application ([5-minute quickstart](/guides/get-started/5-minute-quickstart)).
+Start from a working IGNIS app ([5-minute quickstart](/guides/get-started/5-minute-quickstart)) on Bun 1.5 or later.
 
-## 1. Install the gRPC packages
+## 1. Install packages
 
-`@connectrpc/connect` is an optional peer of IGNIS, so you add it yourself.
+Install the optional peers `@connectrpc/connect` (`^2.2.0`) and `@connectrpc/connect-node` (`^2.2.0`), plus Protobuf code generation:
 
 ```bash
 bun add @connectrpc/connect @bufbuild/protobuf
-bun add @connectrpc/connect-node          # Node clients, and the native gRPC port
+bun add @connectrpc/connect-node # Node clients and native gRPC port
 bun add -d @bufbuild/buf @bufbuild/protoc-gen-es
 ```
 
-## 2. Write the proto file
+## 2. Write the `.proto` file
 
 ```protobuf
 // proto/greeter/v1/greeter.proto
@@ -49,9 +49,9 @@ message CountDownResponse {
 }
 ```
 
-## 3. Generate TypeScript from the proto
+## 3. Generate TypeScript
 
-Add two config files at the project root.
+Add `buf.yaml` and `buf.gen.yaml` at the project root:
 
 ```yaml
 # buf.yaml
@@ -71,15 +71,11 @@ plugins:
       - target=ts
 ```
 
-Add the script `"proto:gen": "buf generate"` to `package.json`, then run it:
+Add `"proto:gen": "buf generate"` to `package.json`, then run `bun run proto:gen` (outputs `src/generated/greeter/v1/greeter_pb.ts`).
 
-```bash
-bun run proto:gen    # writes src/generated/greeter/v1/greeter_pb.ts
-```
+## 4. Write the service and controller
 
-## 4. Write the service
-
-Business logic goes in an ordinary service.
+Alias the generated `GreeterService` descriptor (`GreeterDefinition`) so it does not collide with your `BaseService` class:
 
 ```typescript
 // src/greeter.service.ts
@@ -90,15 +86,11 @@ export class GreeterService extends BaseService {
     super({ scope: GreeterService.name });
   }
 
-  greet(opts: { name: string }) {
+  greet(opts: { name: string }): string {
     return `Hello, ${opts.name}!`;
   }
 }
 ```
-
-## 5. Write the gRPC controller
-
-`@controller` takes the generated service descriptor. Each method decorator names one RPC as the generated code spells it: `sayHello` for `rpc SayHello`.
 
 ```typescript
 // src/greeter.controller.ts
@@ -127,7 +119,7 @@ export class GreeterController extends BaseGRPCController {
     super({ scope: GreeterController.name });
   }
 
-  override binding() {}
+  override binding(): void {}
 
   @unary({ configs: { name: 'sayHello' } })
   async sayHello(opts: { request: SayHelloRequest }) {
@@ -147,13 +139,12 @@ export class GreeterController extends BaseGRPCController {
 }
 ```
 
-The descriptor is a value, not a type. Alias it (`GreeterDefinition`) so it does not collide with your service class.
+> [!WARNING] Public RPCs with open defaults
+> Neither RPC sets `authenticate`, so both are public over plain HTTP (no TLS) and keep the 10-second `server.idleTimeout` (max 255 seconds on Bun; `0` disables it). Add [authentication](/guides/core-concepts/grpc/authentication) before exposing real data.
 
-These two RPCs are public. Add [authentication](/guides/core-concepts/grpc/authentication) before you expose anything real.
+## 5. Enable gRPC and start
 
-## 6. Turn on the gRPC transport
-
-Register both classes and add `GRPC` to `transports`. The default is REST only.
+Register both classes in `preConfigure()` and add `ControllerTransports.GRPC` to `transports` (default is REST only):
 
 ```typescript
 // src/application.ts
@@ -166,16 +157,16 @@ export class Application extends BaseApplication {
     return { name: 'greeter', version: '1.0.0', description: 'A gRPC service' };
   }
 
-  override staticConfigure() {}
+  override staticConfigure(): void {}
 
-  override preConfigure() {
+  override preConfigure(): void {
     this.service(GreeterService);
     this.controller(GreeterController);
   }
 
-  override postConfigure() {}
+  override postConfigure(): void {}
 
-  override setupMiddlewares() {}
+  override setupMiddlewares(): void {}
 }
 ```
 
@@ -198,13 +189,11 @@ application.init();
 await application.start();
 ```
 
-```bash
-bun src/index.ts
-```
+Run `bun src/index.ts`.
 
-## 7. Make the first gRPC call
+## 6. Call the service
 
-The RPC lives at `{base path}{controller path}/{package}.{Service}/{Method}`. A unary call needs only `curl`:
+RPCs on the application port live at `{base path}{controller path}/{package}.{Service}/{Method}`. Call `SayHello` with `curl`:
 
 ```bash
 curl -X POST http://127.0.0.1:3000/api/grpc/greeter.v1.GreeterService/SayHello \
@@ -212,7 +201,7 @@ curl -X POST http://127.0.0.1:3000/api/grpc/greeter.v1.GreeterService/SayHello \
 # {"message":"Hello, Ada!"}
 ```
 
-A generated client is typed, and reads streams:
+Call unary and streaming methods with a typed client (`bun src/client.ts`):
 
 ```typescript
 // src/client.ts
@@ -220,11 +209,10 @@ import { createClient } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-node';
 import { GreeterService } from './generated/greeter/v1/greeter_pb';
 
-const transport = createConnectTransport({
-  baseUrl: 'http://127.0.0.1:3000/api/grpc',
-  httpVersion: '1.1',
-});
-const client = createClient(GreeterService, transport);
+const client = createClient(
+  GreeterService,
+  createConnectTransport({ baseUrl: 'http://127.0.0.1:3000/api/grpc', httpVersion: '1.1' }),
+);
 
 const { message } = await client.sayHello({ name: 'Ada' });
 console.log(message);
@@ -234,21 +222,6 @@ for await (const { value } of client.countDown({ from: 3 })) {
 }
 ```
 
-```bash
-bun src/client.ts
-```
+Native gRPC clients (`grpcurl`, `@grpc/grpc-js`) get HTTP `415` on this port; turn on the [native gRPC port](/guides/core-concepts/grpc/ports#turn-on-the-native-grpc-port) for them.
 
-`grpcurl`, grpc-go and other native gRPC clients get `415` on this port. Turn on the [native gRPC port](/guides/core-concepts/grpc/ports#turn-on-the-native-grpc-port) for them.
-
-## Next steps
-
-| You want to | Read |
-|---|---|
-| Choose a port and a protocol | [gRPC ports and protocols](/guides/core-concepts/grpc/ports) |
-| Write client and bidi streams | [gRPC call kinds](/guides/core-concepts/grpc/call-kinds) |
-| Require a token or a permission | [gRPC authentication](/guides/core-concepts/grpc/authentication) |
-| Set limits | [gRPC configuration](/guides/core-concepts/grpc/configuration) |
-| Handle deadlines | [gRPC deadlines and timeouts](/guides/core-concepts/grpc/deadlines-and-timeouts) |
-| Test it | [Test a gRPC service](/guides/core-concepts/grpc/testing) |
-
-A complete application with all four call kinds is in [`examples/grpc-test`](https://github.com/VENIZIA-AI/ignis/tree/develop/examples/grpc-test).
+A full app with all four call kinds lives in [`examples/grpc-test`](https://github.com/VENIZIA-AI/ignis/tree/develop/examples/grpc-test).

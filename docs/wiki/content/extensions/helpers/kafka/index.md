@@ -1,25 +1,33 @@
 ---
 title: Kafka
-description: Apache Kafka producer, consumer, admin, and schema registry helpers built on a pure TypeScript client
+description: Apache Kafka producer, consumer, admin, and schema registry helpers built on @platformatic/kafka
 difficulty: intermediate
 ---
 
 # Kafka
 
-IGNIS wraps `@platformatic/kafka` in four scoped helpers: producer, consumer, admin, and schema registry. Each adds health tracking, graceful shutdown, and IGNIS-style scoped logging over the raw client.
+How do services exchange high-volume events without losing work when a receiver is offline? Apache Kafka works like a shared append-only ledger: producers append entries to topics, and each consumer group tracks its own read bookmark independently.
 
-## In one example
+IGNIS wraps `@platformatic/kafka` (`^2.14.0`) under `@venizia/ignis-helpers/kafka` so apps that do not use Kafka never pull the driver in:
 
-The smallest real use: create a producer, send a message through the underlying client, and close it.
+```bash
+bun add @platformatic/kafka
+```
+
+## Quick start
+
+Construct a helper with `newInstance()`, reach the native `@platformatic/kafka` client via its getter, and close through the helper:
 
 ```typescript
-import { KafkaProducerHelper } from '@venizia/ignis-helpers/kafka';
 import { stringSerializers } from '@platformatic/kafka';
+import { AppEnvs } from '@venizia/ignis-helpers';
+import { KafkaAcks, KafkaProducerHelper } from '@venizia/ignis-helpers/kafka';
 
 const producer = KafkaProducerHelper.newInstance({
-  bootstrapBrokers: ['localhost:9092'],
+  bootstrapBrokers: AppEnvs.getRequired('APP_ENV_KAFKA_BROKERS').split(','),
   clientId: 'order-producer',
   serializers: stringSerializers,
+  acks: KafkaAcks.ALL,
 });
 
 await producer.getProducer().send({
@@ -29,58 +37,44 @@ await producer.getProducer().send({
 await producer.close();
 ```
 
-`getProducer()` returns the full `@platformatic/kafka` `Producer`. The three helpers that hold a broker connection follow the same pattern:
+By default, connected helpers use plaintext TCP (no TLS, no SASL), retry `3` times (`1s` delay), and use driver timeouts (`5s` connect, `30s` request). Configure `tls` and `sasl` for non-local brokers - see [Connection & Authentication](./producer#connection-authentication).
 
-| Step | Call |
-|---|---|
-| Construct | `newInstance()` |
-| Reach the native client | `getProducer()` / `getConsumer()` / `getAdmin()` |
-| Close | through the helper, not the native client |
+## Helpers and guides
 
-`KafkaSchemaRegistryHelper` only does the first two steps. It has `newInstance()` and `getRegistry()`, but no `close()` - there is no connection to close.
+| Helper / topic | Wraps | Native getter | Guide |
+|---|---|---|---|
+| `KafkaProducerHelper` | `Producer` | `getProducer()` | [Producer](./producer) - publish, stream, SASL/TLS, transactions |
+| `KafkaConsumerHelper` | `Consumer` | `getConsumer()` | [Consumer](./consumer) - callbacks, retries, reconnect, lag |
+| `KafkaAdminHelper` | `Admin` | `getAdmin()` | [Admin](./admin) - topics, groups, offsets, ACLs |
+| `KafkaSchemaRegistryHelper` | `ConfluentSchemaRegistry` | `getRegistry()` | [Schema Registry](./schema-registry) - Avro, Protobuf, JSON Schema |
+| Integration & fixes | - | - | [Examples & Troubleshooting](./examples) |
+| Standalone binaries | - | - | [Compiling to a Single Binary](./compile-binary) |
 
-## Which helper do I need
+Exported constants: `KafkaDefaults`, `KafkaAcks`, `KafkaGroupProtocol`, `KafkaHealthStatuses`, `KafkaClientEvents`, and `KafkaBrokersDownReasons`.
 
-| Class | Wraps | Use it to |
+## Shared health and shutdown
+
+`KafkaProducerHelper`, `KafkaConsumerHelper`, and `KafkaAdminHelper` extend `BaseKafkaHelper` and share one health and shutdown surface (`shutdownTimeout` defaults to `30s`, validated at construction to be positive and at most `2147483647` ms):
+
+| Method | Returns | Behavior |
 |---|---|---|
-| `KafkaProducerHelper` | `Producer` | Publish messages, run transactions |
-| `KafkaConsumerHelper` | `Consumer` | Consume via consumer groups, monitor lag |
-| `KafkaAdminHelper` | `Admin` | Manage topics, partitions, groups, ACLs, configs |
-| `KafkaSchemaRegistryHelper` | `ConfluentSchemaRegistry` | Schema-validated serialization (Avro/Protobuf/JSON Schema) |
+| `isHealthy()` | `boolean` | `true` while any broker is in the connected set |
+| `isReady()` | `boolean` | `true` while status is `'connected'` (consumer also requires `getConsumer().isActive()`) |
+| `getHealthStatus()` | `TKafkaHealthStatus` | `'unknown'` before connect, `'connected'` while connected, `'disconnected'` when none remain or after `close()` |
+| `getConnectedBrokerCount()` | `number` | Currently connected broker count |
+| `close(opts?)` | `Promise<void>` | Bounded graceful close, or immediate with `{ isForce: true }` |
 
-A few facts hold across all four:
+Per-class differences:
 
-- **Producer, consumer, and admin share one health and close API.** `isHealthy()`, `isReady()`, `getHealthStatus()`, and `close({ isForce })` are on every class, but two of them differ by class: the consumer's `isReady()` also requires an active client, and a closed admin keeps reporting `isHealthy()` as `true`. Each page documents its own exact return values.
-- **Schema registry opens no broker connection.** It extends `BaseHelper` directly, not the shared connected-helper base. It has no health tracking - it's a configuration wrapper you hand to a producer or consumer via `registry`.
-- **Everything lives under `/kafka`, never the root barrel.** Install the optional peer yourself: `bun add @platformatic/kafka` (`^2.6.1`). An app that never touches Kafka tree-shakes it away entirely.
-- **Compiling to a single binary needs one extra build step.** Skip it, and the compiled app crashes at startup with `ENOENT: native.wasm` or `Cannot find package 'ajv-draft-04'` - see [Compiling to a Single Binary](./compile-binary).
-- **Defaults and enum-like values ship as exported constants**, not magic numbers - `KafkaDefaults`, `KafkaAcks`, `KafkaGroupProtocol`, `KafkaHealthStatuses`. Each page's options table names the constant it uses.
+- **Consumer:** `isReady()` stays `false` until `start()` joins the group and activates the client.
+- **Admin:** `close()` sets status to `'disconnected'` without clearing the broker set, so `isHealthy()` stays `true` after `close()`. Use `isReady()`.
+- **Schema Registry:** extends `BaseHelper` directly - no broker connection, health methods, or `close()`.
 
-## Find what you need
-
-| You want to | Go to |
-|---|---|
-| Publish messages, set up SASL/TLS, run transactions | [Producer](./producer) |
-| Consume messages, monitor lag, handle reconnects | [Consumer](./consumer) |
-| Create or delete topics, inspect consumer groups, manage ACLs | [Admin](./admin) |
-| Validate message shape with Avro, Protobuf, or JSON Schema | [Schema Registry](./schema-registry) |
-| See end-to-end examples or fix a connection error | [Examples & Troubleshooting](./examples) |
-| Ship an app that imports a Kafka helper as a single binary | [Compiling to a Single Binary](./compile-binary) |
-
-Start with [Producer](./producer) or [Consumer](./consumer) if you're wiring up your first topic. Start with [Compiling to a Single Binary](./compile-binary) if an existing app started crashing at startup after a `bun build --compile`.
+> [!WARNING] Single-binary builds need bundler plugins
+> Register `PlatformaticKafkaPlugin.build()` when compiling with `bun build --compile`, or the binary crashes before boot. See [Compiling to a Single Binary](./compile-binary).
 
 ## See also
 
-- [Queue Helpers](../queue/) - BullMQ, MQTT, and the in-memory queue: the other three queueing backends
-- [Redis Helper](../redis/) - connection management used elsewhere in the helpers package
-- [Kafka Helpers Enhancement](/changelogs/2026-03-12-kafka-helpers-enhancement) / [Kafka Helpers Refactor](/changelogs/2026-03-10-kafka-helpers-refactor) - changelog history for this module
-- [@platformatic/kafka](https://github.com/platformatic/kafka) - the underlying Kafka client library
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - official Kafka docs
-- [KIP-848](https://cwiki.apache.org/confluence/display/KAFKA/KIP-848) - the new consumer group protocol
-
-**Files:**
-
-- [`packages/helpers/src/modules/queue/kafka/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/base.ts) - `BaseKafkaHelper`, health tracking, broker events
-- [`packages/helpers/src/modules/queue/kafka/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/index.ts) - the `/kafka` sub-path barrel
-- [`packages/helpers/src/modules/queue/kafka/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/common/constants.ts) - `KafkaDefaults`, `KafkaAcks`, `KafkaGroupProtocol`, `KafkaHealthStatuses`, `KafkaClientEvents`
-- [`packages/helpers/src/modules/queue/kafka/common/types/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/common/types) - every `IKafka*` / `TKafka*` type, split by topic (connection, callbacks, producer, consumer, admin)
+- [Producer](./producer) - shared connection options, SASL/TLS, and transactions
+- [Consumer](./consumer) - failure handling, automatic reconnect, and lag monitoring
+- [Queue Helpers](../queue/) - BullMQ, MQTT, and in-memory queue backends

@@ -1,201 +1,108 @@
 ---
 title: Kafka Schema Registry
-description: KafkaSchemaRegistryHelper - schema-validated serialization for Avro, Protobuf, and JSON Schema
+description: KafkaSchemaRegistryHelper - Avro, Protobuf, and JSON Schema serialization with Confluent Schema Registry
 difficulty: intermediate
 ---
 
 # Schema Registry
 
-The `KafkaSchemaRegistryHelper` wraps `@platformatic/kafka`'s `ConfluentSchemaRegistry`. It provides a centralized schema registry that auto-serializes/deserializes messages using registered schemas (Avro, Protobuf, JSON Schema).
+How do independent teams evolve Kafka payload shapes without silently breaking consumers? Think of a schema registry as a shared blueprint desk: producers stamp each payload with a registered schema ID, and consumers look up that ID to decode and validate on arrival.
+
+`KafkaSchemaRegistryHelper` wraps `@platformatic/kafka`'s `ConfluentSchemaRegistry` (Avro, Protobuf, JSON Schema). It extends `BaseHelper` directly - it opens no broker connection and has no health methods or `close()`.
+
+## End-to-end usage
+
+Create one registry helper with your payload types, then pass `registry.getRegistry()` to both producer and consumer:
 
 ```typescript
-class KafkaSchemaRegistryHelper<
-  KeyType = string,
-  ValueType = string,
-  HeaderKeyType = string,
-  HeaderValueType = string,
-> extends BaseHelper
-```
-
-> [!NOTE]
-> `KafkaSchemaRegistryHelper` extends `BaseHelper` directly (not `BaseKafkaHelper`) - it has no broker connection or health tracking. It's a configuration wrapper, not a client.
-
-> [!WARNING]
-> Compiling to a standalone binary needs `PlatformaticKafkaPlugin.buildRequire()`. `@platformatic/kafka` resolves some dependencies through `createRequire` at module load (`ajv-draft-04` in 2.8 and 2.9, `mnemonist` in 2.17 to 2.20; 2.21 falls back and needs no plugin), which `bun build --compile` cannot see through. See [Compiling to a Single Binary](./compile-binary).
-
-## Helper API
-
-| Method | Signature | Description |
-|--------|-----------|-------------|
-| `newInstance(opts)` | `static newInstance<K,V,HK,HV>(opts): KafkaSchemaRegistryHelper<K,V,HK,HV>` | Factory method |
-| `getRegistry()` | `(): ConfluentSchemaRegistry<K,V,HK,HV>` | Get the registry instance (pass to producer/consumer) |
-| `getSerializers()` | `(): Serializers<K,V,HK,HV>` | Get schema-based serializers |
-| `getDeserializers()` | `(): Deserializers<K,V,HK,HV>` | Get schema-based deserializers |
-
-## IKafkaSchemaRegistryOptions
-
-```typescript
-interface IKafkaSchemaRegistryOptions extends ConfluentSchemaRegistryOptions {
-  identifier?: string; // Default: 'kafka-schema-registry'
-}
-```
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `url` | `string` | - | Schema registry URL. **Required** |
-| `auth` | `{ username: string; password: string }` | - | Basic auth credentials |
-| `protobufTypeMapper` | `ProtobufTypeMapper` | - | Custom Protobuf type mapper |
-| `jsonValidateSend` | `boolean` | - | Validate JSON schema on produce |
-| `identifier` | `string` | `'kafka-schema-registry'` | Scoped logging identifier |
-
-## What it solves
-
-Without a schema registry, producers and consumers must agree on message shape out-of-band. If the producer changes the shape of `value` (adds/removes fields), consumers break silently at runtime.
-
-- **Schema Registry is a centralized server** (Confluent Schema Registry) that stores and validates schemas.
-- **It enforces a contract on the way out.** The producer says "I want to send this shape." The registry validates that shape against the registered schema before the message reaches Kafka.
-- **It enforces a contract on the way in.** The consumer asks "what shape is this?" The registry answers with how to deserialize it.
-
-| Aspect | Without registry | With registry |
-|---|---|---|
-| **Message format** | Raw string, manual `JSON.stringify`/`JSON.parse` | Typed object, auto ser/deser |
-| **Validation** | None - runtime crashes on shape drift | Schema validated before send |
-| **Schema evolution** | Breaks consumers silently | Backward/forward compatibility enforced |
-| **Where schemas live** | Nowhere (tribal knowledge) | Centralized server, e.g. `http://registry:8081` |
-
-Use it when you need schema enforcement and compatibility checks across producers and consumers, especially in multi-team environments. Skip it for simple string or JSON messages where one team controls both sides - coordinate format changes by hand instead.
-
-## Without vs. with the registry
-
-Without a registry, serialization is entirely manual and unchecked:
-
-```typescript
-// Producer - manually serialize
-const producer = KafkaProducerHelper.newInstance({
-  bootstrapBrokers: ['127.0.0.1:29092'],
-  clientId: 'order-producer',
-});
-
-await producer.getProducer().send({
-  messages: [{
-    topic: 'orders',
-    key: 'order-1',
-    value: JSON.stringify({ id: 1, total: 99.99 }),  // <- plain string, no validation
-  }],
-});
-
-// Consumer - manually deserialize, hope the shape is correct
-const consumer = KafkaConsumerHelper.newInstance({
-  bootstrapBrokers: ['127.0.0.1:29092'],
-  clientId: 'order-consumer',
-  groupId: 'order-group',
-  onMessage: async ({ message }) => {
-    const order = JSON.parse(message.value);  // <- pray it matches
-    console.log(order.id, order.total);
-  },
-});
-```
-
-If the producer adds `{ id: 1, total: 99.99, currency: 'USD' }` or removes `total`, the consumer has no way to know until it crashes.
-
-With a registry, both sides pass `registry` instead of `serializers`/`deserializers`:
-
-```typescript
+import { AppEnvs, LoggerFactory } from '@venizia/ignis-helpers';
 import {
-  KafkaSchemaRegistryHelper,
-  KafkaProducerHelper,
+  KafkaAcks,
   KafkaConsumerHelper,
+  KafkaProducerHelper,
+  KafkaSchemaRegistryHelper,
 } from '@venizia/ignis-helpers/kafka';
 
-interface IOrder {
+interface IOrderPayload {
   id: number;
   total: number;
 }
 
-// 1. Create registry - points to Confluent Schema Registry server.
-// Name the value type here. Every generic defaults to `string`, so without it
-// the producer and consumer both infer a string value and the lines below stop compiling.
-const registry = KafkaSchemaRegistryHelper.newInstance<string, IOrder>({
-  url: 'http://localhost:8081',
-  // auth: { username: 'user', password: 'pass' },  // optional
+const ORDER_SCHEMA_ID = 1;
+const logger = LoggerFactory.getLogger(['OrderEvents']);
+const brokers = AppEnvs.getRequired('APP_ENV_KAFKA_BROKERS').split(',');
+
+const registry = KafkaSchemaRegistryHelper.newInstance<string, IOrderPayload>({
+  url: AppEnvs.getRequired('APP_ENV_SCHEMA_REGISTRY_URL'),
+  auth: {
+    username: AppEnvs.getRequired('APP_ENV_SCHEMA_REGISTRY_USERNAME'),
+    password: AppEnvs.getRequired('APP_ENV_SCHEMA_REGISTRY_PASSWORD'),
+  },
+  jsonValidateSend: true,
 });
 
-// 2. Producer - pass registry, it auto-serializes values using the registered schema
-const producer = KafkaProducerHelper.newInstance<string, IOrder>({
-  bootstrapBrokers: ['127.0.0.1:29092'],
+const producer = KafkaProducerHelper.newInstance<string, IOrderPayload>({
+  bootstrapBrokers: brokers,
   clientId: 'order-producer',
+  acks: KafkaAcks.ALL,
   registry: registry.getRegistry(),
 });
 
-await producer.getProducer().send({
-  messages: [{
-    topic: 'orders',
-    key: 'order-1',
-    value: { id: 1, total: 99.99 },  // <- object, not string! Registry serializes it
-  }],
-});
-// If the value doesn't match the registered schema -> error BEFORE sending to Kafka
-
-// 3. Consumer - pass the same registry and the same generics, it auto-deserializes
-const consumer = KafkaConsumerHelper.newInstance<string, IOrder>({
-  bootstrapBrokers: ['127.0.0.1:29092'],
+const consumer = KafkaConsumerHelper.newInstance<string, IOrderPayload>({
+  bootstrapBrokers: brokers,
   clientId: 'order-consumer',
-  groupId: 'order-group',
+  groupId: 'order-processing',
   registry: registry.getRegistry(),
   onMessage: async ({ message }) => {
-    // message.value is already a typed object, not a raw string
-    console.log(message.value.id, message.value.total);
+    logger.info('Order %d total=%d', message.value.id, message.value.total);
+    await message.commit();
   },
 });
 
-await consumer.start({ topics: ['orders'] });
-```
+await consumer.start({ topics: ['orders'], fallbackMode: 'earliest' });
 
-## With authentication
-
-```typescript
-const registry = KafkaSchemaRegistryHelper.newInstance({
-  url: 'https://schema-registry.example.com',
-  auth: {
-    username: 'registry-user',
-    password: 'registry-password',
-  },
+await producer.getProducer().send({
+  messages: [
+    {
+      topic: 'orders',
+      key: 'order-1',
+      value: { id: 1, total: 99.99 },
+      metadata: { schemas: { value: ORDER_SCHEMA_ID } },
+    },
+  ],
 });
 ```
 
-## Alternative: manual serializers
+Key defaults and constraints:
 
-Instead of passing the full registry to `registry`, extract serializers/deserializers for manual use alongside `serializers`/`deserializers`:
+- **`metadata.schemas` is required on produce.** Without `metadata: { schemas: { value: schemaId } }`, the serializer silently falls back to plain JSON/string encoding with no schema wire header and no validation.
+- **`jsonValidateSend` defaults to `false`.** JSON Schema validates on consume by default; set `jsonValidateSend: true` to validate before sending.
+- **Wire schema IDs decode for `value` only.** Keys and headers fall back to UTF-8 string and JSON deserializers.
+- **Do not combine `registry` with `serializers` or `deserializers`.** Passing both throws `UserError`.
+- **Prefer `registry` over `getSerializers()` / `getDeserializers()`.** Passing `registry` wires automatic schema fetching; standalone serializer/deserializer maps throw `Schema with ID <id> not found.` unless you pre-fetch schemas with `registry.getRegistry().fetchSchema(...)`.
+- **Protobuf requires optional peer `protobufjs`.** Without `auth`, registry HTTP calls are unauthenticated (use `https://` with credentials).
 
-```typescript
-const registry = KafkaSchemaRegistryHelper.newInstance({
-  url: 'http://localhost:8081',
-});
+> [!WARNING] Registry options accepted by TypeScript but ignored at runtime
+> `IKafkaSchemaRegistryOptions` extends `ConfluentSchemaRegistryOptions`, so TypeScript accepts `headers`, `timeout`, `retries`, `retryDelay`, `tls`, `ssl`, `protobufLegacyFallback`, and `jsonAjvOptions`. `KafkaSchemaRegistryHelper` forwards only `url`, `auth`, `protobufTypeMapper`, and `jsonValidateSend`; the rest are silently ignored and keep driver defaults (`timeout: 5s`, `retries: 3`, `retryDelay: 1s`, `protobufLegacyFallback: true`).
 
-// Use serializers directly (instead of registry)
-const producer = KafkaProducerHelper.newInstance({
-  bootstrapBrokers: ['localhost:9092'],
-  clientId: 'my-producer',
-  serializers: registry.getSerializers(),
-});
+## Reference
 
-const consumer = KafkaConsumerHelper.newInstance({
-  bootstrapBrokers: ['localhost:9092'],
-  clientId: 'my-consumer',
-  groupId: 'my-group',
-  deserializers: registry.getDeserializers(),
-  onMessage: async ({ message }) => { /* ... */ },
-});
-```
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `url` | `string` | required | Confluent Schema Registry base URL |
+| `auth` | `{ username?: string \| CredentialProvider; password?: string \| CredentialProvider; token?: string \| CredentialProvider }` | none | Basic auth or bearer `token` (string or async provider) |
+| `protobufTypeMapper` | `ConfluentSchemaRegistryProtobufTypeMapper` | `${topic}-${type}` | Maps `(schemaId, payloadType, message)` to a Protobuf type name |
+| `jsonValidateSend` | `boolean` | `false` | Validate JSON Schema payloads on produce |
+| `identifier` | `string` | `'kafka-schema-registry'` | Scoped logger identifier |
+
+| Method | Returns | Description |
+|---|---|---|
+| `KafkaSchemaRegistryHelper.newInstance(opts)` | `KafkaSchemaRegistryHelper<K, V, HK, HV>` | Creates a schema registry helper |
+| `getRegistry()` | `ConfluentSchemaRegistry<K, V, HK, HV>` | Underlying registry for producer/consumer `registry` option |
+| `getSerializers()` / `getDeserializers()` | `Serializers` / `Deserializers` | Raw schema serializer and deserializer maps |
 
 ## See also
 
-- [Kafka Overview](./) - the four helpers, shared health/close API, and the compile-binary caveat
-- [Producer](./producer) - `registry` as a producer option, plus the manual `serializers` alternative
-- [Consumer](./consumer) - `registry` as a consumer option, plus the manual `deserializers` alternative
-- [Examples & Troubleshooting](./examples) - IoC wiring and the common connection-error lookup table
-
-**Files:**
-
-- [`packages/helpers/src/modules/queue/kafka/schema/registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/schema/registry.ts) - `KafkaSchemaRegistryHelper`
-- [`packages/helpers/src/modules/queue/kafka/common/types/connection.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/common/types/connection.ts) - `IKafkaSchemaRegistryOptions`
+- [Producer](./producer) - wire `registry` into `KafkaProducerHelper`
+- [Consumer](./consumer) - wire `registry` into `KafkaConsumerHelper`
+- [Compiling to a Single Binary](./compile-binary) - required Bun plugins for standalone executables

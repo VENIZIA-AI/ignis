@@ -1,104 +1,119 @@
 ---
 title: gRPC call kinds and streaming
-description: Unary, server stream, client stream and bidi handlers in an IGNIS gRPC controller
+description: Write unary, server-stream, client-stream, and bidi handlers in an IGNIS gRPC controller
 ---
 
-# gRPC call kinds: unary, server stream, client stream and bidi
+# gRPC call kinds and streaming
 
-Each RPC kind has a decorator and a handler shape. The kind must match the `.proto`.
+Which decorator and return shape does each `.proto` RPC kind require? Think of unary as a single letter and streams as an open phone line in one or both directions.
 
-## The four call kinds: unary, server stream, client stream, bidi
-
-| Kind | Proto | Decorator | Handler | Application port | Native port |
+| Kind | `.proto` | Decorator | Handler | App port | Native port |
 |---|---|---|---|---|---|
-| Unary | `rpc A(Req) returns (Res)` | `@unary` | returns the answer | yes | yes |
-| Server stream | `returns (stream Res)` | `@serverStream` | async generator | yes | yes |
-| Client stream | `rpc A(stream Req)` | `@clientStream` | reads `request`, returns one answer | yes | yes |
-| Bidi stream | both `stream` | `@bidiStream` | reads `request`, yields answers | no (HTTP 505) | yes |
+| Unary | `rpc A(Req) returns (Res)` | `@unary` | Returns one message | Yes | Yes |
+| Server stream | `returns (stream Res)` | `@serverStream` | Async generator | Yes | Yes |
+| Client stream | `rpc A(stream Req)` | `@clientStream` | Reads `request`, returns one | Yes | Yes |
+| Bidi stream | Both `stream` | `@bidiStream` | Reads `request`, yields | No (HTTP 505) | Yes |
 
-Every handler gets one object: `request`, `context` (the Hono context) and `rpc` (ConnectRPC's `HandlerContext`). Declare only the fields you read.
+Declare only the `{ request, context, rpc }` fields you read. Boot fails if a method name is missing from the descriptor or its decorator disagrees with the `.proto`. Unimplemented `.proto` methods are allowed and answer `unimplemented`.
 
-A decorator of the wrong kind, or an RPC name the service does not declare, stops the application at startup and lists the declared names. A method of the service that no handler implements is allowed.
+## Handlers in one controller
 
-## Unary RPC handler
-
-```typescript
-@unary({ configs: { name: 'sayHello' } })
-async sayHello(opts: { request: SayHelloRequest; rpc: HandlerContext }) {
-  opts.rpc.responseHeader.set('x-greeter', 'v2');   // metadata, before the answer
-  opts.rpc.responseTrailer.set('x-cost', '3');      // trailers, after it
-
-  return create(SayHelloResponseSchema, { message: `Hello, ${opts.request.name}!` });
-}
-```
-
-Read request metadata with `rpc.requestHeader.get(name)`.
-
-## Server streaming RPC handler
-
-Write an async generator and `yield` each message. A handler that does not return an async iterable fails the call.
+Returning a non-iterable from `@serverStream` or `@bidiStream` fails with `internal`; throwing after yielding ends the stream with that [gRPC code](/guides/core-concepts/grpc/errors). Streams cap each message at `limits.maxMessageSize` (5 MiB default), not total message count, so bound memory yourself. Bidi needs the [native gRPC port](/guides/core-concepts/grpc/ports#turn-on-the-native-grpc-port).
 
 ```typescript
-@serverStream({ configs: { name: 'countDown' } })
-async *countDown(opts: { request: CountDownRequest; rpc: HandlerContext }) {
-  for (let value = opts.request.from; value > 0; value -= 1) {
-    opts.rpc.signal.throwIfAborted();
+import { create } from '@bufbuild/protobuf';
+import type { HandlerContext } from '@connectrpc/connect';
+import {
+  BaseGRPCController,
+  bidiStream,
+  clientStream,
+  controller,
+  ControllerTransports,
+  serverStream,
+  unary,
+} from '@venizia/ignis';
+import { getError, HTTP } from '@venizia/ignis-helpers';
+import {
+  CountDownResponseSchema,
+  GreeterService as GreeterDefinition,
+  SayHelloResponseSchema,
+  type CountDownRequest,
+  type SayHelloRequest,
+} from './generated/greeter/v1/greeter_pb';
 
-    yield create(CountDownResponseSchema, { value });
+const MAX_NAMES = 1_000;
+
+@controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterDefinition })
+export class GreeterController extends BaseGRPCController {
+  constructor() {
+    super({ scope: GreeterController.name });
+  }
+
+  override binding(): void {}
+
+  @unary({ configs: { name: 'sayHello' } })
+  async sayHello(opts: { request: SayHelloRequest; rpc: HandlerContext }) {
+    opts.rpc.responseHeader.set('x-greeter', 'v2');
+    opts.rpc.responseTrailer.set('x-cost', '3');
+
+    return create(SayHelloResponseSchema, { message: `Hello, ${opts.request.name}!` });
+  }
+
+  @serverStream({ configs: { name: 'countDown' } })
+  async *countDown(opts: { request: CountDownRequest; rpc: HandlerContext }) {
+    for (let value = opts.request.from; value > 0; value -= 1) {
+      opts.rpc.signal.throwIfAborted();
+
+      yield create(CountDownResponseSchema, { value });
+    }
+  }
+
+  @clientStream({ configs: { name: 'collect' } })
+  async collect(opts: { request: AsyncIterable<SayHelloRequest> }) {
+    const names: string[] = [];
+
+    for await (const message of opts.request) {
+      if (names.length >= MAX_NAMES) {
+        throw getError({
+          statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+          message: 'Too many messages in stream',
+        });
+      }
+
+      names.push(message.name);
+    }
+
+    return create(SayHelloResponseSchema, { message: names.join(', ') });
+  }
+
+  @bidiStream({ configs: { name: 'chat' } })
+  async *chat(opts: { request: AsyncIterable<SayHelloRequest> }) {
+    for await (const message of opts.request) {
+      yield create(SayHelloResponseSchema, { message: `Hello, ${message.name}` });
+    }
   }
 }
 ```
 
-An error thrown after the first message ends the stream with its [code](/guides/core-concepts/grpc/errors).
+> [!WARNING] Public streams keep the idle timeout
+> None of these methods sets `authenticate`, so each is public and subject to the 10-second `server.idleTimeout`. Authenticate long-lived streams or raise [`server.idleTimeout`](/guides/core-concepts/grpc/deadlines-and-timeouts#idle-timeout).
 
-## gRPC client stream handler
+## When a streaming client disconnects
 
-`request` is an async iterable. The handler sees each message as it arrives and returns one answer.
+On disconnect, deadline expiry, or [shutdown timeout](/guides/core-concepts/grpc/shutdown#what-ends-by-itself-at-shutdown):
 
-```typescript
-@clientStream({ configs: { name: 'collect' } })
-async collect(opts: { request: AsyncIterable<HelloRequest> }) {
-  const names: string[] = [];
+- `rpc.signal` aborts.
+- Client or bidi `opts.request` reads reject with a `ConnectError`.
+- Server-stream and bidi generators close (`return()`), running `finally` once unblocked.
+- A slow reader pauses the generator through backpressure until it resumes or disconnects.
 
-  for await (const message of opts.request) {
-    names.push(message.name);
-  }
-
-  return create(SayHelloResponseSchema, { message: names.join(', ') });
-}
-```
-
-A stream has no message count limit. Bound what you keep in memory, as you would for any upload.
-
-## gRPC bidi stream handler
-
-Read and answer in one generator. Bidi needs HTTP/2, so only the [native port](/guides/core-concepts/grpc/ports#turn-on-the-native-grpc-port) serves it.
-
-```typescript
-@bidiStream({ configs: { name: 'chat' } })
-async *chat(opts: { request: AsyncIterable<HelloRequest> }) {
-  for await (const message of opts.request) {
-    yield create(SayHelloResponseSchema, { message: `Hello, ${message.name}` });
-  }
-}
-```
-
-## When a streaming client leaves
-
-`rpc.signal` aborts and the generator is closed, so a `finally` in it runs. A reader that stops reading pauses the generator.
-
-The same happens at a deadline and at [shutdown](/guides/core-concepts/grpc/shutdown#what-ends-by-itself-at-shutdown). A read of a client stream rejects with a `ConnectError` once the signal aborts.
-
-A handler that waits on something else (a queue, a notification) is not interrupted by itself. Pass `rpc.signal` to that wait:
+External waits (queues, database calls, event subscriptions) are not cancelled automatically; forward `opts.rpc.signal`:
 
 ```typescript
 @serverStream({ configs: { name: 'watch' } })
 async *watch(opts: { request: WatchRequest; rpc: HandlerContext }) {
-  // your service stops waiting when the signal aborts
   for await (const event of this.eventService.watch({ signal: opts.rpc.signal })) {
     yield create(WatchResponseSchema, event);
   }
 }
 ```
-
-A stream that stays quiet can be cut by the idle timeout: see [deadlines and timeouts](/guides/core-concepts/grpc/deadlines-and-timeouts#idle-timeout).

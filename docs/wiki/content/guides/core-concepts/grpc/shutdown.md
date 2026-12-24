@@ -1,11 +1,11 @@
 ---
 title: gRPC graceful shutdown
-description: What happens to gRPC calls when an IGNIS application stops
+description: How application.stop() drains and aborts in-flight gRPC calls on both ports
 ---
 
 # gRPC graceful shutdown
 
-`application.stop()` lets running RPCs finish, then aborts their `rpc.signal`: after `server.shutdownTimeout` on the application port, after `native.shutdownTimeout` on the native one. The server takes no new request, the post-stop hooks run, the requests in flight end or are cut, and the datasources close. The native gRPC port closes in a post-stop hook, so it ends first. Install the signal handlers after `start()`:
+What happens to active RPCs when a deployment sends `SIGTERM`? `application.stop()` stops accepting new traffic, drains in-flight calls up to each port's shutdown timeout, aborts remaining `rpc.signal` instances, and closes datasources last. Install shutdown signal handlers right after `start()`:
 
 ```typescript
 await application.start();
@@ -14,80 +14,62 @@ application.installShutdownSignals();
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `server.shutdownTimeout` | `{ value: 15, unit: DurationUnits.SECOND }` | time requests on the application port get to finish: REST, streams, Connect and gRPC-Web, WebSockets |
-| `native.shutdownTimeout` | `{ value: 10, unit: DurationUnits.SECOND }` | time RPCs on the native gRPC port get to finish |
-| `installShutdownSignals` `timeout` | see below (26 seconds) | after it, the process exits with code 1 |
+| `server.shutdownTimeout` | `{ value: 15, unit: DurationUnits.SECOND }` | Application-port drain window; connections cut 1 s later (`16` s default) |
+| `native.shutdownTimeout` | `{ value: 10, unit: DurationUnits.SECOND }` | Native gRPC port drain window |
+| `installShutdownSignals` `timeout` | `26` seconds (computed) | Forced process exit with code `1` |
 
-Set `server.shutdownTimeout` so that the forced exit comes before the grace period of your deployment ends:
+In multi-replica deployments, each replica drains independently on its own `SIGTERM`. Size your orchestrator's termination grace period above the forced-exit timeout so pods are not killed mid-drain.
 
-```typescript
-// configs of the application: a request may take 60 s to finish; give the deployment more than 71 s
-server: { shutdownTimeout: { value: 60, unit: DurationUnits.SECOND } },
-```
+## Native gRPC port shutdown
 
-## Shutdown of the native gRPC port
+The native port starts after `Bun.serve` (failing `start()` if the port is busy) and stops in a post-stop hook before datasources close:
 
-1. Stops accepting connections and asks open ones to finish (HTTP/2 GOAWAY).
-2. Waits up to `native.shutdownTimeout`.
-3. Aborts `rpc.signal` of calls still running; their clients read `unavailable`.
-4. About a second later, destroys what remains.
+1. Stops accepting connections and sends HTTP/2 `GOAWAY` to open sessions.
+2. Waits up to `native.shutdownTimeout` (`10` s default) for active sessions to drain.
+3. Aborts `rpc.signal` on remaining calls; clients read `unavailable`.
+4. Waits 1 second, then destroys remaining sessions and raw TCP sockets (including incomplete TLS handshakes).
 
-## Shutdown of the application port
+## Application port shutdown
 
-Connect and gRPC-Web calls are ordinary requests, and the server waits for the requests in flight, up to [the limit](#the-limit-of-the-application-port).
-
-1. The server stops taking requests as `stop()` starts, and the timeout counts from there, whatever your post-stop hooks do meanwhile.
-2. An RPC that ends in time answers as usual.
-3. After `server.shutdownTimeout`, `rpc.signal` of the RPCs still running aborts. A handler that stops on it answers `unavailable`.
+`Bun.serve` stops accepting requests as soon as `stop()` starts, and `server.shutdownTimeout` counts from that moment regardless of post-stop hooks. Calls finishing in time answer normally; at `server.shutdownTimeout`, IGNIS aborts `rpc.signal` on running RPCs so handlers honoring it answer `unavailable`.
 
 ## What ends by itself at shutdown
 
-These end on both ports when `rpc.signal` aborts, and the client reads `unavailable`:
+When `rpc.signal` aborts on either port, these end automatically with `unavailable`:
 
-| Handler | What happens |
+| Handler behavior | Automatic outcome |
 |---|---|
-| reads a client stream (`for await` over `request`) | the read rejects, even while the client is quiet |
-| streams its answer (server stream, bidi) | the answer ends, and the generator's `finally` runs once it is free |
+| Iterating client or bidi `opts.request` | Next read rejects with `ConnectError` (`unavailable`), even while the client is quiet |
+| Yielding server or bidi response stream | Stream ends and the generator's `finally` runs once unblocked |
 
-A client stream handler may catch the rejection and still answer. A streaming answer cannot send a last message after the signal aborted.
-
-Anything else the handler waits on is yours to stop, with `rpc.signal`.
+A client-stream handler may catch the rejection and still reply; a response stream cannot send another message after abort. Forward `opts.rpc.signal` to any external wait.
 
 ## The limit of the application port
 
-A second after `server.shutdownTimeout`, counted from the start of `stop()`, or when the post-stop hooks end if that is later, every connection still open on the application port is closed, so a handler that never ends cannot hold it. This covers a unary handler that ignores `rpc.signal`, a server stream that has not returned its iterable, an authentication strategy that does not answer, and **REST requests**, which have no signal. Their clients see the connection fail, and the handler's code may keep running while the datasources close.
+One second after `server.shutdownTimeout` (`16` s by default), or once post-stop hooks finish if later, `Bun.serve` forcibly closes every remaining connection. This cuts unary handlers ignoring `rpc.signal`, server streams that never returned an iterable, stuck auth strategies, and REST requests. Clients see a connection failure, and code ignoring `rpc.signal` may keep running while datasources close.
 
-The limit is `server.shutdownTimeout` plus one second: 16 seconds unless you set it. A WebSocket still open then is closed with code `1001` (going away).
+> [!WARNING] Never throw inside an abort listener
+> An `abort` listener on `rpc.signal` runs on cancellation and shutdown outside IGNIS's try/catch; throwing triggers an uncaught exception in Bun and can terminate the process.
 
-A streaming client, such as one reading server-sent events, is cut at the limit like any request: it has to reconnect, which also covers a deployment.
+## End long-lived streams early
 
-An `abort` listener you add to `rpc.signal` must not throw: it also runs when a client cancels, and IGNIS cannot catch its error. Bun raises it as an `uncaughtException`, which ends the process unless something handles it. The winston logger logs it and then ends the process too.
-
-## End long-lived streams at shutdown
-
-To be told as `stop()` starts, inject the [application shutdown signal](/guides/core-concepts/application/#the-shutdown-signal-end-long-requests-before-they-are-cut). It aborts no call: the controller's `shutdownTimeoutSignal` is the one that aborts `rpc.signal`, at the timeout.
-
-A stream ends by itself after the timeout. To end it at once instead, register a post-stop hook in `preConfigure()`. Hooks run one after another in the order registered, so yours runs before the one that closes the native port.
+Inject `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL` (which aborts no RPC call itself; only `shutdownTimeoutSignal` aborts `rpc.signal` at the timeout) or register a post-stop hook in `preConfigure()` (hooks run in registration order, ahead of the native port's stop hook):
 
 ```typescript
-override preConfigure() {
-  this.registerPostStopHook({
-    identifier: 'notes.watchers.close',
-    hook: () => this.watcher.close(),   // make every watch stream return
-  });
-}
-```
+import { Code, ConnectError } from '@connectrpc/connect';
 
-In the stream handler, answer `unavailable` when your service closes, so clients retry:
+// inside preConfigure()
+this.registerPostStopHook({
+  identifier: 'notes.watchers.close',
+  hook: () => {
+    return this.watcher.close();
+  },
+});
 
-```typescript
+// inside the stream handler when the watcher closes
 throw new ConnectError('The server is shutting down', Code.Unavailable);
 ```
 
-Left unset, the signal `timeout` is the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, plus 1 s, plus `dataSourceCloseTimeout` (10 s by default): 26 s unless you set them. It counts the close of one datasource and none of your own post-stop hooks: set `timeout` higher when those need more. The default is read when the signal arrives, so you may install before the application has booted; a `timeout` that is not above the cut is warned about then.
+Returning `Code.Unavailable` signals clients to retry another replica.
 
-Give the container [a grace period](/guides/core-concepts/application/#the-grace-period-of-a-container) longer than the forced exit.
-
-## Start order of the native port
-
-The native port starts after the HTTP server. A port already in use makes `start()` fail.
+Left unset, `installShutdownSignals` computes `timeout` as `max(server.shutdownTimeout, native.shutdownTimeout) + 1 s + dataSourceCloseTimeout` (`15 + 1 + 10 = 26 s` default), which counts one datasource close and **none** of your custom post-stop hooks. Raise `timeout` when hooks or multiple datasources need more time; IGNIS warns if a custom `timeout` is not above the connection-cut limit. See [Application lifecycle](/guides/core-concepts/application/) for container grace periods.

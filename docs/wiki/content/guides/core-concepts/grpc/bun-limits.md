@@ -1,45 +1,44 @@
 ---
 title: Bun limits for gRPC
-description: Behaviour of Bun that shapes gRPC services in IGNIS, including quiet streams cut by the idle timeout
+description: Bun runtime behaviors that affect gRPC streams and HTTP/2 in IGNIS
 ---
 
 # Bun limits for gRPC
 
-The application port is `Bun.serve`. These limits come from Bun, not from your handlers.
+Why might a healthy public server stream disconnect after a few seconds on the application port? The application port runs on `Bun.serve` (Bun 1.5 or later required), which enforces runtime constraints below your handlers.
 
-| Limit | Work around it |
+| Bun limit | Mitigation |
 |---|---|
-| A quiet or short-idle server stream is cut | [raise the timeout or authenticate](#quiet-server-streams-are-cut) |
-| No response trailers | [native gRPC port](/guides/core-concepts/grpc/ports) |
-| HTTP/1.1 only, so no bidi | native gRPC port |
-| Idle timeout at most 255 s | authenticate longer-quiet calls |
-| Request body at most `maxRequestBodySize` (128 MiB) | raise the setting, or split the upload |
-| `stop()` cannot cut one request alone | [pass `rpc.signal` to what a handler waits on](/guides/core-concepts/grpc/shutdown#the-limit-of-the-application-port) |
+| Quiet or short-idle public server streams are cut | [Raise `idleTimeout` or authenticate](#quiet-server-streams-are-cut) |
+| No HTTP/2 or response trailers (no native gRPC or bidi) | Use the [native gRPC port](/guides/core-concepts/grpc/ports) |
+| `idleTimeout` capped at `255` s | Authenticate long-quiet calls (or set `0` to disable) |
+| Request body capped at `maxRequestBodySize` (128 MiB default) | Raise `server.maxRequestBodySize` or split uploads |
+| `stop()` cannot cancel one HTTP request alone | Pass `rpc.signal` ([shutdown limit](/guides/core-concepts/grpc/shutdown#the-limit-of-the-application-port)) |
 
 ## Quiet server streams are cut
 
-On the application port, a server stream of a **public** method can be cut by `Bun.serve`'s `idleTimeout` ([issue #1522](https://github.com/VENIZIA-AI/ignis/issues/1522), reported to Bun as [oven-sh/bun#49702](https://github.com/oven-sh/bun/issues/49702)):
+On the application port, `Bun.serve`'s `idleTimeout` checks idleness on a coarse timer (every few seconds) and can cut **public** server streams even while they send:
 
-| `idleTimeout` | Public server stream |
+| `server.idleTimeout` | Public server stream |
 |---|---|
-| 1 to 4 seconds | cut after about 4 seconds, even while it sends |
-| 5 seconds or more, quiet gaps well under the timeout | runs |
-| quiet gap within about 4 seconds of the timeout, or longer | can be cut |
+| `1` to `4` seconds | Cut after about 4 seconds, even while sending |
+| `5` seconds or more, quiet gaps well under timeout | Runs normally |
+| Quiet gap within ~4 seconds of timeout, or longer | Can be cut |
 
-The cut behaves as if Bun checks idleness only every few seconds. A stream with gaps exactly 4 seconds under the timeout was cut in some runs and survived in others.
+For a public server stream, either:
 
-For a public stream, do one of these:
-
-- Set `idleTimeout` to at least 5 seconds **and** more than 4 seconds above the longest quiet gap. With the default of 10, keep gaps under 6 seconds.
-- Add [authentication](/guides/core-concepts/grpc/authentication): a call that passes it has the timeout lifted.
+- Set `server.idleTimeout` to at least **5 seconds** and more than **4 seconds above** your longest quiet gap (with the default of 10 s, keep gaps under 6 s).
+- Add [authentication](/guides/core-concepts/grpc/authentication), which lifts the idle timeout for the call.
 
 ```typescript
-// longest quiet gap 8 s: 13 or more
-config: { server: { idleTimeout: { value: 20, unit: DurationUnits.SECOND } } }
+import { DurationUnits } from '@venizia/ignis-helpers';
+
+// application config: for an 8 s longest quiet gap, set 13 s or more
+const server = { idleTimeout: { value: 20, unit: DurationUnits.SECOND } };
 ```
 
-The native gRPC port is not affected by the first row: a stream that keeps sending stays open.
+The native gRPC port (`node:http2`) is unaffected by the 1 to 4 second cut while sending.
 
-## Native gRPC on node:http2 in Bun
+## Native gRPC on Bun's `node:http2`
 
-The native port uses Bun's `node:http2`, which is younger than Node's. Load test before you put heavy traffic on this port.
+The native port uses Bun's `node:http2` implementation, which is younger than Node's. Load-test your concurrency and streaming patterns before putting heavy traffic on it.

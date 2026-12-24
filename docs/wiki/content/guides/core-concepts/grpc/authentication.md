@@ -1,14 +1,17 @@
 ---
 title: gRPC auth - authentication and authorization
-description: Protect a gRPC method with authenticate and authorize, and send the token from a client
+description: Protect gRPC methods with authenticate and authorize, and send tokens from a client
 ---
 
-# gRPC auth
+# gRPC authentication and authorization
 
-gRPC auth in IGNIS is `authenticate` and `authorize`. A gRPC method takes the same `authenticate` and `authorize` settings as a REST route. A method with neither is public: leave `authenticate` out to say so. An `authenticate` that names no strategy stops the boot.
+How do you lock down a gRPC method so only signed-in, authorized callers reach your handler? RPCs take the same `authenticate` and `authorize` settings as REST routes, enforced identically on both ports.
 
 ```typescript
+import { create } from '@bufbuild/protobuf';
+import { Code, ConnectError } from '@connectrpc/connect';
 import { Authentication, unary } from '@venizia/ignis';
+import { GetNoteResponseSchema, type GetNoteRequest } from './generated/notes/v1/notes_pb';
 
 @unary({
   configs: {
@@ -18,15 +21,24 @@ import { Authentication, unary } from '@venizia/ignis';
   },
 })
 async getNote(opts: { request: GetNoteRequest }) {
-  // runs only for a signed-in caller who may read notes
+  const note = await this.noteService.findById({ id: opts.request.id });
+
+  if (!note) {
+    throw new ConnectError('Note not found', Code.NotFound);
+  }
+
+  return create(GetNoteResponseSchema, {
+    note: { id: note.id, title: note.title, body: note.body },
+  });
 }
 ```
 
-Both ports run the same checks.
+> [!WARNING] Public by default and authenticate-only scope
+> Omitting `authenticate` leaves the RPC public. Setting `authenticate` with no strategy stops boot. `authorize: { action: 'read', resource: 'Note' }` checks resource-level permission (not per-record ownership), and using `authenticate` without `authorize` (or row-level scoping) lets **any signed-in user reach every record**.
 
 ## Register the authentication strategy
 
-Authentication is the ordinary IGNIS [authentication component](/extensions/components/authentication/). Configure it in `preConfigure()`:
+Configure the [authentication component](/extensions/components/authentication/) in `preConfigure()` and register the strategy class:
 
 ```typescript
 import {
@@ -39,13 +51,15 @@ import {
 } from '@venizia/ignis';
 import { AppEnvs } from '@venizia/ignis-helpers';
 
-// in preConfigure()
+// inside preConfigure()
 this.bind({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
   standard: JOSEStandards.JWS,
   options: {
     jwtSecret: AppEnvs.getRequired('APP_ENV_JWT_SECRET'),
     claims: { issuer: 'notes', audience: 'notes' },
-    getTokenExpiresFn: () => 3_600,
+    getTokenExpiresFn: () => {
+      return 3_600;
+    },
   },
 });
 this.component(AuthenticateComponent);
@@ -56,71 +70,51 @@ AuthenticationStrategyRegistry.getInstance().register({
 });
 ```
 
-A strategy name no one registered is logged as an error at startup, and calls that rely on it cannot sign in.
+An unregistered strategy name logs an error at startup, and calls relying on it fail (`unauthenticated` in `any` mode; `internal` in `all` mode).
 
-## Require a permission on an RPC
+## Require permissions
 
-`authorize` runs after `authenticate` and needs the signed-in user, so declare both. Set up an enforcer with the [authorization component](/extensions/components/authorization/).
-
-```typescript
-authorize: [
-  { action: 'read', resource: 'Note' },
-  { action: 'read', resource: 'Attachment' },
-]
-```
-
-With an array, every spec must allow.
-
-## authenticate options for gRPC methods
+`authorize` runs after `authenticate` via the [authorization component](/extensions/components/authorization/). Pass one spec or an array (every spec must allow):
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `authenticate.strategies` | `string[]` | none | Strategy names. At least one when `authenticate` is set |
-| `authenticate.mode` | `'any' \| 'all'` | `'any'` | One strategy must succeed, or all of them |
-| `authorize` | spec or spec[] | none | Permissions checked after authentication |
+| `authenticate.strategies` | `string[]` | required (when `authenticate` is set) | Strategy names; empty stops boot |
+| `authenticate.mode` | `TAuthMode` | `AuthenticationModes.ANY` (`'any'`) | One strategy (`ANY`) or every strategy (`ALL`) |
+| `authorize` | `IAuthorizationSpec \| IAuthorizationSpec[]` | none | Permission check(s) run after authentication |
 
 ## Send a token from a gRPC client
 
-The strategy reads request headers, which gRPC calls metadata. A client interceptor sets them on every call.
+Strategies read request headers (gRPC metadata). Attach the bearer token in a client interceptor (or `-H "authorization: Bearer $TOKEN"` with `grpcurl`):
 
 ```typescript
 import { createClient, type Interceptor } from '@connectrpc/connect';
 import { createGrpcTransport } from '@connectrpc/connect-node';
+import { AppEnvs } from '@venizia/ignis-helpers';
 import { NotesService } from './generated/notes/v1/notes_pb';
 
-const bearer =
-  (opts: { token: string }): Interceptor =>
-  (next) =>
-  (request) => {
-    request.header.set('authorization', `Bearer ${opts.token}`);
+const bearer = (opts: { token: string }): Interceptor => {
+  return (next) => {
+    return (request) => {
+      request.header.set('authorization', `Bearer ${opts.token}`);
 
-    return next(request);
+      return next(request);
+    };
   };
+};
 
 const client = createClient(
   NotesService,
   createGrpcTransport({
     baseUrl: 'http://127.0.0.1:50051',
-    interceptors: [bearer({ token })],
+    interceptors: [bearer({ token: AppEnvs.getRequired('APP_ENV_API_TOKEN') })],
   }),
 );
 ```
 
-With `grpcurl`, use `-H "authorization: Bearer $TOKEN"`.
-
-## What a refused call looks like
-
-| Case | gRPC code |
-|---|---|
-| Missing or wrong credentials | `unauthenticated` |
-| Signed in, not allowed | `permission_denied` |
-
-The handler does not run. On a client stream and a bidi call the refusal arrives before the first message is read.
+Missing or invalid credentials answer `unauthenticated`; denied permissions answer `permission_denied`. In both cases the handler never runs, and client-streaming or bidi calls are refused before the first message is read.
 
 ## Server interceptors run before authentication
 
-ConnectRPC interceptors from the [component options](/guides/core-concepts/grpc/configuration#component-options) wrap the whole call, `authenticate` and `authorize` included. Use them for logging and metrics. Do not read the signed-in user in an interceptor before `next()`.
+ConnectRPC interceptors from [component options](/guides/core-concepts/grpc/configuration#component-options) wrap the whole call, including `authenticate` and `authorize`. Use them for logging and metrics; do not read the signed-in user before `await next()`.
 
-Every authentication and authorization middleware runs before the handler starts. Code after `await next()` in such a middleware does not wrap the handler.
-
-An authenticated call also has no [idle timeout](/guides/core-concepts/grpc/deadlines-and-timeouts#idle-timeout) while it runs.
+All auth middlewares complete before the handler starts, so code after `await next()` in an auth middleware does not wrap the handler. A call that passes auth also has its [idle timeout](/guides/core-concepts/grpc/deadlines-and-timeouts#idle-timeout) lifted while it runs.
