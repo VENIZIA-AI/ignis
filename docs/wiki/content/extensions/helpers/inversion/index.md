@@ -1,194 +1,141 @@
 ---
 title: Inversion (DI)
-description: Standalone IoC container with decorator-based injection and a fluent binding API
+description: Standalone IoC container with decorator-based injection, typed binding keys, and singleton or transient scoping
 difficulty: intermediate
 ---
 
 # Inversion (DI)
 
-`@venizia/ignis-inversion` is the standalone IoC container - decorator-based injection, a fluent binding API, and singleton/transient scoping - that every other IGNIS package builds on.
+What happens when twenty classes wire their own collaborators with `new`, and you need to share one database pool across the app or swap a collaborator in tests?
+
+A dependency injection container works like a hotel concierge desk. Instead of every guest tracking down a driver or chef themselves, each guest states what they need by class or ticket, and the desk hands back the right one - fresh each time or shared for the whole stay. Without it, a single wiring change ripples through every constructor.
+
+`@venizia/ignis-inversion` is the standalone IoC container behind IGNIS. Use it directly in libraries, standalone scripts, or custom providers; inside a full `@venizia/ignis` app, `app.service()`, `app.controller()`, and `@repository` register these bindings for you.
 
 ## In one example
 
-The smallest real use: bind a class with constructor injection, then resolve it through the container.
-
 ```typescript
-import { Container, inject, BindingScopes, BindingKey } from '@venizia/ignis-inversion';
+import { BindingKey, BindingScopes, Container, inject } from '@venizia/ignis-inversion';
+import type { TBindingKeyValue } from '@venizia/ignis-inversion';
+
+const APP_NAME = BindingKey.build<string>({ namespace: 'config', key: 'appName' });
 
 class UserService {
-  constructor(@inject({ key: BindingKey.build<string>({ key: 'config.appName' }) }) private appName: string) {}
+  constructor(
+    @inject({ key: APP_NAME })
+    readonly appName: TBindingKeyValue<typeof APP_NAME>,
+  ) {}
 }
+
+const USER_SERVICE = BindingKey.build<UserService>({ namespace: 'services', key: 'UserService' });
 
 const container = new Container({ scope: 'MyApp' });
+container.bind({ key: APP_NAME }).toValue('BillingAPI');
+container.bind({ key: USER_SERVICE }).toClass(UserService).setScope(BindingScopes.SINGLETON);
 
-container.bind({ key: BindingKey.build<string>({ key: 'config.appName' }) }).toValue('MyApp');
-container.bind({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) })
-  .toClass(UserService)
-  .setScope(BindingScopes.SINGLETON);
-
-const userService = container.get({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) });
+const userService = container.get({ key: USER_SERVICE });
 ```
 
-A class needs no decorator to be bindable. The binding is always created explicitly with `container.bind()`, and its scope is set via `setScope()`.
+Classes need no class decorator to be bindable. A dotted key such as `'services.UserService'` automatically tags the binding with its first segment (`'services'`).
 
-The framework layer (`@venizia/ignis`) creates these bindings for you - for controllers, services, and repositories - via `app.controller()` / `app.service()` / `@repository`.
+## Bindings, scopes, and resolution rules
 
-## How it works
-
-- **A binding resolves one of three ways.** All `Binding` setters return `this`, so calls chain.
-
-  | Resolver | Behavior |
-  |---|---|
-  | `toClass` | Container instantiates the class with full DI |
-  | `toValue` | Returns the value as-is |
-  | `toProvider` | Calls a factory function, or an `IProvider` class |
-
-- **Instantiation is two-phase.** `container.resolve(cls)` and `container.instantiate(cls)` are the same method - `resolve` is an alias.
-
-  | Phase | What happens |
-  |---|---|
-  | 1. Constructor injection | Reads `@inject` metadata by parameter index, passes resolved values as constructor args |
-  | 2. Property injection | Assigns each `@inject`-decorated property on the built instance |
-
-- **Every constructor parameter must carry `@inject`.** The metadata array is index-keyed - an undecorated parameter leaves a hole the container has no way to fill. `instantiate()` refuses the class by name and parameter index rather than passing `undefined`.
-- **Namespaces auto-tag bindings.** A key like `services.UserService` tags the binding `services` automatically. `setTags()` adds more. `findByTag()` queries by tag, with an `exclude` list.
-- **Keys** are made by `BindingKey.build<T>({ namespace?, key })`, which joins namespace and key into a dotted string and names the type of the value bound under it (see [Typed keys](#typed-keys)). `bind`, `get`, `gets`, `getBinding`, `isBound`, `unbind` and `@inject({ key })` take only a key made by `build`: a raw string, a template literal, a symbol or a `{ namespace, key }` object does not compile.
-- **`@inject` names a dependency by key or by class.** `@inject({ key: 'repositories.UserRepository' })` and `@inject({ target: UserRepository })` both work. They are the two arms of a union, so you pass one or the other, never both.
-
-**Scopes**
+| Resolver | Behavior |
+|---|---|
+| `toClass(Cls)` | Instantiates `Cls` with constructor and property injection |
+| `toValue(val)` | Returns `val` directly |
+| `toProvider(fn \| ProviderClass)` | Calls `(container) => value` or instantiates an `IProvider` class and calls `.value(container)` |
 
 | Scope | Constant | Behavior |
-|-------|----------|----------|
+|---|---|---|
 | Transient | `BindingScopes.TRANSIENT` | New instance on every resolution (default) |
-| Singleton | `BindingScopes.SINGLETON` | Cached on the `Binding` after first resolution |
+| Singleton | `BindingScopes.SINGLETON` | Caches the first result on the `Binding` (including `null`, `undefined`, and rejected promises) |
 
-The cache holds any value, `null` and `undefined` included. A rejected promise stays cached until `clear()`.
+> [!IMPORTANT] Default scope is transient and singleton cache lives on the Binding
+> Omitting `setScope()` builds a new instance on every `get()`. With `BindingScopes.SINGLETON`, the cache lives on the `Binding` instance rather than the container: rebinding a key creates a fresh `Binding`, and holding an old `Binding` reference keeps its own cache even after `container.clear()` or `container.reset()`.
 
-> [!IMPORTANT]
-> Singleton caching lives on the `Binding` object, not the container. Rebinding a key creates a fresh `Binding` with its own cache. If you hold onto an old `Binding` reference, its cache stays independent of `container.clear()`/`reset()` calls made against the new `Binding` registered under the same key.
+- **Undecorated constructor holes throw, trailing ones do not.** Every constructor parameter before or between `@inject` parameters must carry `@inject`, or `instantiate()` throws naming the class and parameter index. Any undecorated parameter after the last `@inject` parameter is not checked and silently receives `undefined`. A parameter **after** the last `@inject` one is not checked: it silently receives `undefined`.
+- **Property injection requires the container.** Plain `new MyClass()` skips `@inject` properties and leaves them `undefined`; use `container.get()`, `container.resolve(MyClass)`, or `container.instantiate(MyClass)`.
+- **Circular dependencies throw.** Synchronous cycles throw `Circular dependency | ...`; tracking activates once 64 resolutions are nested, so the stack trace is deep and the printed key chain starts at depth 65. Cycles across `await` are not detected.
 
-Property-injected classes only get their `@inject` properties populated when built through the container - `container.resolve()` or `instantiate()`. A plain `new MyClass()` leaves them `undefined`.
+## Injecting by class or by key
 
-The [Full reference](/extensions/helpers/inversion/reference) covers `MetadataRegistry`, `gets()`, key formats, `IProvider`, and every error message in detail.
-
-## Common tasks
-
-### Bind a class with constructor injection
+`@inject` accepts either a class (`target`) or a typed key (`key`), never both. Prefer `target` for registered artifacts so key renames never touch consumer files.
 
 ```typescript
+import { BindingKey, Container, inject, metadataRegistry } from '@venizia/ignis-inversion';
+
+class OrderRepository {}
+class AuditLogger {}
+
 class OrderService {
   constructor(
-    @inject({ key: BindingKey.build<OrderRepository>({ key: 'repositories.OrderRepository' }) }) private orderRepository: OrderRepository,
-    @inject({ key: BindingKey.build<Logger>({ key: 'services.Logger' }), isOptional: true }) private logger?: Logger,
+    @inject({ target: OrderRepository })
+    readonly orderRepository: OrderRepository,
+    @inject({ target: AuditLogger, isOptional: true })
+    readonly auditLogger?: AuditLogger,
   ) {}
 }
+
+const ORDER_REPO = BindingKey.build<OrderRepository>({ namespace: 'repositories', key: 'OrderRepository' });
+const ORDER_SERVICE = BindingKey.build<OrderService>({ namespace: 'services', key: 'OrderService' });
+
+const container = new Container({ scope: 'Orders' });
+metadataRegistry.setBindingKey({ target: OrderRepository, key: ORDER_REPO });
+container.bind({ key: ORDER_REPO }).toClass(OrderRepository);
+container.bind({ key: ORDER_SERVICE }).toClass(OrderService);
+
+const repo = container.get({ target: OrderRepository });
+const service = container.get({ key: ORDER_SERVICE });
 ```
 
-### Bind a class by naming the class
+When a circular import leaves a class `undefined` at decoration time, pass a deferred function: `@inject({ target: () => { return OrderRepository; } })`.
 
-Pass `target` instead of `key`. The container reads the key off the class at resolve time, from the key its registration recorded. A key rename then never reaches this file.
+`isOptional: true` returns `undefined` instead of throwing when a key is unbound or a `target` class is unregistered. Batch `container.gets()` ignores per-entry `isOptional: false` and resolves every slot as optional (`T | undefined`).
+
+## Typed keys
+
+`BindingKey.build<T>({ namespace?, key })` returns a dotted string branded with value type `T` at compile time. Container methods and `@inject({ key })` accept only keys built this way: raw strings fail at compile time only (`assertKey` accepts any string at runtime), while non-strings such as symbols and `{ namespace, key }` objects fail at runtime too.
 
 ```typescript
-class OrderService {
-  constructor(
-    @inject({ target: OrderRepository }) private orderRepository: OrderRepository,
-  ) {}
+import { BindingKey, Container, inject } from '@venizia/ignis-inversion';
+import type { TBindingKeyValue } from '@venizia/ignis-inversion';
+
+interface IMailer {
+  send(opts: { to: string }): void;
 }
-```
 
-The class has to be a registered artifact. If it is not, the container throws and names it. A circular import that leaves the class reference `undefined` is caught earlier still, at decoration time.
-
-### Bind a value or a provider
-
-```typescript
-container.bind({ key: BindingKey.build<string>({ key: 'APP_NAME' }) }).toValue('MyApp');
-
-container.bind({ key: BindingKey.build<DatabaseConnection>({ key: 'db.connection' }) })
-  .toProvider((container) => {
-    const config = container.get({ key: BindingKey.build<Config>({ key: 'config.database' }) });
-    return new DatabaseConnection(config);
-  });
-```
-
-### Set the scope
-
-```typescript
-container.bind({ key: BindingKey.build<CacheService>({ key: 'services.CacheService' }) })
-  .toClass(CacheService)
-  .setScope(BindingScopes.SINGLETON); // default is TRANSIENT if omitted
-```
-
-### Inject into a property instead of the constructor
-
-```typescript
-class UserService {
-  @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) })
-  private userRepository: UserRepository;
+class ConsoleMailer implements IMailer {
+  send(opts: { to: string }): void {
+    console.log(opts.to);
+  }
 }
-```
-
-### Resolve an optional dependency
-
-`isOptional: true` returns `undefined` instead of throwing when the key is unbound - on the constructor, on a property, and via `container.get()`. With the `{ target }` form, an optional class that was never registered also resolves to `undefined`.
-
-A dependency cycle throws with its path - `Circular dependency | services.A -> services.B -> services.A` - instead of overflowing the stack. A cycle that passes through an `await` is not detected. `gets()` resolves several keys at once, always treating each as optional.
-
-```typescript
-const maybeService = container.get({ key: BindingKey.build<MyService>({ key: 'services.Optional' }), isOptional: true });
-```
-
-### Typed keys
-
-A key can name the type of the value bound under it. `get`, `bind`, `getBinding` and `gets` read it from the key, so there is no generic to repeat and a wrong value does not compile.
-
-```typescript
-import { BindingKey } from '@venizia/ignis-inversion';
 
 const MAILER = BindingKey.build<IMailer>({ namespace: 'services', key: 'Mailer' });
 
-container.bind({ key: MAILER }).toValue(mailer); // checked against IMailer
-const resolved = container.get({ key: MAILER }); // IMailer, no generic
-```
-
-`build` needs its type argument: `build<unknown>` is the explicit form for a key with no common value type (one built from a runtime name). A generic you pass to `get` or `bind` is checked against the key: a type that is a subtype or a supertype of the key's type is accepted, an unrelated one (`get<number>({ key: MAILER })`) does not compile. The type exists at compile time only; a key is the plain string at run time.
-
-In generic code, where `T` is not known yet, build the key for `unknown` and return it as `TBindingKey<T>`: `BindingKey.build<T>` with a type parameter does not compile, and the brand is bivariant so the return is accepted.
-
-A key that is not one typed key - a union such as `cond ? MAILER : LABEL`, or a variable typed `TBindingKey` - resolves to `unknown`. It takes no generic: `get<IMailer>({ key })` on it does not compile. Narrow the key first, or cast the result.
-
-`TBindingKeyValue<typeof MAILER>` names the type, for an annotation that should follow the key. Use it on an `@inject` parameter, because nothing else checks that one:
-
-```typescript
 class Notifier {
   constructor(
     @inject({ key: MAILER })
-    private mailer: TBindingKeyValue<typeof MAILER>,
+    readonly mailer: TBindingKeyValue<typeof MAILER>,
   ) {}
 }
+
+const container = new Container({ scope: 'Mail' });
+container.bind({ key: MAILER }).toValue(new ConsoleMailer());
+
+const mailer = container.get({ key: MAILER });
+const notifier = container.resolve(Notifier);
 ```
 
-> [!WARNING]
-> `@inject` is not checked against the type it decorates. A parameter decorator is handed no parameter type, and checking a property would reject every `protected` or `private` field. Resolve with `container.get({ key })` where the type matters, and annotate injected parameters with `TBindingKeyValue`.
+- **Type argument is required.** Omitting `<T>` fails to compile; pass `BindingKey.build<unknown>({ ... })` when a key has no single value type.
+- **Generic code.** Where `T` is not yet concrete, build with `BindingKey.build<unknown>({ ... })` and return `TBindingKey<T>` (the brand is bivariant).
+- **Union or untyped keys.** A key union or bare `TBindingKey` resolves to `unknown`; narrow the key before calling `get`.
 
-### Instantiate a class without registering it
-
-```typescript
-const instance = container.resolve<MyClass>(MyClass); // full DI, not bound to a key
-```
+> [!WARNING] Decorator parameters are not type-checked against typed keys
+> Parameter decorators receive no parameter type from TypeScript, so `@inject({ key: MAILER })` cannot verify the parameter matches `IMailer`. Annotate key-injected parameters and properties with `TBindingKeyValue<typeof KEY>`, or resolve via `container.get({ key })`.
 
 ## See also
 
-- [Full reference](/extensions/helpers/inversion/reference) - every method, `MetadataRegistry`, error message, and edge case
-- [Dependency Injection Guide](/guides/core-concepts/dependency-injection) - DI fundamentals in the framework layer
+- [Inversion Reference](/extensions/helpers/inversion/reference) - full `Container`, `Binding`, `MetadataRegistry`, `BindingVerifier`, and errors
+- [Dependency Injection Guide](/guides/core-concepts/dependency-injection) - DI in full `@venizia/ignis` apps
 - [Application](/guides/core-concepts/application/) - `Application` extends `Container`
-- [Dependency Injection API](/references/base/dependency-injection) - the framework-layer DI reference
-- [Helpers Overview](/extensions/helpers/) - all available helpers
-- [Architectural Patterns](/best-practices/architectural-patterns) - DI patterns
-
-**Files:**
-
-- [`packages/inversion/src/modules/container/container.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/container.ts) - `Container`, two-phase `instantiate()`
-- [`packages/inversion/src/modules/container/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/base.ts) - `BaseContainer`, binding storage
-- [`packages/inversion/src/modules/binding/binding.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/binding/binding.ts) - `Binding`
-- [`packages/inversion/src/modules/metadata/injectors.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/metadata/injectors.ts) - `@inject`
-- [`packages/inversion/src/modules/registry/registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/registry/registry.ts) - `MetadataRegistry`

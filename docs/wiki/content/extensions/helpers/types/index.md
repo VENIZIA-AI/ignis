@@ -1,141 +1,90 @@
 ---
 title: Types
-description: Shared utility types, resolver functions, and constant classes exported from @venizia/ignis-helpers
+description: Shared utility types, lazy-value resolvers, const classes, and protocol constants from @venizia/ignis-helpers
 difficulty: beginner
 ---
 
 # Types
 
-`@venizia/ignis-helpers` exports the utility types, lazy-value resolvers, and constant classes (`HTTP`, `GRPC`, `RuntimeModules`, ...) that the rest of the IGNIS stack builds on.
+Services, controllers, and helpers all need nullable types, sync-or-async callbacks, lazy options, and protocol constants. **Where do those shared primitives live so packages never drift into incompatible local aliases?**
 
-## In one example
+Think of `@venizia/ignis-helpers` common exports as the stack's shared dictionary: import them from `@venizia/ignis-helpers` or `@venizia/ignis-helpers/common`. This page introduces the daily patterns; see the [Full reference](/extensions/helpers/types/reference) for every exported type, resolver, and constant table (`GRPC`, `MIMETypes`, `DurationUnits`, `Redact`, and full `HTTP` tables).
 
-`TValueOrResolver` plus `Resolver.resolveValue` is the core pattern for an option that can be given eagerly or lazily. The old free functions `resolveValue` and `resolveValueAsync` are gone.
+## Lazy values with `Resolver`
+
+`TValueOrResolver<T>` and `TValueOrAsyncResolver<T>` let options accept an eager value or a lazy function, resolved by `Resolver.resolveValue` or `Resolver.resolveValueAsync`:
 
 ```typescript
-import { TValueOrResolver, Resolver } from '@venizia/ignis-helpers';
+import {
+  AppEnvs,
+  Resolver,
+  type TValueOrAsyncResolver,
+  type TValueOrResolver,
+} from '@venizia/ignis-helpers';
 
-function configure(opts: { timeout: TValueOrResolver<number> }) {
-  const timeout = Resolver.resolveValue({ value: opts.timeout });
-  // works whether opts.timeout is 5000 or () => 5000
+function readTimeout(opts: { timeout: TValueOrResolver<number> }): number {
+  return Resolver.resolveValue({ value: opts.timeout });
 }
 
-configure({ timeout: 5000 });
-configure({ timeout: () => 5000 });
+readTimeout({ timeout: 5_000 });
+readTimeout({
+  timeout: () => {
+    return 5_000;
+  },
+});
+
+const hostOption: TValueOrAsyncResolver<{ host: string }> = async () => {
+  return { host: AppEnvs.getRequired('APP_ENV_DB_HOST') };
+};
+const config = await Resolver.resolveValueAsync({ value: hostOption });
 ```
 
-## How it works
+`Resolver.isClass(target)` detects ES class constructors from source syntax (requires ES2020+ output) so `Resolver` returns class references untouched instead of calling them. Use `ClassResolver.resolveClass({ ref })` when a reference can also be a string binding key.
 
-- **Real types, no escape hatch.** There is no `any` alias: write the shape, use `unknown` and narrow it, or derive the type from a definition, like `typeof X.schema`.
+## Const classes and `TConstValue`
 
-- **Nullable and async are explicit.** `TNullable<T>` and `TValueOrPromise<T>` appear on most framework method signatures. One declared type covers both the sync and the async implementation.
+Extend `ConstClass` for runtime `.values()` and `.isValid(value)` narrowing, and derive the union type with `TConstValue<typeof X>`:
 
-| Type | Shape |
-|---|---|
-| `TNullable<T>` | `T \| undefined \| null` |
-| `TValueOrPromise<T>` | `T \| Promise<T>` |
+```typescript
+import { ConstClass, type TConstValue } from '@venizia/ignis-helpers';
 
-- **Resolvers defer construction.** `TResolver`/`TAsyncResolver` and their `TValueOrResolver`/`TValueOrAsyncResolver` unions let a config option be given eagerly or lazily. `Resolver.resolveValue`/`Resolver.resolveValueAsync` collapse either shape to a value.
-- **Class constructors pass through untouched.** `Resolver.isClass()` detects them, so the resolver never invokes a class as if it were a function. It's re-exported from `@venizia/ignis-inversion` into `helpers`.
-- **Const classes replace string unions.** A class of `static readonly` fields, for example `RuntimeModules` or `DataTypes`, is a value namespace. `TConstValue<typeof X>` derives its own union type from those fields - one declaration, no duplicated string literals.
+class OrderStatuses extends ConstClass {
+  static readonly DRAFT = 'draft';
+  static readonly PAID = 'paid';
+}
+
+type TOrderStatus = TConstValue<typeof OrderStatuses>; // 'draft' | 'paid'
+OrderStatuses.values(); // readonly ['draft', 'paid']
+```
 
 > [!WARNING]
-> `TConstValue` only reads fields that are already a `string` or a `number`. `HTTP` groups its members under nested objects (`HTTP.Headers`, `HTTP.Methods`, `HTTP.ResultCodes`), so `TConstValue<typeof HTTP>` resolves to `never`. Reach one level in instead: `HTTP` ships `THTTPMethod`, `THTTPProtocol`, and `THTTPResultCode`, each built with `TValueOf<typeof HTTP.Methods>` and friends.
+> TConstValue reads only string or number static fields directly on a class. `HTTP` is a module namespace with nested groups (`HTTP.Headers`, `HTTP.Methods`, `HTTP.ResultCodes`), so `TConstValue<typeof HTTP>` resolves to `never`. Use `THTTPMethod`, `THTTPProtocol`, and `THTTPResultCode` instead.
 
-## Common tasks
-
-### Type an options object with a sync-or-async callback
-
-`TValueOrPromise<T>` is the standard shape for a callback that may or may not be async.
+## Everyday types and constants
 
 ```typescript
-import { TValueOrPromise } from '@venizia/ignis-helpers';
+import { HTTP, RuntimeModules } from '@venizia/ignis-helpers';
 
-function connect(opts: { host: string; onReady?: () => TValueOrPromise<void> }) {}
-```
-
-### Detect the current runtime
-
-`RuntimeModules.detect()` returns `'bun'` when `typeof Bun !== 'undefined'`, `undefined` otherwise.
-
-```typescript
-import { RuntimeModules } from '@venizia/ignis-helpers';
+const contentType = HTTP.Headers.CONTENT_TYPE; // 'content-type'
+const jsonType = HTTP.HeaderValues.APPLICATION_JSON; // 'application/json'
+const notFound = HTTP.ResultCodes.RS_4.NotFound; // 404
 
 if (RuntimeModules.isBun()) {
   // Bun-specific path
 }
 ```
 
-### Derive a union type from a constant class
-
-`TConstValue<typeof X>` extracts the union of a const class's static values, so the type never drifts from the values.
-
-```typescript
-import { TConstValue, RuntimeModules } from '@venizia/ignis-helpers';
-
-type TRuntimeModule = TConstValue<typeof RuntimeModules>; // 'bun'
-```
-
-### Resolve a value that may be eager or lazy, sync or async
-
-`Resolver.resolveValueAsync` accepts a direct value, a sync resolver, or an async resolver, and always returns a `Promise`.
-
-```typescript
-import { TValueOrAsyncResolver, Resolver } from '@venizia/ignis-helpers';
-
-type ConfigOption = TValueOrAsyncResolver<{ host: string }>;
-
-const fromEnv: ConfigOption = async () => ({ host: process.env.DB_HOST! });
-const resolved = await Resolver.resolveValueAsync({ value: fromEnv });
-```
-
-### Look up an HTTP header, content type, or status constant
-
-`HTTP` groups headers, header values, methods, and status codes under one class.
-
-```typescript
-import { HTTP } from '@venizia/ignis-helpers';
-
-response.header(HTTP.Headers.CONTENT_TYPE, HTTP.HeaderValues.APPLICATION_JSON);
-response.status(HTTP.ResultCodes.RS_4.NotFound);
-```
-
-### Constrain a mixin's base class
-
-`TMixinTarget<T>` types a mixin factory's `Base` parameter so the returned class keeps `T`'s shape.
-
-```typescript
-import { TMixinTarget } from '@venizia/ignis-helpers';
-
-function WithTimestamps<T extends TMixinTarget<BaseEntity>>(Base: T) {
-  return class extends Base {
-    createdAt = new Date();
-  };
-}
-```
-
-### Flatten an intersection type for readable hover tooltips
-
-`TPrettify<T>` collapses `A & B` into a single flat object type. IDE tooltips render that far more readably than a chain of intersections.
-
-```typescript
-import { TPrettify } from '@venizia/ignis-helpers';
-
-type Merged = TPrettify<{ id: string } & { name: string }>;
-// Hovers as { id: string; name: string } instead of { id: string } & { name: string }
-```
-
-See the [Full reference](/extensions/helpers/types/reference) for every type, resolver function, and constant - including the full `HTTP.Headers`, `HTTP.ResultCodes`, and `GRPC` tables.
+| Export | What it solves |
+|---|---|
+| `TNullable<T>` | Explicit `T \| undefined \| null` |
+| `TValueOrPromise<T>` | Sync-or-async return type (`T \| Promise<T>`) |
+| `TMixinTarget<T>` | Constrains a mixin base class while preserving `T` |
+| `TPrettify<T>` | Flattens intersections (`A & B`) for readable hovers |
+| `RuntimeModules` | `detect()` returns `'bun'` on Bun (`undefined` elsewhere); `isBun()` returns boolean |
+| `HTTP` | Tree-shakeable namespace for `Headers`, `CorsHeaders`, `HeaderValues`, `Methods`, `Protocols`, `ResultCodes` |
 
 ## See also
 
-- [Full reference](/extensions/helpers/types/reference) - every type, resolver, and constant class
-- [Dependency Injection](/guides/core-concepts/dependency-injection) - `TInjectionGetter` and DI-adjacent types in use
-- [Advanced Patterns](/best-practices/code-style-standards/advanced-patterns) - `TMixinTarget` in use
+- [Full reference](/extensions/helpers/types/reference) - every exported type, resolver, and constant table
+- [Dependency Injection](/guides/core-concepts/dependency-injection) - `TInjectionGetter` and `ClassResolver` in context
 - [Helpers Overview](/extensions/helpers/) - all available helpers
-
-**Files:**
-
-- [`packages/helpers/src/common/types/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/types) - utility, class, const-value, resolver, field-mapping, and injection types
-- [`packages/helpers/src/common/resolvers.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/resolvers.ts) - `resolveValue`, `resolveValueAsync`, `ClassResolver.resolveClass`
-- [`packages/helpers/src/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/index.ts) - constants barrel

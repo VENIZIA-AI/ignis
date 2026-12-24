@@ -1,673 +1,216 @@
 ---
-title: Inversion (DI) - Full Reference
-description: Complete reference for Container, Binding, MetadataRegistry, decorators, and every error message
+title: Inversion (DI) Reference
+description: API reference for Container, Binding, MetadataRegistry, BindingVerifier, @inject, types, and errors
 difficulty: intermediate
 ---
 
-# Inversion (DI) - Full Reference
+# Inversion (DI) Reference
 
-Exhaustive reference for `Container`, `Binding`, `MetadataRegistry`, the `@inject` decorator, and every type, constant, and error message in `@venizia/ignis-inversion`. For a readable introduction and the most common tasks, start with the [Inversion overview](/extensions/helpers/inversion/).
+API reference for `@venizia/ignis-inversion`. For guided examples and typed keys, see the [Inversion overview](/extensions/helpers/inversion/).
 
-**Files:**
+## Package and imports
 
-- [`packages/inversion/src/modules/container/container.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/container.ts) - `Container`
-- [`packages/inversion/src/modules/container/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/base.ts) - `BaseContainer`
-- [`packages/inversion/src/modules/container/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/abstract.ts) - `AbstractContainer`
-- [`packages/inversion/src/modules/binding/binding.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/binding/binding.ts) - `Binding`
-- [`packages/inversion/src/modules/binding/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/binding/common/constants.ts) - `BindingScopes`, `BindingValueTypes`, `BindingKey`
-- [`packages/inversion/src/modules/binding/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/binding/common/types.ts) - `IBinding`, `IProvider`
-- [`packages/inversion/src/modules/metadata/injectors.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/metadata/injectors.ts) - `@inject`
-- [`packages/inversion/src/modules/metadata/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/metadata/common/constants.ts) - `MetadataKeys`
-- [`packages/inversion/src/modules/registry/registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/registry/registry.ts) - `MetadataRegistry`, `metadataRegistry`
-- [`packages/inversion/src/modules/registry/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/registry/common/types.ts) - `IInjectMetadata`, `IPropertyMetadata`, `IBindingKeyRecord`
-- [`packages/inversion/src/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/types.ts) - `TNullable`, `TValueOrPromise`, `TClass`, `TConstValue`
-- [`packages/inversion/src/common/resolver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/resolver.ts), [`value.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/value.ts) - `Resolver`, `Value`
-- [`packages/inversion/src/modules/error/app-error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/app-error.ts) - `ApplicationError`, `getError`
-- [`packages/inversion/src/modules/error/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/common/types.ts) - `TError`, `TErrorDefinition`, `TErrorNormalized`, `IErrorKeyRegistry`
-- [`packages/inversion/src/common/logger.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/logger.ts) - `Logger`
-
-## Quick Reference
-
-| Item | Value |
-|------|-------|
-| Package | `@venizia/ignis-inversion` |
-| Classes | `Container`, `BaseContainer`, `AbstractContainer`, `Binding`, `MetadataRegistry` |
-| Decorators | `@inject` |
-| Runtimes | Bun, and a browser or Web Worker |
-| Build | ES modules only |
-
-### Import paths
-
-<!-- docs-code: off -->
-```typescript
-import {
-  Container,
-  BindingVerifier,
-  Binding,
-  MetadataRegistry,
-  metadataRegistry,
-  inject,
-  BindingKey,
-  BindingScopes,
-  BindingValueTypes,
-  MetadataKeys,
-  BaseHelper,
-  ApplicationError,
-  getError,
-  MessageCode,
-  ErrorScopes,
-  Logger,
-} from '@venizia/ignis-inversion';
-
-import type {
-  TNullable,
-  TValueOrPromise,
-  TValueOf,
-  TClass,
-  TAbstractClass,
-  TConstValue,
-  TBindingKey,
-  TBindingScope,
-  TBindingValueType,
-  IProvider,
-  IBinding,
-  IContainer,
-  IInjectMetadata,
-  IPropertyMetadata,
-  IBindingKeyRecord,
-  IBindingTag,
-  TInjectOptions,
-} from '@venizia/ignis-inversion';
-```
-<!-- docs-code: on -->
-
-> [!NOTE]
-> The framework package `@venizia/ignis` re-exports these DI symbols from `@venizia/ignis-inversion`, types included: `Binding`, `BindingKey`, `BindingScopes`, `BindingValueTypes`, `IProvider`, `Resolver`, `TBindingScope`, `TBindingValueType`, `IBindingTag`. It also adds higher-level helpers of its own (`app.controller()`, `app.service()`, etc.).
-
-## Class Hierarchy
-
-`Source ->` [`container/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/abstract.ts), [`container/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/base.ts), [`container/container.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/container.ts)
-
-```
-AbstractContainer extends BaseHelper implements IContainer   # contract only - every member abstract
-  └── BaseContainer                                          # storage: bind/lookup/tags/lifecycle, `instantiate` still abstract
-        └── Container                                        # instantiate() = two-phase decorator injection
-```
-
-`AbstractContainer` exists so a container implementation that shares nothing with the shipped storage can start there. One that only wants to vary resolution extends `BaseContainer` instead. `binding/` and `container/` only talk to each other through `IContainer`/`IBinding` - there is no import cycle between the two folders.
-
-## Creating a Container
-
-```typescript
-import { Container } from '@venizia/ignis-inversion';
-
-const container = new Container({ scope: 'MyApp' });
-```
-
-`scope` is optional and defaults to `'Container'` (or `'BaseContainer'`/`'AbstractContainer'` for those classes). It is passed through to `BaseHelper` and used for logging/error context only - it has no effect on binding resolution.
+- **Package:** `@venizia/ignis-inversion` (ES modules only; runs on Bun `>=1.5`, browsers, and Web Workers).
+- **Main exports:** `Container`, `BaseContainer`, `AbstractContainer`, `Binding`, `BindingKey`, `BindingScopes`, `BindingValueTypes`, `BindingVerifier`, `MetadataRegistry`, `metadataRegistry`, `MetadataKeys`, `inject`, `BaseHelper`, `Logger`, `Resolver`, `Value`, `ApplicationError`, `getError`, `fromError`, `MessageCode`, `ErrorScopes`, plus their interfaces and types.
+- **Framework re-exports:** `@venizia/ignis` re-exports `Binding`, `BindingKey`, `BindingScopes`, `BindingValueTypes`, `Resolver`, and the binding/inject types.
+- **`reflect-metadata`:** Imported by `MetadataRegistry` (and anything using `Container` or `@inject`), not by the package root, so error-only browser bundles do not ship it.
 
 ## Container
 
-`Source ->` [`container/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/base.ts), [`container/container.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/container.ts)
+Hierarchy: `AbstractContainer` (`BaseHelper`, `IContainer`) -> `BaseContainer` (storage, cycle check, resolution counting) -> `Container` (two-phase `instantiate()`).
 
-| Method | Signature | Description |
-|--------|-----------|--------------|
-| `bind` | `bind<T>(opts: { key: TBindingKey<T> }): Binding<T>` | Create a new `Binding`, register it under `String(key)`, and return it |
-| `get` | `get<T>(opts: { key: TBindingKey<T> \| { namespace, key }, isOptional?: boolean }): T \| undefined` | Resolve a dependency by key. Throws if not found and `isOptional` is falsy |
-| `gets` | `gets<T extends unknown[]>({ bindings }): { [K in keyof T]: T[K] \| undefined }` | Resolve several dependencies as a tuple; each entry is re-issued with `isOptional: true` |
-| `getBinding` | `getBinding<T>(opts: { key: TBindingKey<T> \| { namespace, key } }): Binding<T> \| undefined` | Retrieve the raw `Binding` without resolving it |
-| `set` | `set<T>(opts: { binding: Binding<T> }): void` | Register an externally created `Binding` under its own `.key` |
-| `isBound` | `isBound(opts: { key: TBindingKey }): boolean` | Check whether a key is registered |
-| `unbind` | `unbind(opts: { key: TBindingKey }): boolean` | Remove a binding; returns `true` if one was removed |
-| `resolve` | `resolve<T>(cls: TClass<T>): T` | Alias for `instantiate` |
-| `instantiate` | `instantiate<T>(cls: TClass<T>): T` | Build an instance with full DI (constructor + property injection), see below |
-| `findByTag` | `findByTag<T = unknown>(opts: { tag: string, exclude?: string[] \| Set<string> }): Binding<T>[]` | Find every binding with a matching tag, optionally excluding keys |
-| `clear` | `clear(): void` | Clear every binding's singleton cache; bindings themselves remain registered |
-| `reset` | `reset(): void` | Remove all bindings entirely |
-| `getMetadataRegistry` | `getMetadataRegistry(): MetadataRegistry` | Return the shared `metadataRegistry` singleton |
+| Constructor option | Type | Default | Description |
+|---|---|---|---|
+| `scope` | `string` | `'Container'` | Logging and error context label; does not affect resolution |
 
-A key is the string `BindingKey.build` made, and the container stores it under that string. A symbol is not a key.
+### Methods
 
-### `instantiate()` - two-phase algorithm
+| Method | Signature | Behavior |
+|---|---|---|
+| `bind` | `bind<T>(opts: { key: TBindingKey<T> }): Binding<T>` | Creates and registers a `Binding` under `key` |
+| `get` | `get<T>(opts: { key: TBindingKey<T>; isOptional?: boolean } \| { target: TClass<T>; isOptional?: boolean }): T \| undefined` | Resolves by key or registered class; throws if missing unless `isOptional: true` |
+| `gets` | `gets<T extends unknown[]>(opts: { bindings: ... }): { [K in keyof T]: T[K] \| undefined }` | Resolves a tuple; forces `isOptional: true` on every entry |
+| `getBinding` | `getBinding<T>(opts: { key: TBindingKey<T> }): TNullable<Binding<T>>` | Returns the raw `Binding` without resolving |
+| `set` | `set<T>(opts: { binding: Binding<T> }): void` | Registers an external `Binding` under `binding.key` |
+| `isBound` | `isBound(opts: { key: TBindingKey }): boolean` | Checks whether `key` is registered |
+| `unbind` | `unbind(opts: { key: TBindingKey }): boolean` | Removes `key`; returns `true` if present |
+| `resolve` | `resolve<T>(cls: TClass<T>): T` | Alias for `instantiate(cls)` |
+| `instantiate` | `instantiate<T>(cls: TClass<T>): T` | Instantiates `cls` with constructor and property injection |
+| `findByTag` | `findByTag<T = unknown>(opts: { tag: string; exclude?: string[] \| Set<string> }): Binding<T>[]` | Returns bindings carrying `tag`, minus `exclude` keys |
+| `startResolutionCounting` | `startResolutionCounting(): void` | Clears counts and starts tracking `get()` hits (call after startup) |
+| `stopResolutionCounting` | `stopResolutionCounting(): void` | Stops counting and keeps collected counts |
+| `getResolutionCounts` | `getResolutionCounts(): ReadonlyMap<string, number>` | Copy of resolution counts for bound keys resolved at least once |
+| `clear` | `clear(): void` | Clears every binding's singleton cache; keeps bindings |
+| `reset` | `reset(): void` | Removes all bindings |
+| `getMetadataRegistry` | `getMetadataRegistry(): MetadataRegistry` | Returns the shared `metadataRegistry` singleton |
 
-```typescript
-override instantiate<T>(cls: TClass<T>): T
-```
+> [!NOTE] Accepted-and-ignored option in gets
+> Each `gets()` entry accepts `isOptional?: boolean` in its type, but `gets()` ignores `isOptional: false` and always resolves with `isOptional: true`. Every tuple slot is `T[K] | undefined`.
 
-Both phases run their metadata through `resolveBindingKey` first. `@inject` records either a key or a class, so that step reduces the two forms to one binding key.
+### Two-phase `instantiate()` and collision checks
 
-**`resolveBindingKey(opts: { key?, target?, cls, at })`.** It returns `key` unchanged when a key was recorded. With only a class, it reads back the key that class was registered under, via `registry.getBindingKey({ target })`. Two errors originate here:
-
-| Situation | Message |
-|---|---|
-| Neither a key nor a class was recorded | `[ClassName] Constructor parameter 0 has neither an @inject key nor a class` |
-| A class that was never registered as an artifact | `[ClassName] Constructor parameter 0 names 'UserRepository', which is not registered as an artifact` |
-
-The second message continues with `Decorate it (@service, @repository, ...) or register it on the application before it is injected`.
-
-`at` supplies the phrase in those messages. Phase 1 passes `Constructor parameter N`, phase 2 passes `Property 'name'`.
-
-**Phase 1 - constructor injection.** Reads `registry.getInjectMetadata({ target: cls })`, which returns the index-keyed `IInjectMetadata[]` array built by `@inject`. For every index in that array:
-
-- If the slot is empty (an undecorated parameter left a hole), throws `[ClassName] Constructor parameter N has no @inject | Every parameter of a container-instantiated class must be decorated - the container cannot supply an undecorated one`.
-- Otherwise resolves the key with `resolveBindingKey({ key: meta.key, target: meta.target, cls, at })`, calls `this.get({ key, isOptional: meta.isOptional ?? false })`, and places the result at `args[meta.index]`.
-
-The array is already index-keyed (`setInjectMetadata` writes to `injects[index]`) - there is no sort step. Once all arguments are resolved, `Reflect.construct(cls, args)` builds the instance: `TClass` takes `never[]` arguments, so `new cls(...args)` does not type-check.
-
-**Phase 2 - property injection.** Reads `registry.getPropertiesMetadata({ target: instance })`. If there is none, returns the instance as-is.
-
-Otherwise, for each `[propertyKey, metadata]` entry, resolves the key with `resolveBindingKey({ key: metadata.bindingKey, target: metadata.target, cls, at })`, calls `this.get({ key, isOptional: metadata.isOptional ?? false })`, and assigns the result with `Reflect.set(instance, propertyKey, value)`. A write that fails (a read-only property) throws `[Class] Property 'name' cannot be injected`.
-
-`@inject({ key, isOptional: true })` on a **property** behaves exactly like on a constructor parameter: an unbound key resolves to `undefined` instead of throwing. A required property (`isOptional` omitted or `false`) still throws when its key is unbound.
-
-### Key formats
-
-`get`, `getBinding`, and `gets` accept three key shapes:
-
-```typescript
-container.get({ key: BindingKey.build<UserService>({ key: 'services.UserService' }) });
-container.get<UserService>({ key: Symbol.for('services.UserService') });
-container.get({ key: BindingKey.build<UserService>({ namespace: 'services', key: 'UserService' }) });
-```
-
-A key that is not a string made by `BindingKey.build` does not compile.
-
-### `gets()` behavior
-
-```typescript
-const [svcA, svcB] = container.gets<[ServiceA, ServiceB]>({
-  bindings: [
-    { key: BindingKey.build<unknown>({ key: 'services.ServiceA' }) },
-    { key: BindingKey.build<unknown>({ key: 'services.ServiceB' }), isOptional: true },
-  ],
-});
-```
-
-`bindings` is `{ [K in keyof T]: { key, isOptional? } }`, so every returned slot is `| undefined`. Internally it maps each entry through `this.get({ ...opt, isOptional: true })`. Regardless of what `isOptional` was set on the entry, `gets()` always resolves with `isOptional: true` - anything unbound returns `undefined` instead of throwing.
-
-The generic is a tuple, and the return type widens every slot. `svcA` above is `ServiceA | undefined`, not `ServiceA`. Narrow each slot before you use it.
+1. **Constructor phase:** Reads `IInjectMetadata[]` via `getInjectMetadata({ target: cls })`, resolves each slot's key (from `key`, class `target`, or `() => Class`), calls `get()`, and invokes `Reflect.construct(cls, args)`. An empty slot before or between decorated parameters throws.
+2. **Property phase:** Reads `Map<string | symbol, IPropertyMetadata>` via `getPropertiesMetadata({ target: instance })` and assigns each value with `Reflect.set`. A failed write throws `[ClassName] Property 'name' cannot be injected | It is read-only`.
+3. **Same-name collision check:** When resolving by `target`, if the recorded key is bound to a different class that is neither `target` nor a subclass of `target`, resolution throws naming both classes.
 
 ## Binding
 
-`Source ->` [`binding/binding.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/binding/binding.ts)
+Create with `container.bind({ key })` or `Binding.bind<T>({ key })`. Keys containing `.` auto-tag with the first segment (`'services.UserService'` -> `'services'`).
 
-| Method | Signature | Description |
-|--------|-----------|--------------|
-| `toClass` | `toClass(value: TClass<T>): this` | Container instantiates `value` with full DI when resolved |
-| `toValue` | `toValue(value: T): this` | Returns `value` directly, no instantiation |
-| `toProvider` | `toProvider(value: ((container) => T) \| TClass<IProvider<T>>): this` | Factory function, or a class whose prototype has a `value()` method |
-| `setScope` | `setScope(scope: TBindingScope): this` | `'singleton'` or `'transient'` (default) |
-| `setTags` | `setTags(...tags: string[]): this` | Adds tags to the internal `Set<string>` |
-| `hasTag` | `hasTag(tag: string): boolean` | Check for a specific tag |
-| `getTags` | `getTags(): string[]` | All tags as an array |
-| `getScope` | `getScope(): TBindingScope` | Current scope |
-| `getValue` | `getValue(container?: IContainer): T` | Resolve the bound value, respecting scope caching |
-| `getBindingMeta` | `getBindingMeta(opts: { type: TBindingValueType }): TBindingResolverValue<T>` | Raw resolver value; throws if `type` does not match the actual resolver |
-| `clearCache` | `clearCache(): void` | Clears this binding's singleton cache (no-op if nothing cached) |
-| `bind` (static) | `static bind<T>(opts: { key: string }): Binding<T>` | Create a `Binding` outside a container |
-
-### Constructor and namespace auto-tagging
+| Method | Signature | Behavior |
+|---|---|---|
+| `toClass` | `toClass(value: TClass<T>): this` | Instantiates `value` via `container.instantiate()` |
+| `toValue` | `toValue(value: T): this` | Returns `value` directly |
+| `toProvider` | `toProvider(value: TBindingProvider<T>): this` | Calls `(container) => T` or instantiates an `IProvider<T>` class and calls `.value(container)` |
+| `setScope` / `getScope` | `(scope: TBindingScope): this` / `(): TBindingScope` | `BindingScopes.SINGLETON` or `TRANSIENT` (default) |
+| `setTags` / `hasTag` / `getTags` | `(...tags: string[]): this` / `(tag: string): boolean` / `(): string[]` | Manage binding tags |
+| `boundClass` | `(): TClass<T> \| undefined` | Returns class for `toClass` bindings, else `undefined` |
+| `isSettled` | `(): boolean` | `true` for `toValue` or cached singletons |
+| `getBindingMeta` | `(opts: { type: TBindingValueType }): TBindingResolverValue<T>` | Returns raw resolver; throws if `type` mismatches |
+| `getValue` | `(container?: IContainer): T` | Resolves value (`CLASS` and `PROVIDER` throw if `container` is omitted) |
+| `clearCache` | `(): void` | Clears this binding's singleton cache |
+| `Binding.bind` | `static bind<T = unknown>(opts: { key: TBindingKey<T> }): Binding<T>` | Standalone `Binding` for `container.set({ binding })` |
+| `Binding.isClassProvider` | `static isClassProvider<T>(target: unknown): target is TClass<IProvider<T>>` | Checks `typeof target.prototype.value === 'function'` |
 
 ```typescript
-constructor(opts: { key: string })
-```
-
-Splits `key` on `.`. If there is more than one segment, the first segment is auto-added as a tag via `setTags()`. `'services.UserService'` auto-tags `'services'`. A key with no `.` gets no automatic tag.
-
-### `getValue()` resolution by type
-
-| Resolver type | Behavior | Throws when |
-|----------------|----------|--------------|
-| `VALUE` | Returns the stored value directly | Never |
-| `PROVIDER` (plain function) | Calls `provider(container)` | No `container` argument was passed - `[getValue] Invalid context/container to get provider value` |
-| `PROVIDER` (class, matched via `Binding.isClassProvider`) | `container.instantiate()`s the class, then calls `.value(container)` on the instance | Same as above |
-| `CLASS` | `container.instantiate(this.resolver.value)` | No `container` argument was passed - `[getValue] Invalid context/container to instantiate class` |
-
-`Binding.isClassProvider` matches a class whose prototype has a `value()` method - see [Class-based provider](#class-based-provider) below.
-
-If `bindScope` is `SINGLETON`, the resolved instance is cached on `this.cached`. Every subsequent call returns it directly without re-invoking the resolver - caching is per-`Binding` instance, not per-container.
-
-### Class-based provider
-
-```typescript
+import { BindingKey, Container } from '@venizia/ignis-inversion';
 import type { IContainer, IProvider } from '@venizia/ignis-inversion';
-import { BindingKey } from '@venizia/ignis';
 
-class DatabaseConnectionProvider implements IProvider<DatabaseConnection> {
-  value(container: IContainer): DatabaseConnection {
-    const config = container.get({ key: BindingKey.build<Config>({ key: 'config.database' }) });
-    return new DatabaseConnection(config);
+interface IDbConfig {
+  host: string;
+}
+
+class DbConnection {
+  readonly host: string;
+  constructor(opts: { host: string }) {
+    this.host = opts.host;
   }
 }
 
-container.bind({ key: BindingKey.build<DatabaseConnection>({ key: 'db.connection' }) }).toProvider(DatabaseConnectionProvider);
+const DB_CONFIG = BindingKey.build<IDbConfig>({ namespace: 'config', key: 'db' });
+const DB_CONNECTION = BindingKey.build<DbConnection>({ namespace: 'db', key: 'connection' });
+
+class DbConnectionProvider implements IProvider<DbConnection> {
+  value(container: IContainer): DbConnection {
+    const config = container.get({ key: DB_CONFIG });
+    return new DbConnection({ host: config.host });
+  }
+}
+
+const container = new Container({ scope: 'App' });
+container.bind({ key: DB_CONFIG }).toValue({ host: 'localhost' });
+container.bind({ key: DB_CONNECTION }).toProvider(DbConnectionProvider);
+const connection = container.get({ key: DB_CONNECTION });
 ```
 
-`Binding.isClassProvider` detects this shape at runtime: `typeof target === 'function' && target.prototype && typeof target.prototype.value === 'function'`.
+## Decorator (`@inject`) and `BindingKey`
 
-### Static factory
+| `TInjectOptions` option | Type | Default | Description |
+|---|---|---|---|
+| `key` | `TBindingKey` | required without `target` | Key from `BindingKey.build<T>()` |
+| `target` | `TInjectTarget` | required without `key` | Class or deferred `() => Class` (never pass both `key` and `target`) |
+| `isOptional` | `boolean` | `false` | Returns `undefined` when unbound or unregistered |
+| `registry` | `MetadataRegistry` | `metadataRegistry` | Custom registry override |
 
-```typescript
-import { Binding, BindingScopes, BindingKey } from '@venizia/ignis-inversion';
+Constructor parameters store `{ key | target, index, isOptional }`; properties store `{ bindingKey | target, isOptional }`. Decorating anything else or passing neither `key` nor a function/class `target` throws at decoration time.
 
-const binding = Binding.bind({ key: BindingKey.build<IHealthCheckOptions>({ key: 'options.healthCheck' }) })
-  .toValue({ restOptions: { path: '/health' } });
+| `BindingKey.build<T>` option | Type | Default | Description |
+|---|---|---|---|
+| `key` | `string` | required | Non-empty key name; empty string throws |
+| `namespace` | `string` | omitted | Optional prefix joined with `.` (empty string is omitted) |
 
-container.set({ binding }); // registers under binding.key
-```
+The type argument `<T>` is required (`TTypeArgumentRequired`); see [Typed keys](/extensions/helpers/inversion/#typed-keys).
 
 ## MetadataRegistry
 
-`Source ->` [`registry/registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/registry/registry.ts)
+Shared singleton `metadataRegistry` over `reflect-metadata`.
 
-Singleton (`metadataRegistry`) backing `@inject`, built entirely on `reflect-metadata`'s `Reflect.defineMetadata`/`getMetadata`/`hasMetadata`/`deleteMetadata`. You typically interact with it only through `container.getMetadataRegistry()` or the decorators.
-
-| Method | Signature | Description |
-|--------|-----------|--------------|
-| `define` | `define<Target, Value>(opts: { target, key: TBindingKey, value: Value }): void` | Store arbitrary metadata on a target |
-| `get` | `get<Target, Value>(opts: { target, key: TBindingKey }): Value \| undefined` | Retrieve metadata by key |
-| `has` | `has<Target>(opts: { target, key: TBindingKey }): boolean` | Check if metadata exists |
-| `delete` | `delete<Target>(opts: { target, key: TBindingKey }): boolean` | Remove metadata by key |
-| `getKeys` | `getKeys<Target>(opts: { target }): TBindingKey[]` | List all metadata keys (`string`/`symbol` only) on a target |
-| `getMethodNames` | `getMethodNames<T>(opts: { target: TClass<T> }): string[]` | Non-constructor function-valued own property names on the prototype |
-| `clearMetadata` | `clearMetadata<T>(opts: { target }): void` | Delete every metadata key on a target |
-| `setInjectMetadata` | `setInjectMetadata<T>(opts: { target, index: number, metadata: IInjectMetadata }): void` | Write constructor `@inject` metadata at parameter `index` into the `MetadataKeys.INJECT` array |
-| `getInjectMetadata` | `getInjectMetadata<T>(opts: { target }): IInjectMetadata[] \| undefined` | Read the constructor injection array |
-| `setPropertyMetadata` | `setPropertyMetadata<T>(opts: { target, propertyName, metadata: IPropertyMetadata }): void` | Write property `@inject` metadata into a `Map` keyed by property name, stored on `target.constructor` |
-| `getPropertiesMetadata` | `getPropertiesMetadata<T>(opts: { target }): Map<string \| symbol, IPropertyMetadata> \| undefined` | Read the full property metadata map |
-| `getPropertyMetadata` | `getPropertyMetadata<T>(opts: { target, propertyName }): IPropertyMetadata \| undefined` | Read metadata for one property |
-| `setBindingKey` | `setBindingKey<T>(opts: { target, key: TBindingKey, isProvisional?: boolean }): void` | Record the key a class is registered under, into `MetadataKeys.BINDING_KEY` |
-| `getBindingKey` | `getBindingKey<T>(opts: { target }): TBindingKey \| undefined` | Read that key back. Own metadata only, so an unregistered subclass does not inherit its parent's key |
-
-`@inject({ target })` reads the recorded key back. `isProvisional` marks a derived key, one guessed from the class rather than declared. A real registration replaces a provisional key silently. Two non-provisional registrations under different keys log a `[setBindingKey] Rebound under a different key` warning instead, because the second would otherwise decide for both.
-
-```typescript
-import { MetadataKeys, metadataRegistry } from '@venizia/ignis-inversion';
-
-MetadataKeys.PROPERTIES;  // Symbol.for('ignis:properties')
-MetadataKeys.INJECT;      // Symbol.for('ignis:inject')
-MetadataKeys.BINDING_KEY; // Symbol.for('ignis:binding-key')
-
-metadataRegistry.define({ target: myObj, key: 'custom:flag', value: true });
-metadataRegistry.get({ target: myObj, key: 'custom:flag' });    // true
-metadataRegistry.has({ target: myObj, key: 'custom:flag' });    // true
-metadataRegistry.delete({ target: myObj, key: 'custom:flag' }); // true
-```
-
-### MetadataRegistry types
-
-```typescript
-interface IInjectMetadata {
-  key?: TBindingKey;
-  /** Named by class, or by a function returning it; the key is read off the class at resolve time. */
-  target?: TInjectTarget;
-  index: number;
-  isOptional?: boolean;
-}
-
-interface IPropertyMetadata {
-  bindingKey?: TBindingKey;
-  /** Named by class, or by a function returning it; the key is read off the class at resolve time. */
-  target?: TInjectTarget;
-  isOptional?: boolean;
-}
-
-interface IBindingKeyRecord {
-  key: TBindingKey;
-  isProvisional: boolean;
-}
-```
-
-The key field is optional on both, and both carry a `target` sibling. `@inject` writes exactly one of the pair: the key when you passed `key`, `target` when you passed a class. Type against the key alone and your code will not compile.
-
-Neither interface carries an index signature. A misspelled read such as `metadata.optional` is a type error rather than an `any`.
-
-## Decorators
-
-`Source ->` [`metadata/injectors.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/metadata/injectors.ts)
-
-### `@inject`
-
-```typescript
-type TInjectOptions = {
-  isOptional?: boolean;
-  registry?: MetadataRegistry;
-} & ({ key: TBindingKey; target?: never } | { target: TInjectTarget; key?: never });
-
-inject(opts: TInjectOptions): PropertyDecorator | ParameterDecorator
-```
-
-`TInjectOptions` is a discriminated union. You name the dependency **either** by binding key **or** by class, never both.
-
-| Form | Example | How the key is found |
+| Method | Signature | Behavior |
 |---|---|---|
-| By key | `@inject({ key: 'repositories.UserRepository' })` | Used as written |
-| By class | `@inject({ target: UserRepository })` | Read off the class at resolve time, from the key its registration recorded |
+| `define` / `get` / `has` / `delete` | `opts: { target, key: TMetadataKey, value? }` | Generic reflect-metadata operations (`TMetadataKey = string \| symbol`) |
+| `getKeys` | `(opts: { target }): TMetadataKey[]` | Lists `string` and `symbol` metadata keys |
+| `getMethodNames` | `(opts: { target: TClass<T> }): string[]` | Own non-constructor prototype method names |
+| `clearMetadata` | `(opts: { target }): void` | Deletes all metadata keys on `target` |
+| `setInjectMetadata` / `getInjectMetadata` | `(opts: { target, index, metadata })` / `(opts: { target })` | Constructor `IInjectMetadata[]` (copy-on-write per subclass) |
+| `setPropertyMetadata` / `getPropertiesMetadata` / `getPropertyMetadata` | `(opts: { target, propertyName, metadata? })` | Property `Map<string \| symbol, IPropertyMetadata>` on `target.constructor` (copy-on-write per subclass) |
+| `setBindingKey` / `getBindingKey` | `(opts: { target, key, isProvisional? })` / `(opts: { target })` | Own `BINDING_KEY` metadata only (`isProvisional` defaults to `false`; subclasses do not inherit parent keys) |
 
-The class form is the shorter one when the class is already a decorated artifact. It also survives a key rename, because you never wrote the key down.
-
-`inject` throws `@inject was given no binding key and no class | target: undefined` when neither arm is satisfied. A circular import is the usual cause. The class reference evaluates to `undefined` at decoration time, so the check fires there rather than at resolve time.
-
-Dispatches on how the decorator was invoked:
-
-| Applied to | Detection | Stored via |
-|------------|-----------|------------|
-| Constructor parameter | `parameterIndex` is a `number` | `registry.setInjectMetadata({ target, index, metadata })` |
-| Class property | `propertyName !== undefined` | `registry.setPropertyMetadata({ target, propertyName, metadata })` |
-| Anything else | neither condition matches | Throws `@inject decorator can only be used on class properties or constructor parameters` |
-
-The `metadata` holds `{ key, index, isOptional }` for a parameter, or `{ target, index, isOptional }` when no key was given. For a property it holds `{ bindingKey, isOptional }`, or `{ target, isOptional }` when no key was given.
-
-Note which field each branch writes. A constructor parameter stores the key under `key`, a property stores it under `bindingKey`. The class form writes `target` in both.
-
-`isOptional` defaults to `false` in both branches. Pass a custom `registry` to target a non-default `MetadataRegistry` instance (rare - almost always omitted, using the shared `metadataRegistry`).
-
-```typescript
-class UserService {
-  constructor(
-    @inject({ key: BindingKey.build<UserRepository>({ key: 'repositories.UserRepository' }) }) private userRepository: UserRepository,
-    @inject({ target: AuditRepository }) private auditRepository: AuditRepository,
-    @inject({ key: BindingKey.build<Logger>({ key: 'services.Logger' }), isOptional: true }) private logger?: Logger,
-  ) {}
-
-  @inject({ key: BindingKey.build<number>({ key: 'config.retryCount' }) })
-  private retryCount: number;
-}
-```
-
-## Namespaces and Tags
-
-```typescript
-import { BindingKey } from '@venizia/ignis-inversion';
-
-BindingKey.build<unknown>({ namespace: 'services', key: 'UserService' });
-// => 'services.UserService'
-
-BindingKey.build<unknown>({ namespace: '', key: 'UserService' });
-// => 'UserService' (empty namespace segment is dropped)
-
-BindingKey.build<unknown>({ namespace: 'services', key: '' });
-// throws: [BindingKey][build] Invalid key to build | key:
-```
-
-`key` is required and must be non-empty. `namespace` is optional - it's silently omitted from the joined string when empty.
-
-The signature is `build<T = unknown>(opts: { namespace?: string; key: string }): TBindingKey<T> & string`. The type argument names the value bound under the key; `bind`, `get`, `getBinding`, `gets` and `Binding.bind` read it. The result is the plain string at run time, so a key built with or without `T` is the same string. See [Typed keys](/extensions/helpers/inversion/#typed-keys).
-
-```typescript
-const MAILER = BindingKey.build<IMailer>({ namespace: 'services', key: 'Mailer' });
-container.get({ key: MAILER }); // IMailer
-```
-
-```typescript
-container.bind({ key: BindingKey.build<EmailWorker>({ key: 'workers.EmailWorker' }) }).toClass(EmailWorker).setTags('background', 'email');
-// tags: ['workers', 'background', 'email']
-
-const serviceBindings = container.findByTag({ tag: 'services' });
-const filtered = container.findByTag({ tag: 'services', exclude: ['services.InternalService'] });
-```
+Two non-provisional `setBindingKey` calls with different keys on the same class log `[setBindingKey] Rebound under a different key`. A non-provisional call replaces a provisional key silently. `IInjectMetadata`, `IPropertyMetadata`, and `IBindingKeyRecord` carry no index signatures.
 
 ## Verifying a Container
 
-`BindingVerifier.verify` resolves every binding of the namespaces you name, collects every failure and returns them. `BindingVerifier.assertResolve` does the same and throws one error. Both are static methods of `BindingVerifier`, exported from `@venizia/ignis-inversion`. The old functions `verifyBindings` and `assertBindingsResolve` are gone.
+`BindingVerifier.verify` resolves every binding in the listed namespaces and collects all failures without throwing or changing registrations (it still invokes constructors/providers, caches singletons, and increments resolution counts if active). `BindingVerifier.assertResolve` runs `verify` and throws one `ApplicationError` if any binding failed or any `skip` entry matched nothing.
 
 ```typescript
-import { BindingVerifier } from '@venizia/ignis-inversion';
+import { BindingKey, BindingVerifier, Container } from '@venizia/ignis-inversion';
+
+class LegacyMailer {}
+class InvoiceService {}
+
+const container = new Container({ scope: 'VerifyDemo' });
+container.bind({ key: BindingKey.build<LegacyMailer>({ namespace: 'services', key: 'LegacyMailer' }) }).toClass(LegacyMailer);
+container.bind({ key: BindingKey.build<InvoiceService>({ namespace: 'services', key: 'InvoiceService' }) }).toClass(InvoiceService);
 
 const result = BindingVerifier.verify({
   container,
-  namespaces: ['services', 'repositories'],
-  skip: [LegacyMailer, 'services.Metrics'],
+  namespaces: ['services'],
+  skip: [LegacyMailer],
 });
 
-result.verified; // keys that resolved
-result.failures; // [{ key, message, missingKey?, unregisteredClass?, error }]
-result.unmatchedSkips; // skip entries that matched no binding
-
-BindingVerifier.assertResolve({ container, namespaces: ['services'], scope: 'startup' });
+BindingVerifier.assertResolve({
+  container,
+  namespaces: ['services'],
+  skip: [LegacyMailer],
+  scope: 'startup',
+});
 ```
 
-| Option | Required | Meaning |
-|--------|----------|---------|
-| `container` | yes | The container to verify |
-| `namespaces` | yes | Namespaces to check (a binding key is `<namespace>.<name>`) |
-| `skip` | no | Bindings left unresolved: a class, a class name or a binding key |
-| `scope` | `assertResolve` only | The bracket label of the error message |
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `container` | `IContainer` | required | Container to verify |
+| `namespaces` | `string[]` | required | Top-level namespace tags (dot-containing namespaces are not supported) |
+| `skip` | `TBindingSkip[]` | `[]` | Classes (exact match, not subclasses), class names, or binding keys to skip |
+| `scope` | `string` | required (`assertResolve` only) | Bracket label for the thrown message |
 
-`Binding` tags each binding with the first segment of its key, so a namespace that holds a dot is not supported. A `skip` class matches exactly, not its subclasses. A string that equals the class name of several bindings skips them all.
-
-A failure names the binding that could not resolve (`key`, who needs the missing thing) and what is missing: `missingKey` for an injected key nobody bound, `unregisteredClass` for an injected class nobody registered. A constructor that throws its own error carries neither. `error` is the thrown object, unchanged.
-
-`BindingVerifier.assertResolve` throws when a binding failed or a `skip` entry matched nothing (a typo must not skip silently):
+`verify` returns `{ verified: string[], failures: IBindingFailure[], unmatchedSkips: TBindingSkip[] }`, where each failure carries `{ key, message, missingKey?, unregisteredClass?, error }`. `assertResolve` throws with `extra: { failures, missing, unmatchedSkips }` (here `failures` omits the raw `error` field and `unmatchedSkips` is `string[]`), where `missing` maps each missing key or unregistered class name to the bindings that needed it:
 
 ```text
 [startup] 1 binding(s) cannot be resolved | services.Invoice: Binding key: services.Tax is not bounded in context!
 ```
 
-The error's `extra` is `{ failures, missing, unmatchedSkips }`. `missing` is a plain record that maps each missing key or class name to the bindings that needed it, for example `{ 'services.Tax': ['services.Invoice'] }`. Nothing is logged and nothing is changed in the container.
+## Constants and supporting utilities
 
-The kernel's `verifyBindings` boot step (`bootChecks.binding.doVerify`), `ApplicationBootAssertion.assert` and ARDOR's boot helper all call it.
-
-## Utilities
-
-### ApplicationError and getError
-
-`Source ->` [`modules/error/app-error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/app-error.ts)
-
-```typescript
-class ApplicationError extends Error {
-  statusCode: number;
-  normalized: { text: string; code: string; args: Record<string, unknown> };
-  extra?: Record<string, unknown>;
-}
-
-getError(opts: TError): ApplicationError; // factory function
-```
-
-`opts.message` accepts two shapes: the historical string (paired with sibling `messageCode?`/`messageArgs?`), or an object mirroring `normalized` - `{ text, code?, args? }`. Both resolve to the same `normalized`.
-
-`messageCode`/`messageArgs` are lowest precedence - `message.code`/`message.args`, or a catalogued definition's own, win when both are present. There is no flat `error.messageCode`. `extra` never mirrors `messageArgs`. `normalized.args` is always populated (`{}` when empty).
-
-The catalogued form (`{ error: TErrorDefinition }`) takes `message` as a **partial** override. `{ message: { args } }` amends just the args and keeps the definition's `text`/`code`. `error` is refused on the free-form branch (`error?: never`) - wrap a caught failure with `cause` instead.
-
-`ApplicationError`'s constructor defaults `statusCode` to `400` when omitted, and moves any property it does not model into `this.extra`. The error RESPONSE schema (`ErrorSchema`, for OpenAPI) lives in `@venizia/ignis-kernel` (re-exported by `@venizia/ignis`), not here. It needs `@hono/zod-openapi`, which inversion must not depend on - inversion ships to browsers.
-
-```typescript
-import { HTTP } from '@venizia/ignis-helpers/common';
-
-throw getError({
-  message: 'Something failed',
-  statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-  messageCode: 'ERR_INTERNAL',
-});
-throw new ApplicationError({ message: 'Not found', statusCode: HTTP.ResultCodes.RS_4.NotFound });
-throw new ApplicationError({
-  message: { text: 'Not found', code: 'core.user.not_found' },
-  statusCode: HTTP.ResultCodes.RS_4.NotFound,
-});
-
-// The code and args are read off `normalized`, never off the error directly.
-error.normalized.code; // 'err_internal'
-```
-
-See the [Error reference](/extensions/helpers/error/) for the full input shape, precedence rules, and the catalogued (`TErrorDefinition`) pattern.
-
-### Logger
-
-`Source ->` [`common/logger.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/logger.ts)
-
-A minimal `console`-backed static logger, independent of `@venizia/ignis-helpers`' `Logger`/`LoggerFactory` - this one exists so the inversion package has zero dependency on the logging package.
-
-```typescript
-Logger.info('Server started on port %d', 3000);   // console.log('[INFO] ...')
-Logger.warn('Deprecation warning');                 // console.warn('[WARN] ...')
-Logger.error('Connection failed: %s', err.message); // console.error('[ERROR] ...')
-Logger.debug('Resolved binding: %s', key);          // console.log('[DEBUG] ...') only if process.env.DEBUG is set
-```
-
-### Type guards and shared types
-
-`Source ->` [`common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/types.ts) and [`common/resolver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/resolver.ts) (`Resolver.isClass`)
-
-```typescript
-type TNullable<T> = T | undefined | null;
-type TValueOrPromise<T> = T | Promise<T>;
-type TValueOf<T> = T[keyof T];
-type TClass<T> = new (...args: never[]) => T;
-type TAbstractClass<T> = abstract new (...args: never[]) => T;
-type TConstValue<T extends TClass<unknown>> = Extract<TValueOf<T>, string | number> & {};
-type TBindingKey<T = unknown> = string & {
-  readonly valueType: { bivarianceHack(value: T): void }['bivarianceHack'];
-};
-type TMetadataKey = string | symbol; // a reflect-metadata key, not a container key
-type TBindingKeyValue<K> = /* the value type a key names */;
-
-interface IBindingTag {
-  [name: string]: unknown;
-}
-
-Resolver.isClass<T>(target: unknown): target is TClass<T>;
-```
-
-`Resolver.isClass` tests `typeof target === 'function' && target.prototype !== undefined` plus a regex match on the function's stringified source (`/^class[\s{]/`). It relies on the class being emitted as an ES2015+ `class`, not transpiled down to an ES5 constructor function.
-
-```typescript
-interface IProvider<T> {
-  value(container: IContainer): T;
-}
-
-Binding.isClassProvider<T>(target: unknown): target is TClass<IProvider<T>>;
-```
-
-`value` takes `IContainer`, the interface, not the concrete `Container` class. `binding/` and `container/` talk only through that interface, which is what keeps the two folders free of an import cycle.
-
-## Constants
-
-| Constant | Values | Description |
-|----------|--------|--------------|
-| `BindingScopes.SINGLETON` | `'singleton'` | Cached after first resolution |
-| `BindingScopes.TRANSIENT` | `'transient'` | New instance each resolution |
-| `BindingValueTypes.CLASS` | `'class'` | Container instantiates with DI |
-| `BindingValueTypes.VALUE` | `'value'` | Direct value return |
-| `BindingValueTypes.PROVIDER` | `'provider'` | Factory function or `IProvider` class |
-| `MetadataKeys.PROPERTIES` | `Symbol.for('ignis:properties')` | Property injection metadata key |
-| `MetadataKeys.INJECT` | `Symbol.for('ignis:inject')` | Constructor injection metadata key |
-| `MetadataKeys.BINDING_KEY` | `Symbol.for('ignis:binding-key')` | The key a class is registered under, holding an `IBindingKeyRecord`. Read back by `@inject({ target })` |
+| Export | Values or summary |
+|---|---|
+| `BindingScopes` | `SINGLETON` (`'singleton'`), `TRANSIENT` (`'transient'`) |
+| `BindingValueTypes` | `CLASS` (`'class'`), `VALUE` (`'value'`), `PROVIDER` (`'provider'`) |
+| `MetadataKeys` | `PROPERTIES` (`Symbol.for('ignis:properties')`), `INJECT` (`Symbol.for('ignis:inject')`), `BINDING_KEY` (`Symbol.for('ignis:binding-key')`) |
+| `ApplicationError`, `getError`, `fromError`, `MessageCode`, `ErrorScopes` | Structured error factory; see [Error Helper](/extensions/helpers/error/) |
+| `Logger` | Static `console` logger (`info`, `warn`, `error`, `debug`, `enableDebug({ enabled })`); `debug` runs when enabled or `process.env.DEBUG` is set at load time |
+| `Resolver` | `isClass` (requires ES2020+ `class` output), `resolveValue`, `resolveValueAsync`, `resolveInjectTarget` |
+| `Value` | Browser-safe `isEmpty({ value })` and shallow `omit({ source, keys })` |
+| Shared types | `TNullable`, `TValueOrPromise`, `TValueOf`, `TClass`, `TAbstractClass`, `TConstValue`, `TBindingKey`, `TBindingKeyValue`, `TMetadataKey`, `TInjectTarget`, `IProvider`, `IBindingTag` |
 
 ## Troubleshooting
 
-### "Binding key: X is not bounded in context!"
-
-**Cause:** The dependency was never registered with the container, or the key does not match exactly.
-
-**Fix:**
-1. Verify the binding exists: `container.isBound({ key: 'services.UserService' })`.
-2. Check for typos between `@inject({ key: '...' })` and the key used in `container.bind({ key: '...' })`.
-3. If the dependency is genuinely optional, add `isOptional: true` to the `@inject` call - constructor parameter or property, both work - or use `container.get({ key: '...', isOptional: true })`.
-
-### "[getValue] Invalid context/container to instantiate class"
-
-**Cause:** A `Binding` configured with `toClass()` was resolved by calling `binding.getValue()` directly, without a `Container` argument.
-
-**Fix:** Resolve class bindings through the container - `container.get({ key })` - rather than calling `binding.getValue()` with no arguments.
-
-### "[getValue] Invalid context/container to get provider value"
-
-**Cause:** A `Binding` configured with `toProvider()` was resolved without a `Container` argument.
-
-**Fix:** Same as above - always resolve through `container.get({ key })`.
-
-### "[getBindingMeta] Invalid resolver type"
-
-**Cause:** `getBindingMeta({ type })` was called with a type that does not match the binding's actual resolver (e.g. `'class'` on a value binding).
-
-**Fix:** Match `type` to how the binding was created: `toClass()` -> `'class'`, `toValue()` -> `'value'`, `toProvider()` -> `'provider'`.
-
-### "[getBinding] Invalid binding key type"
-
-**Cause:** Gone with the raw key forms: the container takes only a key made by `BindingKey.build`, which the compiler checks.
-
-**Fix:** Build the key: `BindingKey.build<T>({ namespace, key })`.
-
-### "[BindingKey][build] Invalid key to build"
-
-**Cause:** `BindingKey.build()` was called with an empty `key`.
-
-**Fix:** Provide a non-empty `key`: `BindingKey.build<UserService>({ namespace: 'services', key: 'UserService' })`.
-
-### "[ClassName] Constructor parameter N has no @inject"
-
-**Cause:** A container-instantiated class has a constructor mixing decorated and undecorated parameters. `@inject` stores metadata at the parameter's index, so an undecorated parameter leaves a hole in that array. There is no channel through which the container could supply it anyway.
-
-**Fix:** Decorate every constructor parameter with `@inject`. There is no partial-injection escape hatch. If a value doesn't come from the container (e.g. a plain `scope: string`), choose one:
-
-- Pass it through a factory/provider instead of a bare constructor parameter.
-- Have the subclass forward it via its own `@inject`-decorated parameter.
-
-### "@inject decorator can only be used on class properties or constructor parameters"
-
-**Cause:** `@inject` was applied to something other than a class property or constructor parameter.
-
-**Fix:** Only use `@inject` on constructor parameters or class properties.
-
-### "@inject was given no binding key and no class"
-
-**Cause:** The decorator ran with neither `key` nor a usable `target`. The message prints what `target` actually held. `undefined` there means a circular import: the module holding the class had not finished evaluating when the decorator was applied.
-
-**Fix:**
-1. Break the cycle, usually by moving the shared type into its own module.
-2. Or switch that one site to the key form, `@inject({ key: '...' })`, which needs no class reference at decoration time.
-
-### "[ClassName] Constructor parameter N has neither an @inject key nor a class"
-
-**Cause:** The stored metadata for that slot carries no `key` and no `target`. The same message appears with `Property 'name'` in place of `Constructor parameter N` when property injection hits it.
-
-**Fix:** Give the `@inject` call one of the two arms - a `key`, or a `target` class.
-
-### "[ClassName] ... names 'X', which is not registered as an artifact"
-
-**Cause:** `@inject({ target: X })` resolved, but `X` was never registered, so no binding key was recorded against it. Only the class form can produce this; the key form never consults the registry.
-
-**Fix:**
-1. Decorate `X` as an artifact (`@service`, `@repository`, and so on).
-2. Or register it on the application before anything injects it.
-3. Or inject it by key instead.
-
-### Property injection never runs
-
-**Cause:** The class was instantiated with `new MyClass()` directly instead of through the container. Only `container.resolve()`/`instantiate()` reads `@inject` metadata and populates properties. A plain `new` leaves them at whatever their field initializer set - `undefined` if none.
-
-**Fix:** Always use `container.resolve(MyClass)` or `container.instantiate(MyClass)` to create instances that use property injection.
-
-### "getInjectMetadata returns undefined"
-
-**Cause:** `reflect-metadata` was not imported before decorators were evaluated, or `experimentalDecorators`/`emitDecoratorMetadata` are not enabled in `tsconfig.json`.
-
-**Fix:**
-1. Ensure `import 'reflect-metadata'` runs before any decorated class is evaluated - `@venizia/ignis-inversion`'s entry point already does this, so importing anything from the package is enough.
-2. Verify `tsconfig.json` includes:
-   ```json
-   {
-     "compilerOptions": {
-       "experimentalDecorators": true,
-       "emitDecoratorMetadata": true
-     }
-   }
-   ```
-
-### Singleton returns a stale instance after rebinding
-
-**Cause:** Singleton caching is per-`Binding` object. Holding a direct reference to an old `Binding` (e.g. from `getBinding()`) keeps its cache independent of any new binding registered under the same key.
-
-**Fix:**
-1. Always resolve via `container.get()` rather than caching `Binding` references.
-2. Call `container.clear()` to clear every binding's singleton cache without removing registrations.
-3. Call `container.reset()` to remove all bindings entirely.
+| Error or symptom | Cause | Fix |
+|---|---|---|
+| `Binding key: X is not bounded in context!` | Key is unbound or misspelled | Bind with `BindingKey.build<T>()`, check `container.isBound({ key })`, or set `isOptional: true` |
+| `[caller] A binding key is a string made by BindingKey.build<T>(...)` | Symbol or `{ namespace, key }` passed at runtime | Build keys via `BindingKey.build<T>({ namespace?, key })` |
+| `[BindingKey][build] Invalid key to build` | Empty `key` | Pass a non-empty `key` string |
+| `[getValue] Invalid context/container to ...` | `binding.getValue()` called without a `Container` | Resolve via `container.get({ key })` |
+| `[getBindingMeta] Invalid resolver type` | `type` mismatches binding's resolver | Match `CLASS`, `VALUE`, or `PROVIDER` |
+| `[ClassName] Constructor parameter N has no @inject` | Undecorated parameter before or between `@inject` params | Decorate every constructor parameter or use `toProvider()` |
+| `@inject was given no binding key and no class` | Missing key and `undefined` `target` (often a circular import) | Use `@inject({ target: () => { return MyClass; } })`, break the cycle, or inject by `key` |
+| `[ClassName] ... names 'X', which is not registered as an artifact` | `target` class has no recorded binding key | Register `X` before resolution or pass `isOptional: true` |
+| `[ClassName] ... is bound to a different class named 'Y'` | Two unrelated classes share a derived key | Rename one class, re-export the registered class, or inject by `key` |
+| `[ClassName] Property 'name' cannot be injected \| It is read-only` | `@inject` on a read-only property | Make the property writable or use constructor injection |
+| `Circular dependency \| A -> B -> A` | Synchronous cycle detected past depth 64 | Break the cycle with a provider, event, or intermediate service |
+| Property injection stays `undefined` | Created with `new MyClass()` | Use `container.get()`, `container.resolve(MyClass)`, or `container.instantiate(MyClass)` |
+| `getInjectMetadata` returns `undefined` | Missing decorator flags in `tsconfig.json` | Enable `experimentalDecorators` and `emitDecoratorMetadata` |
 
 ## See also
 
-- [Inversion overview](/extensions/helpers/inversion/) - introduction and the most common tasks
-- [Dependency Injection Guide](/guides/core-concepts/dependency-injection) - DI fundamentals in the framework layer
-- [Application](/guides/core-concepts/application/) - `Application` extends `Container`
-- [Dependency Injection API](/references/base/dependency-injection) - the framework-layer DI reference
-- [Architectural Patterns](/best-practices/architectural-patterns) - DI patterns
+- [Inversion overview](/extensions/helpers/inversion/) - guided introduction, scopes, and typed keys
+- [Dependency Injection Guide](/guides/core-concepts/dependency-injection) - framework-layer DI with `@venizia/ignis`
+- [Error Helper](/extensions/helpers/error/) - `ApplicationError`, `getError`, and catalogued errors
