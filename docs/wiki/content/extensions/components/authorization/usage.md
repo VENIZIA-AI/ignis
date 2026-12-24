@@ -1,93 +1,128 @@
 ---
 title: Authorization Usage
-description: Securing REST and gRPC routes, voters, role shortcuts, CRUD factory integration, custom enforcers, and multi-tenant domain scoping
+description: Securing REST and gRPC routes, voters, role shortcuts, CRUD integration, include read checks, model subjects, multi-tenant domains, and Redis policy caching.
 difficulty: advanced
 ---
 
 # Authorization Usage
 
-Task-oriented examples for the Authorization component. See the [Overview](./) for initial setup and the [API Reference](./api) for every option and class.
+**How do you wire authorization into real controllers, voters, CRUD endpoints, and multi-tenant APIs?** This guide covers each day-to-day pattern once the component is registered.
 
-## Find what you need
+Think of this page as a set of route recipes after you know the kitchen: jump straight to the pattern you need, and check the [API Reference](./api) whenever you want the full option signatures.
 
-| You want to | Go to |
-|---|---|
-| Add `authorize` to a REST or gRPC route | [Securing routes](#securing-routes) |
-| Call `authorize()` outside a route config | [Using the standalone authorize() function](#using-the-standalone-authorize-function) |
-| Add custom allow/deny logic before the enforcer | [Voters](#voters) |
-| Bypass the enforcer for trusted roles | [Role-based shortcuts](#role-based-shortcuts) |
-| Wire authorization into generated CRUD routes | [CRUD factory integration](#crud-factory-integration) |
-| Skip authorization for one request at runtime | [Dynamic skip authorization](#dynamic-skip-authorization) |
-| Read the resolved user, rules, or domain in a handler | [Accessing context variables](#accessing-context-variables) |
-| Replace Casbin with your own enforcer | [Custom enforcer](#custom-enforcer) |
-| Store policies in a schema `ScopedCasbinAdapter` doesn't fit | [Custom filtered adapter](#custom-filtered-adapter) |
-| Compare roles by priority | [AuthorizationRole comparison](#authorizationrole-comparison) |
-| Reference a model instead of a hardcoded resource string | [Model-Based Resource References](#model-based-resource-references) |
-| Scope grants to a tenant (multi-tenant apps) | [RBAC with domains](#rbac-with-domains-multi-tenant) |
+## Securing REST and gRPC routes
 
-## Securing routes
-
-**Imperative route.** Add `authorize` to `defineRoute()`'s `configs`, next to `authenticate`.
+Add `authorize` next to `authenticate` in `RouteConfigs`. Any route without `authorize` remains open to every authenticated user.
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { BaseRESTController, Authentication, AuthorizationActions, type TRouteContext } from '@venizia/ignis';
+import {
+  Authentication,
+  AuthorizationActions,
+  BaseRESTController,
+  controller,
+  type IAuthRouteConfig,
+  inject,
+  OpenAPIResponse,
+} from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
+import { ArticleService } from '../services/article.service';
 
-class ArticleController extends BaseRESTController {
-  binding() {
-    this.defineRoute({
-      configs: {
-        path: '/{id}',
-        method: HTTP.Methods.DELETE,
-        authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-        authorize: {
-          action: AuthorizationActions.DELETE,
-          resource: 'Article',
-          conditions: { ownerId: 'currentUser' }, // available to voters/custom enforcers - the built-in Casbin enforcer ignores it
-        },
-        request: { params: z.object({ id: z.string() }) },
-        responses: OpenAPIResponse.json({ description: 'Deleted article', schema: ArticleSchema }),
-      },
-      handler: async (context: TRouteContext) => {
-        const { id } = context.req.valid<{ id: string }>('param');
-        return context.json(await this.articleService.deleteById({ id }), HTTP.ResultCodes.RS_2.Ok);
+const ArticleSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+});
+
+const RouteConfigs = {
+  DELETE_ARTICLE: {
+    path: '/{id}',
+    method: HTTP.Methods.DELETE,
+    authenticate: { strategies: [Authentication.STRATEGY_JWT] },
+    authorize: {
+      action: AuthorizationActions.DELETE,
+      resource: 'Article',
+      // Available to voters and custom enforcers; CasbinAuthorizationEnforcer ignores conditions.
+      conditions: { ownerOnly: true },
+    },
+    request: { params: z.object({ id: z.string() }) },
+    responses: OpenAPIResponse.json({ description: 'Deleted article', schema: ArticleSchema }),
+  },
+} satisfies Record<string, IAuthRouteConfig>;
+
+@controller({ path: '/articles' })
+export class ArticleController extends BaseRESTController {
+  constructor(
+    @inject({ target: ArticleService })
+    private readonly articleService: ArticleService,
+  ) {
+    super({ scope: ArticleController.name });
+  }
+
+  override binding(): void {
+    this.bindRoute({ configs: RouteConfigs.DELETE_ARTICLE }).to({
+      handler: async (context) => {
+        const { id } = context.req.valid('param');
+        const deleted = await this.articleService.deleteById({ id });
+
+        return context.json(deleted, HTTP.ResultCodes.RS_2.Ok);
       },
     });
   }
 }
 ```
 
-**Decorator-based route.** Same `authorize` field inside `@get`/`@post`/etc. `configs`.
+### Decorator routes
+
+For `@get`, `@post`, `@put`, `@patch`, or `@del`, omit `method` from `RouteConfigs` and type the handler with `TContextOf`:
 
 ```typescript
-import { controller, post, type TRouteContext, AuthorizationActions, AuthorizationRoles } from '@venizia/ignis';
+import { z } from '@hono/zod-openapi';
+import {
+  Authentication,
+  AuthorizationActions,
+  AuthorizationRoles,
+  type IAuthRouteConfig,
+  OpenAPIResponse,
+  post,
+  type TContextOf,
+} from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
-@controller({ path: '/articles' })
-class ArticleController extends BaseRESTController {
-  @post({
-    configs: {
-      path: '/',
-      authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-      authorize: {
-        action: AuthorizationActions.CREATE,
-        resource: 'Article',
-        allowedRoles: ['editor', AuthorizationRoles.ADMIN.identifier],
-      },
-      request: { body: OpenAPIResponse.jsonContent({ schema: CreateArticleSchema }) },
-      responses: OpenAPIResponse.json({ description: 'Created article', schema: ArticleSchema }),
+const CreateArticleSchema = z.object({ title: z.string() });
+const ArticleSchema = z.object({ id: z.string(), title: z.string() });
+
+const DecoratorRouteConfigs = {
+  CREATE: {
+    path: '/',
+    authenticate: { strategies: [Authentication.STRATEGY_JWT] },
+    authorize: {
+      action: AuthorizationActions.CREATE,
+      resource: 'Article',
+      allowedRoles: ['editor', AuthorizationRoles.ADMIN.identifier],
     },
-  })
-  async create(context: TRouteContext) {
-    // Runs if the user has 'create:Article' permission OR the 'editor'/'900_admin' role
-    const body = context.req.valid<typeof CreateArticleSchema>('json');
-    return context.json(await this.articleService.create({ data: body }), HTTP.ResultCodes.RS_2.Created);
-  }
+    request: {
+      body: OpenAPIResponse.jsonContent({
+        description: 'Article payload',
+        schema: CreateArticleSchema,
+      }),
+    },
+    responses: OpenAPIResponse.json({ description: 'Created article', schema: ArticleSchema }),
+  },
+} satisfies Record<string, Omit<IAuthRouteConfig, 'method'>>;
+
+// Inside a BaseRESTController subclass with this.articleService injected:
+@post({ configs: DecoratorRouteConfigs.CREATE })
+async create(context: TContextOf<typeof DecoratorRouteConfigs.CREATE>) {
+  const body = context.req.valid('json');
+  const created = await this.articleService.create({ data: body });
+
+  return context.json(created, HTTP.ResultCodes.RS_2.Created);
 }
 ```
 
-**Require multiple specs.** Pass an array - each spec becomes its own middleware, and all must pass.
+### Multiple specs and gRPC routes
+
+Pass an array to require every check to pass on the same route. Rules build once per enforcer per request and are cached in `Authorization.RULES` (`Map<string, unknown>` keyed by enforcer name):
 
 ```typescript
 authorize: [
@@ -96,494 +131,394 @@ authorize: [
 ]
 ```
 
-> [!NOTE]
-> When several specs run on the same route, rules are built once per ENFORCER, via `enforcer.buildRules()`, and cached on `Authorization.RULES` - a `Map` keyed by enforcer name - for the rest of the request. A second spec on the same enforcer reuses them; a spec on a different enforcer builds its own. The cache used to be a single slot shared by every enforcer, so one enforcer's rules could answer another's check.
-
-**gRPC route.** Same `authorize` field, inside RPC metadata. `AbstractGRPCController.buildRPCMiddlewares()` injects it in the same order as REST: authenticate, then authorize.
+gRPC routes accept the same `authorize` field on `@unary` and streaming RPC configs. `AbstractGRPCController.buildRPCMiddlewares()` runs `authenticate` first and `authorize` second (see [gRPC Controllers](/guides/core-concepts/grpc-controllers)):
 
 ```typescript
 @unary({
   configs: {
     name: 'deleteUser',
-    authenticate: { strategies: ['jwt'] },
+    authenticate: { strategies: [Authentication.STRATEGY_JWT] },
     authorize: { action: AuthorizationActions.DELETE, resource: 'user' },
   },
 })
-async deleteUser(opts: { request: DeleteUserRequest; context: TRouteContext }) { ... }
+async deleteUser(opts: { request: DeleteUserRequest; context: TRouteContext }) {
+  return this.userService.deleteById({ id: opts.request.id });
+}
 ```
 
-See [gRPC Controllers](/guides/core-concepts/grpc-controllers) for the full decorator/`defineRoute` gRPC surface.
+### Standalone `authorize()` middleware
 
-## Using the standalone `authorize()` function
-
-`authorize({ spec, enforcerName? })` returns a plain Hono `MiddlewareHandler`. Use it outside route configs - for example, when you wire a Hono sub-app directly.
+Use `authorize({ spec, enforcerName? })` when wiring a raw Hono router directly. Omit `enforcerName` to use the first registered enforcer:
 
 ```typescript
-import { authorize, authenticate, Authentication, AuthorizationActions } from '@venizia/ignis';
+import { authenticate, Authentication, authorize, AuthorizationActions } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 app.delete(
-  '/articles/:id',
+  '/reports/:id',
   authenticate({ strategies: [Authentication.STRATEGY_JWT] }),
-  authorize({ spec: { action: AuthorizationActions.DELETE, resource: 'Article' } }),
-  context => context.json({ deleted: true }, HTTP.ResultCodes.RS_2.Ok),
+  authorize({
+    spec: { action: AuthorizationActions.DELETE, resource: 'Report' },
+    enforcerName: 'casbin',
+  }),
+  (context) => {
+    return context.json({ deleted: true }, HTTP.ResultCodes.RS_2.Ok);
+  },
 );
-```
-
-**Target a specific enforcer.** Omit `enforcerName` to use the first one registered.
-
-```typescript
-authorize({
-  spec: { action: AuthorizationActions.READ, resource: 'Report' },
-  enforcerName: 'my-custom',
-});
 ```
 
 ## Voters
 
-Voters run **before** the enforcer (pipeline step 4) and are evaluated in order - the first non-`ABSTAIN` decision wins.
+Voters run sequentially in pipeline step 4, before the enforcer. The first non-`ABSTAIN` decision wins:
 
-| Decision | Effect |
-|----------|--------|
-| `AuthorizationDecisions.ALLOW` | Grants access immediately - skips remaining voters and the enforcer |
-| `AuthorizationDecisions.DENY` | Denies access immediately - throws 403 |
-| `AuthorizationDecisions.ABSTAIN` | No opinion - falls through to the next voter, then the enforcer |
+- `AuthorizationDecisions.ALLOW`: grants immediately and skips remaining voters and the enforcer.
+- `AuthorizationDecisions.DENY`: throws `403` immediately.
+- `AuthorizationDecisions.ABSTAIN`: falls through to the next voter, then the enforcer.
+
+> [!WARNING]
+> Voters run after role shortcuts. A principal holding a role in `alwaysAllowRoles` or `spec.allowedRoles` is allowed before any voter executes, so a voter cannot deny it. Do not assign bypass roles to principals that voters must restrict.
 
 ```typescript
-import { AuthorizationActions, AuthorizationDecisions, TAuthorizationVoter } from '@venizia/ignis';
+import {
+  AuthorizationActions,
+  AuthorizationDecisions,
+  type TAuthorizationVoter,
+} from '@venizia/ignis';
+import type { ArticleService } from '../services/article.service';
 
-const ownerVoter: TAuthorizationVoter = async ({ user, action, resource, context }) => {
-  if (action !== AuthorizationActions.UPDATE && action !== AuthorizationActions.DELETE) {
-    return AuthorizationDecisions.ABSTAIN;
-  }
+const createOwnerVoter = (opts: { articleService: ArticleService }): TAuthorizationVoter => {
+  return async ({ user, action, context }) => {
+    if (action !== AuthorizationActions.UPDATE && action !== AuthorizationActions.DELETE) {
+      return AuthorizationDecisions.ABSTAIN;
+    }
 
-  const { id } = context.req.valid<{ id: string }>('param');
-  const article = await articleService.findById({ id });
-  if (!article) {
-    return AuthorizationDecisions.ABSTAIN;
-  }
+    const id = context.req.param('id');
 
-  return article.authorId === user.userId ? AuthorizationDecisions.ALLOW : AuthorizationDecisions.ABSTAIN;
+    if (!id) {
+      return AuthorizationDecisions.ABSTAIN;
+    }
+
+    const article = await opts.articleService.findById({ id });
+
+    if (!article) {
+      return AuthorizationDecisions.ABSTAIN;
+    }
+
+    return article.authorId === user.userId
+      ? AuthorizationDecisions.ALLOW
+      : AuthorizationDecisions.ABSTAIN;
+  };
 };
-
-authorize: {
-  action: AuthorizationActions.UPDATE,
-  resource: 'Article',
-  voters: [ownerVoter, adminOverrideVoter], // sequential; first non-ABSTAIN wins
-}
 ```
 
-> [!TIP]
-> Default to `ABSTAIN` when a voter has no strong opinion. Only return `DENY` when the request should be blocked regardless of any other check. It short-circuits everything, including a later `ALLOW` voter.
+Default to `ABSTAIN` when a voter has no opinion. Return `DENY` only when the request must be blocked even if later voters or Casbin would allow it.
 
-## Role-based shortcuts
+## Role shortcuts and `AuthorizationRole`
 
-**Global bypass.** Roles in `alwaysAllowRoles` (bound via `IAuthorizeOptions`) skip all authorization checks on every route.
+Two options bypass both voters and the enforcer when `user.roles` matches:
+
+- **Global**: `alwaysAllowRoles` in `IAuthorizeOptions`.
+- **Per-route**: `allowedRoles` in `IAuthorizationSpec`.
+
+`extractUserRoles()` normalizes each entry in `user.roles` to a string, reading strings as-is and objects in priority order: `identifier`, then `name`, then `String(id)`.
+
+Use `AuthorizationRole` for priority-based role identifiers (`{paddedPriority}{delimiter}{name}`, default delimiter `'_'`) and comparisons:
 
 ```typescript
-this.bind<IAuthorizeOptions>({ key: AuthorizeBindingKeys.OPTIONS }).toValue({
-  defaultDecision: 'deny',
-  alwaysAllowRoles: [AuthorizationRoles.SUPER_ADMIN.identifier, 'system'],
-});
+import { AuthorizationRole, AuthorizationRoles } from '@venizia/ignis';
+
+const moderator = AuthorizationRole.build({ name: 'moderator', priority: 500 });
+// moderator.identifier === '500_moderator'
+
+AuthorizationRoles.SUPER_ADMIN.isHigherThan({ target: moderator }); // true (999 > 500)
 ```
 
-**Per-route bypass.** Roles in a spec's `allowedRoles` skip the enforcer for that route only.
+## CRUD Factory Integration
+
+Set controller-level `authorize` in `CRUDControllerFactory.build` and override individual routes as needed. Routes omitted from `routes` are not generated:
 
 ```typescript
-authorize: { action: AuthorizationActions.DELETE, resource: 'Article', allowedRoles: [AuthorizationRoles.ADMIN.identifier, 'moderator'] }
-```
+import {
+  Authentication,
+  AuthorizationActions,
+  AuthorizationRoles,
+  CRUDControllerFactory,
+  CRUDRoutes,
+} from '@venizia/ignis';
+import { ArticleRepository } from './repositories/article.repository';
 
-**Role formats accepted.** `extractUserRoles()` reads `user.roles` and normalizes every entry to a string, trying `identifier` first, then `name`, then `String(id)`.
-
-| `user.roles` shape | Extracted as |
-|---|---|
-| `['admin', 'user']` | Used as-is |
-| `[{ id: 1, identifier: '900_admin', priority: 900 }]` | `'900_admin'` (preferred - matches `AuthorizationRole.identifier`) |
-| `[{ id: 1, name: 'admin' }]` | `'admin'` |
-| `[{ id: 1 }]` | `'1'` |
-
-## CRUD factory integration
-
-**Apply to every listed route.** Set `authorize` at the controller level in `CRUDControllerFactory.build`. A write route (`create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`) must not inherit a `read` spec, so give each listed write route its own, or do not list it.
-
-```typescript
-import { AuthorizationActions, CRUDRoutes } from '@venizia/ignis';
-
-CRUDControllerFactory.build({
+export const ArticleController = CRUDControllerFactory.build({
   repository: ArticleRepository,
   authenticate: { strategies: [Authentication.STRATEGY_JWT] },
   authorize: { action: AuthorizationActions.READ, resource: 'Article' },
   routes: {
     ...CRUDRoutes.READ,
+    find: { authenticate: { skip: true } }, // public: skips BOTH authn and authz
+    count: { authorize: { skip: true } }, // authenticated, no authz check
     create: { authorize: { action: AuthorizationActions.CREATE, resource: 'Article' } },
     updateById: { authorize: { action: AuthorizationActions.UPDATE, resource: 'Article' } },
     updateBy: { authorize: { action: AuthorizationActions.UPDATE, resource: 'Article' } },
-    deleteById: { authorize: { action: AuthorizationActions.DELETE, resource: 'Article' } },
+    deleteById: {
+      authorize: {
+        action: AuthorizationActions.DELETE,
+        resource: 'Article',
+        allowedRoles: [AuthorizationRoles.ADMIN.identifier],
+      },
+    },
     deleteBy: { authorize: { action: AuthorizationActions.DELETE, resource: 'Article' } },
   },
 });
 ```
 
-> [!WARNING] A write route cannot inherit a `read` authorize
-> `CRUDControllerFactory.build` throws at boot when a listed write route would inherit a controller-level spec whose action is `read` (every spec, for an array). The error names the repository and the routes. Declare `routes.<route>.authorize` (a spec, an array or `{ skip: true }`), or leave the route out of `routes`.
+> [!WARNING]
+> A listed write route (`create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`, `restoreById`, `restoreBy`) cannot inherit a controller-level `authorize` whose action is `read` (or an array where every spec is `read`). `CRUDControllerFactory.build` throws at boot unless each listed write route declares its own `authorize` (spec, array, or `{ skip: true }`) or sets `authenticate: { skip: true }`.
 
-**Override per endpoint.** `routes.<endpoint>.authorize` takes precedence over the controller-level spec.
+Resolution priority per route:
 
-```typescript
-routes: {
-  find: { authenticate: { skip: true } },                                   // public read - skips BOTH checks
-  count: { authorize: { skip: true } },                                     // authenticated, no authorization
-  create: { authorize: { action: AuthorizationActions.CREATE, resource: 'Article' } },
-  updateById: { authorize: { action: AuthorizationActions.UPDATE, resource: 'Article' } },
-  updateBy: { authorize: { action: AuthorizationActions.UPDATE, resource: 'Article' } },
-  deleteById: {
-    authorize: {
-      action: AuthorizationActions.DELETE,
-      resource: 'Article',
-      allowedRoles: [AuthorizationRoles.ADMIN.identifier],
-    },
-  },
-  deleteBy: { authorize: { action: AuthorizationActions.DELETE, resource: 'Article' } },
-}
-```
+1. `authenticate: { skip: true }` - skips both authentication and authorization.
+2. `authorize: { skip: true }` - skips authorization only (authentication still runs).
+3. Per-route `authorize` - overrides the controller-level spec.
+4. Omitted per-route `authorize` - inherits the controller-level spec.
 
-**Priority, in order:**
+## Reading related models with `include`
 
-1. `authenticate: { skip: true }` - skips both authentication AND authorization
-2. `authorize: { skip: true }` - skips authorization only (authentication still runs)
-3. Per-route `authorize` spec - overrides the controller-level spec
-4. No per-route config - inherits the controller-level `authorize`
+When `AuthorizeComponent` is registered, any repository read with `include` on a guarded route checks action `read` on the `authorize.principal` of every related model at every nesting level before any SQL runs. Each distinct model is evaluated once per request, and models without `authorize.principal` are not checked.
 
-Per-route config is typed `TRouteAuthorizeConfig = { skip: true } | IAuthorizationSpec | IAuthorizationSpec[]`. See the [API Reference](./api#crud-factory-authorization) for the full resolver signature.
-
-## Reading related models with include
-
-When `AuthorizeComponent` is registered, a read with `include` asks the default enforcer for action `read` on the principal of every related model, at every level of the include, before any SQL runs. Each model is asked once.
-
-The principal is the model's `@model({ settings: { authorize: { principal: 'invoice' } } })` value. A model with no principal is not checked.
-
-Example: `GET /orders?filter={"include":[{"relation":"invoices"}]}` where `Order` has principal `order` and `Invoice` has principal `invoice`.
-
-| Signed-in sales role has | Result |
-| --- | --- |
-| A read rule on `order` only | 403 |
-| A read rule on `invoice` too | 200 with the invoices |
-
-On a route that runs the authorize middleware, a request with no signed-in user is 401.
-
-### Which requests are checked
-
-The include read check follows the route. The authorize middleware marks the request as guarded when it runs (`Authorization.GUARDED`, `@venizia/ignis-kernel`), and `AuthorizeReadChecker` checks includes only on a guarded request. A route without the middleware reads includes unchecked, with or without a user. On a route that declares authorize, reads with include are checked only once the authorize middleware has run, so reads in the route handler are checked while a read inside an authentication strategy or an app-level middleware is not, because it runs before the mark is set. For reads in the handler, the check is unchanged: 401 with no user, 403 `core.authorization.denied` without a read grant on the related model's principal.
-
-| Route | Includes |
+| Call site | Include check behavior |
 |---|---|
-| Route that runs the authorize middleware (CRUD factory, custom REST, gRPC, ConnectRPC, static assets, array specs) | Checked: 401 with no user, 403 `core.authorization.denied` without a read grant on the related model's principal |
-| Public route (no authorize spec) | Unchecked, with or without a user |
-| `authorize { skip: true }` or `authenticate { skip: true }` | Unchecked, with or without a user |
-| Read with no request (jobs, consumers, root frames) | Refused: 403 |
-| SYSTEM frame (`Execution.run` with `ExecutionModes.SYSTEM` and a reason) | Allowed |
+| Guarded route (ran `authorize` middleware) | Checked: `401` with no user; `403` `core.authorization.denied` without a `read` grant on the related principal |
+| Public route, `{ skip: true }` on authn/authz, or code running before `authorize` (e.g. auth strategy / app middleware) | Unchecked because `Authorization.GUARDED` is not yet set |
+| Read with no HTTP request (jobs, consumers, root frames) | Refused with `403` |
+| `Execution.run` with `ExecutionModes.SYSTEM` and a reason | Allowed |
 
-### Turning the check off
+Key differences from a route check:
 
-Pass `includeCheck: { use: false }` in the options bound under `AuthorizeBindingKeys.OPTIONS` to disable the include read check for every read. A read with `include` no longer asks `read` on the related model's principal, both in route handlers and in reads with no request such as jobs and consumers, which are no longer refused for their includes. The component does not install the checker and clears any checker already installed. The route's own authorize still applies, so a request without the route grant is still `403`, and row scope (`access`) and hidden columns still apply. Because the caller chooses the include and nested relations at any depth, a route grant with the check off exposes every related model the include reaches, limited only by row scope and hidden columns. This fits permission setups where roles are granted per route and a grant on a route is meant to cover the related data that route includes. Any other value, such as `{ use: 'false' }` or `null`, fails the component's binding at boot with status `500`, before anything is bound.
+- **Enforcer and domain**: Always uses the default enforcer and the global `IAuthorizeOptions.domainResolver` (never a route's `spec.domain`). If a route uses only `spec.domain` with no global `domainResolver`, scoped Casbin evaluates the include at `SYSTEM_WIDE`, refusing tenant-only grants rather than leaking data.
+- **Shortcuts**: `alwaysAllowRoles` and `Authorization.SKIP_AUTHORIZATION` apply; voters and `spec.allowedRoles` do not.
+- **Limit**: A model reached only through a relation path in a `where` filter is not checked yet.
+
+### Disabling the include check
+
+`includeCheck` defaults to `{ use: true }`. Set `includeCheck: { use: false }` in `IAuthorizeOptions` to turn off include read checks globally (both in route handlers and background reads):
 
 ```typescript
-this.bind({ key: AuthorizeBindingKeys.OPTIONS }).toValue({ defaultDecision: 'deny', includeCheck: { use: false } });
+this.bind<IAuthorizeOptions>({ key: AuthorizeBindingKeys.OPTIONS }).toValue({
+  defaultDecision: AuthorizationDecisions.DENY,
+  includeCheck: { use: false },
+});
 ```
 
-### The refusal
+> [!WARNING]
+> With `includeCheck: { use: false }`, a caller with a grant on a route can include any nested relation at any depth, constrained only by row scope (`access`) and hidden columns. Any value other than `{ use: true }` or `{ use: false }` fails boot with `500` before anything is bound.
 
-The refusal is 403 with code `core.authorization.denied` and a message like `[include] Authorization denied | action: read | resource: invoice`. It names the principal only, never data.
+## Dynamic skip and context variables
 
-### How the rules apply
-
-| Rule | Behavior |
-| --- | --- |
-| Rules used | The ones the route middleware uses: the always-allow roles and the skip flag allow; `defaultDecision` applies to an abstain and when no enforcer is registered |
-| Rule building | Rules the route built are reused only when the route uses the default enforcer. Otherwise the include builds its own rules once per request. |
-| Rule building under concurrency | Built once per request even when two reads of the request run at the same time (one shared build per enforcer) |
-| `evaluate` | Runs once per distinct model |
-| No request, scoped frame | 403 |
-| No request, SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason) | Allowed |
-
-### Domain
-
-When the global `domainResolver` option is set, it is resolved once per request, the same way the route middleware does, and passed to `evaluate`. A per-route `spec.domain` does not apply to includes, because an include has no route spec. With a per-route `spec.domain` and no global `domainResolver`, the include is judged with no domain, which scoped Casbin treats as system-wide, so a grant that holds only in a tenant is refused with 403, not leaked. With no `domainResolver`, no domain is passed.
-
-### Enforcer
-
-Includes are always judged by the default enforcer. A route on a non-default enforcer (`enforcerName`) still has its include judged by the default enforcer.
-
-### Differences from a route check
-
-| Difference | Include | Route |
-| --- | --- | --- |
-| No enforcer registered and `defaultDecision` not `allow` | 403 `core.authorization.denied` | `ENFORCER_NOT_REGISTERED` |
-| Voters and `spec.allowedRoles` | Do not apply (always-allow roles do) | Apply |
-| Read with no request | Message lists every subject, joined with a comma; a read outside every frame is also 403 | N/A |
-
-### Limits
-
-- Not checked yet: a model reached only by a relation path in a where filter.
-- Without `AuthorizeComponent` nothing changes.
-- The check is installed by the component through `ReadPermissionRegistry` (kernel), whose checker is `AuthorizeReadChecker`.
-
-## Dynamic skip authorization
-
-Set `Authorization.SKIP_AUTHORIZATION` from an earlier middleware to bypass authorization for that one request (pipeline step 1). This is useful for trusted service-to-service calls.
+Set `Authorization.SKIP_AUTHORIZATION` in an earlier middleware to bypass authorization for one request (step 1). Never hardcode a shared secret in source code; read it from configuration:
 
 ```typescript
 import { Authorization } from '@venizia/ignis';
+import { timingSafeEqual } from 'node:crypto';
 import { defineMiddleware } from 'hono/handler';
 
-const conditionalAuthzMiddleware = defineMiddleware(async (context, next) => {
-  if (context.req.header('X-Internal-Service') === 'trusted-key') {
-    context.set(Authorization.SKIP_AUTHORIZATION, true);
-  }
-  return next();
-});
+const createInternalBypassMiddleware = (opts: { expectedToken: string }) => {
+  const expected = Buffer.from(opts.expectedToken, 'utf8');
+
+  return defineMiddleware(async (context, next) => {
+    const token = context.req.header('X-Internal-Service');
+
+    if (token) {
+      const provided = Buffer.from(token, 'utf8');
+      if (provided.length === expected.length && timingSafeEqual(provided, expected)) {
+        context.set(Authorization.SKIP_AUTHORIZATION, true);
+      }
+    }
+
+    return next();
+  });
+};
 ```
 
-## Accessing context variables
+Typed Hono context keys from `ContextVariableMap`:
 
-```typescript
-import { Authorization, Authentication } from '@venizia/ignis';
+- `context.get(Authentication.CURRENT_USER)` -> `IAuthUser`
+- `context.get(Authorization.RULES)` -> `Map<string, unknown>` (per-request cache keyed by enforcer name)
+- `context.get(Authorization.SKIP_AUTHORIZATION)` -> `boolean`
+- `context.get(Authorization.GUARDED)` -> `boolean`
 
-const user = context.get(Authentication.CURRENT_USER);           // IAuthUser
-const rules = context.get(Authorization.RULES);                  // Map<string, unknown>, keyed by enforcer name
-const isSkipped = context.get(Authorization.SKIP_AUTHORIZATION);  // boolean
-const domain = context.get(Authorization.DOMAIN);                // untyped - see the warning below
-
-context.set(Authorization.SKIP_AUTHORIZATION, true);
-context.set(Authorization.RULES, null); // force a rebuild later in the SAME request
-```
-
-> [!TIP]
-> Rules are cached per-request only - every new HTTP request starts with an empty cache. `c.set(Authorization.RULES, null)` only matters if you need to force a rebuild mid-request, for example after mutating the user's roles inline.
+To force a mid-request rule rebuild (for example after changing a user's roles inline), clear the map with `context.set(Authorization.RULES, new Map())`. Every new HTTP request starts with an empty cache.
 
 > [!WARNING]
-> `Authorization.DOMAIN` is the one key that is NOT in the `ContextVariableMap` augmentation, so `c.get()` hands it back untyped. The pipeline writes it for observability and then ignores it - the evaluator reads a local instead, so that a domain-less spec cannot inherit the domain a previous spec wrote. Log it, do not decide on it.
-
-## Custom enforcer
-
-Implement `IAuthorizationEnforcer` to replace or supplement Casbin.
-
-```typescript
-import {
-  IAuthorizationEnforcer, IAuthorizationRequest, IAuthUser, TAuthorizationDecision,
-  AuthorizationDecisions, TContext,
-} from '@venizia/ignis';
-import { BaseHelper, TValueOrPromise } from '@venizia/ignis-helpers';
-import { Env } from 'hono';
-
-type MyRules = Map<string, Set<string>>;
-
-class MyCustomEnforcer extends BaseHelper implements IAuthorizationEnforcer<Env, string, string, MyRules> {
-  name = 'my-custom';
-
-  constructor() {
-    super({ scope: MyCustomEnforcer.name });
-  }
-
-  async configure(): Promise<void> {
-    // One-time initialization - called by the registry on first resolveEnforcer()
-  }
-
-  async buildRules(opts: { user: { principalType: string } & IAuthUser; context: TContext }): Promise<MyRules> {
-    return new Map(); // build from DB, config, etc.
-  }
-
-  async evaluate(opts: { rules: MyRules; request: IAuthorizationRequest; context: TContext }): Promise<TAuthorizationDecision> {
-    const actions = opts.rules.get(opts.request.resource);
-    return actions?.has(opts.request.action) ? AuthorizationDecisions.ALLOW : AuthorizationDecisions.DENY;
-  }
-}
-```
-
-Register it the same way as the Casbin enforcer, with `type: AuthorizationEnforcerTypes.CUSTOM`:
-
-```typescript
-AuthorizationEnforcerRegistry.getInstance().register({
-  container: this,
-  enforcers: [{
-    enforcer: MyCustomEnforcer,
-    name: 'my-custom',
-    type: AuthorizationEnforcerTypes.CUSTOM,
-    options: { /* your enforcer-specific options, if any */ },
-  }],
-});
-```
-
-> [!NOTE]
-> A custom enforcer can inject its own options via `@inject({ key: AuthorizeBindingKeys.enforcerOptions('my-custom') })` in the constructor, exactly like `CasbinAuthorizationEnforcer` does.
-
-## Custom filtered adapter
-
-Use the ready-made [`ScopedCasbinAdapter`](./api#scopedcasbinadapter) for most apps - it reads one edge table and needs no subclassing. Write a custom adapter only when your storage model differs.
-
-`BaseFilteredAdapter` provides:
-
-- Datasource/connector plumbing
-- `isFiltered()`
-- The no-op write methods
-- A `loadLines` helper
-
-A subclass implements only `loadFilteredPolicy`: query your store for ONE principal's policies and turn them into casbin lines.
-
-```typescript
-import { BaseFilteredAdapter, ICasbinPolicyFilter, type ICasbinPolicySource } from '@venizia/ignis';
-import type { Model } from 'casbin';
-
-class MyCustomAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter> {
-  constructor(opts: { dataSource: ICasbinPolicySource }) {
-    super({ scope: MyCustomAdapter.name, dataSource: opts.dataSource });
-  }
-
-  async loadFilteredPolicy(model: Model, filter: ICasbinPolicyFilter): Promise<void> {
-    const { type, id } = filter.principal;
-
-    // 1. Query your store for THIS principal's policies (this.connector is provided by the base).
-    // 2. Build casbin lines as plain strings, e.g. `p, User_${id}, Order, read, allow` or `g, User_${id}, Role_42, *`.
-    const lines: string[] = await this.buildLinesFor({ type, id });
-
-    // 3. Load them into the model with the base helper.
-    await this.loadLines({ model, lines });
-  }
-
-  private async buildLinesFor(principal: { type: string; id: unknown }): Promise<string[]> {
-    return []; // ...your queries via this.connector...
-  }
-}
-```
-
-The base has no template-method query hooks or line formatters - a subclass owns its own queries and line construction. See `ScopedCasbinAdapter` for a full reference implementation (role closure, structural trees, soft-delete, schema-qualified SQL).
-
-## AuthorizationRole comparison
-
-`AuthorizationRole` gives priority-based role comparison; identifiers are `{paddedPriority}{delimiter}{name}`.
-
-```typescript
-import { AuthorizationRole, AuthorizationRoles } from '@venizia/ignis';
-
-AuthorizationRoles.SUPER_ADMIN.identifier;  // '999_super-admin'
-AuthorizationRoles.ADMIN.identifier;        // '900_admin'
-
-AuthorizationRoles.SUPER_ADMIN.isHigherThan({ target: AuthorizationRoles.ADMIN }); // true (999 > 900)
-AuthorizationRoles.GUEST.isLowerThan({ target: AuthorizationRoles.USER });         // true (1 < 10)
-
-const moderator = AuthorizationRole.build({ name: 'moderator', priority: 500 });
-moderator.identifier; // '500_moderator'
-
-const customRole = AuthorizationRole.build({ name: 'editor', priority: 100, delimiter: '-' });
-customRole.identifier; // '100-editor'
-```
+> `Authorization.DOMAIN` is not in `ContextVariableMap`. The pipeline writes it only for observability and evaluates against a local variable so a domain-less spec can never inherit a prior spec's tenant domain. Log it if needed; do not make access decisions from it.
 
 ## Model-Based Resource References
 
-Instead of hardcoding resource strings, declare `authorize.principal` on the model - `@model` sets the static `AUTHORIZATION_SUBJECT` from it (a `string`; a model without a principal answers its class name, which a minified build renames: give `authorize.principal` to any model a rule names).
+Declare `settings.authorize.principal` on `@model` so routes and include checks reference `Model.AUTHORIZATION_SUBJECT` instead of repeating string literals:
 
 ```typescript
-import { BasePostgresEntity, model, PostgresIdEnricher } from '@venizia/ignis';
+import { model, ModelFactory, PostgresIdEnricher, type TEntityObject } from '@venizia/ignis';
 import { pgTable, text } from 'drizzle-orm/pg-core';
+
+export const articleTable = pgTable('Article', {
+  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
+  title: text('title').notNull(),
+});
 
 @model({
   settings: { authorize: { principal: 'article' } },
 })
-export class Article extends BasePostgresEntity<typeof Article.schema> {
-  static override schema = pgTable('Article', {
-    ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-    title: text('title').notNull(),
-  });
-}
+export class Article extends ModelFactory.defineEntity({ table: articleTable }) {}
 
+export type TArticle = TEntityObject<typeof Article>;
 // Article.AUTHORIZATION_SUBJECT === 'article'
 ```
 
-```typescript
-import { AuthorizationActions } from '@venizia/ignis';
-import { Article } from '../models/entities/article.model';
+Use `Article.AUTHORIZATION_SUBJECT` in route specs:
 
+```typescript
 authorize: {
   action: AuthorizationActions.READ,
-  resource: Article.AUTHORIZATION_SUBJECT, // instead of the string literal 'article'
+  resource: Article.AUTHORIZATION_SUBJECT,
 }
 ```
 
-**Query every declared principal at runtime** - for example, to seed Casbin policies.
+> [!WARNING]
+> Without `settings.authorize.principal`, `Model.AUTHORIZATION_SUBJECT` falls back to the class name. Minified production builds rename classes, so always declare `authorize.principal` on any model referenced by authorization rules or `include` checks.
+
+Query every registered principal at runtime (for example during policy seeding):
 
 ```typescript
-import { MetadataRegistry } from '@venizia/ignis';
+import { AuthorizeModelFormats, MetadataRegistry } from '@venizia/ignis';
 
 const registry = MetadataRegistry.getInstance();
-
-registry.models.authorize.principals({ format: 'array' });
-// ['article', 'user', 'configuration']
-
-registry.models.authorize.principals({ format: 'record' });
-// { Article: 'article', User: 'user', Configuration: 'configuration' }
-
-registry.models.authorize.settings({ format: 'array' });
-// [{ name: 'Article', authorize: { principal: 'article' }, entry: IModelRegistryEntry }]
+const list = registry.models.authorize.principals({ format: AuthorizeModelFormats.ARRAY });
+const byModel = registry.models.authorize.principals({ format: AuthorizeModelFormats.RECORD });
 ```
 
-> [!TIP]
-> Declaring `authorize.principal` on the model makes it the single source of truth for the authorization subject. Route configs and policy setup no longer duplicate the string. See the [Persistent Models guide](/guides/core-concepts/persistent/models#authorization-settings) for the full `@model` settings surface.
+## RBAC with Domains (Multi-Tenant)
 
-## RBAC with domains (multi-tenant)
+When a user holds different roles in different tenants, domain-scoped RBAC keeps policy lines linear (`memberships + permissions`) instead of a `permissions x tenants` cross-product.
 
-Some apps hand out roles **scoped to a specific tenant**. A user might be `owner` in Merchant A, only `viewer` in Merchant B, and hold a global role everywhere too. Casbin's [RBAC with domains](https://casbin.apache.org/docs/rbac-with-domains/) pattern keeps that policy **linear**: `memberships + permissions`, not a `permissions x tenants` cross-product. At 30 tenants and 700 permissions, that's roughly 730 lines instead of 21,000.
+Use the **scoped model** (`isScoped: true` + `ScopedCasbinAdapter` + `CASBIN_RBAC_DOMAIN_SCOPED_MODEL`) for new apps. Use the manual flat model only if you maintain a custom `.conf`.
 
-You have two ways to get there:
+### Scoped model and domain resolution
 
-| Approach | Setup | Matchers |
-|---|---|---|
-| **Scoped model (recommended)** | `isScoped: true` + `ScopedCasbinAdapter` + `CASBIN_RBAC_DOMAIN_SCOPED_MODEL` | Registered for you |
-| **Manual flat model (lower-level)** | Keep a flat `g + p` model. See [The flat model](#the-flat-model). | Register `domainMatching` and `normalizePayloadFn` yourself |
-
-### Scoped model + per-route domain (recommended)
-
-Register the enforcer with `isScoped: true` (see the [Overview](./#in-one-example)), then tell each route where to read its domain from. `IAuthorizationSpec.domain` accepts a **declarative source** or a **resolver function**.
+Set `spec.domain` per route (declarative or resolver) or set a global `domainResolver` on `IAuthorizeOptions`:
 
 ```typescript
-import type { IAuthorizationDomainSource, TAuthorizationDomainResolver } from '@venizia/ignis';
+import {
+  authorize,
+  AuthorizationActions,
+  AuthorizationDomainSources,
+} from '@venizia/ignis';
 
-// (a) Declarative - read the domain id from a request param/header/query/context var:
-authorize({
-  spec: { action: 'read', resource: 'Order', domain: { from: 'param', key: 'merchantId', type: 'Merchant' } }, // -> "Merchant_<param>"
+// Declarative: reads :merchantId and builds "Merchant_<id>"
+const byParam = authorize({
+  spec: {
+    action: AuthorizationActions.READ,
+    resource: 'Order',
+    domain: { from: AuthorizationDomainSources.PARAM, key: 'merchantId', type: 'Merchant' },
+  },
 });
 
-// (b) Resolver - compute { type, id } yourself (return null -> SYSTEM_WIDE):
-authorize({
+// Resolver: return { type, id }, or null for SYSTEM_WIDE
+const byResolver = authorize({
   spec: {
-    action: 'read',
+    action: AuthorizationActions.READ,
     resource: 'Order',
     domain: ({ context }) => {
       const merchantId = resolveActiveMerchant({ context });
+
       return merchantId ? { type: 'Merchant', id: merchantId } : null;
     },
   },
 });
 ```
 
-- **Precedence** (`RequestDomainResolver.resolveRequestDomain`): `spec.domain` (resolver, then declarative) -> the global `IAuthorizeOptions.domainResolver` -> `SYSTEM_WIDE`.
-- **Where it lands.** The resolved value is stashed on `Authorization.DOMAIN` and passed to the enforcer as `request.domain`.
-- **No domain = super-admin scope.** A route with no domain source at all enforces `SYSTEM_WIDE` in scoped mode.
+Resolution precedence: `spec.domain` (resolver, then declarative) -> global `IAuthorizeOptions.domainResolver` -> `AuthorizationDomainScopes.SYSTEM_WIDE`.
 
-**Global fallback** - apply the same resolver to every route that doesn't set `spec.domain`:
+In scoped mode, a route with no domain source (or a resolver returning `null`) enforces `SYSTEM_WIDE` - super-admin scope, not tenant scope.
+
+### Domain hierarchies via `resolveDomainEdges`
+
+`ScopedCasbinAdapter` loads `domain_inherits` rows as `g3` edges automatically. If your tenant hierarchy lives as foreign keys on business tables instead, pass `resolveDomainEdges` to `ScopedCasbinAdapter`:
 
 ```typescript
-this.bind<IAuthorizeOptions>({ key: AuthorizeBindingKeys.OPTIONS }).toValue({
-  defaultDecision: 'deny',
-  domainResolver: ({ context }) => {
-    const id = resolveActiveMerchant({ context });
-    return id ? { type: 'Merchant', id } : null;
+import { ScopedCasbinAdapter } from '@venizia/ignis';
+
+const adapter = new ScopedCasbinAdapter({
+  dataSource,
+  entities,
+  resolveDomainEdges: async ({ principal, domains }) => {
+    // Return { child, parent } pairs already formatted as "<Type>_<id>"
+    return loadMerchantToOrganizerEdges({ principal, domains });
   },
 });
 ```
 
-### The flat model
+> [!WARNING]
+> Two safety rules for `resolveDomainEdges`:
+>
+> - **Fail-closed on error**: If `resolveDomainEdges` throws, the entire policy load fails, the request errors, and nothing is cached. It never falls back to empty or unexpanded edges, because a missing `g3` edge can stop a parent-domain `deny` rule from matching and turn a denial into an allow.
+> - **Membership closure only**: `domains` contains only the principal's `join_domain` rows plus reachable `domain_inherits` ends - not domains from `assign_role`. Principals that hold `assign_role` without a matching `join_domain` silently receive fewer `g3` edges.
 
-```ini
+### Policy caching and revocation
+
+`CasbinAuthorizationEnforcer` supports Redis caching for per-user policy lines (`expiresIn` must be at least 10 seconds, and `keyFn` must return a non-empty string):
+
+```typescript
+import {
+  AuthorizationEnforcerRegistry,
+  CasbinEnforcerCachedDrivers,
+  type ICasbinEnforcerOptions,
+} from '@venizia/ignis';
+import { DurationUnits } from '@venizia/ignis-helpers';
+
+const cached: ICasbinEnforcerOptions['cached'] = {
+  use: true,
+  driver: CasbinEnforcerCachedDrivers.REDIS,
+  options: {
+    connection: redisHelper,
+    expiresIn: { value: 5, unit: DurationUnits.MINUTE },
+    keyFn: ({ user }) => {
+      return `authz:policies:${user.principalType}:${user.userId}`;
+    },
+  },
+};
+
+// After committing a grant or revocation in the database:
+await AuthorizationEnforcerRegistry.getInstance().invalidateUserCache({ user });
+// Or drop and immediately warm the cache:
+await AuthorizationEnforcerRegistry.getInstance().rebuildUserCache({ user });
+```
+
+How revocation stays safe under concurrency:
+
+- **Generation mark**: `invalidateUserCache()` writes a fresh UUID under `<key>:generation` (TTL = `2 * expiresIn`) and deletes `<key>`. Every read fetches `<key>:generation` before querying the database: when no mark exists it stores the bare `lines` array, and once a mark exists it stores `{ generation, lines }`. Lines loaded before an invalidation carry an old generation and are never served after it, even across separate server processes.
+- **Slow loads are not cached**: The elapsed timer starts before reading `<key>:generation`. If the read and load together take `expiresIn` or longer, the lines are returned to the caller but skipped from Redis, because a generation mark written during that load could expire before the newly written cache entry.
+
+Cache limits:
+
+- Call `invalidateUserCache()` only after the database revocation commits; a lagging read replica can still feed old rows to a rebuild.
+- Never delete the Redis key manually. A raw `DEL` writes no generation mark, so an in-flight read can write stale lines back.
+- A Redis instance under memory pressure that evicts `<key>:generation` early can allow a stale entry from an in-flight load to survive until its own TTL expires.
+- During a rolling upgrade, every process sharing the Redis key must run `@venizia/ignis` 0.5.2-3 or later; an older process neither writes nor checks `<key>:generation`, so until every process is upgraded a revoked permission can still be served if an older process handled the invalidation.
+- An adapter reading from a remote service must throw on failure instead of returning partial lines.
+
+### Flat model (lower-level)
+
+If you use a custom flat `g + p` model (`g = _, _, _`) instead of `isScoped: true`, pass `domainMatching` and a `normalizePayloadFn` that always returns `domain`:
+
+```typescript
+import {
+  AuthorizationEnforcerRegistry,
+  AuthorizationEnforcerTypes,
+  CasbinAuthorizationEnforcer,
+  CasbinDomainMatchingFunctions,
+  CasbinEnforcerModelDrivers,
+  type ICasbinEnforcerOptions,
+} from '@venizia/ignis';
+
+const flatModel = `
 [request_definition]
 r = sub, dom, obj, act
 
@@ -598,84 +533,156 @@ e = some(where (p.eft == allow)) && !some(where (p.eft == deny))
 
 [matchers]
 m = g(r.sub, p.sub, r.dom) && keyMatch(r.dom, p.dom) && r.obj == p.obj && r.act == p.act
-```
+`;
 
-- `g = _, _, _` - the membership relation is **domain-aware** (subject, role, domain).
-- `g(r.sub, p.sub, r.dom)` - the registered domain matching function decides whether the request domain matches the stored membership domain. This is what makes `*` a wildcard.
-- `keyMatch(r.dom, p.dom)` - a **built-in** matcher (no registration needed) that lets a permission with `p.dom = "*"` match any request domain.
+const enforcerOptions = {
+  model: { driver: CasbinEnforcerModelDrivers.TEXT, definition: flatModel },
+  adapter,
+  cached,
+  normalizePayloadFn: ({ user, action, resource, context }) => {
+    const merchantId = resolveActiveMerchant({ context });
+    if (!merchantId) {
+      throw new Error('Missing active merchant');
+    }
 
-**Register the domain matching function.** Pass `domainMatching` in the enforcer options - it registers once during `configure()`.
+    return {
+      subject: `User_${user.userId}`,
+      domain: `Merchant_${merchantId}`,
+      resource,
+      action,
+    };
+  },
+  domainMatching: { roleDefinition: 'g', fn: CasbinDomainMatchingFunctions.KEY_MATCH },
+} satisfies ICasbinEnforcerOptions;
 
-```typescript
-import {
-  AuthorizationEnforcerRegistry, AuthorizationEnforcerTypes, CasbinAuthorizationEnforcer,
-  CasbinDomainMatchingFunctions, CasbinEnforcerModelDrivers, type ICasbinEnforcerOptions,
-} from '@venizia/ignis';
-
+// Inside Application.preConfigure():
 AuthorizationEnforcerRegistry.getInstance().register({
   container: this,
-  enforcers: [{
-    enforcer: CasbinAuthorizationEnforcer,
-    name: 'casbin',
-    type: AuthorizationEnforcerTypes.CASBIN,
-    options: {
-      model: { driver: CasbinEnforcerModelDrivers.TEXT, definition: theFlatModelConfAbove }, // your own .conf text - not a framework export
-      adapter,
-      cached,
-      // For a domain model, normalizePayloadFn MUST always return a `domain`.
-      normalizePayloadFn: ({ user, action, resource, context }) => ({
-        subject: `User_${user.userId}`,
-        domain: `Merchant_${resolveActiveMerchant({ context })}`,
-        resource,
-        action,
-      }),
-      domainMatching: { roleDefinition: 'g', fn: CasbinDomainMatchingFunctions.KEY_MATCH },
-    } satisfies ICasbinEnforcerOptions,
-  }],
+  enforcers: [
+    {
+      enforcer: CasbinAuthorizationEnforcer,
+      name: 'casbin',
+      type: AuthorizationEnforcerTypes.CASBIN,
+      options: enforcerOptions,
+    },
+  ],
 });
 ```
 
-> [!NOTE]
-> `domainMatching` is opt-in. When omitted, domains are compared as exact strings and behavior is unchanged. The enforcer calls Casbin's `addNamedDomainMatchingFunc(roleDefinition, Util.keyMatchFunc)` internally - never call it directly.
-
-**Choosing the matching function.** `keyMatch` is the safe default for opaque domain identifiers like `Merchant_<uuid>`. It treats only `*` as special and never splits on `/` or `:`, so it cannot accidentally match one tenant against another. Use the others only for structured path-style domains.
-
-| Function | Adds |
-|---|---|
-| `CasbinDomainMatchingFunctions.KEY_MATCH` | Nothing beyond `*` (recommended default) |
-| `CasbinDomainMatchingFunctions.KEY_MATCH_2` | URL-path `:param` segments |
-| `CasbinDomainMatchingFunctions.KEY_MATCH_3` | `{param}` segments |
-| `CasbinDomainMatchingFunctions.KEY_MATCH_4` | `{param}` segments with repeated-name equality checks |
-| `CasbinDomainMatchingFunctions.REGEX_MATCH` | Full regular-expression matching on the stored value |
-
-**Policy lines and outcomes**, using the flat model above with `keyMatch` registered on `g`. Each row calls `enforceSync(subject, domain, resource, action)`:
+- `CasbinDomainMatchingFunctions.KEY_MATCH` treats only `*` as a wildcard and is the safest choice for opaque IDs like `Merchant_<uuid>` (see [API Reference - Constants](./api#constants) for path and regex matchers).
+- Casbin calls `fn(requestDomain, policyDomain)`: keep wildcards on the stored side (`*` or exact domain values, never `Merchant_*`).
+- If `domainMatching.roleDefinition` is not declared under `[role_definition]`, `configure()` throws at boot so wildcard domains are never silently ignored.
 
 | Case | Policy lines | Request | Outcome |
-|------|--------------|---------|---------|
-| Scoped role (owner in a tenant) | `g, User_u, Role_owner, Merchant_A`<br/>`p, Role_owner, *, Material.find, read, allow` | `(User_u, Merchant_A, Material.find, read)` | allow |
-| Scoped role - isolation | (same as above) | `(User_u, Merchant_B, Material.find, read)` | deny (`g` domain doesn't match) |
-| Multi-tenant role (one `g` line per tenant) | `g, User_u, Role_owner, Merchant_A`<br/>`g, User_u, Role_owner, Merchant_B`<br/>(same `p` line) | `(User_u, Merchant_B, Material.find, read)` | allow |
-| Global role (for example, guest/onboarding) | `g, User_u, Role_guest, *`<br/>`p, Role_guest, *, Organizer.onBoarding, create, allow` | `(User_u, Merchant_anything, Organizer.onBoarding, create)` | allow (wildcard `g` domain) |
-| Direct user permission (scoped) | `p, User_u, Merchant_A, Report.read, read, allow` | `(User_u, Merchant_A, Report.read, read)` | allow (reflexive `g(u,u,dom)` + `keyMatch`) |
-| Direct user permission - isolation | (same as above) | `(User_u, Merchant_B, Report.read, read)` | deny |
-| Deny override | `p, Role_x, *, Secret.read, read, deny`<br/>`p, Role_y, *, Secret.read, read, allow` | any domain where the user has both roles | deny (`!some(p.eft == deny)`) |
+|---|---|---|---|
+| Scoped role | `g, User_u, Role_owner, Merchant_A` + `p, Role_owner, *, Order.find, read, allow` | `(User_u, Merchant_A, Order.find, read)` | `allow` |
+| Tenant isolation | Same as above | `(User_u, Merchant_B, Order.find, read)` | `deny` |
+| Global role | `g, User_u, Role_guest, *` + `p, Role_guest, *, Onboarding, create, allow` | `(User_u, Merchant_X, Onboarding, create)` | `allow` |
+| Explicit deny | `p, Role_x, *, Secret, read, deny` + `p, Role_y, *, Secret, read, allow` | Any domain with both roles | `deny` |
 
-> [!IMPORTANT]
-> The matching function is applied as `fn(requestDomain, policyDomain)` - the wildcard belongs on the **stored** side. Store only `*` or exact domain values (never `Merchant_*`) to keep tenant isolation guaranteed.
+## Custom enforcer and custom adapter
 
-**Misconfiguration is caught early.** If `roleDefinition` is not declared under `[role_definition]` in the model, `configure()` throws at boot. Without that check, Casbin would silently register the function as a no-op, leaving wildcard domains permanently unmatched - global roles would be silently denied.
+### Custom enforcer
+
+Implement `IAuthorizationEnforcer` to replace or supplement Casbin, then register it with `type: AuthorizationEnforcerTypes.CUSTOM`. Inject per-enforcer options with `@inject({ key: AuthorizeBindingKeys.enforcerOptions('my-custom') })`:
 
 ```typescript
-// model declares `g` only
-domainMatching: { roleDefinition: 'g2', fn: CasbinDomainMatchingFunctions.KEY_MATCH };
-// throws: Role definition "g2" is not declared in the Casbin model. Declare it under
-// [role_definition] (e.g. `g = _, _, _`) before enabling domainMatching.
+import {
+  AuthorizationDecisions,
+  AuthorizationEnforcerRegistry,
+  AuthorizationEnforcerTypes,
+  BaseHelper,
+  type IAuthorizationEnforcer,
+  type IAuthorizationRequest,
+  type IAuthorizationUser,
+  type TAuthorizationDecision,
+  type TContext,
+} from '@venizia/ignis';
+import type { Env } from 'hono';
+
+type TMyRules = Map<string, Set<string>>;
+
+export class MyCustomEnforcer
+  extends BaseHelper
+  implements IAuthorizationEnforcer<Env, string, string, TMyRules>
+{
+  name = 'my-custom';
+
+  constructor() {
+    super({ scope: MyCustomEnforcer.name });
+  }
+
+  async configure(): Promise<void> {}
+
+  async buildRules(opts: {
+    user: IAuthorizationUser;
+    context: TContext;
+  }): Promise<TMyRules> {
+    return new Map();
+  }
+
+  async evaluate(opts: {
+    rules: TMyRules;
+    request: IAuthorizationRequest;
+    context: TContext;
+  }): Promise<TAuthorizationDecision> {
+    const actions = opts.rules.get(opts.request.resource);
+
+    return actions?.has(opts.request.action)
+      ? AuthorizationDecisions.ALLOW
+      : AuthorizationDecisions.DENY;
+  }
+}
+
+// Inside Application.preConfigure():
+AuthorizationEnforcerRegistry.getInstance().register({
+  container: this,
+  enforcers: [
+    {
+      enforcer: MyCustomEnforcer,
+      name: 'my-custom',
+      type: AuthorizationEnforcerTypes.CUSTOM,
+    },
+  ],
+});
+```
+
+### Custom filtered adapter
+
+Extend `BaseFilteredAdapter` only when your policy schema does not fit `ScopedCasbinAdapter`. Implement `loadFilteredPolicy`, query through `this.query({ statement })` (or `await this.resolveConnector()`), and finish with `this.loadLines({ model, lines })`:
+
+```typescript
+import {
+  BaseFilteredAdapter,
+  type ICasbinPolicyFilter,
+  type ICasbinPolicySource,
+} from '@venizia/ignis';
+import type { Model } from 'casbin';
+import { sql } from 'drizzle-orm';
+
+export class MyCustomAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter> {
+  constructor(opts: { dataSource: ICasbinPolicySource }) {
+    super({ scope: MyCustomAdapter.name, dataSource: opts.dataSource });
+  }
+
+  async loadFilteredPolicy(model: Model, filter: ICasbinPolicyFilter): Promise<void> {
+    const subject = `${filter.principal.type}_${filter.principal.id}`;
+    const rows = await this.query<{ line: string }>({
+      statement: sql`SELECT line FROM custom_policies WHERE subject = ${subject}`,
+    });
+
+    await this.loadLines({
+      model,
+      lines: rows.map((row) => {
+        return row.line;
+      }),
+    });
+  }
+}
 ```
 
 ## See also
 
-- [Setup & Configuration](./) - binding keys, options interfaces, and initial setup
-- [API Reference](./api) - architecture, enforcer internals, provider, registry, and adapters
-- [Error Reference](./errors) - error messages and troubleshooting
-- [Persistent Models](/guides/core-concepts/persistent/models#authorization-settings) - `@model` authorization settings
-- [gRPC Controllers](/guides/core-concepts/grpc-controllers) - full gRPC decorator/route surface
+- [Overview](./) - component registration and the seven-step pipeline
+- [API Reference](./api) - full option tables, constants, adapters, and builders
+- [Error Reference](./errors) - every error message and troubleshooting guide
