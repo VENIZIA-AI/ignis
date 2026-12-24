@@ -952,11 +952,15 @@ export declare class UserPolicyLineCache extends BaseHelper {
         lines: string[];
     }>;
     private readGeneration;
+    private entryMilliseconds;
     /** The mark lives twice as long as an entry, so it outlasts one written late by a read that began before it. */
     private startGeneration;
     /** Compute the user's cache key and reject an empty result - consistent with the read path. */
     private resolveCacheKey;
-    /** Single source of truth for the cache encoding: a bare array until the first invalidate, then the lines with their generation. */
+    /**
+     * Single source of truth for the cache encoding: a bare array until the first invalidate, then the lines with their generation.
+     * A load that took an entry's lifetime is not written: the mark of an invalidate made meanwhile can expire before this entry would.
+     */
     private writeLines;
     /** A bare array has no generation; any other shape than the two `writeLines` produces throws. */
     private toEntry;

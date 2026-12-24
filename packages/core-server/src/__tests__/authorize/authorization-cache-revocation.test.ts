@@ -187,6 +187,39 @@ describe('a mark and an entry read on two sides of an invalidate', () => {
   });
 });
 
+describe('a load that takes as long as an entry lives', () => {
+  const EXPIRES_IN_MS = 20;
+
+  const buildSlowCache = (store: Map<string, string>) => {
+    const cached = buildCached(store);
+    cached.options.expiresIn = { value: EXPIRES_IN_MS, unit: DurationUnits.MILLISECOND };
+
+    const loadLines = async () => {
+      await Bun.sleep(EXPIRES_IN_MS * 2);
+
+      return BEFORE;
+    };
+
+    return new UserPolicyLineCache({ cached, loadLines });
+  };
+
+  test('returns its lines to the caller and does not write them', async () => {
+    const store = new Map<string, string>();
+    const lines = await buildSlowCache(store).fetch({ user: USER });
+
+    expect(lines).toEqual(BEFORE);
+    expect(store.has('authz:1')).toBe(false);
+  });
+
+  test('the same for a rebuild', async () => {
+    const store = new Map<string, string>();
+    const rebuilt = await buildSlowCache(store).rebuild({ user: USER });
+
+    expect(rebuilt.lines).toEqual(BEFORE);
+    expect(store.has('authz:1')).toBe(false);
+  });
+});
+
 const ENTITIES: IScopedCasbinEntities = {
   policyDefinition: { tableName: 'PolicyDefinition' },
   permission: { tableName: 'Permission' },

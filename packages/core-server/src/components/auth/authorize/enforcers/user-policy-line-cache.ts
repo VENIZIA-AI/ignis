@@ -44,6 +44,9 @@ export class UserPolicyLineCache extends BaseHelper {
   async fetch(opts: { user: IAuthorizationUser }): Promise<string[]> {
     const cacheKey = await this.resolveCacheKey({ user: opts.user });
 
+    // Monotonic, and taken before the mark is read: see writeLines.
+    const startedAt = performance.now();
+
     // Read together: a mark and an entry from either side of an invalidate do not match, or the request began before it ended.
     const [generation, raw] = await Promise.all([
       this.readGeneration({ cacheKey }),
@@ -68,7 +71,7 @@ export class UserPolicyLineCache extends BaseHelper {
 
     const task = async () => {
       const lines = await this.loadLines({ user: opts.user });
-      await this.writeLines({ cacheKey, generation, lines });
+      await this.writeLines({ cacheKey, generation, lines, startedAt });
 
       return lines;
     };
@@ -98,12 +101,13 @@ export class UserPolicyLineCache extends BaseHelper {
     user: IAuthorizationUser;
   }): Promise<{ cacheKey: string; lines: string[] }> {
     const { cacheKey } = await this.invalidate(opts);
+    const startedAt = performance.now();
     // eslint-disable-next-line @venizia/prefer-promise-all -- reads the mark invalidate just wrote
     const generation = await this.readGeneration({ cacheKey });
 
     // eslint-disable-next-line @venizia/prefer-promise-all -- the mark is read before the database
     const lines = await this.loadLines({ user: opts.user });
-    await this.writeLines({ cacheKey, generation, lines });
+    await this.writeLines({ cacheKey, generation, lines, startedAt });
 
     return { cacheKey, lines };
   }
@@ -114,13 +118,17 @@ export class UserPolicyLineCache extends BaseHelper {
     });
   }
 
-  /** The mark lives twice as long as an entry, so it outlasts one written late by a read that began before it. */
-  private async startGeneration(opts: { cacheKey: string }): Promise<void> {
-    const { expiresIn, connection } = this.cached.options;
-    const entryMs = DurationMultipliers.requireMilliseconds({
-      duration: expiresIn,
+  private entryMilliseconds(): number {
+    return DurationMultipliers.requireMilliseconds({
+      duration: this.cached.options.expiresIn,
       name: 'cached.options.expiresIn',
     });
+  }
+
+  /** The mark lives twice as long as an entry, so it outlasts one written late by a read that began before it. */
+  private async startGeneration(opts: { cacheKey: string }): Promise<void> {
+    const { connection } = this.cached.options;
+    const entryMs = this.entryMilliseconds();
 
     await connection.set({
       key: opts.cacheKey + UserPolicyLineCache.GENERATION_SUFFIX,
@@ -143,13 +151,21 @@ export class UserPolicyLineCache extends BaseHelper {
     return cacheKey;
   }
 
-  /** Single source of truth for the cache encoding: a bare array until the first invalidate, then the lines with their generation. */
+  /**
+   * Single source of truth for the cache encoding: a bare array until the first invalidate, then the lines with their generation.
+   * A load that took an entry's lifetime is not written: the mark of an invalidate made meanwhile can expire before this entry would.
+   */
   private async writeLines(opts: {
     cacheKey: string;
     generation: TNullable<string>;
     lines: string[];
+    startedAt: number;
   }): Promise<void> {
-    const { cacheKey, generation, lines } = opts;
+    const { cacheKey, generation, lines, startedAt } = opts;
+
+    if (performance.now() - startedAt >= this.entryMilliseconds()) {
+      return;
+    }
 
     await this.cached.options.connection.set({
       key: cacheKey,

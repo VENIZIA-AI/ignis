@@ -888,7 +888,7 @@ On any error inside `pool.use`, the pool **destroys** the borrowed enforcer (fai
 
 ### invalidateUserCache() / rebuildUserCache()
 
-Redis-only - both throw if caching is disabled. `invalidateUserCache` marks a new generation under `<key>:generation` and deletes the user's key; the next request rebuilds lazily. `rebuildUserCache` does the same, then re-extracts (on a throwaway enforcer) and re-caches. Lines read before an invalidate carry the old generation and are not served, also when another process read them. The mark lasts twice `expiresIn`.
+Redis-only - both throw if caching is disabled. `invalidateUserCache` marks a new generation under `<key>:generation` and deletes the user's key; the next request rebuilds lazily. `rebuildUserCache` does the same, then re-extracts (on a throwaway enforcer) and re-caches. Lines read before an invalidate carry the old generation and are not served, also when another process read them. The mark lasts twice `expiresIn`, and a load that took `expiresIn` or longer is not cached.
 
 Limits:
 
@@ -896,7 +896,8 @@ Limits:
 - A lagging database replica can still hand a rebuild the old rows.
 - An adapter that loads from a remote service must throw when it cannot get all the lines. Never return a part of them, and check what that service caches itself.
 - Deleting the key by hand starts no generation, so a load already running can write the old lines back.
-- Every process that shares the key needs this behaviour, which ships after `0.5.2-2`. An older one neither marks a generation nor checks it.
+- Every process that shares the key needs this behaviour, which ships after `0.5.2-2`. An older one neither marks a generation nor checks it, so until every process is upgraded a new one can also serve lines that an old one invalidated.
+- A Redis that evicts keys can drop the mark early. A load that began before the invalidate may then be served again until its entry ends.
 
 Source -> [`enforcers/casbin.enforcer.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize/enforcers/casbin.enforcer.ts)
 
