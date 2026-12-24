@@ -1,18 +1,16 @@
 ---
 title: Return Types and Debugging
-description: Query routing, limits, data-range pagination, shouldReturn inference, generics, and debugging tools
+description: Query routing, limits, data-range pagination, shouldReturn inference, generics, and validation
 difficulty: intermediate
 ---
 
 # Return Types and Debugging
 
-This page covers how relational repositories choose between Core and relational queries, enforce limits, infer return types, and validate queries. For the `ExtraOptions` summary, see [Advanced Repository Features](/references/base/repositories/advanced).
+Reference for query routing, pagination limits, `shouldQueryRange`, TypeScript return-type inference, `options.log`, and schema/connector validation. For `ExtraOptions`, see [Advanced Repository Features](../advanced).
 
 ## Performance optimization
 
-### Query routing: Core API, `planBuiltQuery`, and `IncludeStatement`
-
-Repositories route each read according to filter shape:
+### Query routing
 
 | Filter shape | Path | Notes |
 |---|---|---|
@@ -21,31 +19,23 @@ Repositories route each read according to filter shape:
 | `fields` names no readable column (unknown or hidden only) | Relational path (`columns: {}`) | HTTP `400`, `No fields selected for table "<model>"` |
 | Has `include` | `IncludeStatement` | Single Core select with nested JSON |
 
-`fields: []` and `fields: { id: false }` do not select zero columns; both return all visible columns.
+`fields: []` and `fields: { id: false }` return all visible columns.
 
-On the `fields`-only path, `planBuiltQuery` refuses (HTTP `500`) any non-SQL `where`, function `orderBy`, or non-virtual `extras` entry. On the `include` path, `IncludeStatement` rejects aliased tables, circular configs, and more than `100` columns and relations on any nested level.
+On the `fields`-only path, `planBuiltQuery` refuses (HTTP `500`) non-SQL `where`, function `orderBy`, or non-virtual `extras`. On the `include` path, `IncludeStatement` enforces the refusals listed in [Relations & Includes](../relations#constraints-and-refusals) (including the `100`-item cap per nested level).
 
 ### Default and maximum limits
 
-- **Default limit:** `find` without `limit` applies `settings.query.limit.default` if set, otherwise `DEFAULT_LIMIT` (`10`). `findOne` and `findById` always force `limit: 1`.
-- **Maximum limit:** `limit` must be a non-negative integer at most `settings.query.limit.max` (default `DEFAULT_MAX_LIMIT` = `1000`). Negative, non-integer, or over-ceiling limits throw before running SQL. An over-limit request fails with `[<Repository>][<verb>] Requested page exceeds this model's limit | requested: N | maximum: M | raise it with @model settings.query.limit.max if larger pages are genuinely needed`. See [Limit ceiling](/references/base/filter-system/fields-order-pagination#limit-ceiling-maxlimit).
-- **Tie-breaker:** when `order` is provided and the table has an `id` column not already in `order`, `FilterBuilder` appends `id ASC` so pages stay deterministic.
-- **Relation limits:** relation `scope.limit` receives the shape check (non-negative integer) only, not the parent model's `limit.max`.
+- **Default limit:** `find` without `limit` returns `settings.query.limit.default ?? 10` rows (`DEFAULT_LIMIT = 10`). `findOne` and `findById` always force `limit: 1`.
+- **Maximum limit:** `limit` must be a non-negative integer at most `settings.query.limit.max` (`DEFAULT_MAX_LIMIT = 1000`). Negative, non-integer, or over-limit values throw before SQL runs: `[<Repository>][<verb>] Requested page exceeds this model's limit | requested: N | maximum: M | raise it with @model settings.query.limit.max if larger pages are genuinely needed`.
+- **Tie-breaker:** when `order` is set and the table has an `id` column not in `order`, `FilterBuilder` appends `id ASC`.
 
-### Pagination with data range (`shouldQueryRange`)
+The `limit` of an included relation has no maximum. See [`TInclusion` options](../relations#tinclusion-options).
 
-Pass `options.shouldQueryRange: true` on `find` to return both rows and the total count.
+### Data range pagination (`shouldQueryRange`)
+
+Pass `options: { shouldQueryRange: true }` on `find` to return `{ data, range }`:
 
 ```typescript
-import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
-import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-
-const users = pgTable('User', {
-  id: integer('id').primaryKey(),
-  status: text('status').notNull(),
-});
-declare const userRepository: DefaultCRUDRepository<typeof users>;
-
 const page = await userRepository.find({
   filter: { where: { status: 'active' }, limit: 20, skip: 40, order: ['id DESC'] },
   options: { shouldQueryRange: true },
@@ -53,89 +43,40 @@ const page = await userRepository.find({
 // page.range -> { start: 40, end: 59, total: 150 }
 ```
 
-- **Empty page rule:** `DataRange.build` sets `end = start` when `data.length === 0`. `DataRange.toContentRange` formats empty pages as `records */<total>`.
-- **Parallel by default:** data and `count` run concurrently via `Promise.all`.
-- **Sequential in two cases:** data runs before `count` when (1) `options.transaction` is set (single client cannot run parallel statements), or (2) `ReadPermissionRegistry.resolve() !== undefined` and the merged filter has `include` (so a refused read does not run `count`).
-
-Order parsing and engine probes are cached automatically; there is nothing to configure.
+- When `data.length === 0`, `DataRange.build` sets `end = start` and `DataRange.toContentRange` formats `records */<total>`.
+- Runs data and `count` concurrently via `Promise.all`, except sequentially when (1) `options.transaction` is set, or (2) `ReadPermissionRegistry.resolve() !== undefined` and the merged filter has `include` (so a refused read never runs `count`).
 
 ## TypeScript return types
 
-### `shouldReturn` inference
+### `shouldReturn` literal narrowing
 
-On supported write verbs, literal `shouldReturn` narrows the return type of `data`:
+Passing literal `shouldReturn: false` narrows `data` to `undefined | null` on `create`, `createAll`, `upsert`, `updateById`, `updateBy`, `deleteById`, and `deleteBy`:
 
 ```typescript
-import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
-import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-
-const users = pgTable('User', {
-  id: integer('id').primaryKey(),
-  name: text('name').notNull(),
-});
-declare const userRepository: DefaultCRUDRepository<typeof users>;
-
 const withoutData = await userRepository.create({
   data: { id: 1, name: 'Alice' },
   options: { shouldReturn: false },
 });
-// withoutData: { count: number; data: undefined | null }
-
-const withData = await userRepository.create({
-  data: { id: 2, name: 'Bob' },
-});
-// withData: { count: number; data: { id: number; name: string } }
+// { count: number; data: undefined | null }
 ```
 
-- **Literal inference supported:** `create`, `createAll`, `upsert`, `updateById`, `updateBy`, `deleteById`, `deleteBy`.
-- **No literal inference:** `updateEach` always types `data` as `TNullable<Array<TNullable<R>>>`. `restoreById` and `restoreBy` always return nullable `data`.
+`updateEach` always types `data` as `TNullable<Array<TNullable<R>>>`; `restoreById` and `restoreBy` always return nullable `data`.
 
-### Generic return types (`<R, F>`)
+### Generic signatures
 
-Pass `<R>` (and optionally `F` on reads) to type included relations or narrow projected fields:
-
-```typescript
-import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
-import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-
-const users = pgTable('User', {
-  id: integer('id').primaryKey(),
-  name: text('name').notNull(),
-});
-type UserWithPosts = { id: number; name: string; posts: Array<{ id: number; title: string }> };
-declare const userRepository: DefaultCRUDRepository<typeof users>;
-
-const user = await userRepository.findOne<UserWithPosts>({
-  filter: { where: { id: 1 }, include: [{ relation: 'posts' }] },
-});
-
-if (user) {
-  console.log(user.posts[0].title);
-}
-```
-
-| Verb group | Generic signature |
+| Verb group | Signature |
 |---|---|
-| Read verbs | `find<R, F>()`, `findOne<R, F>()`, `findById<R, F>()`, `findEvery<R, F>()` |
-| Write verbs | `create<R>()`, `createAll<R>()`, `upsert<R>()`, `updateById<R>()`, `updateEach<R>()`, `updateBy<R>()` |
+| Read | `find<R, F>()`, `findOne<R, F>()`, `findById<R, F>()`, `findEvery<R, F>()` |
+| Write | `create<R>()`, `createAll<R>()`, `upsert<R>()`, `updateById<R>()`, `updateEach<R>()`, `updateBy<R>()` |
 | Delete / restore | `deleteById<R>()`, `deleteBy<R>()`, `restoreById<R>()`, `restoreBy<R>()` |
 
 ## Debugging
 
 ### Log option
 
-Pass `options.log` to trace a single write operation without raising the global log level.
+Traces one write operation without changing the global log level:
 
 ```typescript
-import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
-import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-
-const users = pgTable('User', {
-  id: integer('id').primaryKey(),
-  name: text('name').notNull(),
-});
-declare const userRepository: DefaultCRUDRepository<typeof users>;
-
 await userRepository.create({
   data: { id: 1, name: 'Alice' },
   options: { log: { use: true, level: 'debug' } },
@@ -144,31 +85,27 @@ await userRepository.create({
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `use` | `boolean` | required | Enables or disables logging; non-boolean throws |
+| `use` | `boolean` | required | Non-boolean or `log: null` throws before writing |
 | `level` | `TLogLevel` | `'info'` | `'debug'`, `'info'`, `'warn'`, or `'error'` |
 
-- **Writes only:** supported on `create`, `createAll`, `upsert`, `updateById`, `updateEach`, `updateBy`, `deleteById`, `deleteBy`, `restoreById`, and `restoreBy`. Ignored on reads.
-- **Validation:** `log: null` or a non-boolean `use` throws before writing.
+Applies to write verbs only (`create`, `createAll`, `upsert`, `updateById`, `updateEach`, `updateBy`, `deleteById`, `deleteBy`, `restoreById`, `restoreBy`). Ignored on reads.
 
 ### Query interface validation
 
-Schema registration is checked inside `findMany` when a query uses `include`, or when zero-column `fields` routes to the relational path. Valid `fields`-only reads run on Core `select` and do not trigger `findMany`.
+Checked inside `findMany` when a query uses `include` or when zero-column `fields` routes to the relational path. Valid `fields`-only reads use Core `select` and skip this check.
 
-If `connector.query` is missing, the executor throws:
-
-```text
-Error: [UserRepository] Connector query interface not available | Ensure datasource is properly configured with schema
-```
-
-If the entity key is missing from `connector.query`, it throws:
-
-```text
-Error: [UserRepository] Schema key mismatch | Entity name 'User' not found in connector.query | Available keys: [Configuration, Post] | Ensure the model's name (@model({ name }), else the class name) matches the schema registration key
-```
+- Missing `connector.query`: `[<Repo>] Connector query interface not available | Ensure datasource is properly configured with schema`
+- Missing entity key: `[<Repo>] Schema key mismatch | Entity name '<Name>' not found in connector.query | Available keys: [...] | Ensure the model's name (@model({ name }), else the class name) matches the schema registration key`
 
 ### Connector resolution errors
 
-Before executing SQL, every verb awaits `acquireConnector()`, which opens a deferred datasource and delegates to `resolveConnector()`.
+Every verb calls `acquireConnector()` (opens deferred datasources) then `resolveConnector()`:
 
 - Inactive transaction: `[<Repo>][resolveConnector] Transaction is no longer active`
 - Non-relational handle: `[<Repo>][resolveConnector] Transaction is not a relational transaction`
+
+## See also
+
+- [Repositories](../)
+- [Relations & Includes](../relations)
+- [Advanced Repository Features](../advanced)
