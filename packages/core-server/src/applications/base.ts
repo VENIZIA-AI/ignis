@@ -169,6 +169,18 @@ export abstract class BaseApplication extends ServerApplication implements IREST
     return opts.env !== undefined && Environment.DEVELOPMENT_ENVS.has(opts.env.toLowerCase());
   }
 
+  /** Stops a provider the boot gives up on, so its renewal timers die with it. A failed shutdown is logged, never thrown. */
+  private async shutdownFailedSecretProvider(opts: {
+    provider: ISecretHelper | undefined;
+    logger: ILogger;
+  }): Promise<void> {
+    try {
+      await opts.provider?.shutdown();
+    } catch (error) {
+      opts.logger.error('Failed to shut down the secret provider | error: %s', error);
+    }
+  }
+
   async hydrateSecrets(): Promise<void> {
     const logger = this.logger.for(this.hydrateSecrets.name);
     const registration = await this.registerSecrets();
@@ -192,8 +204,16 @@ export abstract class BaseApplication extends ServerApplication implements IREST
       const env = Environment.ambient;
 
       if (!this.isSecretFallbackAllowed({ env })) {
+        // Logged, not attached as `cause`: the logger drops a transport error's request and response, where tokens ride.
+        logger.error(
+          'Secret provider failed | env: %s | error: %s',
+          env || 'NODE_ENV is unset',
+          error,
+        );
+        await this.shutdownFailedSecretProvider({ provider, logger });
+
         throw getError({
-          message: `[hydrateSecrets] Secret provider failed in non-development environment | env: ${env ?? 'NODE_ENV is unset'}`,
+          message: `[hydrateSecrets] Secret provider failed in non-development environment | env: ${env || 'NODE_ENV is unset'}`,
         });
       }
 
@@ -203,16 +223,7 @@ export abstract class BaseApplication extends ServerApplication implements IREST
         error,
       );
 
-      if (provider) {
-        try {
-          await provider.shutdown();
-        } catch (shutdownError) {
-          logger.error(
-            'Failed to shut down partially-built provider during fallback | error: %s',
-            shutdownError,
-          );
-        }
-      }
+      await this.shutdownFailedSecretProvider({ provider, logger });
 
       const result2 = await SecretHelperFactory.create({
         provider: SecretProviders.SYSTEM_ENVS,
@@ -229,8 +240,10 @@ export abstract class BaseApplication extends ServerApplication implements IREST
       const env = Environment.ambient;
 
       if (!this.isSecretFallbackAllowed({ env })) {
+        await this.shutdownFailedSecretProvider({ provider, logger });
+
         throw getError({
-          message: `[hydrateSecrets] Hydrate entries resolved to an empty secret bundle in non-development environment | env: ${env ?? 'NODE_ENV is unset'} | paths: ${emptyHydrations.join(', ')}`,
+          message: `[hydrateSecrets] Hydrate entries resolved to an empty secret bundle in non-development environment | env: ${env || 'NODE_ENV is unset'} | paths: ${emptyHydrations.join(', ')}`,
         });
       }
 
