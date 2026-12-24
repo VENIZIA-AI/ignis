@@ -166,7 +166,7 @@ await settingRepository.deleteBy({
 
 The guard checks the `where` you passed before the default filter or `settings.access` row scope joins it. A scope or default filter never makes an empty caller `where` acceptable. With `force: true`, the write still touches only rows allowed by the caller's write scope.
 
-`updateById`, `deleteById`, and `restoreById` call `validateId`, which throws if `id` is `null` or `undefined`.
+`updateById`, `deleteById`, `restoreById` and each `updateEach` row call `validateId`, which throws if `id` is `null`, `undefined`, an object or an array. `findById` refuses an object or an array too. That refusal answers 400 with code `core.repository.id.validate.not_scalar`.
 
 ## Keyset pagination with `findEvery`
 
