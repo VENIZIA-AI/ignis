@@ -38,6 +38,25 @@ describe('RouteConfigResolver.resolveAuthenticate', () => {
 });
 
 describe('RouteConfigResolver.resolveAuthorize', () => {
+  // The types forbid `{ skip: false }`; plain JavaScript or a cast can still send it.
+  test('only `skip: true` turns authorization off', () => {
+    const notSkipped = JSON.parse('{ "skip": false }');
+
+    expect(
+      RouteConfigResolver.resolveAuthorize({
+        controller: READ_SPEC,
+        endpoint: { authorize: notSkipped },
+      }),
+    ).toEqual([]);
+    expect(RouteConfigResolver.resolveAuthorize({ controller: notSkipped })).toEqual([]);
+  });
+
+  test('a spec that also says `skip: false` stays a spec', () => {
+    const spec = JSON.parse('{ "skip": false, "action": "read", "resource": "asset" }');
+
+    expect(RouteConfigResolver.resolveAuthorize({ endpoint: { authorize: spec } })).toEqual(spec);
+  });
+
   test('no endpoint config inherits the controller', () => {
     expect(RouteConfigResolver.resolveAuthorize({ controller: READ_SPEC })).toEqual(READ_SPEC);
   });

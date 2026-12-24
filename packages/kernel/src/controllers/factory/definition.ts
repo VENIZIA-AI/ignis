@@ -13,6 +13,7 @@ import type {
   TCRUDRoutes,
   TRouteAuthConfig,
   TRouteAuthenticateConfig,
+  TRouteAuthorizeConfig,
 } from '../common/index.ts';
 import {
   commonResponseHeaders,
@@ -427,7 +428,7 @@ export class RouteConfigResolver {
 
   /** The authorization of one route. Priority: endpoint authenticate.skip > endpoint authorize.skip > endpoint authorize > controller authorize. */
   static resolveAuthorize(opts: {
-    controller?: IAuthorizationSpec | IAuthorizationSpec[];
+    controller?: TRouteAuthorizeConfig;
     endpoint?: TRouteAuthConfig;
   }): IAuthorizationSpec | IAuthorizationSpec[] | undefined {
     const { controller, endpoint } = opts;
@@ -436,21 +437,42 @@ export class RouteConfigResolver {
       return undefined;
     }
 
-    const authorize = endpoint?.authorize;
+    const authorize = endpoint?.authorize ?? controller;
 
-    if (authorize == null) {
-      return controller;
-    }
-
-    if (Array.isArray(authorize)) {
+    if (authorize == null || Array.isArray(authorize)) {
       return authorize;
     }
 
-    if ('skip' in authorize) {
-      return undefined;
+    // Two steps, so the types keep `{ skip: true }` out of what is returned.
+    if ('action' in authorize) {
+      return 'skip' in authorize && authorize.skip === true ? undefined : authorize;
     }
 
-    return authorize;
+    // `skip: false` names no spec: the empty list makes the route refuse it, naming itself.
+    return authorize.skip === true ? undefined : [];
+  }
+
+  /**
+   * The specs one route or RPC runs. An empty list, or an entry without `action` and `resource`, is refused at boot:
+   * it would leave the route with no check. `name` opens the error message.
+   */
+  static toAuthorizeSpecs(opts: {
+    authorize: IAuthorizationSpec | IAuthorizationSpec[];
+    name: string;
+  }): IAuthorizationSpec[] {
+    const { authorize, name } = opts;
+    const specs = Array.isArray(authorize) ? authorize : [authorize];
+    const isNamed = specs.every((spec) => {
+      return Boolean(spec?.action && spec.resource);
+    });
+
+    if (specs.length === 0 || !isNamed) {
+      throw getError({
+        message: `${name}: authorize names no spec | give each one action and resource, or remove authorize (a generated route takes { skip: true })`,
+      });
+    }
+
+    return specs;
   }
 
   /**

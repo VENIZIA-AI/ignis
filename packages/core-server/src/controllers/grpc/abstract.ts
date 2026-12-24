@@ -1,13 +1,14 @@
 import type { ConnectRouter, Interceptor } from '@connectrpc/connect';
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import type { IAuthorizationSpec, IRPCMetadata } from '@venizia/ignis-kernel';
+import type { IRPCMetadata } from '@venizia/ignis-kernel';
 import {
   authenticate as authenticateFn,
   AuthenticationModes,
   AuthenticationStrategyRegistry,
   authorize as authorizeFn,
   MetadataRegistry,
+  RouteConfigResolver,
 } from '@venizia/ignis-kernel';
 import type { Env, Schema } from 'hono';
 import { Hono } from 'hono';
@@ -126,9 +127,10 @@ export abstract class AbstractGRPCController<
 
     // Inject authorize middleware AFTER authenticate
     if (configs.authorize) {
-      const specs: IAuthorizationSpec[] = Array.isArray(configs.authorize)
-        ? configs.authorize
-        : [configs.authorize];
+      const specs = RouteConfigResolver.toAuthorizeSpecs({
+        authorize: configs.authorize,
+        name: `[${this.constructor.name}] RPC "${configs.name}"`,
+      });
 
       for (const spec of specs) {
         const authzMw = authorizeFn({ spec });

@@ -2,9 +2,9 @@ import { RouterFactories } from '#src/applications/router-factory';
 import { AuthenticationModes } from '#src/auth/authenticate/common/constants/index';
 import { authenticate as authenticateFn } from '#src/auth/authenticate/middlewares/authenticate.middleware';
 import { AuthenticationStrategyRegistry } from '#src/auth/authenticate/strategies/strategy-registry';
-import type { IAuthorizationSpec } from '#src/auth/authorize/common/types/index';
 import { authorize as authorizeFn } from '#src/auth/authorize/middlewares/authorize.middleware';
 import { RoutePathScopes, type TRoutePathScope } from '#src/controllers/common/constants';
+import { RouteConfigResolver } from '#src/controllers/factory/definition';
 import { DroppedRouteDecorators } from '#src/decorators/routes/common';
 import { MetadataRegistry } from '#src/helpers/inversion/registry';
 import { FormBodyMiddleware } from '#src/middlewares/form-body/form-body.middleware';
@@ -188,7 +188,10 @@ export abstract class AbstractRESTController<
 
     // Inject authorize middleware AFTER authenticate
     if (authorize) {
-      const specs: IAuthorizationSpec[] = Array.isArray(authorize) ? authorize : [authorize];
+      const specs = RouteConfigResolver.toAuthorizeSpecs({
+        authorize,
+        name: `[${this.constructor.name}] Route "${restConfig.method?.toUpperCase()} ${restConfig.path}"`,
+      });
 
       for (const spec of specs) {
         mws.push(authorizeFn({ spec }));

@@ -1060,11 +1060,23 @@ export declare class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPoli
     });
     /**
      * One wave: the principal-scoped CTE and the merged structural-edges query are issued together -
-     * the role closure resolves in SQL, so neither waits on the other. `resolveDomainEdges` cannot
-     * join that wave - it needs the domain closure the principal-scoped CTE produces - but it does
-     * not wait for the structural-edges query either: both run concurrently once the closure is known.
+     * the role closure resolves in SQL, so neither waits on the other. Both sit in one `Promise.all`,
+     * so whichever fails first is thrown and a later failure still has a handler.
      */
     loadFilteredPolicy(model: Model, filter: ICasbinPolicyFilter): Promise<void>;
+    /**
+     * The lines of the principal's own rows, and the hook's. `resolveDomainEdges` needs the domain
+     * closure the principal-scoped CTE produces, so it starts after that query.
+     */
+    protected buildPrincipalLines(opts: {
+        principal: {
+            type: string;
+            id: IdType;
+        };
+    }): Promise<{
+        lines: string[];
+        hookLines: string[];
+    }>;
     /** Route one `direct` row to its casbin line, or to the grant batch. */
     protected collectDirectRow(opts: {
         row: TPrincipalPolicyRow;

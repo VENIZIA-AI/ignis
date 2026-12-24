@@ -494,6 +494,16 @@ describe('direct upload needs a gate', () => {
     expect(isAuthorizedAllowed).toBe(true);
   });
 
+  // The types allow the first and refuse the second; neither decides who may call a route.
+  test.each(['[]', '{ "skip": false }'])('authorize %s is no gate', (authorize) => {
+    const auth = {};
+    Reflect.set(auth, 'authorize', JSON.parse(authorize));
+
+    expect(() => {
+      return resolve({ ...base, directUpload, auth });
+    }).toThrow('directUpload needs authorize or auth');
+  });
+
   test('its own authorize is kept', async () => {
     const resolved = resolve({
       ...base,
