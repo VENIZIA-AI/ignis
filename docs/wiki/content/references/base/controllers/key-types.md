@@ -10,46 +10,32 @@ Type definitions shared across REST controllers, route definitions, and `CRUDCon
 
 ## `IAuthRouteConfig`
 
-Extends `@hono/zod-openapi`'s `RouteConfig` with `authenticate` and `authorize`, so it takes every member that type has (`operationId`, `deprecated`, `security`, `hide`, `x-*` extensions, and so on). A member neither type names is a type error under `satisfies`. The table lists the common ones.
+Extends `@hono/zod-openapi`'s `RouteConfig` with `authenticate` and `authorize`. Unknown properties fail type checking under `satisfies`.
 
 | Property | Type | Default | Description |
 | --- | --- | --- | --- |
-| `method` | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete' \| 'head' \| 'options' \| 'trace' \| 'query'` | required | HTTP method (set automatically by `@get`, `@post`, etc.). |
-| `path` | `string` | required | Path relative to the controller's base path (for example `/{id}`). |
+| `method` | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete' \| 'head' \| 'options' \| 'trace' \| 'query'` | required | HTTP method (omitted on `@get`, `@post`, etc.). |
+| `path` | `string` | required | Path relative to controller base path (for example `/{id}`). |
 | `responses` | `Record<string \| number, ...>` | required | OpenAPI responses keyed by status code, range (`'4XX'`), or `'default'`. |
 | `request` | `{ params?; query?; cookies?; headers?; body? }` | `undefined` | Zod request schemas. |
 | `tags` | `string[]` | `[]` | OpenAPI tags; controller `scope` is appended automatically. |
 | `summary` | `string` | `undefined` | Short operation summary. |
-| `description` | `string` | `undefined` | Detailed operation description. |
-| `authenticate` | `{ strategies?: TAuthStrategy[]; mode?: TAuthMode }` | `undefined` | Auth strategies (at least one); omit for a public route. |
-| `authorize` | `IAuthorizationSpec \| IAuthorizationSpec[]` | `undefined` | Authorization spec(s), executed after `authenticate`. |
+| `description` | `string` | `undefined` | Operation description. |
+| `authenticate` | `{ strategies?: TAuthStrategy[]; mode?: TAuthMode }` | `undefined` | Auth strategies (non-empty); omit for a public route. |
+| `authorize` | `IAuthorizationSpec \| IAuthorizationSpec[]` | `undefined` | Authorization spec(s), executed after `authenticate`. Empty arrays or specs missing `action`/`resource` fail boot. |
 | `middleware` | `MiddlewareHandler \| MiddlewareHandler[]` | `undefined` | Custom middleware(s), appended after auth middleware. |
-
-```typescript
-import { z } from '@hono/zod-openapi';
-import { OpenAPIResponse } from '@venizia/ignis';
-
-const request = {
-  params: z.object({ id: z.string() }),
-  query: z.object({ format: z.string().optional() }),
-  body: OpenAPIResponse.jsonContent({
-    description: 'Request body',
-    schema: z.object({ name: z.string() }),
-  }),
-};
-```
 
 ## `IControllerOptions`
 
 | Property | Type | Default | Description |
 | --- | --- | --- | --- |
 | `scope` | `string` | required | Logger scope name. |
-| `path` | `string` | `undefined` | Base route path (overridden by `@controller({ path })`). |
-| `isStrict` | `boolean` | `true` | Sub-router strict flag (once mounted, app `path.isStrict` wins). |
+| `path` | `string` | `undefined` | Base path (overridden by `@controller({ path })`). |
+| `isStrict` | `boolean` | `true` | Sub-router strict flag (app `path.isStrict` wins once mounted). |
 
 ## `TContextOf`
 
-Types `context.req.valid(target)` directly from a route config's request schemas:
+Types `context.req.valid(target)` from a route config's request schemas:
 
 | Target | Read From |
 | --- | --- |
@@ -59,21 +45,31 @@ Types `context.req.valid(target)` directly from a route config's request schemas
 
 ```typescript
 import type { TContextOf } from '@venizia/ignis';
-import { post } from '@venizia/ignis';
+import { BaseRESTController, controller, post } from '@venizia/ignis';
+import { SaleRoutes } from './common/route-configs';
 
-@post({ configs: SaleRoutes.CREATE })
-create(context: TContextOf<typeof SaleRoutes.CREATE>) {
-  const body = context.req.valid('json');
+@controller({ path: '/sales' })
+export class SaleController extends BaseRESTController {
+  constructor() {
+    super({ scope: SaleController.name });
+  }
 
-  return context.json(body);
+  override binding(): void {}
+
+  @post({ configs: SaleRoutes.CREATE })
+  create(context: TContextOf<typeof SaleRoutes.CREATE>) {
+    const body = context.req.valid('json');
+
+    return context.json(body);
+  }
 }
 ```
 
-- Handlers passed to `defineRoute()` or `bindRoute().to()` need no annotation. Decorated methods require `context: TContextOf<typeof CONFIG>`.
-- A target resolves to `unknown` when the config omits it, when `request.headers` is an array of schemas, or when the config is typed with a wide annotation (`: IAuthRouteConfig`) instead of `satisfies`. Response bodies are not typed (`context.json()` accepts any value).
-- `valid<T>(target)` still compiles for incremental migration. TypeScript does not prevent a context typed for one route from being passed to a method typed for another. The [`@venizia/typed-route-context`](/best-practices/code-style-standards/tooling/lint) lint rule flags these, but it reads syntax only and does not follow a context stored in a variable, passed more than one call deep, or handled in another file.
-- **Declaration emit (TS2883):** in packages emitting `.d.ts` files, annotate exported values holding `context.req` or `context.req.valid` as `TContextOf<typeof CONFIG>['req']` or `TContextOf<typeof CONFIG>['req']['valid']`.
-- **Codemod (0.5.1 only; removed in 0.5.2):** `bun node_modules/.bin/devz codemod typed-route-context [paths...] --write` first rewrites route configs declared as `IAuthRouteConfig` with `satisfies` (it lists each one it cannot prove safe), then moves decorated methods, and methods that serve one route's handlers, to `TContextOf`. It leaves CRUD overrides alone, keeps `valid<T>()` when inferring `unknown` (and lists it), removes an import or local type its rewrite leaves unused, and rewrites typed `json()` bodies with `satisfies` (`TJSONResponse<X>` becomes `TJSONResponse<unknown>`). See [the codemod](/best-practices/code-style-standards/tooling/codemods).
+- `defineRoute()` and `bindRoute().to()` infer `context` automatically. Decorated methods require `context: TContextOf<typeof CONFIG>`.
+- A target resolves to `unknown` when omitted, when `request.headers` is an array of schemas, or when the config uses a wide annotation (`: IAuthRouteConfig`) instead of `satisfies`. Response bodies are untyped (`context.json()` accepts any value).
+- The [`@venizia/typed-route-context`](/best-practices/code-style-standards/tooling/lint) lint rule flags hand-typed `TRouteContext` on decorated methods (syntax-only; it does not trace variables or cross-file calls).
+- **Declaration emit (TS2883):** annotate exported values holding `context.req` or `context.req.valid` as `TContextOf<typeof CONFIG>['req']` or `TContextOf<typeof CONFIG>['req']['valid']`.
+- **Codemod (0.5.1 only; removed in 0.5.2):** run `bun node_modules/.bin/devz codemod typed-route-context [paths...] --write` on `@venizia/dev-configs` 0.5.1 before upgrading. See [codemods](/best-practices/code-style-standards/tooling/codemods).
 
 ## Handler and Registration Types
 
@@ -94,15 +90,14 @@ interface IBindRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath> {
 }
 
 interface IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath> {
-  /** Typed as the config you passed; at runtime `authenticate` and `authorize` are stripped and `middleware`, `tags`, and `security` hold the values built by `getRouteConfigs()`. */
+  // Typed as passed; at runtime `authenticate` and `authorize` are stripped and
+  // `middleware`, `tags`, and `security` hold the values built by `getRouteConfigs()`.
   configs: RouteConfig;
   route: OpenAPIHono<RouteEnv, RouteSchema, BasePath>;
 }
 ```
 
-- `TRouteContext` is for handlers not bound to a single route config (such as CRUD overrides or shared helpers). Its `valid()` answers `unknown`, or the type you give it.
-- `IController` extends `IConfigurable<ConfigurableOptions, OpenAPIHono<RouteEnv, RouteSchema, BasePath>>` with `router`, `bindRoute()`, and `defineRoute()`.
-- `TypedContext.as<E>({ context })` is an internal helper that types a middleware context as `TContext<E, string>`.
+Use `TRouteContext` only for handlers not tied to one config (such as CRUD overrides). `IController` extends `IConfigurable` with `router`, `bindRoute()`, and `defineRoute()`.
 
 ## CRUD Route Types
 
@@ -147,7 +142,6 @@ interface ICustomizableRoutes<
   restoreBy?: RouteConfig;
 }
 
-/** What `routes` of `CRUDControllerFactory.build` takes: a listed route is `true` or a config; the restore keys only for a repository that has those methods. */
 type TCRUDRoutes<Repository extends object = { restoreById: unknown; restoreBy: unknown }> = {
   [Key in keyof ICustomizableRoutes]?: Key extends 'restoreById' | 'restoreBy'
     ? Repository extends { [Name in Key]: unknown }
@@ -157,8 +151,10 @@ type TCRUDRoutes<Repository extends object = { restoreById: unknown; restoreBy: 
 };
 ```
 
-## See Also
+At runtime, `{ skip: false }` and `authorize: []` are rejected at boot; only `{ skip: true }` disables authorization.
 
-- [REST Controllers Reference](../controllers.md) - Controller classes and lifecycle
-- [Route Definitions and Responses](./route-definitions.md) - Decorators, `defineRoute`, `respond`, and headers
-- [CRUD Controller Factory](./crud-controller-factory.md) - Generated CRUD endpoints
+## See also
+
+- [REST Controllers Reference](../controllers.md)
+- [Route Definitions and Responses](./route-definitions.md)
+- [CRUD Controller Factory](./crud-controller-factory.md)

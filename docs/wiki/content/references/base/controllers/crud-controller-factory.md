@@ -6,50 +6,49 @@ difficulty: intermediate
 
 # CRUD Controller Factory
 
-`CRUDControllerFactory.build()` generates a typed `BaseRESTController` subclass from a `@repository` class. The entity, schemas, and ID type come from the repository's `@repository({ model })` decorator.
+`CRUDControllerFactory.build()` generates a typed `BaseRESTController` subclass from a `@repository` class. Entity, schemas, and ID type come from `@repository({ model })`.
 
 ## `CRUDControllerFactory.build(opts)`
 
-Only the routes listed in `routes` exist; unlisted routes are not registered. There is no `enabled`, `enabledRoutes`, or `readonly` option. Declare the controller name and path on your subclass with `@controller({ path })`.
+Only routes listed in `routes` are registered. There is no `enabled`, `enabledRoutes`, or `readonly` option. Set the controller path with `@controller({ path })`.
 
-| Route Name | Method | Path | Description |
+| Route Name | Method | Path | Behavior |
 | --- | --- | --- | --- |
 | `count` | `GET` | `/count` | Count records matching `where`. |
-| `find` | `GET` | `/` | Find records with filter, pagination, sorting, and relations. |
-| `findById` | `GET` | `/{id}` | Find a single record by ID. |
+| `find` | `GET` | `/` | List records (omitted `limit` defaults to 10; max 1000; relation `limit` has no ceiling). |
+| `findById` | `GET` | `/{id}` | Find one record by ID. |
 | `findOne` | `GET` | `/find-one` | Find the first record matching a filter. |
-| `create` | `POST` | `/` | Create a new record. |
-| `updateById` | `PATCH` | `/{id}` | Partially update a record by ID. |
+| `create` | `POST` | `/` | Create a record. |
+| `updateById` | `PATCH` | `/{id}` | Partially update one record by ID. |
 | `updateBy` | `PATCH` | `/` | Bulk update records matching `where`. |
-| `deleteById` | `DELETE` | `/{id}` | Delete a record by ID. |
+| `deleteById` | `DELETE` | `/{id}` | Delete one record by ID. |
 | `deleteBy` | `DELETE` | `/` | Bulk delete records matching `where`. |
 | `restoreById` | `POST` | `/{id}/restore` | Clear `deletedAt` on a soft-deleted record. |
 | `restoreBy` | `POST` | `/restore` | Restore soft-deleted records matching `where` in query. |
 
-`CRUDRoutes.READ` lists the four read routes (`count`, `find`, `findById`, `findOne`). Spread it when adding write routes: `routes: { ...CRUDRoutes.READ, create: true }`.
+`CRUDRoutes.READ` lists `count`, `find`, `findById`, and `findOne`. Restore routes require a repository with both `restoreById` and `restoreBy` (otherwise types and `build()` reject them) and check the model's `UPDATE` scope. There is no generated route that lists deleted rows.
 
-Restore routes require a repository with both `restoreById` and `restoreBy` (such as `SoftDeletableRepository`); otherwise types and `build()` both reject them. Restore routes check the model's `UPDATE` scope. There is no generated route that lists deleted rows.
+> [!WARNING] By-id validation and path parameter coercion
+> `findById` refuses any non-scalar `id` (anything other than `string`, `number`, `bigint`, `null`, or `undefined`, such as objects, arrays, or booleans) with HTTP `400` and code `core.repository.id.validate.not_scalar` (`RepositoryErrors.ID_NOT_SCALAR`) before any query; the message never repeats the value. An `id` of `undefined` runs no query and returns HTTP `200` with `{ count: 0, data: null }` (or `null` when `x-request-count: false`), even when `getBaseWhere` is overridden. `OpenAPISchema.idParams({ idType: 'number' })` coerces string path parameters (`ZodCoercedNumber<unknown>`), where `''` and `' '` coerce to `0`, `'0x10'` to `16`, and `'1.5'` to `1.5`.
 
 ## Default request bodies
 
-Write routes omit keys declared server-stamped by `@model` `settings.properties.stamped`:
+Write routes omit keys marked server-stamped by `@model` `settings.properties.stamped` (defaulting to `AuditFields.values()`: `createdBy`, `modifiedBy`, `createdAt`, `modifiedAt`, `deletedAt`):
 
 | Route | Default Request Body |
 | --- | --- |
-| `create` | Entity insert schema without stamped keys. |
-| `updateById` | Entity update schema without stamped keys and without `id`. |
+| `create` | Insert schema without stamped keys. |
+| `updateById` | Update schema without stamped keys and without `id`. |
 | `updateBy` | Same as `updateById`, plus optional `where`. |
 
-- Without `properties.stamped`, the omitted list defaults to `createdBy`, `modifiedBy`, `createdAt`, `modifiedAt`, and `deletedAt`.
-- Keys absent from the schema are ignored. A search collection (`BaseSearchEntity`) that keeps a required `createdAt` declares `properties: { stamped: [] }`.
-- Refined schemas containing none of the omitted keys are kept intact. Refined schemas containing an omitted key, and any transformed schema, cannot be trimmed; `build()` throws and names `routes.<route>.request.body`. A transformed update schema always hits this because update routes always omit `id`.
-- Sent stamped keys are stripped silently on normal Zod objects, or rejected with `422` on `z.strictObject`. Passing a custom `routes.<route>.request.body` replaces the default without automatic stripping (call `.omit()` yourself if needed).
-- Server-side repository calls keep every column, except `SoftDeletableRepository` rejects `deletedAt` in update/upsert (use delete and restore methods).
-- An update left with nothing to write returns `400` with code `core.request.nothing_to_update` via `assertNonEmptyUpdate({ scope, data })` (covers `{}`, `where`-only `PATCH /`, and payloads containing only stripped keys).
+- Absent keys are ignored. A search collection keeping a required `createdAt` declares `properties: { stamped: [] }`.
+- Refined schemas with none of the omitted keys stay intact. Refined schemas containing an omitted key, and any transformed schema, throw in `build()` naming `routes.<route>.request.body`.
+- Sent stamped keys are stripped silently on normal Zod objects, or rejected with `422` on `z.strictObject`. A custom `routes.<route>.request.body` replaces the default without automatic stripping.
+- An update left with no writable fields returns `400` (`core.request.nothing_to_update`).
 
 ## `getBaseWhere({ context })`
 
-Override `getBaseWhere` to narrow every **read** verb on the controller (for example, by tenant, owner, or status). The default returns `undefined`.
+Override `getBaseWhere` to narrow every **read** route (tenant, owner, or status). Default returns `undefined`. Public (not `protected`) to avoid TypeScript error TS4094 on generated controller declarations.
 
 ```typescript
 import type { TRouteContext } from '@venizia/ignis';
@@ -65,50 +64,33 @@ export class OrderController extends CRUDControllerFactory.build({
   override async getBaseWhere(opts: { context: TRouteContext }) {
     const user = opts.context.get(Authentication.CURRENT_USER);
 
-    // Fail closed: no signed-in user reads nothing, never all rows.
-    // `userId` is a string, number, or bigint: convert it to the type of your `ownerId` column.
+    // Fail closed: no user reads nothing, never all rows.
     return { ownerId: user ? String(user.userId) : null };
   }
 }
 ```
 
-- Combines as `{ and: [baseWhere, requestWhere] }` (or `baseWhere` alone when the request omits `where`): `count` ANDs it into the request `where`; `find` and `findOne` AND it into `filter.where`.
-- Never scope by a value the client sends (such as a request header or query parameter); always derive the scope from the authenticated user or server-side execution frame.
-- Returning `undefined` reads every row; write a scope that fails closed so a missing scope key narrows to nothing.
-- **Read verbs only:** `create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`, `restoreById`, and `restoreBy` do **not** call `getBaseWhere`. A controller that must refuse a write outside its scope checks that in the verb or in an authorization strategy.
-- `findById` routes through `repository.findOne` with `{ and: [baseWhere, { id }] }`; an out-of-scope ID returns `{ count: 0, data: null }`, identical to a missing row.
-- Public (not `protected`) to avoid TypeScript error TS4094 on generated controller declarations.
+- Combines as `{ and: [baseWhere, requestWhere] }` (or `baseWhere` alone when `where` is omitted).
+- Never scope by client-supplied headers or query parameters.
+- Returning `undefined` reads every row; fail closed when a scope key is missing.
+- **Read verbs only:** `create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`, `restoreById`, and `restoreBy` do **not** call `getBaseWhere`. Enforce write scoping in the verb override or an authorization strategy.
+- `findById` delegates scoped reads to `repository.findOne` with `{ and: [baseWhere, { id }] }`; out-of-scope IDs return `{ count: 0, data: null }`.
 
 ## `ICRUDControllerOptions`
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `repository` | `TClass<IRepository>` | required | Repository class (its `@repository({ model })` drives schemas and ID type). |
-| `isStrict` | `{ path?: boolean; requestSchema?: boolean }` | `{ path: true, requestSchema: true }` | `isStrict.path` has no effect once mounted (app `path.isStrict` wins); `isStrict.requestSchema` enables strict query validation. |
-| `authenticate` | `{ strategies?: TAuthStrategy[]; mode?: TAuthMode }` | `undefined` | Default authentication for listed routes unless overridden per route. |
-| `authorize` | `IAuthorizationSpec \| IAuthorizationSpec[]` | `undefined` | Default authorization for listed routes unless overridden per route. |
-| `routes` | `TCRUDRoutes<InstanceType<Repository>>` | `undefined` | Routes to generate: `true` for defaults or a customization object. |
+| `repository` | `TClass<IRepository>` | required | Repository class decorated with `@repository({ model })`. |
+| `isStrict` | `{ path?: boolean; requestSchema?: boolean }` | `{ path: true, requestSchema: true }` | `isStrict.path` is overridden by app `path.isStrict` once mounted; `requestSchema` toggles strict query validation. |
+| `authenticate` | `{ strategies?: TAuthStrategy[]; mode?: TAuthMode }` | `undefined` | Default authentication for listed routes. Omit for public routes. |
+| `authorize` | `IAuthorizationSpec \| IAuthorizationSpec[]` | `undefined` | Default authorization for listed routes. |
+| `routes` | `TCRUDRoutes<InstanceType<Repository>>` | `undefined` | Routes to generate (`true` or a `TCustomizableRouteConfig`). |
 
-- `CRUDControllerFactory.build()` registers constructor parameter `0` automatically via `CRUDControllerFactory.registerRepositoryInjection({ target, factoryName, repositoryName })`, so subclasses need no constructor. A subclass declaring its own `@inject` at index `0` overrides it. A repository class without `@repository({ model })` throws `[CRUDControllerFactory.build] Cannot resolve the entity | repository: <Name> | declare it with @repository({ model })`.
-- `this.repository` and generated handler row types come from `$inferData` and `$inferPersist` via `TRepositoryDataObject` and `TRepositoryPersistObject`.
-- Generated routes run in `bindDefaultRoutes()` **after** your subclass's `binding()`, so custom static routes (like `GET /featured`) win over generated parameter routes (like `GET /{id}`). Do not call `super.binding()`.
-- To write a custom controller factory, call `CRUDControllerFactory.registerRepositoryInjection({ target, factoryName, repositoryName })`. `target` must be a concrete class (`TClass<unknown>`); bare functions and abstract classes are refused, and an empty `repositoryName` throws a message naming `factoryName`. Both `CRUDControllerFactory.build()` and `SearchControllerFactory.build()` use this helper.
-
-```typescript
-import { CRUDControllerFactory } from '@venizia/ignis';
-
-CRUDControllerFactory.registerRepositoryInjection({
-  target: GeneratedController,
-  factoryName: 'defineReportController',
-  repositoryName: ReportRepository.name,
-});
-```
-
-- `SearchControllerFactory.build()` differs in two ways: `routes` entries use `TToggle` (`{ search: { use: true } }`), and `authenticate` is required. See [Search Controller Factory](/guides/core-concepts/persistent/search-typesense#search-controller-factory).
+- Parameter `0` is injected automatically via `CRUDControllerFactory.registerRepositoryInjection({ target, factoryName, repositoryName })`, so subclasses need no constructor. Missing `@repository({ model })` throws at `build()`.
+- Generated routes bind in `bindDefaultRoutes()` after your `binding()`, so custom static routes (like `GET /featured`) win over generated `/{id}` routes. Do not call `super.binding()`.
+- Custom controller factories can reuse `CRUDControllerFactory.registerRepositoryInjection({ target, factoryName, repositoryName })`; `target` must be a concrete class and `repositoryName` must be non-empty.
 
 ## Route Customization
-
-Each route in `routes` accepts `true` or a `TCustomizableRouteConfig` object:
 
 | Route | Customizable Fields |
 | --- | --- |
@@ -123,27 +105,29 @@ Each route in `routes` accepts `true` or a `TCustomizableRouteConfig` object:
 ## Auth Resolution Priority
 
 Authentication:
-
 1. Route `authenticate: { skip: true }` (public; ignores controller default)
-2. Route `authenticate: { strategies, mode? }` (overrides controller default)
+2. Route `authenticate: { strategies, mode? }`
 3. Controller `authenticate`
-4. Neither (public)
-
-An `authenticate` object resolving to no strategies (for example `strategies: []`) stops the boot.
+4. Neither (**public** - any caller reaches the route)
 
 Authorization:
-
 1. Route `authenticate: { skip: true }` (skips authorization too)
 2. Route `authorize: { skip: true }`
-3. Route `authorize: { ... }` (overrides controller default)
+3. Route `authorize: { ... }`
 4. Controller `authorize`
 
-> [!WARNING]
-> A controller-level `authorize` with action `read` cannot apply to any listed write route (`create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`, `restoreById`, `restoreBy`). `CRUDControllerFactory.build()` throws `[CRUDControllerFactory.build] Write routes would inherit a read-only authorize` unless each listed write route declares its own `authorize` (a spec, an array, or `{ skip: true }`), sets `authenticate: { skip: true }`, or is left out of `routes`.
+> [!WARNING] Boot-time auth validation
+> Only `{ skip: true }` turns authorization off. `authorize: []`, `{ skip: false }`, or an entry missing `action` or `resource` fails boot (`authorize names no spec`). Empty `authenticate.strategies` also fails boot. A controller-level `authorize` with action `read` (or an array where every spec has action `read`) cannot apply to any listed write route; `build()` throws `[CRUDControllerFactory.build] Write routes would inherit a read-only authorize` unless each write route sets its own `authorize`, `{ skip: true }`, or `authenticate: { skip: true }`.
 
-## Examples
+A route that sets only `authenticate` (without `authorize` or `getBaseWhere`) allows any signed-in user to reach every record.
 
-### Auth and Per-Route Overrides
+## Bulk Operations and `x-request-count`
+
+- `updateBy` and `deleteBy` require a non-empty `where` in either query or JSON body (`400` if in neither or both). In `PATCH /`, `where` is reserved and never written to rows.
+- Overrides read the condition with `this.resolveBulkWhere({ context, where: { fromQuery, fromBody } })`.
+- `normalizeCountData()` omits `{ count, data }` when `x-request-count: false` while keeping `x-response-count`.
+
+## Example
 
 ```typescript
 import { z } from '@hono/zod-openapi';
@@ -168,6 +152,7 @@ export class OrderController extends CRUDControllerFactory.build({
   authorize: { action: 'read', resource: 'orders' },
   routes: {
     find: {
+      // Public route: ignores controller authenticate and authorize.
       authenticate: { skip: true },
       response: { schema: z.array(PublicOrderSchema) },
     },
@@ -182,40 +167,8 @@ export class OrderController extends CRUDControllerFactory.build({
 }) {}
 ```
 
-### Overriding a Generated Method
+## See also
 
-```typescript
-import type { TRouteContext } from '@venizia/ignis';
-import { controller, CRUDControllerFactory, CRUDRoutes } from '@venizia/ignis';
-import { ItemRepository } from '../repositories';
-
-@controller({ path: '/items' })
-export class ItemController extends CRUDControllerFactory.build({
-  repository: ItemRepository,
-  routes: {
-    ...CRUDRoutes.READ,
-    create: true,
-    deleteById: true,
-  },
-}) {
-  override async create(opts: { context: TRouteContext }) {
-    this.logger.for('create').info('Creating item');
-
-    return super.create(opts);
-  }
-}
-```
-
-## Bulk Operations and `x-request-count`
-
-- Bulk `updateBy` and `deleteBy` require a non-empty `where` in either the query string or the JSON body (`400 Bad Request` if present in neither or both).
-- In a `PATCH /` body, `where` is reserved and never written to rows.
-- Overrides read the condition with `this.resolveBulkWhere({ context, where: { fromQuery, fromBody } })`.
-- Generated routes use `normalizeCountData()` so `x-request-count: false` omits the `{ count, data }` envelope while keeping `x-response-count`.
-
-## See Also
-
-- [REST Controllers Reference](../controllers.md) - Controller lifecycle and transport system
-- [Route Definitions and Responses](./route-definitions.md) - `respond()`, extras, and list headers
-- [Controller Types](./key-types.md) - `TRouteAuthConfig`, `TCustomizableRouteConfig`, `TCRUDRoutes`
-- [Repositories Reference](../repositories/) - `DefaultCRUDRepository` and `SoftDeletableRepository`
+- [REST Controllers Reference](../controllers.md)
+- [Route Definitions and Responses](./route-definitions.md)
+- [Controller Types](./key-types.md)

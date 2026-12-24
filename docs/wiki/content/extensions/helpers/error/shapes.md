@@ -95,7 +95,7 @@ Every HTTP error response carries `message`, `statusCode`, `normalized`, `reques
 |---|---|---|---|
 | `ZodError` | 422 | First issue `params.code`, else issue 0 `code`, else `'core.system_error'` (lowercased via `MessageCode.resolve()`) | Primary issue message (or `'ValidationError'`) |
 | `ApplicationError` (not marked unexpected) | its own | its own | Template filled from `normalized.args`; generic for 5xx in prod |
-| DB client error (SQLSTATE 22, 23, 44) | 400 | [`core.database.*`](/references/base/middlewares#_2-postgresql-constraint-violations) | Fixed summary; dev envs add `Detail`, `Table`, `Constraint` |
+| DB client error (SQLSTATE 22, 23, 44) | 400 | [`core.database.*`](/references/base/middlewares#postgresql-constraint-violations) | Fixed summary; dev envs add `Detail`, `Table`, `Constraint` |
 | DB retryable conflict (40001, 40P01) | 409 | `database.conflict` | Fixed retry message |
 | Foreign error with `statusCode`, or Hono 4xx `HTTPException` | its own (400-599) | Its `messageCode`, else `core.system_error` | Its `message`; generic for 5xx in prod |
 | Marked unexpected (from `fromUnknown`) or anything else | 500 | `core.system_error` | `'Internal Server Error'` in prod; raw `message` in dev envs |

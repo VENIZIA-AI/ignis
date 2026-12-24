@@ -6,22 +6,31 @@ difficulty: intermediate
 
 # SoftDeletableRepository
 
-Reference for `SoftDeletableRepository`. Delete methods set a `deletedAt` timestamp instead of removing the row, with matching restore methods. For the common tasks, start with the [Repositories overview](/references/base/repositories/).
+`SoftDeletableRepository` overrides deletes to set `deletedAt` in one `UPDATE` and adds `restoreById`, `restoreBy`, and `findById` with `isStrict`. For general repository usage, see [Repositories](./).
 
 ## Setup
 
-### 1. Define the model with a `deletedAt` column
-
-Use the `PostgresTzEnricher.generateColumnDefs` enricher with the `deleted` option enabled:
+Add a nullable `deletedAt` column (`TDeletedAtColumn`: `AnyColumn<{ data: Date | string | null }>`, works on PostgreSQL and SQLite) and set the default filter to exclude deleted rows:
 
 ```typescript
-import { pgTable, text } from 'drizzle-orm/pg-core';
+import { model, repository, SoftDeletableRepository } from '@venizia/ignis';
 import {
-  BaseEntity,
-  model,
+  ModelFactory,
   PostgresIdEnricher,
   PostgresTzEnricher,
-} from '@venizia/ignis';
+} from '@venizia/ignis-connectors/postgres';
+import { pgTable, text } from 'drizzle-orm/pg-core';
+
+import { PostgresDataSource } from '../datasources/postgres.datasource';
+
+export const categoryTable = pgTable('Category', {
+  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
+  ...PostgresTzEnricher.generateColumnDefs({
+    deleted: { use: true, columnName: 'deleted_at', withTimezone: true },
+  }),
+  name: text('name').notNull(),
+  status: text('status').notNull(),
+});
 
 @model({
   settings: {
@@ -29,295 +38,85 @@ import {
     query: { filter: { where: { deletedAt: null } } },
   },
 })
-export class Category extends BaseEntity<typeof Category.schema> {
-  static override schema = pgTable('Category', {
-    ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-    ...PostgresTzEnricher.generateColumnDefs({
-      deleted: { use: true, columnName: 'deleted_at', withTimezone: true },
-    }),
-    name: text('name').notNull(),
-  });
-}
-```
-
-> [!IMPORTANT]
-> - The model **must** have a `deletedAt` column. `SoftDeletableRepository` requires `TSoftDeletableTableSchema`, which enforces `{ deletedAt: AnyColumn<{ data: Date | string | null }> }`. The bound is Drizzle's dialect-free `AnyColumn`, the exact twin of `AnyPgColumn`, so the same column satisfies it on SQLite too.
-> - Set `query: { filter: { where: { deletedAt: null } } }` in `@model` settings so soft-deleted records are excluded by default.
-> - Optionally add `deletedAt` to `properties.hidden` to hide it from API responses.
-> - Use `PostgresTzEnricher.generateColumnDefs` with `deleted: { use: true, ... }` (which uses `isoTimestamp`) to add the column, or define it manually with `timestamp('deleted_at', { mode: 'date', withTimezone: true })`.
-
-### 2. Extend `SoftDeletableRepository`
-
-```typescript
-import { repository, SoftDeletableRepository } from '@venizia/ignis';
-import { Category } from '#src/models/category.model';
-import { PostgresDataSource } from '#src/datasources/postgres.datasource';
+export class Category extends ModelFactory.defineEntity({ table: categoryTable }) {}
 
 @repository({ model: Category, dataSource: PostgresDataSource })
 export class CategoryRepository extends SoftDeletableRepository<typeof Category.schema> {}
 ```
 
-## Delete Operations
+Missing `deletedAt` on the schema is a compile error. For the neutral/PostgreSQL/SQLite hierarchy, see [Repository class hierarchy](./advanced#repository-class-hierarchy).
 
-- **Delete sets a timestamp, not a `DELETE`.** All delete methods set `deletedAt = new Date()` instead of removing the row, in one `UPDATE`. They do not go through `updateById` or `updateBy`, which refuse `deletedAt`.
-- **Extra columns in the same statement.** `deleteById`, `deleteBy` take an optional `data`, written with `deletedAt` in that one `UPDATE`. See [Writing other columns with a soft delete](#writing-other-columns-with-a-soft-delete).
-- **Bypass with `shouldHardDelete`.** Pass `options.shouldHardDelete: true` to skip soft delete and delegate to the parent's real `DELETE`.
-
-### deleteById
-
-The snippets below call `repository`, an instance of the `CategoryRepository` above.
+## Delete and restore
 
 ```typescript
-declare const repository: CategoryRepository;
+// Soft delete (sets deletedAt = new Date())
+await categoryRepository.deleteById({ id: '123' });
 
-// Soft delete: sets deletedAt timestamp
-const result = await repository.deleteById({ id: '123' });
-// { count: 1, data: { id: '123', name: 'Electronics', deletedAt: '2026-03-06T...' } }
+// Soft delete and update another column in the same UPDATE
+await categoryRepository.deleteById({ id: '123', data: { status: 'ARCHIVED' } });
 
-// Without returning data
-const result = await repository.deleteById({
-  id: '123',
-  options: { shouldReturn: false },
-});
+// Hard delete (delegates to parent DELETE)
+await categoryRepository.deleteById({ id: '123', options: { shouldHardDelete: true } });
 
-// Soft delete and set another column in the same statement
-const result = await repository.deleteById({ id: '123', data: { status: 'ARCHIVED' } });
+// Bulk soft delete (empty where requires force: true)
+await categoryRepository.deleteBy({ where: { status: 'archived' } });
 
-// Hard delete: physically removes the row
-const result = await repository.deleteById({
-  id: '123',
-  options: { shouldHardDelete: true },
-});
+// Restore (clears deletedAt = null; forces shouldSkipDefaultFilter: true)
+await categoryRepository.restoreById({ id: '123' });
+await categoryRepository.restoreBy({ where: { status: 'ARCHIVED' } });
 ```
 
-### deleteBy
+### Writing `deletedAt` and extra `data`
 
-`where` only needs `options.force: true` when `where` is empty. A non-empty condition never needs `force`.
-
-```typescript
-// Soft delete matching records (non-empty where, no force needed)
-const result = await repository.deleteBy({
-  where: { status: 'archived' },
-});
-
-// Soft delete every row (empty where requires force)
-const result = await repository.deleteBy({
-  where: {},
-  options: { force: true },
-});
-
-// Hard delete matching records
-const result = await repository.deleteBy({
-  where: { status: 'archived' },
-  options: { shouldHardDelete: true },
-});
-```
-
-## Restore Operations
-
-- **Restore clears the timestamp.** Restore methods set `deletedAt = null`.
-- **Default filter is bypassed automatically.** Restore methods internally pass `shouldSkipDefaultFilter: true`, so they can find the soft-deleted records the default filter would otherwise hide. You don't need to set this yourself.
-
-### restoreById
-
-```typescript
-const result = await repository.restoreById({ id: '123' });
-// { count: 1, data: { id: '123', name: 'Electronics', deletedAt: null } }
-
-// Without returning data
-const result = await repository.restoreById({
-  id: '123',
-  options: { shouldReturn: false },
-});
-```
-
-### restoreBy
-
-```typescript
-// Restore all soft-deleted records (empty where requires force)
-const result = await repository.restoreBy({
-  where: {},
-  options: { force: true },
-});
-
-// Restore matching records
-const result = await repository.restoreBy({
-  where: { name: 'Electronics' },
-});
-```
-
-## Read Operations
+- `updateById`, `updateBy`, `updateEach`, and `upsert` refuse any `data` containing `deletedAt` (including `null`) with HTTP `400`. This guard lives on `SoftDeletableRepository` and `SoftDeletableSqliteRepository`; another repository over the same table is not guarded.
+- `deletedAt` is in the default `properties.stamped` list, so default `CRUDControllerFactory.build` `POST`/`PATCH` bodies omit it.
+- Soft-delete `data` is checked against the `DELETE` row scope, not `UPDATE`. Out-of-scope values throw `403`.
+- Soft-delete `data` may not contain `deletedAt` or `id` (`400`).
+- `data` cannot be combined with `shouldHardDelete: true` (`400`).
+- Restore methods take no `data`.
 
 ### findById with isStrict
 
-`SoftDeletableRepository` overrides `findById` to support an `isStrict` option that throws a `404 Not Found` error when the record doesn't exist:
+`SoftDeletableRepository` adds `isStrict` to `findById` to throw `404` (`RepositoryErrors.ENTITY_NOT_FOUND`, code `core.repository.entity_not_found`) when no row is found:
 
 ```typescript
-// Returns null if not found (default)
-const category = await repository.findById({ id: '123' });
-
-// Throws 404 if not found
-const category = await repository.findById({
-  id: '123',
-  options: { isStrict: true },
-});
-// Throws 404 (RepositoryErrors.ENTITY_NOT_FOUND, code 'core.repository.entity_not_found'):
-// [CategoryRepository][findById] Entity with id 123 not found
-```
-
-- **`isStrict` is the only thing the override adds.** Every other `findById` option (`retry`, `transaction`, `shouldSkipDefaultFilter`, `lock`) behaves as on `DefaultCRUDRepository`, as does `filter`. `log` is accepted on the type but ignored on reads.
-- **Everything else is inherited unchanged.** `find`, `findOne`, `count`, `existsWith` behave as on `DefaultCRUDRepository`.
-- **The default filter excludes soft-deleted rows.** IGNIS applies `{ deletedAt: null }` automatically; pass `options: { shouldSkipDefaultFilter: true }` to include them.
-
-You can combine `isStrict` with [read retry](./advanced/locking-and-read-retry#read-retry-replica-lag). The retry loop runs first, so a strict read waits out replica lag before it throws:
-
-```typescript
-const category = await repository.findById({
+const category = await categoryRepository.findById({
   id: '123',
   options: { retry: { maxAttempts: 4 }, isStrict: true },
 });
 ```
 
-## Options Reference
+- When combined with `retry`, the retry loop runs first so a strict read waits out replica lag before throwing `404`.
+- With `id: undefined`, no query runs and `isStrict: true` throws `404`. Without `isStrict`, `findById` returns `null`.
+- All other read verbs (`find`, `findOne`, `count`, `existsWith`) are inherited unchanged. Pass `options: { shouldSkipDefaultFilter: true }` to include soft-deleted rows.
 
-### Delete Options
+## Options reference
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `shouldHardDelete` | `boolean` | `false` | Bypass soft delete and physically remove the row. Refused when the call also passes `data` |
-| `shouldReturn` | `boolean` | `true` | Return the updated/deleted record |
-| `force` | `boolean` | `false` | Allow an empty `where` condition (`deleteBy`) |
-| `transaction` | `IDatabaseTransaction` | none | Transaction context (neutral: `IRelationalTransaction`) |
-| `log` | `{ use: boolean; level?: TLogLevel }` | none | Enable operation logging |
-| `shouldSkipDefaultFilter` | `boolean` | `false` | Bypass the default filter |
-
-### Restore Options
+### Delete options
 
 | Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `shouldReturn` | `boolean` | `true` | Return the restored record |
-| `force` | `boolean` | `false` | Allow an empty `where` (`restoreBy` only; `restoreById` has no `force`) |
-| `transaction` | `IDatabaseTransaction` | none | Transaction context (neutral: `IRelationalTransaction`) |
-| `log` | `{ use: boolean; level?: TLogLevel }` | none | Enable operation logging |
-| `shouldSkipDefaultFilter` | `boolean` | `true` (forced) | Always forced to `true` so soft-deleted rows can be found |
+|---|---|---|---|
+| `shouldHardDelete` | `boolean` | `false` | Runs real `DELETE`; cannot be combined with `data` |
+| `shouldReturn` | `boolean` | `true` | Returns the affected row(s) |
+| `force` | `boolean` | `false` | Allows empty `where` on `deleteBy` |
+| `transaction` | `IDatabaseTransaction` | none | Active transaction handle |
+| `log` | `TRepositoryLogOptions` | none | Logs write operation |
+| `shouldSkipDefaultFilter` | `boolean` | `false` | Skips `settings.query.filter` |
 
-## How It Works
+### Restore options
 
-| Operation | SQL Behavior |
-|-----------|-------------|
-| `deleteById` | `UPDATE SET deletedAt = new Date() [, ...data] WHERE id = ?` |
-| `deleteBy` | `UPDATE SET deletedAt = new Date() [, ...data] WHERE ...` |
-| `restoreById` | `UPDATE SET deletedAt = NULL WHERE id = ?` (with `shouldSkipDefaultFilter: true`) |
-| `restoreBy` | `UPDATE SET deletedAt = NULL WHERE ...` (with `shouldSkipDefaultFilter: true`) |
-| `find` / `findOne` / `count` | Default filter automatically adds `WHERE deletedAt IS NULL` |
-| `deleteById({ shouldHardDelete: true })` | `DELETE FROM ... WHERE id = ?` (delegates to the parent repository) |
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `shouldReturn` | `boolean` | `true` | Returns the restored row(s) |
+| `force` | `boolean` | `false` | Allows empty `where` on `restoreBy` |
+| `transaction` | `IDatabaseTransaction` | none | Active transaction handle |
+| `log` | `TRepositoryLogOptions` | none | Logs write operation |
+| `shouldSkipDefaultFilter` | `boolean` | `true` (forced) | Always forced `true` so soft-deleted rows match |
 
-> [!TIP]
-> `shouldHardDelete` bypasses soft delete entirely and calls `super`, which is `DefaultRelationalRepository`'s delete implementation: a real SQL `DELETE`.
-
-## Writing deletedAt
-
-`deletedAt` changes only through `deleteById`, `deleteBy` and the restore methods. `updateById`, `updateBy`, `updateEach` and `upsert` refuse a `data` that carries it, with any value including `null`: the call fails with a 400 and writes nothing.
-
-`deletedAt` is in the default `properties.stamped` list of a model, so the default `POST` and `PATCH` bodies of `CRUDControllerFactory.build` leave it out. A route you give your own `request.body` keeps whatever that body declares.
-
-> [!NOTE]
-> The default bodies follow the model, not the repository. The 400 is raised by `SoftDeletableRepository` and `SoftDeletableSqliteRepository`; another repository over the same table still accepts `deletedAt` in an update.
-
-### Writing other columns with a soft delete
-
-A call that must change another column when it deletes passes `data`. It is written in the same `UPDATE` as `deletedAt`, so the two cannot be torn apart, for example to move a row out of a partial unique index in one statement:
-
-```typescript
-await repository.deleteById({ id: '123', data: { status: 'ARCHIVED' } });
-await repository.deleteBy({ where: { status: 'DRAFT' }, data: { status: 'ARCHIVED' } });
-```
-
-A soft delete is a delete to the row scope, so the row selection and the values in `data` are checked against the `DELETE` scope, not the `UPDATE` one. A value outside that scope is refused with a 403, and a row outside it is not touched.
-
-- **`data` may not carry `deletedAt` or `id`.** The call fails with a 400.
-- **`data` and `shouldHardDelete` do not mix.** A hard delete writes no columns, so the call fails with a 400.
-- **Restore takes no `data`.**
-
-## With Transactions
-
-```typescript
-const tx = await this.categoryRepository.beginTransaction();
-try {
-  await this.categoryRepository.deleteById({ id: '123', options: { transaction: tx } });
-  await this.auditRepository.create({
-    data: { action: 'soft_delete', entityId: '123' },
-    options: { transaction: tx },
-  });
-  await tx.commit();
-} catch (error) {
-  try {
-    await tx.rollback();
-  } catch (rollbackError) {
-    // Keep the original error; log rollbackError if you need it.
-  }
-  throw error;
-}
-```
-
-## Type Constraint
-
-`SoftDeletableRepository` enforces that the schema includes a `deletedAt` column at the type level:
-
-```typescript
-export type TDeletedAtColumn = AnyColumn<{ data: Date | string | null }>;
-
-export type TSoftDeletableTableSchema = TTableSchemaWithId & {
-  deletedAt: TDeletedAtColumn;
-};
-
-export class SoftDeletableRelationalRepository<
-  EntitySchema extends TSoftDeletableTableSchema = TSoftDeletableTableSchema,
-  // ...
-> extends DefaultRelationalRepository<EntitySchema, ...> { }
-```
-
-If your schema does not have a `deletedAt` column, you get a TypeScript compilation error when extending `SoftDeletableRepository`.
-
-## Class Hierarchy
-
-The behavior lives on the engine-neutral `SoftDeletableRelationalRepository`, the last rung of the relational chain:
-
-```
-AbstractRepository (engine-neutral, @venizia/ignis-kernel)
-  -> RelationalBaseRepository
-    -> ReadableRelationalRepository
-      -> PersistableRelationalRepository
-        -> DefaultRelationalRepository
-          -> SoftDeletableRelationalRepository
-```
-
-`SoftDeletableRepository` is the Postgres binding of that last rung: a subclass, not an alias:
-
-```
-SoftDeletableRelationalRepository
-  -> SoftDeletableRepository (Postgres)        <-- you are here
-  -> SoftDeletableSqliteRepository (SQLite)
-```
-
-It rebinds `ExtraOptions` to `IDatabaseExtraOptions` and `TDataSource` to `IPostgresDataSource`, and adds nothing else. It does **not** extend `DefaultCRUDRepository`, even though the neutral class it extends does extend `DefaultRelationalRepository`.
-
-## Quick Reference
-
-| Want to... | Code |
-|------------|------|
-| Soft delete by ID | `repository.deleteById({ id })` |
-| Hard delete by ID | `repository.deleteById({ id, options: { shouldHardDelete: true } })` |
-| Soft delete by condition | `repository.deleteBy({ where })` |
-| Soft delete and set a column | `repository.deleteById({ id, data: { status } })` |
-| Restore by ID | `repository.restoreById({ id })` |
-| Restore by condition | `repository.restoreBy({ where })` |
-| Find including deleted | `repository.find({ filter, options: { shouldSkipDefaultFilter: true } })` |
-| Strict findById (404) | `repository.findById({ id, options: { isStrict: true } })` |
+`restoreById` and `restoreBy` always type `data` as nullable (no literal `shouldReturn` overload).
 
 ## See also
 
-- [Repositories overview](/references/base/repositories/): CRUD basics, common tasks
-- [Advanced Features](./advanced): `shouldQueryRange`, locking, bulk operations, performance
-- [Default Filter](/references/base/filter-system/default-filter): configuring `@model` default filters
-- [Models: Full Reference](/references/base/models-reference): `@model`, entity hierarchy, schema enrichers
+- [Repositories](./)
+- [Bulk and nested updates](./advanced/bulk-and-nested-updates)
+- [Locking and read retry](./advanced/locking-and-read-retry#read-retry-replica-lag)

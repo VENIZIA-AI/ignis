@@ -6,29 +6,15 @@ difficulty: intermediate
 
 # gRPC Controllers Reference
 
-Technical reference for gRPC controller classes built on [ConnectRPC](https://connectrpc.com/). REST and gRPC controllers coexist in the same application and share the same DI container, middleware pipeline, and lifecycle.
+Technical reference for gRPC controllers built on [ConnectRPC](https://connectrpc.com/). REST and gRPC controllers share the same DI container, middleware pipeline, and lifecycle. For setup and protobuf generation, see [Build a gRPC service](/guides/core-concepts/grpc/build-a-service).
 
-## Quick Reference
-
-| Symbol | Role |
-| --- | --- |
-| `AbstractGRPCController` | Abstract base class with RPC registration, ConnectRPC adapter mounting, and idempotent `configure()`. |
-| `BaseGRPCController` | Concrete base class providing `bindRoute()` and `defineRoute()`. |
-| `GRPCRequestAdapter` | Internal bridge mounting one Hono route per RPC (`/package.Service/Method`). |
-| `GRPCComponent` | Auto-discovers gRPC controllers, mounts them, and runs the optional native port. |
-| `GRPCListenerHelper` | Native gRPC HTTP/2 listener (`node:http2`). |
-| `@controller` | Class decorator with `transport: ControllerTransports.GRPC` and `service`. |
-| `@rpc`, `@unary`, `@serverStream`, `@clientStream`, `@bidiStream` | Method decorators registering RPC handlers. |
-
-## Setup and Imports
-
-Installation, protobuf generation, and a first call are covered in [Build a gRPC service](/guides/core-concepts/grpc/build-a-service). All options are in [Configuration and limits](/guides/core-concepts/grpc/configuration).
+## Imports and Peers
 
 | Import | Package |
 | --- | --- |
 | `BaseGRPCController`, decorators, `ControllerTransports`, `IGRPCNativeOptions` | `@venizia/ignis` |
 | `GRPCComponent`, `GRPCBindingKeys`, `IGRPCComponentConfig` | `@venizia/ignis/grpc` |
-| `GRPC` constants | `@venizia/ignis-helpers` |
+| `GRPC` constants (`Methods`, `ResultCodes`, `Headers`, `HeaderValues`) | `@venizia/ignis-helpers` |
 
 `@connectrpc/connect` and `@connectrpc/connect-node` (native port only) are optional peers of `@venizia/ignis`. Generated protobuf code uses `@bufbuild/protobuf`.
 
@@ -41,21 +27,7 @@ Installation, protobuf generation, and a first call are covered in [Build a gRPC
 | `scope` | `string` | required | Logger scope name (`this.logger.for('methodName')`). |
 | `path` | `string` | `undefined` | HTTP mount path fallback when `@controller({ path })` is absent. |
 
-`@controller({ path })` overrides constructor `path`. Throws if neither provides a path.
-
-### Generic Parameters
-
-```typescript
-class BaseGRPCController<
-  RouteEnv extends Env = Env,
-  RouteSchema extends Schema = {},
-  BasePath extends string = '/',
-  ServiceType = unknown,
-  ConfigurableOptions extends object = {},
->
-```
-
-`AbstractGRPCController` defaults `ServiceType` to `Parameters<ConnectRouter['service']>[0]` for stricter checking on `service`.
+`@controller({ path })` overrides constructor `path`. Throws if neither provides a path. `AbstractGRPCController` defaults `ServiceType` to `Parameters<ConnectRouter['service']>[0]`; `BaseGRPCController` defaults it to `unknown`.
 
 ### `@controller` Metadata for gRPC
 
@@ -67,18 +39,15 @@ class BaseGRPCController<
 | `tags` | `string[]` | `undefined` | Optional metadata tags. |
 | `description` | `string` | `undefined` | Optional description. |
 
-> [!NOTE]
-> If `service` is missing or falsy when `GRPCComponent` runs, the controller is skipped with a warning and no routes are mounted.
+If `service` is missing or falsy when `GRPCComponent` runs, the controller is skipped with a warning and no routes are mounted.
 
-### Route Definition Patterns
-
-#### 1. Decorators (Recommended)
+### Route Registration
 
 ```typescript
 import { create } from '@bufbuild/protobuf';
 import { BaseGRPCController, controller, ControllerTransports, unary } from '@venizia/ignis';
-import { GreeterServiceDef, SayHelloResponseSchema } from './gen/greeter_pb';
 import type { SayHelloRequest, SayHelloResponse } from './gen/greeter_pb';
+import { GreeterServiceDef, SayHelloResponseSchema } from './gen/greeter_pb';
 
 @controller({
   path: '/grpc',
@@ -92,6 +61,7 @@ export class GreeterController extends BaseGRPCController {
 
   override binding(): void {}
 
+  // Public RPC (no authenticate configured).
   @unary({ configs: { name: 'sayHello' } })
   async sayHello(opts: { request: SayHelloRequest }): Promise<SayHelloResponse> {
     return create(SayHelloResponseSchema, { message: `Hello, ${opts.request.name}!` });
@@ -99,64 +69,32 @@ export class GreeterController extends BaseGRPCController {
 }
 ```
 
-#### 2. `defineRoute()`
+Inside `binding()`, you can also register RPCs with `this.defineRoute({ configs, handler })` or `this.bindRoute({ configs }).to({ handler })`.
 
-```typescript
-import { create } from '@bufbuild/protobuf';
-import { GRPC } from '@venizia/ignis-helpers/common';
+### Lifecycle and Auth Validation
 
-override binding(): void {
-  this.defineRoute({
-    configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
-    handler: async () => {
-      return create(SayHelloResponseSchema, { message: 'Hello!' });
-    },
-  });
-}
-```
+`configure()` is idempotent (guarded by `isConfigured`) and runs `await this.binding()`, `this.registerRPCsFromRegistry()`, and `GRPCRequestAdapter.build(...)`.
 
-#### 3. `bindRoute().to()`
+- `this.definitions` holds registered RPCs keyed by proto method name; duplicate names overwrite the earlier entry and log a warning.
+- `name` must match an RPC on the `.proto` service descriptor, otherwise `GRPCRequestAdapter.build()` throws.
+- An RPC with no `authenticate` is **public** and keeps the server's idle timeout.
 
-```typescript
-import { create } from '@bufbuild/protobuf';
-import { GRPC } from '@venizia/ignis-helpers/common';
-
-override binding(): void {
-  this.bindRoute({
-    configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
-  }).to({
-    handler: async () => {
-      return create(SayHelloResponseSchema, { message: 'Hello!' });
-    },
-  });
-}
-```
-
-### Lifecycle and Middleware
-
-`configure()` is idempotent (guarded by `isConfigured`) and runs in three steps:
-
-1. `await this.binding()` (imperative and fluent routes).
-2. `this.registerRPCsFromRegistry()` (decorator routes).
-3. `GRPCRequestAdapter.build(...)` (builds one Hono route per RPC and mounts on `this.router`).
-
-`this.definitions` holds the registered RPCs (`Record<string, IRPCRegistration>`), keyed by the proto method name; `GRPCRequestAdapter` reads it. Registering two handlers with the same `name` overwrites the earlier entry and logs a warning. `name` must match an RPC of the service in your `.proto`; otherwise `GRPCRequestAdapter.build()` throws.
-
-An RPC with no `authenticate` is public and keeps the server's idle timeout. `buildRPCMiddlewares({ configs })` throws if `configs.authenticate` names no strategy (`strategies` missing or empty), logs unregistered strategy names at error level via `AuthenticationStrategyRegistry.reportUnregistered()`, and appends `authorize` middleware(s) after `authenticate`.
+> [!WARNING] Boot-time auth validation
+> `buildRPCMiddlewares({ configs })` throws at boot if `configs.authenticate` has missing or empty `strategies`, and logs unregistered strategy names at `error` level. It also throws if `configs.authorize` names no spec (`[]`, `{ skip: false }`, or an entry missing `action` or `resource`): `[Controller] RPC "<name>": authorize names no spec`. Remove `authorize` for an open RPC.
 
 ## RPC Decorators
 
 | Decorator | Method Constant | Notes |
 | --- | --- | --- |
 | `@rpc({ configs })` | explicit `configs.method` | Base decorator accepting full `IRPCMetadata`. |
-| `@unary({ configs })` | `GRPC.Methods.UNARY` (`'unary'`) | Single request, single response. |
-| `@serverStream({ configs })` | `GRPC.Methods.SERVER_STREAMING` (`'server_streaming'`) | Handler is an async generator or returns an async iterable. |
-| `@clientStream({ configs })` | `GRPC.Methods.CLIENT_STREAMING` (`'client_streaming'`) | `request` is an async iterable; handler returns one response. |
-| `@bidiStream({ configs })` | `GRPC.Methods.BIDI_STREAMING` (`'bidi_streaming'`) | Native HTTP/2 port only; the HTTP/1.1 application port returns HTTP `505`. |
+| `@unary({ configs })` | `GRPC.Methods.UNARY` | Single request, single response. |
+| `@serverStream({ configs })` | `GRPC.Methods.SERVER_STREAMING` | Async generator or async iterable return value. |
+| `@clientStream({ configs })` | `GRPC.Methods.CLIENT_STREAMING` | `request` is an async iterable; returns one response. |
+| `@bidiStream({ configs })` | `GRPC.Methods.BIDI_STREAMING` | Native HTTP/2 port only; the HTTP/1.1 app port returns HTTP `505`. |
 
-Shorthand decorators accept `{ configs: Omit<IRPCMetadata, 'method'> }`. See [gRPC call kinds](/guides/core-concepts/grpc/call-kinds).
+Shorthand decorators take `{ configs: Omit<IRPCMetadata, 'method'> }`.
 
-## Type Definitions
+## Key Types
 
 ```typescript
 interface IRPCMetadata {
@@ -165,17 +103,6 @@ interface IRPCMetadata {
   authenticate?: { strategies?: TAuthStrategy[]; mode?: TAuthMode };
   authorize?: IAuthorizationSpec | IAuthorizationSpec[];
 }
-
-interface IRPCRegistration<RouteEnv extends Env = Env> {
-  configs: IRPCMetadata;
-  handler: TRPCHandler<unknown, unknown, RouteEnv>;
-  middlewares: TRPCMiddleware<RouteEnv>[];
-}
-
-type TRPCMiddleware<RouteEnv extends Env = Env> = (
-  context: TRouteContext<RouteEnv>,
-  next: Next,
-) => TValueOrPromise<void | Response>;
 
 type TRPCHandler<
   RequestType = unknown,
@@ -188,80 +115,29 @@ type TRPCHandler<
 }) => TValueOrPromise<ResponseType>;
 ```
 
-The adapter always calls handlers with `{ request, context, rpc }` (declare only the fields you read):
-
-| `rpc` Member | Purpose |
-| --- | --- |
-| `signal` | Aborted at deadline or client disconnect (see [deadlines](/guides/core-concepts/grpc/deadlines-and-timeouts)). |
-| `timeoutMs()` | Milliseconds remaining, or `undefined` when no deadline is set. |
-| `requestHeader` | Incoming request headers. |
-| `responseHeader`, `responseTrailer` | Outgoing response headers and trailers. |
-
-Additional interfaces:
-
-- `IGRPCControllerOptions`: `{ scope: string; path?: string }`.
-- `IGRPCBindRouteOptions`: `{ configs: IRPCMetadata; to: ({ handler }) => IGRPCDefineRouteOptions }`.
-- `IGRPCDefineRouteOptions`: `{ configs: IRPCMetadata }`.
-- `IGRPCController`: extends `IConfigurable` with `service`, `router`, `definitions`, `getRouter()`, `bindRoute()`, and `defineRoute()`.
-- `IConnectAdapterResult`: `{ paths: string[]; router: Hono<RouteEnv> }`.
+`rpc` provides `signal` (aborted at deadline or client disconnect), `timeoutMs()`, `requestHeader`, `responseHeader`, and `responseTrailer`. Additional contracts: `IRPCRegistration`, `TRPCMiddleware`, `IGRPCControllerOptions`, `IGRPCBindRouteOptions`, `IGRPCDefineRouteOptions`, `IGRPCController`, and `IConnectAdapterResult`.
 
 ## `GRPCRequestAdapter`
 
-Internal bridge built by `AbstractGRPCController.configure()`:
+Execution order per call: global middleware -> ConnectRPC handler -> interceptors -> `authenticate`, then `authorize` -> `handler({ request, context, rpc })`.
 
-```text
-RPC route (global middleware has run)
-  -> ConnectRPC handler (Hono context in context values)
-    -> interceptors
-      -> authenticate, then authorize
-        -> handler({ request, context, rpc })
-  -> application port: context.newResponse(...) keeping earlier headers
-  -> native port: written directly to the HTTP/2 stream with trailers
-```
+`GRPCRequestAdapter.build()` accepts `{ controller, interceptors?, module?, limits?, native?, shutdownTimeoutSignal?, idleTimeout? }`.
 
-`GRPCRequestAdapter.build()` accepts `{ controller, interceptors?, module?, limits?, native?, shutdownTimeoutSignal?, idleTimeout? }`. `shutdownTimeoutSignal` aborts `rpc.signal` on the application port when shutdown timeout expires; `idleTimeout` is the server's idle timeout, restored on the connection when a call ends. It throws when `limits.maxMessageSize` is not a positive size, when an RPC name is absent or has a mismatched call kind on the service descriptor, or when a required peer cannot be loaded.
+- `limits.maxMessageSize` defaults to **5 MiB** (`BodyLimits.DEFAULT_MAX_SIZE`, overriding ConnectRPC's 4 GiB default). Non-positive or invalid sizes throw at boot.
+- `shutdownTimeoutSignal` aborts `rpc.signal` when graceful shutdown times out on the application port.
+- `idleTimeout` is restored on the connection when a call ends.
+- By default, `Modular.load` resolves `@connectrpc/connect`, `@connectrpc/connect/protocol`, and (for native) `@connectrpc/connect-node`. Pass `module` in `GRPCComponent` options for compiled binaries (see [Configuration](/guides/core-concepts/grpc/configuration#pass-the-peers-to-a-compiled-binary)).
 
-By default, `Modular.load` resolves `@connectrpc/connect`, `@connectrpc/connect/protocol`, and (for the native port) `@connectrpc/connect-node` from the project root. For compiled binaries, pass `module` in `GRPCComponent` options (see [pass the peers to a compiled binary](/guides/core-concepts/grpc/configuration#pass-the-peers-to-a-compiled-binary)).
+## Native Listener and `GRPCComponent`
 
-## Native gRPC Listener and `GRPCComponent`
+When `options.native` is enabled, `GRPCComponent` creates a `GRPCListenerHelper` (`node:http2`) bound at `GRPCBindingKeys.GRPC_NATIVE_LISTENER` with `start()`, `stop()`, and `getAddress()` (`{ host, port } | undefined`).
 
-When `options.native` is enabled, `GRPCComponent` creates a `GRPCListenerHelper` (`node:http2`) and binds it at `GRPCBindingKeys.GRPC_NATIVE_LISTENER`:
+- `GRPCNativeCallStore.read({ env })` reads the underlying Node request/response; `requestIP()` backs `getConnInfo` from `@hono/bun`.
+- Each `/package.Service/Method` path on the native port has one owner; duplicate RPC paths throw at boot.
+- `BaseApplication.registerControllers()` installs `GRPCComponent` when `configs.transports` includes `ControllerTransports.GRPC`. A gRPC controller declared without `'grpc'` in `transports` logs an error and is not mounted.
 
-| Method | Behavior |
-| --- | --- |
-| `start()` | Binds the native port (rejects if already in use); runs in a post-start hook. |
-| `stop()` | Drains and closes the port (concurrent calls wait for the first); runs in a post-stop hook. |
-| `getAddress()` | Returns `{ host, port }`, or `undefined` when not listening. |
+## See also
 
-`GRPCNativeCallStore.read({ env })` reads the underlying Node request/response from a native call's `env`; `requestIP()` backs `getConnInfo` from `@hono/bun`. Each `/package.Service/Method` path on the native port has at most one owner; two controllers declaring the same RPC path throw during boot.
-
-`BaseApplication.registerControllers()` instantiates `GRPCComponent` automatically when `configs.transports` includes `ControllerTransports.GRPC` (skips `'rest'` and `'ipc'`, throws on unknown transports). A controller declared with the gRPC transport while `'grpc'` is missing from `transports` is logged at error level and not mounted. See [Components Reference](./components.md#grpccomponent) for the full binding loop, `GRPCBindingKeys`, and `IGRPCComponentConfig`.
-
-## `GRPC` Constants
-
-Exported from `@venizia/ignis-helpers`:
-
-- **`GRPC.Methods`**: `UNARY` (`'unary'`), `SERVER_STREAMING` (`'server_streaming'`), `CLIENT_STREAMING` (`'client_streaming'`), `BIDI_STREAMING` (`'bidi_streaming'`).
-- **`GRPC.ResultCodes`**: `OK` (`0`), `CANCELLED` (`1`), `UNKNOWN` (`2`), `INVALID_ARGUMENT` (`3`), `DEADLINE_EXCEEDED` (`4`), `NOT_FOUND` (`5`), `ALREADY_EXISTS` (`6`), `PERMISSION_DENIED` (`7`), `RESOURCE_EXHAUSTED` (`8`), `FAILED_PRECONDITION` (`9`), `ABORTED` (`10`), `OUT_OF_RANGE` (`11`), `UNIMPLEMENTED` (`12`), `INTERNAL` (`13`), `UNAVAILABLE` (`14`), `DATA_LOSS` (`15`), `UNAUTHENTICATED` (`16`).
-- **`GRPC.Headers`**: `GRPC_STATUS` (`'grpc-status'`), `GRPC_MESSAGE` (`'grpc-message'`), `GRPC_TIMEOUT` (`'grpc-timeout'`), `GRPC_ENCODING` (`'grpc-encoding'`), and related gRPC protocol headers.
-- **`GRPC.HeaderValues`**: `GRPC` (`'application/grpc'`), `GRPC_PROTO` (`'application/grpc+proto'`), `GRPC_JSON` (`'application/grpc+json'`), `GRPC_WEB` (`'application/grpc-web'`), `GRPC_WEB_PROTO` (`'application/grpc-web+proto'`), `GRPC_WEB_JSON` (`'application/grpc-web+json'`), `GRPC_WEB_TEXT` (`'application/grpc-web-text'`).
-
-## Component-Based Registration
-
-Register gRPC controllers inside a component's `binding()` with `this.application.controller(MyGRPCController)`. `GRPCComponent` discovers them via its batched re-fetch loop. See [Components Reference](./components.md).
-
-## Behaviour Guides
-
-| Topic | Page |
-| --- | --- |
-| Authentication and interceptor order | [gRPC authentication](/guides/core-concepts/grpc/authentication) |
-| Error codes | [gRPC errors](/guides/core-concepts/grpc/errors) |
-| Deadlines and idle timeout | [gRPC deadlines and timeouts](/guides/core-concepts/grpc/deadlines-and-timeouts) |
-| Streaming | [gRPC call kinds](/guides/core-concepts/grpc/call-kinds) |
-
-## See Also
-
-- [REST Controllers Reference](./controllers.md) - REST controllers and transport system
-- [Components Reference](./components.md) - `GRPCComponent` and custom components
-- [Dependency Injection Reference](./dependency-injection.md) - Container, `@inject`, and binding keys
-- [Services Reference](./services.md) - Business logic layer
+- [REST Controllers Reference](./controllers.md)
+- [Components Reference](./components.md#grpccomponent)
+- [gRPC Configuration and Limits](/guides/core-concepts/grpc/configuration)
