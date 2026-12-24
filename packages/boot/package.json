@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis-boot",
-  "version": "0.5.2-0",
+  "version": "0.5.2-1",
   "description": "Finds the decorated classes of an IGNIS application for you, and records the commit and time of each build.",
   "keywords": [
     "artifact-scanner",
