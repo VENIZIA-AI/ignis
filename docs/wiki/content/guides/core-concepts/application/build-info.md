@@ -6,9 +6,7 @@ difficulty: beginner
 
 # Stamping a build
 
-A running service cannot say which commit it is. `BuildInfoStamp` fixes that with no generated file:
-the compile bakes the stamp into the binary, and a run from source resolves it from git when the
-application starts. `GET /health/stats` reports it.
+A running service cannot say which commit it is. `BuildInfoStamp` fixes that with no generated file: the compile bakes the stamp into the binary, and a run from source resolves it from git when the application starts. `GET /health/stats` reports it.
 
 ```typescript
 // .configs/builders/compile.ts - the compile bakes the stamp in
@@ -23,68 +21,35 @@ await BunCompiler.compile({
 ```
 
 ```typescript
-// src/index.ts - the entrypoint registers it
+// src/index.ts - register once before the application starts
 import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
 
 await BuildInfoStamp.register();
-// start the application as you do today
 ```
 
-That is all. A clean checkout typechecks, tests and boots with nothing generated, because nothing is
-imported from a file that might not exist.
+If you call `Bun.build` directly, pass `define: await BuildInfoStamp.define()` there too. Pass `define({ root })` when a build runs outside the package root.
 
 ## Before you start
 
-- `@venizia/ignis-boot` and `@venizia/dev-configs` in the application. `@venizia/ignis-boot/build-info`
-  imports no TypeScript, so importing it at run time does not pull the scanner into the bundle.
-- The resolver runs under **bun**. It asks `git` with `execFile`, no shell.
+- `@venizia/ignis-boot` and `@venizia/dev-configs` in the application. `@venizia/ignis-boot/build-info` imports no TypeScript, so importing it at runtime does not pull the scanner into the bundle.
+- The resolver runs under **bun** and calls `git` with `execFile` (no shell).
 
 ## How it works
 
 | Where it runs | `register()` uses |
 |---|---|
-| A compiled binary | The stamp `define()` baked in at compile. It never runs `git` |
+| A compiled binary | The stamp `define()` baked in at compile (never runs `git` or reads disk) |
 | `bun run src/index.ts`, `bun --watch`, a test | `BuildInfoResolver`: CI variables, then `git`, then `package.json` |
 
-`define()` returns one record, `{ IGNIS_BUILD_INFO: '<the stamp as JSON>' }`. The compiler replaces
-that name in the bundle; `register()` reads it. `BuildInfoStamp.GLOBAL_NAME` holds the name, so you
-never type it.
+`define()` reads the stamp once when the compile starts (so `builtAt` is compile time) and returns `{ IGNIS_BUILD_INFO: '<JSON>' }`. `BuildInfoStamp.GLOBAL_NAME` holds that name. Because a compiled binary ships no `node_modules`, no `.git`, and no readable `package.json` (and Distroless images have no `git`), baking at compile avoids any runtime disk read.
 
-`register()` sets `commit`, `branch` and `builtAt`. It leaves `service` and `version` to your
-application's `getAppInfo()`, so each application in a process keeps its own name and version.
+`register()` sets `commit`, `branch`, and `builtAt` in a `globalThis` slot keyed by `Symbol.for`, so duplicate package copies in one process still see one stamp. It leaves `service` and `version` to each application's `getAppInfo()`.
 
-The baked record also holds `frameworks`: the installed version of each `@venizia/*` package in your `dependencies` and `devDependencies`, as `{ "@venizia/ignis": "0.5.0-29" }`. It is read from the `node_modules` above the package root, and a package that is not installed is left out. `register()` does not register it and `/health/stats` does not report it; read the record `BuildInfoResolver.getInstance().resolve()` returns, or the baked `IGNIS_BUILD_INFO`, for a tool that wants it.
+The baked record also holds `frameworks`: the installed version of each `@venizia/*` package in `dependencies` and `devDependencies` (read from `node_modules` above the package root, omitting uninstalled packages). `register()` does not register `frameworks` and `/health/stats` does not report it; read `BuildInfoResolver.getInstance().resolve()` or `IGNIS_BUILD_INFO` when a tool needs it.
 
-The registry is a `globalThis` slot keyed by `Symbol.for`, so two copies of the package in one
-process (say, two versions nested by a package manager) still see one stamp.
+## Read it back
 
-## 1. Bake it at compile
-
-Call `BuildInfoStamp.define()` in the compile script and pass the result as `define`. `BunCompiler`
-hands it to `Bun.build`, and a script that calls `Bun.build` itself passes the same record:
-
-```typescript
-import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
-
-await Bun.build({
-  entrypoints: ['./src/index.ts'],
-  compile: { outfile: './dist/service' },
-  define: await BuildInfoStamp.define(),
-});
-```
-
-`define({ root })` resolves from another directory, for a build that does not run at the package
-root. The stamp is read once, when the compile starts, so `builtAt` is the compile time.
-
-## 2. Register it once, at the entrypoint
-
-Call `await BuildInfoStamp.register()` before the application starts. The health check reads the
-registry when a request arrives, so the call only has to come first.
-
-## 3. Read it back
-
-`GET /health/stats` reports the stamp with process and memory figures. The route is closed unless
-you open it - see [Health check](/extensions/components/health-check).
+`GET /health/stats` reports the stamp with process and memory figures. The route is closed unless you open it - see [Health check](/extensions/components/health-check).
 
 ```json
 "build": {
@@ -96,9 +61,7 @@ you open it - see [Health check](/extensions/components/health-check).
 
 ## Wire the CI variables when `git` will not be there
 
-The resolver reads environment variables **first**, then `git`, then `package.json`. A build from a
-tarball has no `.git`, and that is the case the variables exist for. Export them in the step that
-compiles, because `define()` reads them there.
+The resolver reads environment variables **first**, then `git`, then `package.json`. A tarball or Docker build has no `.git`, so export these variables in the compile step where `define()` runs:
 
 | Your pipeline exports | Fills |
 |---|---|
@@ -107,30 +70,21 @@ compiles, because `define()` reads them there.
 | `APP_BUILD_BRANCH` | `branch` |
 | `APP_ENV_BUILD_DATE` or `APP_BUILD_DATE` | `builtAt` |
 
-GitLab and GitHub names (`CI_COMMIT_SHA`, `GITHUB_SHA`, and the rest) are read without any wiring -
-the [reference table](/references/base/bootstrapping/generator#build-stamp) lists the full order.
+GitLab and GitHub names (`CI_COMMIT_SHA`, `GITHUB_SHA`, and the rest) are read automatically. See the [reference table](/references/base/bootstrapping/generator#build-stamp) for the full precedence order.
 
 ## A field reading `unspecified` is telling you something
 
-Anything the resolver cannot find is the literal `unspecified`, except `builtAt`, which falls back to the current time. That is deliberate: a variable your
-pipeline forgot shows up as a word you can grep for, never as an absent key.
+Anything the resolver cannot find becomes the literal `unspecified`, except `builtAt`, which falls back to the current time.
 
 | You see | It means |
 |---|---|
-| `commit: "unspecified"` in a CI build | No `.git` and no commit variable at compile. Export one from the table above |
+| `commit: "unspecified"` in a CI build | No `.git` and no commit variable at compile; export one from the table above |
 | Every field `unspecified` | `register()` never ran; `getAppInfo()` still supplies `service` and `version` |
-| `branch: "unspecified"` in a fresh repository | A repository with no commit yet - `git` exits 128 and the resolver refuses its output |
-
-## Do not read the stamp back from disk in production
-
-A `bun build --compile` binary ships no `node_modules`, no `.git` and no readable `package.json`, and
-a Distroless image has no `git` to spawn. That is why the compile bakes the stamp: the binary never
-looks for any of them. The git fallback is for a run from source, where `.git` is there.
+| `branch: "unspecified"` in a fresh repository | No commit yet (`git` exits 128 and the resolver refuses its output) |
 
 ## A frontend or a shell build
 
-A Vite app or a Tauri shell cannot import the resolver. Write the record to a file in your build
-script and fetch it:
+A Vite app or a Tauri shell cannot import the resolver. Write the record to a file in your build script and fetch it:
 
 ```typescript
 import { BuildInfoResolver } from '@venizia/ignis-boot/build-info';
@@ -144,4 +98,3 @@ await Bun.write('public/build-info.json', JSON.stringify(stamp, null, 2));
 - [Build stamp reference](/references/base/bootstrapping/generator#build-stamp) - API and precedence table
 - [Registering artifacts](/guides/core-concepts/application/bootstrapping) - the other tool `@venizia/ignis-boot` ships
 - [Health check](/extensions/components/health-check) - the route that reports the stamp
-- [Changelog 2026-10-20](/changelogs/2026-10-20-build-stamp-at-compile) - migration off the removed `ignis-build-info` binary

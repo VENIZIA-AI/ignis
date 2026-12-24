@@ -80,4 +80,4 @@ grpcurl -plaintext -import-path proto -proto greeter/v1/greeter.proto \
 - **RPC `POST` paths only:** REST routes and non-`POST` requests return `unimplemented`.
 - **One owner per path:** Mounting two controllers for the same `/pkg.Service/Method` fails boot.
 - **Global middleware:** Receives headers only; cannot read request bodies or edit responses after `next()`. Early answers become [mapped gRPC errors](/guides/core-concepts/grpc/errors#when-a-middleware-answers-before-the-rpc) keeping headers.
-- **Client IP and `port: 0`:** `getConnInfo` from `hono/bun` returns the peer IP; read an ephemeral port via [`getAddress()`](/guides/core-concepts/grpc/testing#call-the-native-grpc-port-in-a-test).
+- **Client IP and `port: 0`:** `getConnInfo` from `@hono/bun` returns the peer IP; read an ephemeral port via [`getAddress()`](/guides/core-concepts/grpc/testing#call-the-native-grpc-port-in-a-test).

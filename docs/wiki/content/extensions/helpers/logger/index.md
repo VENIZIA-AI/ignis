@@ -16,6 +16,10 @@ import { LoggerFactory } from '@venizia/ignis-helpers';
 const logger = LoggerFactory.getLogger(['UserService']);
 logger.info('User created');
 // Output: [UserService] User created
+
+const nested = LoggerFactory.getLogger(['Payment', 'Stripe']);
+nested.info('Charge settled');
+// Output: [Payment-Stripe] Charge settled
 ```
 
 Every `BaseHelper` subclass gets `this.logger` from the same factory, pre-scoped to the helper.
@@ -23,13 +27,11 @@ Every `BaseHelper` subclass gets `this.logger` from the same factory, pre-scoped
 ## How it works
 
 - **Typed against `ILogger`.** Consumers and `BaseHelper.logger` use `ILogger`, never a concrete provider class.
-- **Provider-based.** `LoggerFactory.use({ provider, level })` picks the engine and optional level floor. The default provider is `ConsoleLogger`, which needs no extra install and runs in browsers. For higher throughput, use [Pino](/extensions/helpers/logger/pino).
-- **Redaction by provider.** Winston, Pino, and `HfLogger` (with arguments) mask secrets in arguments through `LogFormat.message`; the message template itself is not masked. `@venizia/ignis` switches to `WinstonLogger` during `initialize()` only when `winston` is installed; on a server without `winston`, the logger stays on `ConsoleLogger` (the default provider), which masks nothing and passes arguments straight to `console.*`, where `%j`, `%s`, and `Error` rendering are the console's own.
+- **Provider-based.** `LoggerFactory.use({ provider, level })` picks the engine and optional level floor. The default provider is `ConsoleLogger`, which needs no extra install and runs in browsers. For higher throughput, use [Pino](/extensions/helpers/logger/pino); for extreme hot paths, use [HfLogger](/extensions/helpers/logger/hf-logger).
+- **Redaction by provider.** Winston, Pino, and `HfLogger` (with arguments) mask secrets in arguments through `LogFormat.message` (`Redact.toJSONSafe` for `%j` and `ErrorPrettier` for `%s` on `Error` instances); the message template itself is never masked, and `ErrorPrettier.summarize()` stays raw. `@venizia/ignis` switches to `WinstonLogger` during `initialize()` only when `winston` is installed; without `winston`, the server stays on `ConsoleLogger`, which masks nothing and passes arguments straight to `console.*`.
 - **Scoped and cached.** `LoggerFactory.getLogger(scopes)` filters empty strings, joins segments with `-`, and caches one delegating wrapper per scope. Existing wrappers follow `LoggerFactory.use()` automatically, even if created at import time.
 - **Direct Winston cache.** `Logger.get(scope)` (from `@venizia/ignis-helpers/winston`) keeps its own cache separate from `LoggerFactory`. Passing a custom `winston.Logger` skips the cache and returns a fresh wrapper on every call.
-- **Method scoping.** `.for(methodName)` returns a logger scoped to `<scope>-<methodName>`.
-- **Level floor.** `APP_ENV_LOGGER_LEVEL` (default `debug`) is read by Winston and Pino only; `ConsoleLogger` ignores it. A valid `level` passed to `LoggerFactory.use` applies to all providers and overrides the debug gate.
-- **`debug` is gated.** All providers share `LoggerDebugGate` unless `LoggerFactory.use({ level })` overrides it. See [Debug logging behavior](./reference/debug-and-env#debug-logging-behavior).
+- **Level floor and debug gate.** `APP_ENV_LOGGER_LEVEL` (default `debug`) is read by Winston and Pino only; `ConsoleLogger` ignores it. All providers share `LoggerDebugGate` for `debug` lines unless `LoggerFactory.use({ level })` overrides it (which applies to every provider). See [Debug logging behavior](./reference/debug-and-env#debug-logging-behavior).
 
 Five levels exist: `debug`, `info`, `warn`, `error`, and `emerg`, plus generic `.log(level, ...)`. See [Levels and scopes](./reference/levels-and-scopes).
 
@@ -43,41 +45,33 @@ Five levels exist: `debug`, `info`, `warn`, `error`, and `emerg`, plus generic `
 
 Rotation and UDP belong to Winston (`@venizia/ignis-helpers/winston`). Output format follows `APP_ENV_LOGGER_FORMAT` (default `text` in Winston; NDJSON in Pino unless `text` with no folder path). Color appears only on the console in development `NODE_ENV` values. See [Color](./reference/debug-and-env#color).
 
-For extreme hot paths, use [HfLogger](/extensions/helpers/logger/hf-logger). For all exports and options, see the [Logger reference](./reference).
-
 ## Common tasks
 
-### Get a scoped logger
-
-```typescript
-import { LoggerFactory } from '@venizia/ignis-helpers';
-
-const scoped = LoggerFactory.getLogger(['Payment', 'Stripe']); // [Payment-Stripe]
-const single = LoggerFactory.getLogger(['MyService']); // [MyService]
-```
-
 ### Scope logs to a method
+
+`.for(methodName)` returns a logger scoped to `<scope>-<methodName>`. Log only safe identifiers or non-sensitive fields rather than whole request payloads (especially because `ConsoleLogger` masks nothing and PII fields such as `email` are not secret-key redacted):
 
 ```typescript
 import { LoggerFactory } from '@venizia/ignis-helpers';
 
 interface ICreateUserInput {
-  email: string;
+  userId: string;
+  role: string;
 }
 
 class UserService {
   private readonly logger = LoggerFactory.getLogger(['UserService']);
 
-  async createUser(data: ICreateUserInput): Promise<void> {
-    this.logger.for('createUser').info('Creating user: %j', data);
-    // Output: [UserService-createUser] Creating user: {"email":"..."}
+  async createUser(opts: ICreateUserInput): Promise<void> {
+    this.logger.for('createUser').info('Creating user | id: %s | role: %s', opts.userId, opts.role);
+    // Output: [UserService-createUser] Creating user | id: usr_123 | role: member
   }
 }
 ```
 
 ### Log an `Error` with `%s`
 
-Pair an `Error` argument with `%s` so `LogFormat.message` (under Winston, Pino, and `HfLogger` with arguments) renders it through `ErrorPrettier` instead of dumping enumerable driver properties like `query` or `params`. Reserve `%j` and `%o` for plain data objects. Under `ConsoleLogger`, arguments pass straight to `console.*` with the console's own `%j`, `%s`, and `Error` rendering.
+Pair an `Error` argument with `%s` so `LogFormat.message` renders it through `ErrorPrettier` (masking credentials in `message`, `cause`, `errors[]`, diagnostics, `stack`, `args`, and `extra`) instead of dumping enumerable driver properties like `query` or `params`. Reserve `%j` and `%o` for plain data objects.
 
 ```typescript
 import { LoggerFactory } from '@venizia/ignis-helpers';
@@ -88,11 +82,11 @@ const error = new Error('Unique constraint violation');
 logger.error('Failed to create user: %s', error);
 ```
 
-Under Winston, Pino, and `HfLogger` (with arguments), `%j` is still supported and safe: it runs through `Redact.toJSONSafe`, which masks secrets in arguments, bounds depth, and replaces circular or repeated references. The message template itself is not masked, and an `Error` with `%s` masks credentials in `message`, `cause`, `errors[]`, diagnostics (`hint`, `detail`, `table`, `constraint`), `stack`, `args`, and `extra`. `ErrorPrettier.summarize()` stays raw. `ConsoleLogger` masks nothing. See [Formatting](./reference/formatting) and [Redaction](/extensions/helpers/redaction/).
+See [Formatting](./reference/formatting) and [Redaction](/extensions/helpers/redaction/).
 
 ### Format errors explicitly with `ErrorPrettier`
 
-Use `ErrorPrettier.format` when you want options like `includeStack: false`, `messageCode`, or `extra`. Use `ErrorPrettier.summarize` for a structured `IErrorSummary` object (`maxCauseDepth` default `5`, `maxStackFrames` default `10`).
+Use `ErrorPrettier.format` for options like `includeStack: false`, `messageCode`, or `extra`, or `ErrorPrettier.summarize` for a structured `IErrorSummary` (`maxCauseDepth` default `5`, `maxStackFrames` default `10`):
 
 ```typescript
 import { ErrorPrettier, LoggerFactory } from '@venizia/ignis-helpers';
@@ -118,7 +112,7 @@ See [Environment variables](./reference/debug-and-env#environment-variables) for
 
 ### Swap the logger on a helper
 
-Assign your own `ILogger` (for example, a test spy) before or after the first read of `this.logger`.
+Assign your own `ILogger` (for example, a test spy) before or after the first read of `this.logger`:
 
 ```typescript
 import type { ILogger } from '@venizia/ignis-helpers';
@@ -135,7 +129,7 @@ Before assignment, `this.logger` resolves lazily and is stored as a non-enumerab
 Call `LoggerFactory.use({ provider, level })` once at your entrypoint. Both fields are optional.
 
 ```typescript
-import { LogLevels, LoggerFactory } from '@venizia/ignis-helpers';
+import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers';
 import { PinoLogger } from '@venizia/ignis-helpers/pino';
 
 LoggerFactory.use({ provider: PinoLogger, level: LogLevels.INFO });
@@ -149,7 +143,7 @@ LoggerFactory.use({ provider: PinoLogger, level: LogLevels.INFO });
 In a browser app:
 
 ```typescript
-import { LogLevels, LoggerFactory } from '@venizia/ignis-helpers/core';
+import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
 
 LoggerFactory.use({ level: import.meta.env.DEV ? LogLevels.DEBUG : LogLevels.INFO });
 ```
@@ -157,7 +151,7 @@ LoggerFactory.use({ level: import.meta.env.DEV ? LogLevels.DEBUG : LogLevels.INF
 In a React project, `react-hooks/rules-of-hooks` flags `LoggerFactory.use(...)` because it starts with `use`. Suppress it at the call site instead of detaching the method:
 
 ```typescript
-import { LogLevels, LoggerFactory } from '@venizia/ignis-helpers/core';
+import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
 
 // eslint-disable-next-line react-hooks/rules-of-hooks -- static method, not a React hook
 LoggerFactory.use({ level: LogLevels.INFO });
@@ -177,7 +171,5 @@ APP_ENV_LOGGER_DGRAM_LEVELS=error,warn,info
 ## See also
 
 - [Logger reference](./reference) - architecture, API summary, and all sub-pages
-- [Formatting](./reference/formatting) - `%s` vs `%j`, inspection depth, and `ErrorPrettier`
 - [Pino provider](/extensions/helpers/logger/pino) - throughput provider setup and output modes
-- [HfLogger guide](/extensions/helpers/logger/hf-logger) - ring-buffer logging for hot paths
 - [Redaction](/extensions/helpers/redaction/) - secret masking and string truncation

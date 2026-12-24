@@ -11,42 +11,27 @@ Range operators match a field against an inclusive `[min, max]` range.
 | Operator | SQL | Meaning |
 |---|---|---|
 | `between` | `BETWEEN ... AND ...` | Value is within the range (inclusive) |
-| `notBetween` | `NOT ... BETWEEN ... AND ...` | Value is outside the range |
+| `notBetween` | `NOT ... BETWEEN ... AND ...` | Value is strictly outside the range |
 
-## between
+## Examples
 
 ```typescript
-// filter.where value
-const where = { price: { between: [100, 500] } };
+const inRange = { price: { between: [100, 500] } };
 // SQL: WHERE "price" BETWEEN 100 AND 500
-```
 
-Both bounds are inclusive.
-
-**Edge cases:**
-- The value must be a 2-element array `[min, max]`. Anything else throws `[<Scope>][BETWEEN] Invalid value: expected array of 2 elements, got ...`, where `<Scope>` matches the dialect (`PostgresQueryOperators` on PostgreSQL, `SqliteQueryOperators` on SQLite).
-- On a PostgreSQL JSON path, `QueryOperators.hasNumericComparison` validates the operand first and throws `[QueryOperators][hasNumericComparison] Invalid 'between' value | Expected: [min, max] | Got: ...`.
-- If either bound is `null`, the condition matches no rows (SQL `NULL` comparison).
-- If `min > max`, the condition matches no rows.
-- On a timestamp or date column, each bound may be an ISO 8601 string or epoch milliseconds. An unparseable bound returns HTTP `400`. See [Timestamp and date values](./#timestamp-and-date-values).
-
-## notBetween
-
-```typescript
-// filter.where value
-const where = { score: { notBetween: [40, 60] } };
+const outside = { score: { notBetween: [40, 60] } };
 // SQL: WHERE NOT "score" BETWEEN 40 AND 60
 ```
 
-Matches values strictly outside the range.
+## Edge cases
 
-**Edge cases:**
-- Uses the same 2-element array validation as `between`, throwing `[<Scope>][NOT_BETWEEN] Invalid value: expected array of 2 elements, got ...` (`PostgresQueryOperators` on PostgreSQL, `SqliteQueryOperators` on SQLite).
-- On a PostgreSQL JSON path, `QueryOperators.hasNumericComparison` throws first with `[QueryOperators][hasNumericComparison] Invalid 'notBetween' value | Expected: [min, max] | Got: ...`.
-- A `NULL` column matches neither `between` nor `notBetween`.
+- **2-element tuple required.** Any value other than a 2-element array `[min, max]` throws `[<Scope>][BETWEEN|NOT_BETWEEN] Invalid value: expected array of 2 elements, got ...` (`PostgresQueryOperators` or `SqliteQueryOperators`).
+- **PostgreSQL JSON paths validate earlier.** `QueryOperators.hasNumericComparison` runs first and throws `[QueryOperators][hasNumericComparison] Invalid '<op>' value | Expected: [min, max] | Got: ...`.
+- **Nulls and inverted bounds.** A `NULL` column matches neither `between` nor `notBetween`. If either bound is `null` or `min > max`, the condition matches no rows.
+- **Dates and timestamps.** Each bound may be an ISO 8601 string or epoch milliseconds; an unparseable bound returns HTTP `400`. See [Timestamp and date values](./#timestamp-and-date-values).
 
 ## See also
 
 - [Filter System Overview](./): the `filter` shape and full `where` operator table
-- [Comparison Operators](./comparison-operators): `gt`, `gte`, `lt`, and `lte` as an alternative to range operators
+- [Comparison Operators](./comparison-operators): `gt`, `gte`, `lt`, and `lte` for half-open bounds
 - [Quick Reference](./quick-reference): every operator on one page

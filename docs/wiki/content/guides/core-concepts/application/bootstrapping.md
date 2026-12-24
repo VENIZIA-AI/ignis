@@ -13,7 +13,11 @@ An IGNIS application registers its configurations, datasources, components, repo
 import { BaseService, service } from '@venizia/ignis';
 
 @service()
-export class ProductService extends BaseService {}
+export class ProductService extends BaseService {
+  constructor() {
+    super({ scope: ProductService.name });
+  }
+}
 
 // src/application.ts
 import type { IApplicationConfigs } from '@venizia/ignis';
@@ -25,9 +29,9 @@ export const configs: IApplicationConfigs = {
 };
 ```
 
-`AutoArtifacts` requires Bun. A published package without `src`, or an application on another runtime or bundler, lists classes by hand in `configs.artifacts` (step 3 below).
+`AutoArtifacts` scans every decorated class under the `src` beside the entry module's `package.json`. It requires Bun; a published package without `src`, or an app on another runtime or bundler, lists classes by hand in `configs.artifacts` (step 2 below).
 
-For every option and detection rule, see the [Artifact Registration Reference](/references/base/bootstrapping). To migrate from `boot()`, see [Boot API removal migration](/guides/migrations/boot-api-removal-migration). To stamp a build with its commit and version, see [Stamping a build](./build-info).
+For every option and detection rule, see the [Artifact Registration Reference](/references/base/bootstrapping). To stamp a build with its commit and version, see [Stamping a build](./build-info).
 
 ## Before you start
 
@@ -47,38 +51,45 @@ For every option and detection rule, see the [Artifact Registration Reference](/
 
 `@model` classes are referenced by their repository and are never registered in an index.
 
-A `@configuration()` class usually extends `BaseConfiguration`, but a plain class decorated with `@configuration()` works too. Configurations register first; order them with `after`, never with `order`.
+A `@configuration()` class usually extends `BaseConfiguration`, though a plain class decorated with `@configuration()` works too. Configurations register first; order them with `after`, never with `order`.
 
 ```typescript
 import { BaseComponent, BaseConfiguration, BaseService, component, configuration, service } from '@venizia/ignis';
 
-@service()
-export class PricingService extends BaseService {}
-
-@component()
-export class MetricsComponent extends BaseComponent {}
+@configuration()
+export class TenantConfiguration extends BaseConfiguration {
+  constructor() {
+    super({ scope: TenantConfiguration.name });
+  }
+}
 
 @configuration({ after: [TenantConfiguration] })
-export class BillingConfiguration extends BaseConfiguration {}
+export class BillingConfiguration extends BaseConfiguration {
+  constructor() {
+    super({ scope: BillingConfiguration.name });
+  }
+}
+
+@service()
+export class PricingService extends BaseService {
+  constructor() {
+    super({ scope: PricingService.name });
+  }
+}
+
+@component()
+export class MetricsComponent extends BaseComponent {
+  constructor() {
+    super({ scope: MetricsComponent.name });
+  }
+
+  override binding(): void {}
+}
 ```
 
 Every registered class must be a **named export** (`export class`) and must not be `abstract`. Otherwise the scanner skips it and logs a warning on every start.
 
-## 2. Pass `AutoArtifacts` in the config
-
-```typescript
-import type { IApplicationConfigs } from '@venizia/ignis';
-import AutoArtifacts from '@venizia/ignis-boot/auto';
-
-export const configs: IApplicationConfigs = {
-  path: { base: '/api', isStrict: true },
-  artifacts: AutoArtifacts,
-};
-```
-
-The scan covers every decorated class under the `src` beside the `package.json` of the entry module.
-
-## 3. List what the scan does not find
+## 2. List what the scan does not find
 
 List framework components and classes outside `src` beside `AutoArtifacts`:
 
@@ -98,16 +109,16 @@ export const configs: IApplicationConfigs = {
 
 Without `AutoArtifacts`, list every class by hand under its category (`configurations`, `dataSources`, `components`, `repositories`, `services`, `controllers`). Array order does not matter for cross-kind dependencies: configurations register first, then datasources, components, repositories, services, custom types, and controllers.
 
-Registering binds a class to its key and constructs nothing. Configurations, datasources and components are constructed after `preConfigure()`, so an option you bind in `preConfigure()` is in place when a component starts. One collision remains: a helper that `preConfigure()` connects and a component that connects again on construction clash, however the component was registered.
+Registering binds a class to its key and constructs nothing. Configurations, datasources, and components are constructed after `preConfigure()`, so an option you bind in `preConfigure()` is in place when a component starts. One collision remains: a helper that `preConfigure()` connects and a component that connects again on construction clash, however the component was registered.
 
 Delete manual registration calls from `preConfigure()`. Keep non-binding calls such as registry registrations.
 
-## 4. Provide options for framework components
+## 3. Provide options for framework components
 
 Use `@provide` on a `@component()` or `@configuration()` class to expose option keys lazily:
 
 ```typescript
-import { BaseComponent, CoreBindings, HealthCheckBindingKeys, component, inject, provide } from '@venizia/ignis';
+import { BaseComponent, component, CoreBindings, HealthCheckBindingKeys, inject, provide } from '@venizia/ignis';
 import type { BaseApplication, IHealthCheckOptions } from '@venizia/ignis';
 
 @component()
@@ -148,14 +159,16 @@ export default defineConfig({
   plugins: [IgnisArtifactsVitePlugin.create()],
   // Only when a Worker uses AutoArtifacts:
   worker: {
-    plugins: () => [IgnisArtifactsVitePlugin.create()],
+    plugins: () => {
+      return [IgnisArtifactsVitePlugin.create()];
+    },
   },
 });
 ```
 
-A Worker needs the plugin in both places: Vite's dev server uses `plugins` for a Worker, and `vite build` uses `worker.plugins`. With only one of them, the other mode fails to resolve the import `ignis:artifacts`.
+A Worker needs the plugin in both places: Vite's dev server uses `plugins` for a Worker, and `vite build` uses `worker.plugins`. With only one of them, the other mode fails to resolve `ignis:artifacts`.
 
-It pins the names of decorated classes so minification does not break binding keys, excludes `@venizia/ignis-boot` from `optimizeDeps`, and inlines every `ArtifactGroup` call. Restart the dev server after adding or removing a decorated class or group.
+It pins decorated class names so minification does not break binding keys, excludes `@venizia/ignis-boot` from `optimizeDeps`, and inlines every `ArtifactGroup` call. Restart the dev server after adding or removing a decorated class or group.
 
 Keep the module that imports `@venizia/ignis-boot/auto` free of decorated classes. Otherwise an import cycle leaves entries `undefined` when the index loads.
 
@@ -169,18 +182,19 @@ Browser apps import role-specific subpaths from `@venizia/ignis-kernel` (`/compo
 
 ### Start-up cost and tsc builds
 
-From source, the scanner caches results under `node_modules/.cache/ignis-artifacts/` (version 3), valid while the path, size and modification time of every `.ts` and `.tsx` file under `src`, the `package.json` beside `src` and the nearest lockfile are unchanged. Skip warnings still print on warm starts.
+From source, the scanner caches results under `node_modules/.cache/ignis-artifacts/` (version 3), valid while the path, size, and modification time of every `.ts` and `.tsx` file under `src`, the `package.json` beside `src`, and the nearest lockfile are unchanged. Skip warnings still print on warm starts.
 
 For apps compiled with `tsc`, the scan reads `src` and loads classes from `dist`. Rebuild after adding or moving classes so the compiled `.js` file exists.
 
 ### Several applications in one process
 
-`AutoArtifacts` serves one application per process. When a process hosts multiple applications, use `ArtifactGroup.application()` in each application and import `@venizia/ignis-boot/auto` once in the app (not in a shared library). The kernel never imports `@venizia/ignis-boot`, so a group with no inlined content needs that import in the process before artifacts are registered. Put it in the application module: every `Bun.build` that pulls the auto module in needs `IgnisArtifactsPlugin`, so an import in a shared library forces the plugin on applications that do not use it:
+`AutoArtifacts` serves one application per process. When a process hosts multiple applications, use `ArtifactGroup.application()` in each application and import `@venizia/ignis-boot/auto` once in the app (not in a shared library, which would force `IgnisArtifactsPlugin` on every `Bun.build` consumer):
 
 ```typescript
 // services/inventory/src/application.ts
-import '@venizia/ignis-boot/auto';
+import { InventoryArtifacts } from '@acme/core';
 import { ArtifactGroup } from '@venizia/ignis';
+import '@venizia/ignis-boot/auto';
 
 const artifacts = [
   ArtifactGroup.application({ ignore: ['repositories/legacy/**'] }),
@@ -192,7 +206,7 @@ const artifacts = [
 
 ### Borrowing from a shared package
 
-Declare one group per domain in a shared package and borrow it in each app. A group is every decorated class under a directory named `folder` in the package that defined it (`repositories/inventory/`, `services/inventory/`, and so on), so a class added to that directory joins the group:
+Declare one group per domain in a shared package and borrow it in each app. A group collects every decorated class under a directory named `folder` in the package that defined it (`repositories/inventory/`, `services/inventory/`, and so on):
 
 ```typescript
 // packages/core/src/groups.ts
@@ -203,21 +217,22 @@ export const InventoryArtifacts = ArtifactGroup.define({ folder: 'inventory' });
 
 ```typescript
 // services/inventory/src/application.ts
-import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { CategoryRepository, InventoryArtifacts } from '@acme/core';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 
 const artifacts = [AutoArtifacts, InventoryArtifacts, { repositories: [CategoryRepository] }];
 ```
 
 `AutoArtifacts` never scans a dependency wholesale: an application gets only the groups and classes it names.
 
-> [!WARNING]
-> Do not read category fields (such as `entry.services`) directly from an `ArtifactGroup` or `AutoArtifacts`: they resolve only during registration and reading them throws. Use `ArtifactGroup.pick()` to slice categories by run mode.
+> [!WARNING] Do not read category fields directly from an ArtifactGroup or AutoArtifacts
+> They resolve only during registration, and reading fields such as `entry.services` directly throws. Use `ArtifactGroup.pick()` to slice categories by run mode.
 
 ```typescript
 import { ArtifactGroup } from '@venizia/ignis';
 import type { IArtifactIndex, TArtifactIndexInput } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
+import { AppEnvs } from '@venizia/ignis-helpers';
 
 const slice = (
   entry: TArtifactIndexInput,
@@ -226,11 +241,21 @@ const slice = (
   return ArtifactGroup.isGroup(entry) ? ArtifactGroup.pick({ group: entry, categories }) : entry;
 };
 
-const runMode = process.env.RUN_MODE ?? 'server';
+const runMode = AppEnvs.get('APP_ENV_RUN_MODE', { defaultValue: 'server' });
 const artifacts = [
   slice(AutoArtifacts, ['configurations', 'dataSources', 'repositories']),
-  { when: () => runMode !== 'migrate', index: slice(AutoArtifacts, ['components', 'services']) },
-  { when: () => runMode === 'server', index: slice(AutoArtifacts, ['controllers']) },
+  {
+    when: () => {
+      return runMode !== 'migrate';
+    },
+    index: slice(AutoArtifacts, ['components', 'services']),
+  },
+  {
+    when: () => {
+      return runMode === 'server';
+    },
+    index: slice(AutoArtifacts, ['controllers']),
+  },
 ];
 ```
 
@@ -239,13 +264,36 @@ const artifacts = [
 All six stereotype options (`when`, `order`, `after`, `scope`, `binding`, `allowOverride`) live on the decorator. See [IArtifactRegistrationOptions](/references/base/bootstrapping#iartifactregistrationoptions).
 
 ```typescript
-import { BaseComponent, BaseRESTController, Environment, component, controller } from '@venizia/ignis';
+import { BaseComponent, BaseRESTController, component, controller } from '@venizia/ignis';
+import { AppEnvs, Environment } from '@venizia/ignis-helpers';
 
-@component({ when: () => process.env.KAFKA_BROKERS !== undefined, order: -10 })
-export class KafkaComponent extends BaseComponent {}
+@component({
+  when: () => {
+    return AppEnvs.get('APP_ENV_KAFKA_BROKERS') !== undefined;
+  },
+  order: -10,
+})
+export class KafkaComponent extends BaseComponent {
+  constructor() {
+    super({ scope: KafkaComponent.name });
+  }
 
-@controller({ path: '/test', when: () => process.env.NODE_ENV !== Environment.PRODUCTION })
-export class TestController extends BaseRESTController {}
+  override binding(): void {}
+}
+
+@controller({
+  path: '/test',
+  when: () => {
+    return !Environment.is({ name: Environment.PRODUCTION });
+  },
+})
+export class TestController extends BaseRESTController {
+  constructor() {
+    super({ scope: TestController.name });
+  }
+
+  override binding(): void {}
+}
 ```
 
 `when` runs during `registerArtifacts` before `preConfigure()`, so it may read config and environment variables, not container bindings.
@@ -257,13 +305,14 @@ Turn on `bootChecks.binding` to verify resolution, block manual registrations in
 ```typescript
 import type { IApplicationConfigs } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
+import { Environment } from '@venizia/ignis-helpers';
 
 export const configs: IApplicationConfigs = {
   path: { base: '/api', isStrict: true },
   artifacts: AutoArtifacts,
   bootChecks: {
     binding: {
-      doVerify: process.env.NODE_ENV !== 'production',
+      doVerify: !Environment.is({ name: Environment.PRODUCTION }),
       allowManual: false,
       allowOverride: false,
     },
@@ -277,18 +326,8 @@ See [Boot Checks and Resolution Counting](/references/base/bootstrapping/boot-ch
 
 `bun src/index.ts` transpiles without type information. A decorated member whose type comes from a value import (such as `@provide` returning `IHealthCheckOptions`) keeps that import alive for `design:*` metadata and fails to link. Import interfaces and type aliases with `import type`.
 
-## Compiling with `bun build --compile`
-
-`BunCompiler.compile()` with `IgnisArtifactsPlugin.create()` builds a single executable. See [Compiling to a single binary](./compiled-binary).
-
-## Migrating from `boot()`
-
-The runtime boot API (`Bootstrapper`, `*Booter`, `BootMixin`, `bootOptions`, `boot()`) is removed. Follow [Boot API removal migration](/guides/migrations/boot-api-removal-migration) for the full upgrade steps.
-
 ## See also
 
 - [Artifact Registration Reference](/references/base/bootstrapping) - decorators, index, scanner, and boot checks
 - [Compiling to a single binary](./compiled-binary) - `BunCompiler`, `NODE_ENV`, peers, and Docker
-- [Components](/references/base/components) - writing a component
-- [Application Reference](/references/base/application) - the 16-step boot sequence
-- [Boot API removal migration](/guides/migrations/boot-api-removal-migration) - moving off `boot()`
+- [Boot API removal migration](/guides/migrations/boot-api-removal-migration) - moving off removed `boot()`

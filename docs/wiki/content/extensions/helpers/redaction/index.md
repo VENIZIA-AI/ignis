@@ -6,7 +6,7 @@ difficulty: beginner
 
 # Redaction
 
-`Redact` makes a value safe to put in a log line: it masks secret-looking keys, scrubs credentials inside strings, breaks cycles, and caps very long strings. Winston, Pino, and `HfLogger` (when called with arguments) pass log arguments through `LogFormat` and `Redact` automatically; `@venizia/ignis` switches to `WinstonLogger` during `initialize()` only when `winston` is installed, and a server without `winston` stays on `ConsoleLogger` (which masks nothing). With the masking providers, arguments are masked while the message template itself is not, and an `Error` passed with `%s` or rendered by `ErrorPrettier.format` masks credentials in `message`, `cause`, `errors[]`, diagnostics (`hint`, `detail`, `table`, `constraint`), `stack`, `args`, and `extra` (`ErrorPrettier.summarize()` stays raw, except unrecognized objects). Regardless of logger provider, the kernel's default `BaseAppErrorMiddleware` log fragment masks credentials in `message`, `stack`, thrown strings, and `args`/`extra` before logging. Call `Redact` yourself when building a log line, an error detail, or an audit record by hand.
+`Redact` makes a value safe to put in a log line: it masks secret-looking keys, scrubs credentials inside strings, breaks cycles, and caps long strings. Winston, Pino, and `HfLogger` (with arguments) run log arguments through `Redact` automatically, while `ConsoleLogger` masks nothing and message templates themselves are never masked (see [Logger](/extensions/helpers/logger/)). Regardless of logger provider, `BaseAppErrorMiddleware` masks credentials in error `message`, `stack`, thrown strings, and `args`/`extra` before logging. Call `Redact` yourself when assembling a log line, error detail, or audit record by hand.
 
 Import `Redact` and `REDACTED` from `@venizia/ignis-helpers` or the browser-safe subpath `@venizia/ignis-helpers/common`.
 
@@ -30,12 +30,13 @@ Redact.secrets({ value: { user: 'ada', password: 'hunter2', nested: { apiKey: 'k
 
 ### Mask a value
 
-`Redact.secrets` walks objects, arrays, and `Error` instances, replacing the value of any secret-looking key with `REDACTED`. Key matching is case-insensitive at any depth. String values are scrubbed as `Redact.scrubText` does.
+`Redact.secrets` walks objects, arrays, and `Error` instances, replacing the value of any secret-looking key with `REDACTED`. Key matching is case-insensitive at any depth, and string values are scrubbed as `Redact.scrubText` does.
 
 The copy is shaped for a log line, not for storage:
 
 - A second reference to the same object becomes `'[Circular]'`.
 - `Date` instances are kept as-is, even when referenced more than once.
+- `Map` and `Set` instances flatten to `{}` because `deepSanitize` walks enumerable own properties (`Object.entries`). Convert them to plain objects or arrays first if their entries must appear in a log.
 - A function becomes `'[Function]'`. A buffer or typed array becomes `'[Binary N bytes]'`.
 - Strings longer than `2048` characters end with `... [truncated, N chars total]`. `stack`, `stacktrace`, and `stack_trace` (case-insensitive) are never cut.
 - An `Error` keeps `name`, `message`, and `stack` (scrubbed when masking is enabled), plus its own enumerable fields sanitized normally.
@@ -62,7 +63,7 @@ It masks:
 
 ### Make a value printable
 
-`Redact.toJSONSafe` breaks cycles so `JSON.stringify` does not collapse an entire payload on a circular reference. A single `WeakSet` tracks visited objects, so any repeated non-`Date` object reference (even non-cyclic) becomes `'[Circular]'`. `BigInt` values are left intact, so callers still need a `BigInt` replacer when `BigInt` can appear.
+`Redact.toJSONSafe` breaks cycles so `JSON.stringify` does not collapse an entire payload on a circular reference. A single `WeakSet` tracks visited objects, so any repeated non-`Date` object reference (even non-cyclic) becomes `'[Circular]'`. `Map` and `Set` flatten to `{}` (as in `Redact.secrets`), and `BigInt` values are left intact, so callers still need a `BigInt` replacer when `BigInt` can appear.
 
 ```typescript
 import { Redact } from '@venizia/ignis-helpers';
@@ -77,7 +78,7 @@ The structural pass (cycles, functions, binary summaries, `depth`, and long-stri
 
 ### Mask a connection URL
 
-`Redact.urlCredentials` masks the password in the authority part of a URL. Only the encoded `[REDACTED]` password marker is replaced: other percent escapes in the path or query (such as `%20`) stay as `URL` writes them, and a malformed escape (such as `?x=%zz`) no longer throws `URIError`. A value that fails to parse as a URL, or has no password (including a lone-token URL like `https://token@host`), comes back unchanged. Use `Redact.scrubText` for lone-token URLs.
+`Redact.urlCredentials` masks the password in the authority part of a URL. Only the encoded `[REDACTED]` password marker is replaced: other percent escapes in the path or query (such as `%20`) stay as `URL` writes them, and malformed escapes (such as `?x=%zz`) do not throw `URIError`. A value that fails to parse as a URL, or has no password (including a lone-token URL like `https://token@host`), comes back unchanged; use `Redact.scrubText` for lone-token URLs.
 
 ```typescript
 import { Redact } from '@venizia/ignis-helpers';
@@ -93,7 +94,7 @@ Matching checks the key name, never the value:
 - Common names such as `password`, `secret`, `token`, `apiKey`, `privateKey`, `credential`, `authorization`, `connectionString`, and `dsn` (camelCase and snake_case).
 - The bare names `key`, `cert`, `ca`, `pfx`, and `auth`.
 - Vault AppRole keys: `client_token`, `secret_id`, `role_id`.
-- Any camelCase or snake_case key ending in `token`, `secret`, `password`, `credential`, or `credentials`, such as `refreshToken`, `client_secret`, or `dbPassword`. (Kebab-case headers and tokens use explicit lists below.)
+- Any camelCase or snake_case key ending in `token`, `secret`, `password`, `credential`, or `credentials`, such as `refreshToken`, `client_secret`, or `dbPassword`.
 - HTTP header names such as `x-api-key`, `x-vault-token`, `cookie`, `set-cookie`, `proxy-authorization`, `www-authenticate`, and any header ending in `assertion`.
 - Named values such as `signature`, `otp`, `totp`, `cvv`, `cvc`, `ssn`, `sessionId`, `signingKey`, `encryptionKey`, and `masterKey`.
 
@@ -110,10 +111,10 @@ When `APP_ENV_LOGGER_DO_REDACT` is `'false'`, `Redact.secrets`, `Redact.scrubTex
 
 Pass `force: true` on any method to mask even when `APP_ENV_LOGGER_DO_REDACT` is `'false'`. The logger never sets `force`.
 
-> [!WARNING]
+> [!WARNING] Keep redaction enabled outside local debugging
 > Turn `APP_ENV_LOGGER_DO_REDACT` off only for local debugging. Secrets reach the log and anything that reads it.
 
 ## See also
 
-- [Logger](/extensions/helpers/logger/): Winston, Pino, and `HfLogger` (with arguments) run log arguments through `LogFormat`/`Redact`; `ConsoleLogger` does not
-- [Error](/extensions/helpers/error/): how `extra` and `normalized.args` are redacted in responses
+- [Logger](/extensions/helpers/logger/) - provider-level automatic redaction and `ConsoleLogger` caveat
+- [Error](/extensions/helpers/error/) - how `extra` and `normalized.args` are redacted in responses

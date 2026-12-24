@@ -233,7 +233,7 @@ When `options.native` is enabled, `GRPCComponent` creates a `GRPCListenerHelper`
 | `stop()` | Drains and closes the port (concurrent calls wait for the first); runs in a post-stop hook. |
 | `getAddress()` | Returns `{ host, port }`, or `undefined` when not listening. |
 
-`GRPCNativeCallStore.read({ env })` reads the underlying Node request/response from a native call's `env`; `requestIP()` backs `getConnInfo` from `hono/bun`. Each `/package.Service/Method` path on the native port has at most one owner; two controllers declaring the same RPC path throw during boot.
+`GRPCNativeCallStore.read({ env })` reads the underlying Node request/response from a native call's `env`; `requestIP()` backs `getConnInfo` from `@hono/bun`. Each `/package.Service/Method` path on the native port has at most one owner; two controllers declaring the same RPC path throw during boot.
 
 `BaseApplication.registerControllers()` instantiates `GRPCComponent` automatically when `configs.transports` includes `ControllerTransports.GRPC` (skips `'rest'` and `'ipc'`, throws on unknown transports). A controller declared with the gRPC transport while `'grpc'` is missing from `transports` is logged at error level and not mounted. See [Components Reference](./components.md#grpccomponent) for the full binding loop, `GRPCBindingKeys`, and `IGRPCComponentConfig`.
 

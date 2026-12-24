@@ -294,7 +294,7 @@ Subclasses insert custom steps with `BootSequence.insertAfter({ steps, target, s
 static(opts: { restPath?: string; folderPath: string }): this
 ```
 
-Uses `hono/bun` `serveStatic`. `restPath` defaults to `'*'`.
+Uses `@hono/bun` `serveStatic`. `restPath` defaults to `'*'`.
 
 ```typescript
 this.static({ restPath: '/public/*', folderPath: './public' });
