@@ -59,7 +59,7 @@ const users = await userRepository.find({
 });
 ```
 
-On PostgreSQL, JSON path filters use `#>>` (text extraction) in `where` clauses and `#>` in `order` clauses (for example `order: ['metadata.nested[0].field ASC']`). See [Filter System Reference](/references/base/filter-system/quick-reference) for the full operator table.
+On PostgreSQL, JSON path filters use `#>>` (text extraction) in `where` clauses and `#>` in `order` clauses (for example `order: ['metadata.nested[0].field ASC']`). See [Filter System Reference](/references/base/filter-system/operators) for the full operator table.
 
 Define composite and partial indexes on your table const before passing it to `ModelFactory.defineEntity`. Use `.inlineParams()` on partial index predicates so Drizzle migrations emit literal SQL instead of `$1`:
 
@@ -276,6 +276,6 @@ See [HfLogger](/extensions/helpers/logger/hf-logger) for custom sinks and batch 
 
 ## See also
 
-- [Filter System Reference](/references/base/filter-system/quick-reference)
+- [Filter System Reference](/references/base/filter-system/operators)
 - [HfLogger](/extensions/helpers/logger/hf-logger)
 - [Deployment Strategies](./deployment-strategies)

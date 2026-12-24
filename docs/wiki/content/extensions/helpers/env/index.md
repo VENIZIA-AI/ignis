@@ -150,4 +150,4 @@ All ten values are in `Environment.COMMON_ENVS`, which matches the logger's debu
 
 - [Environment Variables Reference](/references/configuration/environment-variables)
 - [Application](/guides/core-concepts/application/)
-- [Secrets & Vault](/extensions/helpers/secrets/)
+- [Secrets & Vault](/guides/core-concepts/secrets-vault)

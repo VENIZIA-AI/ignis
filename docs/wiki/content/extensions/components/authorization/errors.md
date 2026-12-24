@@ -141,7 +141,7 @@ See [`AuthorizeReadChecker`](./api#authorizereadchecker) for bypass rules, defau
 
 A broken `deny` on a role refuses every request of everyone who holds the role, in every domain, also when the row names one domain. A `NULL` effect counts as `allow`. A misspelled `allow`, such as `ALLOW`, is logged and gives nothing.
 
-The adapter cannot detect a `deny` with a misspelled action, domain or subject type: it loads, or stays unattached, and matches nothing.
+The adapter cannot detect a `deny` with a misspelled action, domain, subject type, or target type: it loads, or stays unattached, and matches nothing.
 
 Soft-deleting a resource node does not take away what a grant on its parent allows: `resource_inherits` still passes it down.
 

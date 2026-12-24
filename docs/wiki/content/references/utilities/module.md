@@ -1,26 +1,24 @@
 ---
 title: Modular
-description: Loads optional peer dependencies with clear install errors and without exposing specifiers to Bun.build
+description: Loads optional peer dependencies at runtime without exposing specifiers to Bun.build
 difficulty: beginner
 ---
 
 # Modular
 
-`Modular` loads optional peer dependencies at runtime without letting `Bun.build` see the specifier. Missing packages throw an install instruction instead of a cryptic loader crash.
+`Modular` loads optional peer dependencies at runtime without letting `Bun.build` resolve the specifier. Missing packages throw an install instruction instead of a loader crash.
 
-## Quick Example
+A literal `require('mailgun.js')` forces every `bun build --compile` consumer to install or externalize that peer. Even `const s = 'mailgun.js'; import(s)` fails because `minify: { syntax: true }` folds it back into a literal. Passing the specifier through `Modular` keeps it a runtime import.
 
 ```typescript
 import { Modular } from '@venizia/ignis-helpers';
 
-// Fail fast with a clear install error if the peer is missing.
 Modular.assertInstalled({
   scope: 'HashiCorpVaultHelper',
   modules: ['node-vault'],
   allowRegistered: true,
 });
 
-// The specifier is a parameter, so Bun.build never sees it.
 const vault = await Modular.load<{ default: (opts: object) => unknown }>({ module: 'node-vault' });
 const client = vault.default({ endpoint: 'http://127.0.0.1:8200', apiVersion: 'v1' });
 ```
@@ -29,72 +27,63 @@ const client = vault.default({ endpoint: 'http://127.0.0.1:8200', apiVersion: 'v
 
 | Method | Signature | Default | Behavior |
 | --- | --- | --- | --- |
-| `Modular.load` | `load<T = unknown>(opts: { module: string }): Promise<T>` | required | Checks the registry first, then imports the module as ESM resolved from `root()`. |
-| `Modular.loadSync` | `loadSync<T = unknown>(opts: { module: string }): T` | required | Sync twin for constructors; checks the registry first, then loads via `createRequire`. |
-| `Modular.assertInstalled` | `assertInstalled(opts: { modules: Array<string>; scope?: string; allowRegistered?: boolean }): void` | `allowRegistered`: `false` | Checks presence with `require.resolve()` without executing. Stops at the first miss. |
-| `Modular.register` | `register(opts: { modules: Record<string, unknown> }): void` | required | Registers pre-imported peers in memory so `load` and `loadSync` skip the filesystem. |
-| `Modular.setRoot` | `setRoot(opts: { projectRoot: string }): void` | required | Sets the project root used for peer resolution. |
+| `Modular.load` | `load<T = unknown>(opts: { module: string }): Promise<T>` | required | Checks the registry, then resolves ESM from `root()` via `Bun.resolveSync` and imports `pathToFileURL(file).href`. Falls back to plain `import(module)` if unresolved. |
+| `Modular.loadSync` | `loadSync<T = unknown>(opts: { module: string }): T` | required | Sync twin for constructors. Checks the registry, then loads via `createRequire(path.join(root(), 'node_modules'))`. |
+| `Modular.assertInstalled` | `assertInstalled(opts: { modules: Array<string>; scope?: string; allowRegistered?: boolean }): void` | `allowRegistered`: `false` | Checks presence via `require.resolve()` without executing. Stops at the first missing module. |
+| `Modular.register` | `register(opts: { modules: Record<string, unknown> }): void` | required | Stores pre-imported peers in `globalThis[Symbol.for('ignis:module-registry')]` so `load` and `loadSync` skip disk. |
+| `Modular.setRoot` | `setRoot(opts: { projectRoot: string }): void` | required | Sets the shared root in `ProjectRootRegistry` (on `globalThis`). |
 | `Modular.root` | `root(): string` | none | Returns `ProjectRootRegistry.getShared() ?? process.cwd()`. |
 
-### Project Root
+### Key Behavior Notes
 
-`setRoot` and `root` delegate to `ProjectRootRegistry`, which stores the value on `globalThis` so two copies of `@venizia/ignis-helpers` in the same process or bundle share one root. Applications set `configs.projectRoot`, and the framework forwards it during construction. `process.cwd()` is only the fallback when no root has been set.
-
-### `allowRegistered`
-
-`assertInstalled` checks what is on disk. Set `allowRegistered: true` only when `Modular.load` or `Modular.loadSync` is what finally loads the module. Do not set it when a consumer resolves the specifier itself (for example `pino.transport()` inside a worker thread or a library with its own `createRequire`), because the registry cannot reach there and skipping the check turns a clear error into an opaque failure.
+- **Project root:** Server applications forward `configs.projectRoot` to `Modular.setRoot` and warn if `node_modules` is missing under it. `globalThis` sharing keeps dual copies of `@venizia/ignis-helpers` on the same root and registry.
+- **`allowRegistered` trap:** Leave `allowRegistered` as `false` when a peer resolves specifiers itself inside a worker thread or its own `createRequire` (such as `pino.transport()`). The registry cannot reach there, so skipping the disk check turns a clear error into an opaque failure.
+- **Registry vs disk:** `register` wins over disk for `load` and `loadSync`, but `assertInstalled` ignores it unless `allowRegistered: true`. Call `assertInstalled` during startup, not per request.
+- **CJS-only peers:** `Modular.load` returns `{ default: <exports> }` for CommonJS-only peers. Use `import * as` when passing a CommonJS peer to `Modular.register`.
+- **`Modular.register` never logs:** It runs at entrypoints before a logger provider may exist; throwing inside `LoggerFactory` would drop later modules in the loop.
 
 ## Error Messages
 
-Before throwing, `Modular` logs the failure at `error` level via `LoggerFactory.getLogger(['Modular']).for(method)`. `<reason>` is `error.message` for an `Error`, or `String(error)` otherwise.
+Before throwing, `Modular` logs at `error` level via `LoggerFactory.getLogger(['Modular']).for(method)`. `<reason>` is `error.message` for an `Error`, or `String(error)`.
 
 | Runtime | Message |
 | --- | --- |
-| Standard (from source / `node_modules`) | `[Modular.<method>] <module> is required, resolved from <root>[ for <scope>]. Please install '<module>' \| Error: <reason>` |
+| Standard (`node_modules`) | `[Modular.<method>] <module> is required, resolved from <root>[ for <scope>]. Please install '<module>' \| Error: <reason>` |
 | Compiled binary (`/$bunfs/` or `/~BUN/`) | `[Modular.<method>] <module> cannot be loaded in this compiled binary, resolved from <root>[ for <scope>] \| Error: <reason> \| <remediation>` |
 
-In a compiled binary, `<remediation>` suggests `Modular.register({ modules: { '<module>': <the import> } })` (when `registrable` is `true`) or enabling `compile: { aot: true, aotAllowCodeFromDisk: true }` with `node_modules` kept next to the binary. When `registrable` is `false`, it states that the caller loads the module itself where `Modular.register` does not reach.
-
-## Why Not a Plain Import
-
-`Bun.build` resolves literal specifiers at bundle time. A literal `require('mailgun.js')` reachable from an entry point forces every consumer compiling a binary to install that peer or mark it `external`, even if they never use mail. A `const` does not prevent this because `minify: { syntax: true }` folds `const s = 'mailgun.js'; import(s)` back into a literal. Only a specifier passed across a function boundary stays a runtime import.
+In compiled binaries, `<remediation>` suggests `Modular.register` (when `registrable` is `true`) or `compile: { aot: true, aotAllowCodeFromDisk: true }` with `node_modules` beside the binary. When `registrable` is `false`, it explains that `Modular.register` cannot reach that loader.
 
 ## Compiled binaries
 
-A `bun build --compile` binary usually ships without `node_modules`, so runtime resolution cannot find installed peers. See the [compiled binary guide](/guides/core-concepts/application/compiled-binary) for the full setup.
-
-**Prefer the component's own option first.** It is typed, scoped to where it is used, and cannot break from registration order:
+A `bun build --compile` binary usually ships without `node_modules`. Prefer the component's own option first; it is typed and does not depend on registration order:
 
 | Component | Option | You pass |
 | --- | --- | --- |
-| Mail transports | `module` | The `nodemailer` or `mailgun.js` module. |
+| Mail transports | `module` | The `nodemailer`, `mailgun.js`, or `@aws-sdk/client-sesv2` module. |
 | `RedisSingleHelper`, `RedisClusterHelper`, `RedisSentinelHelper` | `module` | The `ioredis` module. |
 | `BullMQHelper` | `module` | The `bullmq` module. |
 | `SocketIOClientHelper` | `module` | The `socket.io-client` module. |
-| Mail BullMQ queue executor | `module`, and `redis.module` | The `bullmq` module and the `ioredis` module. |
-| gRPC component | `module` | `{ connect, protocol }` from `@connectrpc/connect`. |
+| Mail BullMQ queue executor | `module` (and `module` on the `redis` helper) | The `bullmq` module, and an `IRedisHelper` built with `ioredis`. |
+| gRPC adapter | `module` | `{ connect, protocol, node? }` from `@connectrpc/connect`, `@connectrpc/connect/protocol`, and optionally `@connectrpc/connect-node` (native gRPC port). |
 | `HashiCorpVaultHelper` | `client` | An already-built Vault client. |
 | `DotenvVaultHelper` | `decode` | Your own decode function. |
 
-Use `Modular.register` as the fallback (or for peers without an options seam). The static import pulls the library into the binary, and `register` lets `Modular` find it in `globalThis[Symbol.for('ignis:module-registry')]`:
+Use `Modular.register` when no option seam exists:
 
 ```typescript
 import { Modular } from '@venizia/ignis-helpers';
 import * as vault from 'node-vault';
 
-// Call at the entrypoint before anything loads the peer.
 Modular.register({ modules: { 'node-vault': vault } });
 ```
 
-- The registry returns values as-is under the exact specifier key. `import * as` gives the right shape for a CommonJS peer.
-- `Modular.register` never logs, because it runs at the entrypoint before a logger provider may exist (calling `LoggerFactory` there could throw and drop later modules in the loop).
-- `Modular.register` cannot reach a consumer that resolves specifiers itself inside a worker thread (such as `pino-pretty` or `pino-roll` for `pino.transport()`). Those must exist on disk.
+Workers that resolve specifiers themselves (`pino-pretty`, `pino-roll` for `pino.transport()`) cannot use `Modular.register` and must remain on disk.
 
 ## One copy of a peer that ships two builds
 
-`bullmq` and `socket.io-client` ship both an ES module build and a CommonJS build. Your own `import { Queue } from 'bullmq'` loads the ES module copy, while `Modular.loadSync` calls `require()` and loads the CommonJS copy. Two copies produce different class references, so `queue instanceof Queue` evaluates to `false`.
+`bullmq` and `socket.io-client` ship both ESM and CJS builds. Your `import { Queue } from 'bullmq'` loads ESM, while `Modular.loadSync` calls `require()` and loads CJS. Two copies produce different class references, so `queue instanceof Queue` returns `false`.
 
-Preload the ES module copy once at the entrypoint before constructing the helper:
+Preload the ESM copy once at the entrypoint before constructing the helper, or pass `module: await import('bullmq')` directly:
 
 ```typescript
 import { Modular } from '@venizia/ignis-helpers';
@@ -106,17 +95,9 @@ const [bullmq, socketIoClient] = await Promise.all([
 Modular.register({ modules: { bullmq, 'socket.io-client': socketIoClient } });
 ```
 
-Or pass the module directly to the helper: `new BullMQHelper({ ..., module: await import('bullmq') })`. Single-build peers (`ioredis`, `nodemailer`, `mailgun.js`, and the SES client) produce one copy either way.
+Single-build peers (`ioredis`, `nodemailer`, `mailgun.js`, `@aws-sdk/client-sesv2`) produce one copy either way.
 
-## Notes
-
-- `loadSync` and `assertInstalled` resolve against `path.join(root(), 'node_modules')` using Node's `createRequire`, so peers installed in the application resolve even though `@venizia/ignis-helpers` runs from `dist/`.
-- `load` resolves the ESM file with `Bun.resolveSync(module, root())` when `typeof Bun !== 'undefined'` and imports `pathToFileURL(file).href`. If `Bun.resolveSync` fails or returns a non-absolute path, it falls back to plain `import(module)`. A CommonJS-only peer arrives as `{ default: <exports> }`.
-- `register` wins over the filesystem for `load` and `loadSync`. `assertInstalled` ignores `register` unless `allowRegistered: true`.
-- Call `assertInstalled` once during startup (`configure`, `binding`, `boot`), not per request.
-- Recommended pattern for optional peers: list them in `peerDependenciesMeta` with `optional: true`, load through `Modular`, and pass the class or feature name as `scope`.
-
-## See Also
+## See also
 
 - [Utilities Overview](/references/utilities/) - All utility classes.
 - [Compiled Binary Guide](/guides/core-concepts/application/compiled-binary) - Compiling an IGNIS server with `bun build --compile`.

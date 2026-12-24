@@ -9,7 +9,7 @@ Standalone infrastructure utilities from `@venizia/ignis-helpers`. Every peer de
 | [Crypto](./crypto/) | Hashing, encryption, and signing | None |
 | [Environment](./env/) | Prefix-filtered env vars as strings | None |
 | [Error](./error/) | `ApplicationError`, `getError()`, and message codes | None |
-| [Secrets & Vault](./secrets/) | Credentials from Vault or encrypted `.env` | `node-vault` or `@dotenvx/dotenvx` |
+| [Secrets & Vault](/guides/core-concepts/secrets-vault) | Credentials from Vault or encrypted `.env` | `node-vault` or `@dotenvx/dotenvx` |
 | [Inversion](./inversion/) | DI container bindings and providers | None |
 | [Redaction](./redaction/) | Masking secrets in logs and errors | None |
 | [Logger](./logger/) | Scoped, leveled logging | `winston` or `pino` (optional) |

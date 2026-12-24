@@ -116,7 +116,7 @@ helpers} -> {boot, kernel} -> connectors -> {core-worker, core-server}.
 ## Links
 
 - [Filter system](https://ignis.venizia.ai/references/base/filter-system/)
-- [Filter quick reference](https://ignis.venizia.ai/references/base/filter-system/quick-reference)
+- [Filter operators](https://ignis.venizia.ai/references/base/filter-system/operators)
 - [Changelog: the filter package](https://ignis.venizia.ai/changelogs/2026-07-25-ignis-filter-package)
 - [Changelog](https://ignis.venizia.ai/changelogs/)
 - [Source](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter)

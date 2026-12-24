@@ -65,7 +65,7 @@ LIMIT 20
 | Array (PostgreSQL) | `contains`, `containedBy`, `overlaps` | `{ tags: { contains: ['typescript'] } }` |
 | JSON path | comparison, null, list, range, and pattern on `'column.path'` | `{ 'metadata.score': { gt: 80 } }` |
 
-See [Quick Reference](./quick-reference) for one-line lookups and dialect differences.
+See [Operators](./operators) for every operator, edge cases and dialect differences.
 
 ### Timestamp and date values
 
@@ -136,14 +136,7 @@ await postRepository.find({
 
 | Page | Covers |
 |---|---|
-| [Quick Reference](./quick-reference) | Every operator on one page |
-| [Comparison Operators](./comparison-operators) | `eq`, `ne`/`neq`, `gt`, `gte`, `lt`, `lte`, SQL operands |
-| [Null Operators](./null-operators) | `is`, `isn`, bare `null`, `exists`/`notExists` |
-| [List Operators](./list-operators) | `in`/`inq`, `nin`, `inSql`/`ninSql` |
-| [Range Operators](./range-operators) | `between`, `notBetween` |
-| [Pattern Matching](./pattern-matching) | `like`, `nlike`, `ilike`, `nilike`, `regexp`, `iregexp` |
-| [Logical Operators](./logical-operators) | `and`, `or`, `not`, empty groups, nesting limit |
-| [Array Operators](./array-operators) | `contains`, `containedBy`, `overlaps` (PostgreSQL only) |
+| [Operators](./operators) | Every `where` operator, empty groups, nesting limit, PostgreSQL and SQLite |
 | [JSON Filtering](./json-filtering) | Dot-path queries on PostgreSQL and SQLite |
 | [Fields, Order & Pagination](./fields-order-pagination) | `fields`, `order`, `limit`/`skip`/`offset`, range headers |
 | [Default Filter](./default-filter) | `settings.query.filter`, narrowing rules, `shouldSkipDefaultFilter` |
