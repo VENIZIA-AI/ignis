@@ -1,22 +1,32 @@
 # Tooling Configuration
 
-IGNIS lints with **`bun lint`** and formats with **`bun fmt`**: both are part of Bun (1.5 or newer), so there is no linter to install. `@venizia/dev-configs` supplies the rules. A project holds three small files and three scripts:
+Want shared linting, formatting, and TypeScript checks across every IGNIS project without maintaining extra tool packages? Bun 1.5+ ships `bun lint` and `bun fmt` built in, and `@venizia/dev-configs` supplies the presets, house rules, tsconfig bases, and `devz` CLI.
+
+## Setup
+
+Install `@venizia/dev-configs` and `typescript` (`eslint` `^9.0.0 || ^10.0.0` is an optional peer for rule types only):
+
+```bash
+bun add -d @venizia/dev-configs typescript
+```
+
+Add three config files under `.configs/` and three scripts to `package.json`:
 
 ```toml
-# .configs/linters/lint.toml: the lint settings of the project
+# .configs/linters/lint.toml
 [lint]
 config = ".configs/linters/oxlint.config.ts"
 ```
 
 ```ts
-// .configs/linters/oxlint.config.ts: exports the preset from @venizia/dev-configs/linters
+// .configs/linters/oxlint.config.ts
 import { BaseLintConfig } from '@venizia/dev-configs/linters';
 
 export default BaseLintConfig.create();
 ```
 
 ```toml
-# .configs/formatters/fmt.toml: the format of the project
+# .configs/formatters/fmt.toml
 [fmt]
 printWidth = 100
 singleQuote = true
@@ -34,82 +44,51 @@ flavor = "oxfmt"
 }
 ```
 
+With no custom rules in TypeScript, you can drop `oxlint.config.ts` and set `config = "node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"` (or `browser` / `react`) directly in `lint.toml`.
+
 > [!IMPORTANT]
-> **Bun is the only package manager**: never npm, yarn or pnpm. `bun check` type checks a project; `tsc` runs only to emit a library's build, through a package script.
+> **Use Bun only and never run bare npx or bunx for VENIZIA CLIs**
 >
-> Run `devz`, `vulcan`, `ardor` and `ignis` from the installed copy (`bun run devz`), never with `npx`, `bunx` or `bun x`: those names on npm belong to unrelated packages (see [Run the tools with `bun run`](./tooling/devz#run-the-tools-with-bun-run)).
-
-## Installation
-
-```bash
-bun add -d @venizia/dev-configs typescript
-```
-
-| Package | Job |
-|------|-----|
-| `@venizia/dev-configs` | The lint presets, the house rules, the compiler helper and the tsconfig presets |
-| `typescript` | Type checking (`bun check`) and a library's `tsc` build |
-
-`eslint` is an optional peer; `typescript` and `typescript-eslint` are no longer peers of `@venizia/dev-configs`.
+> Use Bun as the package manager (never npm, yarn, or pnpm). Run `bun check` to type-check; use `tsc` only to emit library builds.
+>
+> Run `devz`, `vulcan`, `ardor`, and `ignis` from the local install (`bun run devz` or `node_modules/.bin/devz`), never via `npx`, `bunx`, or `bun x` - those unscoped names on npm belong to unrelated packages. See [Run the tools with `bun run`](./tooling/devz#run-the-tools-with-bun-run).
 
 ## The `.configs/` layout
 
-Every project keeps its tool settings in `.configs/`, one folder per job:
+Keep tool configs in `.configs/` so the project root holds only `package.json`, `tsconfig.json`, and `src/`:
 
-```
+```text
 my-app/
 ├── .configs/
-│   ├── linters/
-│   │   ├── lint.toml          # the lint settings
-│   │   └── oxlint.config.ts   # the preset, three lines
-│   ├── formatters/
-│   │   └── fmt.toml           # the format of the project
-│   └── builders/              # only what the project builds with
-│       └── vite.config.mts
+│   ├── linters/       # lint.toml and optional oxlint.config.ts
+│   ├── formatters/    # fmt.toml
+│   └── builders/      # extra tsconfigs and bundler config (such as vite.config.mts)
 ├── src/
 ├── package.json
 └── tsconfig.json
 ```
 
-| Folder | Holds |
-|---|---|
-| `linters/` | `lint.toml`: only a `[lint]` table; `oxlint.config.ts`: the preset |
-| `formatters/` | `fmt.toml`: only a `[fmt]` table. `[fmt]` has no rules of its own to switch |
-| `builders/` | Every other tsconfig and the bundler config |
+See [Several tsconfig files](./tooling/typescript#several-tsconfig-files) for split tsconfigs in `.configs/builders/`.
 
-`builders/` holds a library's `tsconfig.build.json`, an app's `vite.config.mts`, and the projects a solution `tsconfig.json` references (see [Several tsconfig files](./tooling/typescript#several-tsconfig-files)). A monorepo root also keeps `.configs/vulcan.config.mts` and the group files in `.configs/vulcan/`, where VULCAN reads them.
+## Tooling guides
 
-## The pages of this section
-
-| Page | Holds |
-|---|---|
-| [Lint and format](./tooling/lint) | `bun lint`, the presets, the house rules and their options, customising, `bun fmt`, the editor, troubleshooting |
-| [The `devz` command](./tooling/devz) | `devz clean`, the `devz check` commands, browser purity, running the tools with `bun run` |
-| [The `devz codemod` commands](./tooling/codemods) | The 0.5.1 codemods (removed in 0.5.2; run them on 0.5.1 before upgrading) |
-| [A browser or React frontend](./tooling/frontend) | The browser and React lint tiers |
-| [TypeScript configuration](./tooling/typescript) | The tsconfig presets and the Bun `extends` trap |
-
-## Moved sections
-
-These headings keep their old links.
+| Page | Covers |
+| --- | --- |
+| [Lint and format](./tooling/lint) | `bun lint`, presets, house rules, options, customising, `bun fmt`, editor, troubleshooting |
+| [The `devz` command](./tooling/devz) | `devz clean`, `devz check` gates, browser purity, safe CLI invocation |
+| [A browser or React frontend](./tooling/frontend) | Browser and React lint and tsconfig tiers |
+| [TypeScript configuration](./tooling/typescript) | `tsconfig` presets and the Bun `extends` trap |
+| [The `devz codemod` commands](./tooling/codemods) | Migration codemods (0.5.1 only; removed in 0.5.2) |
 
 ### Running lint and format
 
 See [Running lint and format](./tooling/lint#running-lint-and-format).
 
-### Add to a list: `create()`
-
-See [Add to a list: `create()`](./tooling/lint#add-to-a-list-create).
-
-### The `devz codemod` commands
-
-These commands ship in `@venizia/dev-configs` 0.5.1 only (0.5.2 has none). See [The `devz codemod` commands](./tooling/codemods).
-
 ### Checking browser purity
 
 See [Checking browser purity](./tooling/devz#checking-browser-purity).
 
-## See Also
+## See also
 
-- [Naming Conventions](./naming-conventions): File and class naming
-- [Type Safety](./type-safety): TypeScript best practices
+- [Naming Conventions](./naming-conventions)
+- [Type Safety](./type-safety)

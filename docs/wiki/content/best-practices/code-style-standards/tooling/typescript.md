@@ -1,15 +1,17 @@
 # TypeScript configuration
 
-`bun check` type checks a project. `tsc` runs only to emit a library's build, through a package script. Both read the `tsconfig.json` at the project root, and `@venizia/dev-configs` supplies four presets to extend:
+Which `tsconfig` preset should your project extend, and why do IGNIS decorators silently fail if you rely on `extends` alone?
 
-| Preset | Extends | Sets | For |
-|---|---|---|---|
-| `@venizia/dev-configs/tsconfig.base.json` | | everything in the table below | the other presets |
-| `@venizia/dev-configs/tsconfig.common.json` | base | `target` `ES2025`, `module` `esnext`, `moduleResolution` `bundler`, `rewriteRelativeImportExtensions` | a backend, a library, tooling |
-| `@venizia/dev-configs/tsconfig.browser.json` | base | `lib` `ES2025`, `DOM`, `DOM.Iterable`; `types` `[]` so no Bun types reach `dist`; `moduleResolution` `bundler`; `verbatimModuleSyntax` | browser code |
-| `@venizia/dev-configs/tsconfig.react.json` | browser | `jsx` `react-jsx` | a React app |
+`bun check` type-checks your project; `tsc` runs only to emit library builds. Both read the root `tsconfig.json`, extending one of four presets from `@venizia/dev-configs`:
 
-The app preset (`vulcan project init --preset ignis`) writes this `tsconfig.json`:
+| Preset | Extends | Key additions | Use for |
+| --- | --- | --- | --- |
+| `@venizia/dev-configs/tsconfig.base.json` | none | `ES2025`, `module: "esnext"`, `moduleResolution: "bundler"`, `types: ["bun"]`, strict mode, decorators | Base for all presets |
+| `@venizia/dev-configs/tsconfig.common.json` | base | `rewriteRelativeImportExtensions: true` | Backends, libraries, tooling |
+| `@venizia/dev-configs/tsconfig.browser.json` | base | `lib: ["ES2025", "DOM", "DOM.Iterable"]`, `types: []`, `verbatimModuleSyntax: true` | Browser libraries |
+| `@venizia/dev-configs/tsconfig.react.json` | browser | `jsx: "react-jsx"` | React apps |
+
+Standard backend app `tsconfig.json` (libraries replace `noEmit` with `outDir`/`rootDir` and keep `declaration: true`):
 
 ```json
 {
@@ -30,51 +32,43 @@ The app preset (`vulcan project init --preset ignis`) writes this `tsconfig.json
 }
 ```
 
-A library that emits its build sets `outDir` and `rootDir` instead of `noEmit`, and keeps `declaration` on.
-
 ## Bun ignores an `extends` that names a package
 
 > [!WARNING]
-> Bun ignores an `extends` that names a package, so none of the options of the presets reach `bun run` or
-> `bun test`. `tsc` follows the chain, so typecheck and build stay green and nothing reports it. In
-> every `tsconfig.json` that Bun runs, restate `"experimentalDecorators": true` and
-> `"useDefineForClassFields": false` in `compilerOptions`. Without them `@inject` parameter decorators
-> are dropped silently, and class fields get other semantics than the `tsc` build.
+> **Always restate decorator and class-field options in your root tsconfig**
+>
+> Bun ignores `extends` pointing at a package specifier, so preset options never reach `bun run` or `bun test`. `tsc` follows `extends`, leaving builds and type checks green while runtime breaks silently.
+>
+> Restate `"experimentalDecorators": true` and `"useDefineForClassFields": false` in every `tsconfig.json` Bun executes.
 
-With the `extends` alone, Bun compiles standard decorators: `@inject` on a parameter never runs, and a method decorator such as `@provide` receives other arguments than it expects. A class field without a value is set to `undefined` in the subclass, so it hides what the base constructor stored.
+Without them, Bun compiles standard decorators instead of legacy ones (`@inject` is silently dropped, method decorators get wrong arguments) and uninitialized subclass fields overwrite base constructor values with `undefined`.
 
 ## `emitDecoratorMetadata` is optional
 
-IGNIS reads this metadata once, to check the constructor of a `@repository`, and skips the check when it is absent. Restate the option only if your own code reads `design:*` metadata. It has two effects to know:
+IGNIS reads `design:paramtypes` only once - `@repository` validates the first constructor parameter against its data source and skips the check when metadata is absent. Restate `emitDecoratorMetadata` only if your own code reads `design:*`.
 
-- Under Bun, a constructor parameter typed with an interface becomes a runtime import, and loading fails with `Export named 'X' not found`. Import such a type with `import type`; `bun check` reports the ones it finds as TS1272.
-- The lint rule `consistent-type-imports` also rewrites the import of a class that is only used as a parameter type. The metadata then holds `Function` or `Object` in place of the class. IGNIS skips both; code of yours that reads `design:paramtypes` must not take that fix.
+Two side effects when enabled:
 
-## What the base preset sets
+- Under Bun, interface-typed constructor parameters emit runtime imports and fail with `Export named 'X' not found`. Use `import type` (`bun check` flags misses as `TS1272`).
+- `typescript/consistent-type-imports` converts class imports used only as parameter types to `import type`, recording `Object` or `Function` in `design:paramtypes`. IGNIS ignores both; skip that auto-fix on classes where your own code reads `design:paramtypes`.
 
-| Option | Value | Why |
-|---|---|---|
-| `target` | `ES2025` | Modern JavaScript |
-| `experimentalDecorators` | `true` | IGNIS decorators |
-| `emitDecoratorMetadata` | `true` | Optional: IGNIS injects by the key of `@inject`, not by this metadata (see [below](#emitdecoratormetadata-is-optional)) |
-| `useDefineForClassFields` | `false` | Class fields that work with decorators |
-| `strict` | `true` | Strict type checking |
-| `strictPropertyInitialization` | `false` | A field the container injects has no initializer |
-| `isolatedModules` | `true` | Every file can be compiled on its own |
-| `noImplicitOverride` | `true` | A method that overrides says so |
-| `noUncheckedSideEffectImports` | `false` | A side-effect import such as `dotenv-flow/config` has no types to find |
-| `incremental` | `true` | Faster repeated checks |
-| `skipLibCheck` | `true` | Faster compilation |
-| `noEmitOnError` | `true` | A type error emits nothing; the build fails loudly |
+## Notable base settings
 
-## Versions
+| Option | Value | Reason |
+| --- | --- | --- |
+| `strict` | `true` | Full strict checking (`noImplicitAny`, `strictNullChecks`, `noImplicitThis`, ...) |
+| `strictPropertyInitialization` | `false` | Injected fields have no inline initializer |
+| `noImplicitOverride` | `true` | Subclass overrides must declare `override` |
+| `noUncheckedSideEffectImports` | `false` | Allows untyped side-effect imports (`dotenv-flow/config`) |
+| `isolatedModules` | `true` | Single-file transpilation safety |
+| `incremental` / `skipLibCheck` | `true` / `true` | Faster repeat checks (`devz clean` removes root `*.tsbuildinfo`) |
+| `noEmitOnError` | `true` | Blocks partial output on type errors |
 
-Every package in the monorepo pins TypeScript `^7.1.2`. `@venizia/dev-configs` no longer has `typescript` or `typescript-eslint` as peer dependencies, and the type-aware lint engine runs on TypeScript 7.
-
+IGNIS pins TypeScript `^7.1.2` in its workspace catalog; `@venizia/dev-configs` has no `typescript` peer dependency, and `bun lint`'s type-aware rules run on TypeScript 7.
 
 ## Several tsconfig files
 
-`tsconfig.json` is the only tsconfig at the project root: Bun, the editor's TypeScript server and the type-aware lint rules look for it only there, and without it Bun silently stops applying legacy decorators. A project split into app, node and test programs keeps those in `.configs/builders/` and lists them in the root `tsconfig.json`:
+Keep `tsconfig.json` at the project root - Bun, language servers, and type-aware lint look only there, and moving it silently disables legacy decorators in Bun. Store split configs in `.configs/builders/` and reference them from the root:
 
 ```json
 {
@@ -86,4 +80,4 @@ Every package in the monorepo pins TypeScript `^7.1.2`. `@venizia/dev-configs` n
 }
 ```
 
-Inside a file in `.configs/builders/`, every path is relative to that folder: `"include": ["../../src"]`. `bun check` follows the references, like `tsc -b`.
+Paths inside `.configs/builders/` are relative to that folder (`"include": ["../../src"]`). `bun check` follows project references like `tsc -b`.
