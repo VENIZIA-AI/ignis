@@ -640,6 +640,11 @@ export class ReadableRelationalRepository<
   }): Promise<TNullable<TRow<DataObject, R, F>>> {
     EntityId.assertScalar({ id: opts.id, operationName: 'findById' });
 
+    // A `where` drops an undefined value, so the query would answer any row.
+    if (opts.id === undefined) {
+      return Promise.resolve(null);
+    }
+
     return this.findOne<R, F>({
       filter: {
         ...opts.filter,

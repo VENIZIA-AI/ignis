@@ -9,6 +9,27 @@ interface IProductDocument {
   title: string;
 }
 
+describe('search findById with an undefined id', () => {
+  test('finds nothing and runs no query', async () => {
+    const dataSource = new FakeSearchDataSource({ name: 'by-id-undefined-ds', config: {} });
+    // A document the unfiltered read would hand back.
+    dataSource.fakeConnector.searchResponse = {
+      found: 1,
+      isFoundExact: true,
+      hits: [{ document: { id: 'victim', title: 'x' } }],
+    };
+    const repository = new DefaultSearchRepository<IProductDocument>(dataSource, {
+      entityClass: ProductDocument,
+    });
+    const missing: IdType = [][0]!;
+
+    const found = await repository.findById({ id: missing });
+
+    expect(found).toBeNull();
+    expect(dataSource.fakeConnector.searchCalls).toEqual([]);
+  });
+});
+
 describe('search by-id methods refuse an object or an array as the id', () => {
   test('nothing reaches the engine', async () => {
     const dataSource = new FakeSearchDataSource({ name: 'by-id-object-ds', config: {} });
