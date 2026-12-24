@@ -33,8 +33,15 @@ class EmptyHydrateApp extends BaseApplication {
 const originalNodeEnv = process.env.NODE_ENV;
 
 afterEach(() => {
-  process.env.NODE_ENV = originalNodeEnv;
   delete process.env[MISSING_SOURCE];
+
+  if (originalNodeEnv === undefined) {
+    delete process.env.NODE_ENV;
+
+    return;
+  }
+
+  process.env.NODE_ENV = originalNodeEnv;
 });
 
 describe('hydrateSecrets empty-bundle handling', () => {
@@ -48,6 +55,19 @@ describe('hydrateSecrets empty-bundle handling', () => {
     await Rejection.expect({
       task: app.hydrateSecrets(),
       message: /empty secret bundle/i,
+    });
+  });
+
+  test('unset NODE_ENV: an empty bundle fails closed and says so', async () => {
+    delete process.env.NODE_ENV;
+    const app = new EmptyHydrateApp({
+      scope: 'probe',
+      config: { path: { base: '', isStrict: false } },
+    });
+
+    await Rejection.expect({
+      task: app.hydrateSecrets(),
+      message: /empty secret bundle.*NODE_ENV is unset/i,
     });
   });
 

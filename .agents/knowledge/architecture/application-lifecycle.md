@@ -87,7 +87,7 @@ server application is:
 7. `hydrateSecrets()` - resolves the provider from the overridable `registerSecrets()` (default
    `SecretProviders.SYSTEM_ENVS`), merges each secret bundle into `process.env` and the application
    environment, binds the provider under `CoreBindings.APPLICATION_CONFIG`, and registers a post-stop
-   shutdown hook. Outside a development env, a failed provider - or a hydrate entry that declared
+   shutdown hook. Outside a development env (an unset `NODE_ENV` is outside), a failed provider - or a hydrate entry that declared
    `keys` or a `prefix` yet resolved to nothing - throws instead of falling back.
 8. `registerConfigurations()` - the same `registerDynamicBindings` sweep the datasource and component
    steps use, over the `configuration` namespace. It runs first of the three so a `@configuration`
