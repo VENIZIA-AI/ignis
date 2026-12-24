@@ -19,19 +19,22 @@ import {
 } from '@venizia/ignis-kernel';
 import type { Env } from 'hono';
 
-/** Zod schema of the JWT payload: `userId`, the `roles` (id, identifier, integer priority) and optional `clientId`, `provider` and `email`. */
+/** Zod schema of the JWT payload: `userId`, and optional `roles` (id, identifier, integer priority), `clientId`, `provider`, `email` and `name`. */
 export const JWTTokenPayloadSchema = z.object({
   userId: z.string().or(z.number()),
-  roles: z.array(
-    z.object({
-      id: z.string().or(z.number()),
-      identifier: z.string(),
-      priority: z.number().int(),
-    }),
-  ),
+  roles: z
+    .array(
+      z.object({
+        id: z.string().or(z.number()),
+        identifier: z.string(),
+        priority: z.number().int(),
+      }),
+    )
+    .optional(),
   clientId: z.string().optional(),
   provider: z.string().optional(),
   email: z.email().optional(),
+  name: z.string().optional(),
 });
 
 /** Builds the decorated REST controller of the authentication routes (sign-in, sign-up, change-password, who-am-i). */

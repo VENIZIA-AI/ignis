@@ -862,6 +862,27 @@ describe('StaticAsset controller — raw nested object paths', () => {
     expect(result2).toBe('nested');
   });
 
+  test('a name with `%` or `?` is stored, and its link leads back to it', async () => {
+    const helper = new FakeStorageHelper();
+    const router = await mountAssetController({ helper, rawObjectPath: true });
+
+    const uploadResponse = await uploadFiles({
+      router,
+      files: [new File(['odd'], 'sale 50%20off?.jpg', { type: 'image/jpeg' })],
+      labels: { folderPath: 'photos/2024' },
+    });
+    expect(uploadResponse.status).toBe(200);
+
+    const result = await uploadResponse.json();
+    const uploaded = result as Array<{ link: string }>;
+    expect(uploaded[0].link).toBe('/assets/objects/photos/2024/sale_50%2520off%3F.jpg');
+
+    const getResponse = await router.request(uploaded[0].link);
+    expect(getResponse.status).toBe(200);
+    const body = await getResponse.text();
+    expect(body).toBe('odd');
+  });
+
   test('both options: the object URL and the upload link carry neither bucket nor encoded slash', async () => {
     const helper = new FakeStorageHelper();
     const router = await mountAssetController({ helper, bucket: 'images', rawObjectPath: true });
