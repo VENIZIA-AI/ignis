@@ -364,7 +364,7 @@ export class Variant extends VariantBase {}
 ### Runtime and boot errors
 
 - **Write denial (`403`)**: throws `ApplicationError` with code `RepositoryErrorCodes.SCOPE_WRITE_DENIED` (`core.repository.scope_write_denied`), naming entity and column, never values. On an empty-`where` bulk write with an unresolved scope under `onMissing: 'deny'`, this `403` fires before the `400` for missing `force`.
-- **Boot validation (`ScopeFilter.assertSupported`)**: runs as the last boot step of `BaseApplication` (and `ApplicationBootAssertion.assert`), failing startup for search-backed models with `access`, hosts without an execution runner, invalid `write.mode` or `columns`, invalid `through` chains, and shared tables. **`WorkerApplication` does not run this step:** there, a search-backed model with `access` boots and returns rows unscoped.
+- **Boot validation (`ScopeFilter.assertSupported`)**: runs as the last boot step of `BaseApplication` (and `ApplicationBootAssertion.assert`), failing startup for search-backed models with `access`, hosts without an execution runner, invalid `write.mode` or `columns`, invalid `through` chains, and shared tables. **`WorkerApplication` does not run this step.** There, a search-backed model with `access` returns rows unscoped, and a relation to a table shared by two models applies no scope. Call `ScopeFilter.assertSupported({ logger: this.logger })` (from `@venizia/ignis-connectors`) in an `initialize()` override, after `super.initialize()`: `listen()` then answers every request with the error. It also fails for a relational model with `access` when no execution runner is installed.
 
 ## See also
 
