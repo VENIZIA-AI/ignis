@@ -1,16 +1,17 @@
 ---
 title: Native gRPC port TLS
-description: TLS and clear text h2c on the native gRPC port
+description: Configure TLS or clear-text h2c on the native gRPC port
 ---
 
 # Native gRPC port TLS
 
-TLS is an option of the native gRPC port. Pass a PEM key and certificate.
+Need encrypted HTTP/2 directly on the native gRPC port? Pass a PEM key and certificate under `native.tls`:
 
 ```typescript
 import { readFileSync } from 'node:fs';
 import { GRPCBindingKeys } from '@venizia/ignis/grpc';
 
+// inside preConfigure()
 this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
   native: {
     use: true,
@@ -25,19 +26,12 @@ this.bind({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
 });
 ```
 
-| Setting | Behaviour |
-|---|---|
-| `tls: { use: true, key, cert }` | TLS, HTTP/2 only |
-| `tls: { use: false }` or absent | clear text HTTP/2 (h2c) |
-| h2c on a host that is not loopback | allowed; one info line in the log. Put a service mesh or a TLS proxy in front |
+> [!WARNING] Clear text by default and no mTLS
+> Omitting `native.tls` or passing `{ use: false }` serves clear-text HTTP/2 (h2c). Binding h2c on a non-loopback host logs one info line expecting a mesh or TLS proxy in front. Client certificates (mTLS) are not supported.
 
-The key and certificate are read when the port starts. Restart the application to rotate them. Client certificates (mTLS) are not supported.
+Key and certificate are read once at startup (restart to rotate), and TLS disables HTTP/1.1 fallback (`allowHTTP1: false`). IGNIS passes no TLS option to `Bun.serve`, so terminate TLS for the application port at a reverse proxy.
 
-## TLS on the application port
-
-IGNIS passes no TLS setting to `Bun.serve`, so Connect and gRPC-Web are plain HTTP there. Terminate TLS at a reverse proxy or load balancer.
-
-## Make a certificate for local development
+## Local development certificate
 
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
@@ -46,8 +40,6 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
 ```
 
 ## Connect a client over TLS
-
-A client trusts your self-signed certificate only if you give it.
 
 ```typescript
 import { readFileSync } from 'node:fs';

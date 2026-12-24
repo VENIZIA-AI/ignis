@@ -1,11 +1,11 @@
 ---
 title: Test a gRPC service
-description: Boot the application in a test and call it over Connect and native gRPC
+description: Boot an IGNIS app on ephemeral ports and test Connect and native gRPC calls end-to-end
 ---
 
 # Test a gRPC service
 
-Boot the real application on free ports, call it with a real client, then stop it.
+How do you test gRPC controllers without mocking serialization or auth middleware? Boot your real `Application` on `port: 0`, call it with a ConnectRPC client, and stop it in `afterAll`.
 
 ```typescript
 // src/__tests__/greeter.test.ts
@@ -49,13 +49,11 @@ describe('GreeterService', () => {
 });
 ```
 
-```bash
-bun test
-```
+Run `bun test`.
 
 ## Call the native gRPC port in a test
 
-Set `native: { use: true, port: 0 }` in the component options, then ask the listener for its port.
+Bind `native: { use: true, port: 0 }` in `GRPCBindingKeys.GRPC_COMPONENT_OPTIONS`, then read the bound port from `GRPCBindingKeys.GRPC_NATIVE_LISTENER`:
 
 ```typescript
 import { createGrpcTransport } from '@connectrpc/connect-node';
@@ -72,12 +70,14 @@ if (!address) {
 const transport = createGrpcTransport({ baseUrl: `http://${address.host}:${address.port}` });
 ```
 
-## Assert the error code of a failed call
+## Assert a gRPC error code
 
 ```typescript
 import { Code, ConnectError } from '@connectrpc/connect';
+import { expect } from 'bun:test';
 
-const [outcome] = await Promise.allSettled([client.getNote({ id: 'missing' })]);
+// Client sends no Authorization header
+const [outcome] = await Promise.allSettled([client.getNote({ id: 'note-1' })]);
 
 expect(outcome.status).toBe('rejected');
 
@@ -86,14 +86,4 @@ if (outcome.status === 'rejected') {
 }
 ```
 
-## What to cover
-
-| Behaviour | How |
-|---|---|
-| Each RPC on the port your clients use | call over Connect, gRPC-Web or native |
-| Refusals | no token, wrong permission, assert the code |
-| Streams | read all messages; abort one mid-way |
-| Deadlines | pass `timeoutMs` and expect `deadline_exceeded` |
-| Boot only | [`ApplicationBootAssertion`](/guides/tutorials/testing#prove-the-application-boots): no socket, no calls |
-
-The end-to-end test of [`examples/grpc-test`](https://github.com/VENIZIA-AI/ignis/tree/develop/examples/grpc-test) calls one application over all three protocols.
+For socketless boot verification, use [`ApplicationBootAssertion`](/guides/tutorials/testing#prove-the-application-boots). A full multi-protocol test suite lives in [`examples/grpc-test`](https://github.com/VENIZIA-AI/ignis/tree/develop/examples/grpc-test).

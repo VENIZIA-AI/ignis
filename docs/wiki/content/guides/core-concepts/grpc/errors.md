@@ -1,43 +1,42 @@
 ---
 title: gRPC errors and status codes
-description: How a thrown error becomes a gRPC status code in IGNIS
+description: How thrown errors, PostgreSQL errors, and middleware responses map to gRPC status codes
 ---
 
 # gRPC errors and status codes
 
-An RPC fails the way a REST route does: throw `getError({ statusCode, message })` or Hono's `HTTPException`. A 4xx reaches the client as a gRPC code with your message. A [database error](#database-errors) the request caused does too.
+What happens when a gRPC handler throws an IGNIS error instead of a ConnectRPC error? IGNIS translates 4xx errors from `getError()` or Hono's `HTTPException`, plus request-caused PostgreSQL errors, into gRPC status codes through its built-in `AppErrorMiddleware`.
 
 ```typescript
 import { getError, HTTP } from '@venizia/ignis-helpers';
 
-throw getError({
-  statusCode: HTTP.ResultCodes.RS_4.NotFound,
-  message: 'No such note',
-});
+throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'No such note' });
 ```
 
-## HTTP status to gRPC code for thrown errors
+## HTTP status to gRPC code
 
-| `statusCode` | gRPC code |
+| Thrown `statusCode` | gRPC code |
 |---|---|
-| 400, 422 | `invalid_argument` |
-| 401 | `unauthenticated` |
-| 403 | `permission_denied` |
-| 404 | `not_found` |
-| 409 | `aborted` |
-| 429 | `resource_exhausted` |
-| other 4xx | `failed_precondition` |
-| 5xx, and any other error | `internal`, text hidden |
+| `400`, `422` | `invalid_argument` |
+| `401` | `unauthenticated` |
+| `403` | `permission_denied` |
+| `404` | `not_found` |
+| `409` | `aborted` |
+| `429` | `resource_exhausted` |
+| Other 4xx | `failed_precondition` |
+| 5xx or any other error | `internal` (message hidden) |
 
-The message and status come from the default error handler, so an RPC client may read what a REST client may. An error handler you override is **not** used for an RPC.
+Custom `onError` handlers overridden on your application are **not** used for RPCs.
 
 ## Errors that answer internal
 
-These answer `internal`, whatever status they carry:
+These always return `internal` with no detail, regardless of any status field:
 
-- an error of another library, such as a raw `ZodError`. [Database errors](#database-errors) are the exception
-- a 5xx from `getError`
-- an authentication or authorization middleware that returns without calling `next()`
+- Errors from other libraries (such as raw `ZodError`), except request-caused [PostgreSQL errors](#database-errors)
+- Any 5xx `getError()`
+- An `authenticate` or `authorize` middleware returning without calling `next()`
+
+Convert validation failures into a 4xx `getError()`:
 
 ```typescript
 const parsed = DraftSchema.safeParse(opts.request);
@@ -49,25 +48,20 @@ if (!parsed.success) {
 
 ## Database errors
 
-A PostgreSQL error that a REST route answers with 400 or 409 reaches an RPC client with the same message and a gRPC code. The driver error may be wrapped in `cause`, as a query builder does.
+Request-caused PostgreSQL errors (unwrapped up to 10 `cause` hops deep) map to gRPC codes with the same public-message policy as REST:
 
-| SQLSTATE | gRPC code |
+| PostgreSQL SQLSTATE | gRPC code |
 |---|---|
-| `23505` unique violation | `already_exists` |
-| `23503` foreign key violation | `failed_precondition` |
-| `23000`, `23001`, `23P01`, `44000` and other constraint violations | `failed_precondition` |
-| `23502` not null, `23514` check, class `22` data errors | `invalid_argument` |
-| `40001`, `40P01` serialization failure, deadlock | `aborted` |
+| `23505` (unique) | `already_exists` |
+| `23503` (foreign key), other class `23` (`23000`, `23001`, `23P01`), class `44` (`44000`) | `failed_precondition` |
+| `23502` (not null), `23514` (check), class `22` data exceptions | `invalid_argument` |
+| `40001` (serialization), `40P01` (deadlock) | `aborted` |
 
-Outside the development environments the message names the kind of error only: no detail, table or constraint. Any other database error, and a SQLite error, answers `internal`.
+Outside development environments, the message names only the error kind (no detail, table, or constraint). Other database errors, including SQLite errors, answer `internal`.
 
-## What the log shows
+## Throw or read `ConnectError` directly
 
-Every failed RPC is logged once, an unexpected error such as a `TypeError` or a lost database connection included. A `ConnectError` is your own answer and is not logged. A 401, 403 or 404 of `getError` or `HTTPException` is logged at `warn`, any other error at `error`; a `logLevel` you set on `getError` wins. A call of the native port is logged as `grpc://<host the caller sent>/<path>`: the host is the caller's text, so do not rely on it.
-
-## Choose a gRPC code yourself
-
-Throw a `ConnectError`. It is sent as is.
+Throw `ConnectError` to send a gRPC code verbatim (it bypasses `AppErrorMiddleware` and is not logged):
 
 ```typescript
 import { Code, ConnectError } from '@connectrpc/connect';
@@ -75,7 +69,7 @@ import { Code, ConnectError } from '@connectrpc/connect';
 throw new ConnectError('Try again later', Code.Unavailable);
 ```
 
-## Read the error on the client
+Read failures on the client with `ConnectError.from`:
 
 ```typescript
 import { Code, ConnectError } from '@connectrpc/connect';
@@ -86,37 +80,41 @@ try {
   const failure = ConnectError.from(error);
 
   if (failure.code === Code.Unauthenticated) {
-    // sign in again; failure.rawMessage holds the server's text
+    // failure.rawMessage holds the server's text
   }
 }
 ```
 
-## Errors the framework and ConnectRPC answer
+## Framework and protocol errors
 
 | Situation | Answer |
 |---|---|
 | Message over `limits.maxMessageSize` | `resource_exhausted` |
-| Malformed message | `invalid_argument` |
-| Compressed request message | `unimplemented` |
-| Deadline passed, handler honoured `rpc.signal` | `deadline_exceeded` |
+| Malformed payload | `invalid_argument` |
+| Compressed request | `unimplemented` |
+| Deadline passed (handler honored `rpc.signal`) | `deadline_exceeded` |
 | Client cancelled | `canceled` |
 | Server stopping, call aborted | `unavailable` |
-| Request over `server.maxRequestBodySize` (application port) | HTTP 413 |
-| gRPC content type on the application port | HTTP 415 |
-| Bidi on the application port | HTTP 505 |
-| Unknown method on the native port | `unimplemented` |
+| Request over `server.maxRequestBodySize` (application port) | HTTP `413` |
+| `application/grpc` content type on application port | HTTP `415` |
+| Bidi stream on application port | HTTP `505` |
+| Unknown method or non-`POST` on native port | `unimplemented` |
+
+## Logging
+
+Every failed RPC except `ConnectError` is logged once. `401`, `403`, `404`, and `405` from `getError()` or `HTTPException` log at `warn`; everything else logs at `error` unless `getError({ logLevel })` overrides it. Native calls log as `grpc://<host><mounted-path>` with `<host>` truncated to 261 characters and sanitized from the caller's `:authority` header (untrusted text).
 
 ## When a middleware answers before the RPC
 
-A global middleware (rate limit, firewall) may answer before the RPC runs. Native clients get the code below with the answer's `message` (at most 1,024 bytes once percent-encoded) and its headers, such as `retry-after`. Connect and gRPC-Web clients apply the same table to the HTTP status.
+If global middleware (rate limiter, firewall) answers before the RPC runs, native clients receive a trailers-only error with the response's `message` (at most 1,024 percent-encoded bytes) and non-connection headers such as `retry-after`. Connect and gRPC-Web clients apply the same mapping:
 
-| HTTP status | Code |
+| HTTP status | gRPC code |
 |---|---|
-| 400 | `internal` |
-| 401 | `unauthenticated` |
-| 403 | `permission_denied` |
-| 404 | `unimplemented` |
-| 429, 502, 503, 504 | `unavailable` |
-| other | `unknown` |
+| `400` | `internal` |
+| `401` | `unauthenticated` |
+| `403` | `permission_denied` |
+| `404` | `unimplemented` |
+| `429`, `502`, `503`, `504` | `unavailable` |
+| Any other status | `unknown` |
 
-An authentication or authorization middleware that returns a `Response` also ends the call: a 4xx gives the code of the thrown-error table above, anything else `internal`, and the response body and headers are not sent.
+If an `authenticate` or `authorize` middleware returns a `Response`, a 4xx uses the thrown-error table above and anything else becomes `internal`, without forwarding response body or headers.

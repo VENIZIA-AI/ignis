@@ -1,20 +1,28 @@
 ---
 title: gRPC controllers
-description: Serve Protobuf services from IGNIS with ConnectRPC - guides and how to write a gRPC controller
+description: Serve Protobuf services from IGNIS with ConnectRPC - overview, setup, and guide index
 ---
 
 # gRPC controllers
 
-IGNIS serves Protobuf services with [ConnectRPC](https://connectrpc.com/). A gRPC controller is a class with one method per RPC, with dependency injection, `authenticate` and `authorize` as in REST.
+Need Protobuf RPCs beside your REST API without running a second server? A gRPC controller shares the same DI container, `authenticate` and `authorize` gates, and lifecycle as a REST controller while speaking Connect, gRPC-Web, and native gRPC through [ConnectRPC](https://connectrpc.com/).
 
 ```typescript
+import { create } from '@bufbuild/protobuf';
+import { BaseGRPCController, controller, ControllerTransports, unary } from '@venizia/ignis';
+import {
+  GreeterService as GreeterDefinition,
+  SayHelloResponseSchema,
+  type SayHelloRequest,
+} from './generated/greeter/v1/greeter_pb';
+
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterDefinition })
 export class GreeterController extends BaseGRPCController {
   constructor() {
     super({ scope: GreeterController.name });
   }
 
-  override binding() {}
+  override binding(): void {}
 
   @unary({ configs: { name: 'sayHello' } })
   async sayHello(opts: { request: SayHelloRequest }) {
@@ -23,101 +31,66 @@ export class GreeterController extends BaseGRPCController {
 }
 ```
 
-New here? Start with [Build a gRPC service](/guides/core-concepts/grpc/build-a-service).
+> [!WARNING] Open defaults on this example
+> RPCs without `authenticate` are public, served over plain HTTP (no TLS), and subject to the 10-second `server.idleTimeout` (max 255 seconds on Bun; `0` disables it). Add [authentication](/guides/core-concepts/grpc/authentication) before exposing real data.
 
-## gRPC guides
-
-| Guide | Answers |
-|---|---|
-| [Build a gRPC service](/guides/core-concepts/grpc/build-a-service) | proto file to first call |
-| [Ports and protocols](/guides/core-concepts/grpc/ports) | Connect, gRPC-Web or gRPC; the native port |
-| [Call kinds and streaming](/guides/core-concepts/grpc/call-kinds) | unary, server, client and bidi handlers |
-| [Authentication and authorization](/guides/core-concepts/grpc/authentication) | protect a method, send a token |
-| [Configuration and limits](/guides/core-concepts/grpc/configuration) | every option and default |
-| [TLS](/guides/core-concepts/grpc/tls) | certificates, h2c |
-| [Errors and status codes](/guides/core-concepts/grpc/errors) | what the client reads |
-| [Deadlines and timeouts](/guides/core-concepts/grpc/deadlines-and-timeouts) | deadline, cancel, idle timeout |
-| [Shutdown](/guides/core-concepts/grpc/shutdown) | calls running at stop |
-| [Bun limits](/guides/core-concepts/grpc/bun-limits) | quiet streams and other limits |
-| [Testing](/guides/core-concepts/grpc/testing) | test over both ports |
-| [Troubleshooting](/guides/core-concepts/grpc/troubleshooting) | symptom, cause, fix |
-
-API details: [gRPC controllers reference](/references/base/grpc-controllers).
+New here? Follow [Build a gRPC service](/guides/core-concepts/grpc/build-a-service) from `.proto` to first call.
 
 ## Enable the gRPC transport
 
-`@connectrpc/connect` and `@bufbuild/protobuf` are yours to install. Then add `GRPC` to `transports`; the default is REST only.
+IGNIS requires Bun 1.5 or later. Install `@connectrpc/connect` (`^2.2.0`) and `@bufbuild/protobuf`, then add `ControllerTransports.GRPC` to `transports` (default is REST only):
 
 ```bash
 bun add @connectrpc/connect @bufbuild/protobuf
 ```
 
 ```typescript
-config: {
+import { ControllerTransports } from '@venizia/ignis';
+
+const config = {
   path: { base: '/api', isStrict: false },
   transports: [ControllerTransports.REST, ControllerTransports.GRPC],
-}
+};
 ```
 
-A gRPC controller found while the transport is off logs an error and serves nothing.
+A gRPC controller registered while `ControllerTransports.GRPC` is off logs an error at startup and serves no routes.
 
-## RPC method decorators
+## Decorators and handlers
 
-| Decorator | Kind |
-|---|---|
-| `@unary` | one request, one answer |
-| `@serverStream` | one request, many answers |
-| `@clientStream` | many requests, one answer |
-| `@bidiStream` | many both ways, [native port only](/guides/core-concepts/grpc/call-kinds) |
-| `@rpc` | any kind, with `method` in `configs` |
+Decorate methods with `@unary`, `@serverStream`, `@clientStream`, `@bidiStream`, or `@rpc`. Set `configs.name` to the generated camelCase name (`sayHello` for `rpc SayHello`), and add `authenticate` or `authorize` as needed. Every handler receives `{ request, context, rpc }` and constructs replies with `create(ResponseSchema, fields)` from `@bufbuild/protobuf`.
 
-`configs.name` is the method as the generated code writes it (`sayHello` for `rpc SayHello`). `configs` also takes `authenticate` and `authorize`.
-
-## Handler arguments
-
-Every handler receives `{ request, context, rpc }`.
-
-| Field | What it is |
-|---|---|
-| `request` | the decoded message, or an async iterable of them for client and bidi streams |
-| `context` | the Hono context of the call |
-| `rpc` | ConnectRPC `HandlerContext`: `signal`, `timeoutMs()`, `requestHeader`, `responseHeader`, `responseTrailer` |
-
-Build answers with `create(ResponseSchema, fields)` from `@bufbuild/protobuf`.
-
-## Define RPCs without decorators
-
-`defineRoute` and `bindRoute` register in `binding()`.
-
-```typescript
-import { GRPC } from '@venizia/ignis-helpers';
-
-override binding() {
-  this.defineRoute({
-    configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
-    handler: async () => create(SayHelloResponseSchema, { message: 'Hello' }),
-  });
-
-  this.bindRoute({ configs: { name: 'collect', method: GRPC.Methods.CLIENT_STREAMING } }).to({
-    handler: async () => create(SayHelloResponseSchema, { message: 'Done' }),
-  });
-}
-```
+To register RPCs programmatically inside `binding()` with `defineRoute` or `bindRoute`, or to inspect every type and `rpc` member, see the [gRPC controllers reference](/references/base/grpc-controllers).
 
 ## Differences from REST controllers
 
 | Aspect | REST | gRPC |
 |---|---|---|
 | Base class | `BaseRESTController` | `BaseGRPCController` |
-| Route identifier | path and HTTP method | RPC name |
+| Route key | Path and HTTP verb | Generated RPC name |
 | Handler | `(context) => Response` | `({ request, context, rpc }) => message` |
 | Schema | Zod and OpenAPI | Protobuf |
-| `binding()` | optional | required, may be empty |
-| Request body limit | `middlewares.bodyLimit` | [`limits.maxMessageSize`](/guides/core-concepts/grpc/configuration#grpc-message-size-limit) |
+| `binding()` | Optional | Required (may be empty) |
+| Body limit | `middlewares.bodyLimit` | [`limits.maxMessageSize`](/guides/core-concepts/grpc/configuration#grpc-message-size-limit) |
+
+## gRPC guides
+
+| Guide | Answers |
+|---|---|
+| [Build a gRPC service](/guides/core-concepts/grpc/build-a-service) | `.proto` to first call |
+| [Ports and protocols](/guides/core-concepts/grpc/ports) | Application port vs native HTTP/2 port |
+| [Call kinds and streaming](/guides/core-concepts/grpc/call-kinds) | Unary, server, client, and bidi handlers |
+| [Authentication and authorization](/guides/core-concepts/grpc/authentication) | Protect RPCs and send tokens |
+| [Configuration and limits](/guides/core-concepts/grpc/configuration) | Options, ranges, and size limits |
+| [TLS](/guides/core-concepts/grpc/tls) | Native port certificates and h2c |
+| [Errors and status codes](/guides/core-concepts/grpc/errors) | How thrown errors map to gRPC codes |
+| [Deadlines and timeouts](/guides/core-concepts/grpc/deadlines-and-timeouts) | Deadlines, cancellation, and idle timeout |
+| [Shutdown](/guides/core-concepts/grpc/shutdown) | Draining calls at stop |
+| [Bun limits](/guides/core-concepts/grpc/bun-limits) | Quiet public streams and runtime caps |
+| [Testing](/guides/core-concepts/grpc/testing) | End-to-end tests on both ports |
+| [Troubleshooting](/guides/core-concepts/grpc/troubleshooting) | Symptom, cause, and fix |
 
 ## See also
 
-- [Application](/guides/core-concepts/application/)
+- [gRPC controllers reference](/references/base/grpc-controllers)
 - [REST controllers](/guides/core-concepts/rest-controllers)
-- [Services](/guides/core-concepts/services)
 - [Dependency injection](/guides/core-concepts/dependency-injection)

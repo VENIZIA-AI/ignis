@@ -1,22 +1,15 @@
 ---
-title: gRPC deadlines, cancellation and idle timeouts
-description: Deadlines, cancellation, streaming and idle timeouts of gRPC calls in IGNIS
+title: gRPC deadlines, cancellation, and idle timeouts
+description: Manage client deadlines, cancellation signals, and server idleTimeout on IGNIS gRPC calls
 ---
 
-# gRPC deadlines, cancellation and idle timeouts
+# gRPC deadlines, cancellation, and idle timeouts
 
-A deadline limits how long a client waits. An idle timeout closes a call that stays quiet. IGNIS sets no deadline of its own.
+What stops a slow or abandoned RPC from hanging forever? A client deadline caps total call time, cancellation fires when the caller disconnects, and `server.idleTimeout` closes quiet public calls. IGNIS sets **no default server-side deadline**.
 
-| Limit | Set by | Applies to |
-|---|---|---|
-| Deadline | the client, per call | the whole call, streams included |
-| Cancellation | the client leaving | the whole call |
-| Idle timeout | `server.idleTimeout` | a quiet public call |
-| Shutdown timeout | `server.shutdownTimeout`, `native.shutdownTimeout` | calls running at [shutdown](/guides/core-concepts/grpc/shutdown), per port |
+## Client deadlines
 
-## gRPC streaming deadline
-
-The client sets a deadline with `timeoutMs`. It covers the whole stream, not each message.
+Pass `timeoutMs` on the client. For streams, it covers the entire stream lifetime, not individual messages:
 
 ```typescript
 for await (const message of client.countDown({ from: 10 }, { timeoutMs: 5_000 })) {
@@ -24,13 +17,14 @@ for await (const message of client.countDown({ from: 10 }, { timeoutMs: 5_000 })
 }
 ```
 
-On the server, `rpc.signal` aborts at the deadline and `rpc.timeoutMs()` gives the milliseconds left (`undefined` without a deadline).
-
-## Honour the deadline in a handler
-
-A deadline ends the streams of a call: a read of a client stream rejects, and a streaming answer ends. Other work is not killed: a handler that ignores `rpc.signal` runs on, although the client has given up. Pass the signal to slow work, and check it before work worth skipping.
+On the server, `opts.rpc.signal` aborts at the deadline and `opts.rpc.timeoutMs()` returns milliseconds remaining (`undefined` without a deadline). ConnectRPC ends the call's streams automatically, but other async work runs on unless you pass `opts.rpc.signal`:
 
 ```typescript
+import { create } from '@bufbuild/protobuf';
+import type { HandlerContext } from '@connectrpc/connect';
+import { unary } from '@venizia/ignis';
+import { ReportResponseSchema, type ReportRequest } from './generated/reports/v1/reports_pb';
+
 @unary({ configs: { name: 'getReport' } })
 async getReport(opts: { request: ReportRequest; rpc: HandlerContext }) {
   const response = await fetch(this.reportUrl, { signal: opts.rpc.signal });
@@ -40,11 +34,11 @@ async getReport(opts: { request: ReportRequest; rpc: HandlerContext }) {
 }
 ```
 
-A handler that stops because of the signal answers `deadline_exceeded`.
+A handler that stops on an expired deadline answers `deadline_exceeded`.
 
 ## Client cancellation
 
-When a client cancels or disconnects, `rpc.signal` aborts, and a streaming generator is closed so its `finally` runs.
+When a caller cancels or disconnects, `opts.rpc.signal` aborts and streaming generators close so `finally` runs:
 
 ```typescript
 const abort = new AbortController();
@@ -55,31 +49,30 @@ abort.abort();
 
 ## Idle timeout
 
-The idle timeout closes a call during which nothing is sent or received for too long. It is `server.idleTimeout`, 10 seconds by default, on both ports.
+`server.idleTimeout` closes a call that stays silent too long. It defaults to **10 seconds** on both ports (Bun caps the application port at **255 seconds**; `{ value: 0, unit: DurationUnits.SECOND }` disables it).
 
-| Call | Idle timeout |
+| Call state | Idle timeout |
 |---|---|
-| passed `authenticate` or `authorize` | lifted: it may stay quiet as long as the handler needs |
-| refused, or still without credentials | kept |
-| public method (no `authenticate` strategy and no `authorize`) | kept |
+| Passed `authenticate` or `authorize` (including `Authentication.SKIP_AUTHENTICATION`) | Lifted while running |
+| Refused, authenticating, or public (no `authenticate` and no `authorize`) | Kept |
 
-A lifted call ends with the client's deadline, the client leaving, or the handler. Send a deadline from clients, and pass `rpc.signal` to slow work. After the call, the connection has the idle timeout again.
+> [!WARNING] Lifted calls have no server-side timeout
+> Once auth lifts the idle timeout, only the client's deadline, disconnect, or your handler ends the call. Always send `timeoutMs` from clients and forward `opts.rpc.signal` to slow work.
 
-A call whose `authenticate` was skipped with `Authentication.SKIP_AUTHENTICATION` counts as passed.
+On the application port, IGNIS restores `server.idleTimeout` on the HTTP/1.1 keep-alive socket when the call ends, so a slow client reading a large unary tail can still hit it. On the native port, each RPC runs on its own HTTP/2 stream that closes when the call ends.
 
-## Quiet public streams
+## Quiet public calls and streams
 
-Prefer `authenticate` for a long-lived stream. For a public one, raise `server.idleTimeout` far enough:
+Prefer `authenticate` for long-lived streams. For a quiet public unary call or public stream, raise `server.idleTimeout`:
 
-- native port: above the longest quiet gap
-- application port: at least 5, **and** more than 4 seconds above the longest quiet gap. See [Bun limits](/guides/core-concepts/grpc/bun-limits#quiet-server-streams-are-cut)
+- **Native port:** above the longest quiet gap.
+- **Application port:** at least 5 seconds **and** more than 4 seconds above the longest quiet gap ([Bun limits](/guides/core-concepts/grpc/bun-limits#quiet-server-streams-are-cut)).
 
 ```typescript
-config: { server: { idleTimeout: { value: 60, unit: DurationUnits.SECOND } } }   // public stream with gaps well under 56 s
+import { DurationUnits } from '@venizia/ignis-helpers';
+
+// application config: supports public streams with quiet gaps well under 56 s
+const server = { idleTimeout: { value: 60, unit: DurationUnits.SECOND } };
 ```
 
-A public unary method that computes silently longer than the timeout is cut as well.
-
-## Large answers to slow clients
-
-The connection gets its idle timeout back as the call ends. A client that stops reading a large unary answer for longer than that may lose its tail, as for a REST answer.
+For in-flight call timeouts during stop, see [gRPC graceful shutdown](/guides/core-concepts/grpc/shutdown).
