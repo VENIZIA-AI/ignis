@@ -1,30 +1,30 @@
 ---
 title: Static Asset Component - Security
-description: What the component leaves open by default and how to close it - entry auth, publicRead, the one-key policy, the commit token and its owner, the pending prefix and its lifecycle rule, served content and rate limiting.
+description: Default open surfaces of StaticAssetComponent and how to lock them down - entry auth, publicRead, direct-upload policies, pinned validation, pending prefix isolation, and served content headers.
 ---
 
 # Security
 
-A file route that anyone can call is a public file server. This page lists what is open when you declare nothing, then each control that closes it.
+What stays open when you add a `StaticAssetComponent` entry, and which controls close each gap? Leaving file routes unguarded turns your API into a public file server - like unlocking a warehouse door and hoping nobody walks in.
 
 ## What is open by default
 
 | Surface | Default | Close it with |
 |---|---|---|
-| Every built-in route | **open** to anyone | [`auth`](#authentication-and-authorization) on the entry |
-| `listObjects` under `publicRead` | **private** | nothing to do |
-| A commit token | commits only for its owner | [`resolvers.owner`](#the-owner-in-the-token), required |
-| Objects an upload leaves under the pending prefix | stay until you remove them | a [lifecycle rule](#clean-up-the-pending-prefix) |
-| A validated file on a bucket without versioning | pinned by ETag (an MD5 for a plain upload) | [bucket versioning](#the-pin-binds-the-token-to-the-content) |
+| Every built-in route | **Open** to anyone | [`auth`](#authentication-and-authorization) on the entry |
+| `listObjects` under `publicRead` | **Private** | No action needed |
+| Commit token | Commits only for its owner | [`resolvers.owner`](#the-owner-in-the-token) (required) |
+| Pending objects from direct upload | Remain until deleted | A bucket [lifecycle rule](#clean-up-the-pending-prefix) |
+| Validated file on an unversioned bucket | Pinned by ETag (MD5 for plain uploads) | [Bucket versioning](#the-pin-binds-the-token-to-the-content) |
 
-The entry serves one bucket and no route lists, creates or deletes buckets, so nothing about bucket management is exposed.
+Each entry serves one bucket. No route lists, creates, or deletes buckets, so bucket management is never exposed.
 
 ## Authentication and authorization
 
-Put `auth` on the entry and it applies to **every** built-in route, direct upload and validate included.
+Set `auth` on the entry to guard **every** built-in route, including direct-upload and validation routes.
 
 ```ts
-import { Authentication } from '@venizia/ignis';
+import { Authentication, AuthorizationActions } from '@venizia/ignis';
 import { DiskHelper } from '@venizia/ignis-helpers';
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 
@@ -35,158 +35,155 @@ export const options: TStaticAssetComponentOptions = {
     helper: new DiskHelper({ basePath: './app_data' }),
     auth: {
       authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-      authorize: { action: 'read', resource: 'document' },
+      authorize: { action: AuthorizationActions.READ, resource: 'document' },
     },
     serverUpload: { use: true },
     directUpload: { use: false },
     metaLink: { use: false },
     routes: {
-      deleteObject: { use: true, authorize: { action: 'delete', resource: 'document' } },
+      deleteObject: {
+        use: true,
+        authorize: { action: AuthorizationActions.DELETE, resource: 'document' },
+      },
       downloadObjectByName: { use: true, authenticate: { skip: true } },
     },
   },
 };
 ```
 
-- `auth.authenticate` is `{ strategies, mode }`; `auth.authorize` is one authorization spec or a list.
-- A route's own `authenticate` or `authorize` in `routes.<key>` **replaces** the entry's for that route, field by field.
-- `{ skip: true }` opens the route: `authenticate: { skip: true }` drops authentication and authorization for it, and `authorize: { skip: true }` drops authorization only.
-- Without `auth` a route has no authentication. The component never guesses a strategy.
-
-The resolution is the one the CRUD controller factory uses (`RouteConfigResolver.resolveAuthenticate` and `resolveAuthorize`), so a static-asset route and a CRUD route answer the same way. Register an authorization enforcer before you use a spec: a route that declares one with no enforcer registered is refused, unless the authorization option `defaultDecision` is `allow`.
+- `auth.authenticate` takes `{ strategies, mode }`; `auth.authorize` takes one authorization spec or a list.
+- A route's own `authenticate` or `authorize` in `routes.<key>` **replaces** the entry's value field by field.
+- `{ skip: true }` opens that route: `authenticate: { skip: true }` drops both authentication and authorization, while `authorize: { skip: true }` drops authorization only. Do not set `authenticate: { skip: true }` on direct-upload routes when relying on `auth` instead of `directUpload.authorize`.
+- Without `auth`, routes have no authentication. The component never guesses a strategy.
+- Register an authorization enforcer before using `authorize`: a route that declares a spec with no registered enforcer refuses requests unless the authorization component sets `defaultDecision` to `allow`.
 
 ### `publicRead`
 
-`auth.publicRead: { use: true }` leaves reading **one** object unauthenticated, so a browser can show an image without a token.
+`auth.publicRead: { use: true }` leaves reading a single object unauthenticated so browsers can render images without a token.
 
-| Route | With `publicRead` |
+| Route | With `publicRead: { use: true }` |
 |---|---|
-| `getObjectByName` | open |
-| `downloadObjectByName` | open |
-| `listObjects` | **still guarded**: listing a bucket is not reading an object |
-| every other route | still guarded |
+| `getObjectByName` | Open |
+| `downloadObjectByName` | Open |
+| `listObjects` | **Still guarded** (listing a bucket is not reading one object) |
+| All other routes | Still guarded |
 
-`publicRead` is a default. A route that sets its own `authenticate` or `authorize` keeps it.
+`publicRead` is a default. Any route that sets its own `authenticate` or `authorize` keeps its override.
 
 ## Direct upload
 
 ### One key per policy
 
-A POST policy signs the exact pending key (`pending/<keyPrefix><generated>/<name>`) and its form carries it. A browser cannot spend one policy on a second object, however long the policy lives. The final key appears in **no** policy, so content cannot be replaced after the commit - the property a presigned PUT cannot give you.
+A POST policy signs the exact pending key (`<pendingPrefix><keyPrefix><uuid>/<fileName>`) and includes it in `formData`. A client cannot reuse one policy for a second object, regardless of policy lifetime. Final keys never appear in any policy, so clients cannot overwrite committed objects.
 
 ### The commit token
 
-The token is an HMAC over `{ bucket, object, expiresAt, owner, metadata, stage, pin? }`, verified before any storage call. It is signed, not encrypted: the client can read it, so `metadata` holds no secrets. It has exactly two `.`-separated parts, and its key must sit under this entry's pending prefix and `keyPrefix`, in this entry's bucket. A caller cannot name an object it was never granted, and the route is not a name prober: a forged token fails without a round trip, so timing says nothing about what exists.
+The token is a Base64URL-encoded JSON payload plus an HMAC-SHA256 signature separated by `.` over `{ bucket, object, expiresAt, owner, metadata, stage, pin? }`. It is signed, not encrypted: clients can decode it, so `metadata` must hold no secrets.
+
+Verification runs before any storage call and checks that the object key sits under this entry's `pendingPrefix + keyPrefix` and `bucket`. A forged or wrong-scope token fails without a storage round trip, preventing name probing and timing leaks.
 
 | The token proves | The token does **not** prove |
 |---|---|
-| A policy was issued for this key, to this owner | that the holder may use direct upload |
-| The grant has not expired | that the content is safe, only that your check passed it |
-| Nobody edited the key, bucket, owner, metadata or pin | that the file is valid, unless it is a validated token |
-| A validated token: the content that was read is the content it commits | |
+| A policy was issued for this key to this owner | That the holder is still allowed to use direct upload |
+| The grant has not expired | That the bytes are safe (only that your check passed) |
+| Nobody modified the key, bucket, owner, metadata, or pin | That the file passed validation (unless `stage` is `'validated'`) |
+| When validated: the read content matches what commits | |
 
 ### The owner in the token
 
-`directUpload.resolvers.owner` is required. The policy route signs the caller into the token, and the commit and validate routes refuse any other caller as an invalid token - the same answer a forged token gets, so it reveals nothing. See [Who owns an upload](./direct-upload#who-owns-an-upload).
+`directUpload.resolvers.owner` is required. The policy route signs the resolved owner into the token; `upload-validate` and `upload-commit` reject any other caller with `400` `core.static_asset.invalid_commit_token`, the same response a forged token receives.
 
 ### A token commits once
 
-A POST policy stays valid until it expires, so a client can post to the pending key again after a commit. Commit refuses a destination that already holds an object with `409` `core.static_asset.upload_already_committed`, so the second post never overwrites the first commit. See [A commit is single-use](./direct-upload#a-commit-is-single-use).
+A POST policy remains valid until `expires.upload` passes, so a client can post to the pending key again after committing. `commit` checks whether the destination key already exists and rejects overwrites with `409` `core.static_asset.upload_already_committed`.
 
 ### `authorize` guards every direct-upload route
 
-`upload-policy`, `upload-validate` and `upload-commit` all call `directUpload.authorize` first, and answer `403` `core.static_asset.upload_not_authorized` on `false`. The option may be left out only when `auth` authenticates or authorizes; with neither, the entry refuses to start.
+`upload-policy`, `upload-validate`, and `upload-commit` call `directUpload.authorize` before anything else and return `403` `core.static_asset.upload_not_authorized` on `false`. You may omit `directUpload.authorize` only when `auth` authenticates or authorizes; otherwise startup throws.
 
-The route's JSON validator runs before `authorize`, so a malformed body answers `422` before an unauthorized caller gets `403`.
+The route's JSON schema validator runs before `authorize`, so malformed request bodies return `422` before unauthorized callers receive `403`.
 
 ### An unvalidated file never commits
 
-With a [`validation`](./direct-upload#validation) on, `commit` takes only the token `upload-validate` returned. The token the policy issued is refused with `422` `core.static_asset.upload_not_validated`, so skipping the validate route does not skip the check. `commit` never runs your handler: validate does, once.
+When `directUpload.validation` is on, `commit` accepts only the validated token returned by `upload-validate`. Passing the policy's issued token fails with `422` `core.static_asset.upload_not_validated`. `commit` never runs your validation handler.
 
 ### The pin binds the token to the content
 
-A check that passes and then a copy of whatever is there later leaves a gap: the uploader can overwrite the pending object in between. The validated token closes it. `validate` stats the object, pins what it finds, parses the file once through that pin, and signs the pin into the token it returns.
+Checking a pending object and copying whatever exists later leaves a TOCTOU gap where an uploader can swap the file between validation and commit. The validated token closes this gap: `validate` stats the object, builds a pin, reads the file through that pin, and signs the pin into the returned `commitToken`.
 
-- **What the pin is.** The exact version id when the bucket has real versions, else the ETag. It is chosen per object, from the stat: a version id of `null`, an empty one or none means no version, so the ETag pins.
-- **Where it is checked.** Every read through `file.stream()` and the copy `commit` makes are conditional on the pin. Other content, or no object, fails with `409` `core.static_asset.upload_changed`, and nothing is copied or removed.
-- **What it costs.** No extra object is created, and no second parse.
-- **Re-validating.** A token of either stage can be validated again. It pins whatever is there at that moment, then validates that.
+- **What the pin contains:** the exact `versionId` when the bucket returns a real version (not missing, empty, or `'null'`), otherwise the `etag`.
+- **Where the pin is checked:** every `file.stream()` read during validation and the server-side copy during `commit` send `versionId`/`sourceVersionId` or `ifMatch`. If the object changed or vanished, the call fails with `409` `core.static_asset.upload_changed` and copies nothing.
+- **Re-validating:** validating an issued or validated token pins whatever exists at that moment and runs the handler on it.
 
 > [!WARNING]
-> On a bucket **without versioning** the pin is the ETag, and for a plain upload the ETag is an MD5. A deliberately crafted collision, two different files with one MD5, is a theoretical bypass. If you use validation as a **malware gate**, enable bucket versioning: the pin is then an exact version, with no collision to craft.
+> On a bucket without versioning, the pin is the ETag (an MD5 hash for a plain single-part upload). A crafted MD5 collision is a theoretical bypass. If validation acts as a malware gate, enable bucket versioning so the pin binds to an exact version ID.
 
-With versioning on, overwritten and deleted pending objects stay as noncurrent versions. The bucket needs a lifecycle rule that expires noncurrent versions and delete markers under the pending prefix, beside the [expiry rule for the pending objects](#clean-up-the-pending-prefix).
+With bucket versioning enabled, overwritten or deleted pending objects remain as noncurrent versions. Add a bucket lifecycle rule that expires noncurrent versions and delete markers under `pendingPrefix` alongside the [pending expiry rule](#clean-up-the-pending-prefix).
 
 ### The pending prefix
 
-A direct upload lands in the pending prefix first, and moves to its final key at commit. The routes must never serve a pending object: it is unchecked, and the user may not have confirmed it. Two settings keep it out of reach, and the component checks both at start-up.
+Direct uploads land under `pendingPrefix` (default `pending/`) and move to their final key at commit. Routes must never serve unchecked pending objects. Two startup-enforced rules isolate them:
 
-- `keyPrefix` is **required** with `directUpload`. Every route refuses a key outside it, so the entry serves only what lives inside it.
-- `directUpload.pendingPrefix` (default `pending/`) must be **disjoint** from `keyPrefix`: neither starts with the other.
+- `keyPrefix` is **required** with `directUpload`. Every route rejects keys outside it.
+- `directUpload.pendingPrefix` must be **disjoint** from `keyPrefix`: neither may start with the other.
 
-With `keyPrefix: 'products/'` and `pendingPrefix: 'products/pending/'`, a pending object would sit inside the scope, and `getObjectByName`, `downloadObjectByName` and `listObjects` would serve it. The component refuses that entry. A `keyPrefix` such as `pending/imports/` collides with the default `pending/` the same way.
+For example, `keyPrefix: 'products/'` with `pendingPrefix: 'products/pending/'` fails startup because pending objects would sit inside the served scope. Likewise, `keyPrefix: 'pending/imports/'` collides with the default `pending/`.
 
-The check holds within one entry. A second entry on the same bucket whose `keyPrefix` covers another entry's `pendingPrefix` would serve that entry's pending objects, and the component cannot see across entries. Keep the `keyPrefix` and `pendingPrefix` of every entry on one bucket disjoint from each other.
+This check runs within a single entry. When multiple entries share one bucket, keep every entry's `keyPrefix` disjoint from every other entry's `pendingPrefix`.
 
-| Rule for `pendingPrefix` | Start-up error when broken |
+| `pendingPrefix` rule | Start-up error |
 |---|---|
-| Not empty and ends with `/` | `directUpload.pendingPrefix must be one or more valid key segments, each followed by a slash` |
-| Every part is a valid key segment (no `..`, no leading `.`, no shell characters) | the same error |
-| Does not start with `keyPrefix`, and `keyPrefix` does not start with it | `directUpload.pendingPrefix and keyPrefix must not contain one another` |
+| Non-empty, ends with `/`, every segment passes `isValidSegment()` | `directUpload.pendingPrefix must be one or more valid key segments, each followed by a slash` |
+| Neither `pendingPrefix` nor `keyPrefix` starts with the other | `directUpload.pendingPrefix and keyPrefix must not contain one another` |
 
-Each error is prefixed with the entry's name, and it lists the offending values.
-
-The pending key is `pendingPrefix` + `keyPrefix` + a generated folder + the file name, so the committed key lands inside the scope. A commit token that another entry signed with the same `secretKey` is refused: the commit checks its bucket and that its key starts with this entry's pending prefix and `keyPrefix`.
+Each error is prefixed with the entry's controller name and includes the offending values. A commit token signed by another entry with the same `secretKey` is still refused because `commit` verifies both `bucket` and `pendingPrefix + keyPrefix`.
 
 ## Served content
 
-The component decides the served type from the object **name**, never from the uploader or the storage:
+The component derives the response `Content-Type` from the object key name, never from the uploader or storage metadata:
 
-- A type is rendered inline only when it is in the allow list: common images, video, audio, `application/pdf`, `text/plain` and `text/csv`. Everything else is served as `application/octet-stream` with `Content-Disposition: attachment`.
-- `image/svg+xml` is not in the list: SVG carries script, and a renderable upload on the API origin is stored XSS.
-- Every object response carries `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`.
-- Of the storage's own metadata nothing is copied onto the response. `ETag` and `Last-Modified` come from the stat, and `If-None-Match` or `If-Modified-Since` answers `304` without reading the object.
-- `downloadObjectByName` always attaches.
-
-Switch `getObjectByName` off (`routes.getObjectByName: { use: false }`) to make every read an attachment.
+- Only types in `StaticAssetContentTypes.RENDERABLE` render inline: common images, video, audio, `application/pdf`, `text/plain`, and `text/csv` (full list in [Served content type](./api#served-content-type)). Everything else is served as `application/octet-stream` with `Content-Disposition: attachment`.
+- `image/svg+xml` is excluded because SVG executes script on the API origin (stored XSS).
+- Every streamed response includes `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`.
+- No storage metadata headers are copied to the response. `ETag` and `Last-Modified` come from `helper.getStat()`.
+- `downloadObjectByName` always sends `Content-Disposition: attachment`. Disable `getObjectByName` (`routes.getObjectByName: { use: false }`) to force all reads as attachments.
 
 ## Rate-limit `upload-policy`
 
-A policy is a write credential, so cap how often one caller can ask for it. A route override takes `middleware`, and it runs before the handler - before `authorize` too.
+A policy is a write credential. Attach rate-limit middleware to `routes.uploadPolicy` - route middleware runs before the handler and before `directUpload.authorize`.
 
 ```ts
-import type { MiddlewareHandler } from 'hono';
 import type { TStaticAssetRoutes } from '@venizia/ignis/static-asset';
+import type { MiddlewareHandler } from 'hono';
 
-export const buildRoutes = (opts: { rateLimit: MiddlewareHandler }): TStaticAssetRoutes => ({
-  uploadPolicy: { use: true, middleware: [opts.rateLimit] },
-});
+export const buildRoutes = (opts: { rateLimit: MiddlewareHandler }): TStaticAssetRoutes => {
+  return {
+    uploadPolicy: { use: true, middleware: [opts.rateLimit] },
+  };
+};
 ```
 
-Use your own rate-limit middleware, shared across instances if you run more than one.
+Share the rate-limit store across instances if you run more than one server process.
 
 ## Clean up the pending prefix
 
-Abandoned uploads, files a user replaced and objects whose commit never came all stay under the pending prefix. Put a lifecycle rule on that prefix in the bucket - for example, expire after one day. The rule must target the `pendingPrefix` you configured, which is `pending/` unless you changed it.
+Abandoned uploads, replaced files, and uncommitted objects stay under `pendingPrefix` (`pending/` by default). Configure a bucket lifecycle rule to expire objects under that prefix (for example, after one day).
 
-- Make the rule **longer** than `expires.commit` (`expires.upload` when that is unset), or an object can vanish under a token that is still good.
-- Keep `expires.upload` short. It is only the time to post in. Give users time to fix and confirm with `expires.commit`.
-- The rule never touches a final key: a committed object lives inside `keyPrefix`, which is disjoint from the pending prefix. That is also why the rule is safe to set on the whole prefix.
-- Entries that share a bucket can share `pendingPrefix`: each entry's pending files sit under its own `keyPrefix` inside it, and one rule collects them all.
-- A commit whose follow-up fails leaves an object at its final key. The [service example](./direct-upload#use-from-a-service) removes it.
+- Set the lifecycle rule **longer** than `expires.commit` (or `expires.upload` when `expires.commit` is unset) so objects do not expire while a commit token is still valid.
+- Keep `expires.upload` short (only the time to post bytes) and give users more time with `expires.commit`.
+- Because `keyPrefix` and `pendingPrefix` are disjoint, the rule never touches committed objects. Multiple entries on one bucket can share `pending/` and one lifecycle rule because each entry's pending keys nest under `<pendingPrefix><keyPrefix>`.
+- If your post-commit work fails after `commit` succeeds, remove the final object in your service (see [Use from a service](./direct-upload#use-from-a-service)).
 
-## A storage the browser cannot reach directly
+## Private storage endpoints
 
-`host` is inside every SigV4 signature, so the policy URL cannot be rewritten after it is signed. When your app talks to storage on an internal name, give the helper a public one too: `endpoint: { default: 'http://minio:9000', public: 'https://cdn.example.com' }`. See [Behind a private endpoint](./direct-upload#behind-a-private-endpoint).
+SigV4 includes `host` in the signature, so signed URLs cannot be rewritten after signing. When the server reaches S3 over an internal address, set both `endpoint.default` (internal) and `endpoint.public` (browser-reachable) on `BunS3Helper`.
 
 ## Scope a shared bucket
 
-`keyPrefix` confines an entry to one folder of a shared bucket. Every route refuses a key outside it as `404`, before any storage call, so a caller learns nothing about keys it does not own; `listObjects` lists only inside it; and a commit token another entry signed with the same `secretKey` cannot land outside it.
+`keyPrefix` confines an entry to one prefix of a shared bucket. Object routes return `404` for keys outside it before calling storage, `listObjects` narrows or returns `[]` without calling storage, and commit tokens from another entry using the same `secretKey` cannot cross into it.
 
-**Files:**
+## See also
 
-- [`packages/core-server/src/components/static-asset/controller/routes/options.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/controller/routes/options.ts) - the auth resolution
-- [`packages/core-server/src/components/static-asset/objects/key-scope.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/key-scope.ts) - `keyPrefix` and `pendingPrefix` rules
-- [`packages/kernel/src/controllers/factory/definition.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/factory/definition.ts) - `RouteConfigResolver`
-- [`packages/core-server/src/components/static-asset/commit/commit-token.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/commit/commit-token.ts) - the token
-- [`packages/core-server/src/components/static-asset/commit/pinned-file.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/commit/pinned-file.ts) - the pin and the pinned read
+- [Configuration reference](./api) - every option, route, and header
+- [Error reference](./errors) - catalogued error codes and start-up refusals
+- [Direct upload](./direct-upload) - end-to-end flow, validation, and service usage
