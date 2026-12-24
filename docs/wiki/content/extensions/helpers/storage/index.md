@@ -1,177 +1,139 @@
 ---
 title: Storage
-description: A unified file storage interface with interchangeable S3-compatible, filesystem, and in-memory backends
+description: One file-storage contract across S3-compatible object storage and the local filesystem, plus a typed in-memory key-value cache.
 difficulty: intermediate
 ---
 
 # Storage
 
-Storage gives you one file-storage interface with interchangeable backends for S3-compatible object storage, the local filesystem, and in-memory key-value caching.
+Moving an app from local disk in development to object storage in production usually means rewriting every upload, download, and delete call. **Can your services speak one storage contract and swap backends at construction?**
 
-## In one example
+Treat `IStorageHelper` like a standard shipping label: whether a parcel lands on a local shelf (`DiskHelper`) or ships to an S3-compatible warehouse (`BunS3Helper`), every call uses the same nested references (`bucket: { name }`, `object: { key }`). Without one shared contract, changing backends forces you to rewrite path validation, stream handling, and error branches across every service.
 
-`DiskHelper` needs no external server, so it's the fastest way to see the shape of the API. Create a bucket, upload a file, get a link back.
+This module also ships `MemoryStorageHelper`, a standalone typed in-memory key-value cache. It has no buckets or files and does not implement `IStorageHelper`.
+
+## Quick start
+
+`DiskHelper` needs no external server. Create a bucket, upload a buffer, stream it back, and clean up:
 
 ```typescript
 import { DiskHelper } from '@venizia/ignis-helpers';
 
 const storage = new DiskHelper({ basePath: './app_data/storage' });
+const bucket = { name: 'uploads' };
 
-await storage.createBucket({ bucket: { name: 'uploads' } });
+if (!(await storage.hasBucket({ bucket }))) {
+  await storage.createBucket({ bucket });
+}
 
-const [result] = await storage.upload({
-  bucket: { name: 'uploads' },
+const payload = Buffer.from('Quarterly summary');
+const uploaded = await storage.upload({
+  bucket,
   files: [
     {
-      originalName: 'report.pdf',
-      mimetype: 'application/pdf',
-      buffer: fileBuffer,
-      size: fileBuffer.length,
+      originalName: 'report.txt',
+      mimetype: 'text/plain',
+      buffer: payload,
+      size: payload.length,
     },
   ],
 });
 
-console.log(result);
-// {
-//   bucket: { name: 'uploads' },
-//   object: { key: 'report.pdf', size: 12345, contentType: 'application/pdf' },
-//   link: '/static-resources/uploads/report.pdf',
-// }
+if (uploaded[0]) {
+  const stream = await storage.getObjectStream({ bucket, object: uploaded[0].object });
+  await new Response(stream).text();
+
+  await storage.removeObject({ bucket, object: uploaded[0].object });
+}
 ```
 
-Every public method takes one options object with nested refs: a bucket is `{ name }`, an object is `{ key }`.
+Defaults to watch before pasting:
 
-`BunS3Helper` and `DiskHelper` accept the same `upload()` call - swap the constructor, keep everything else unchanged.
+- **No upload size limit.** `upload()` checks only that `size >= 0` (`0` is allowed). Cap request and file sizes in your HTTP route before buffering into memory.
+- **No automatic bucket creation.** `upload()` throws if the bucket is missing. On `DiskHelper`, two concurrent `hasBucket()` then `createBucket()` calls can both succeed because `mkdir` runs with `{ recursive: true }`; provision buckets at startup rather than per request.
+- **Raw filenames become keys by default.** Without `normalizeNameFn`, `originalName` becomes the object key (lowercased, spaces turned into `_`) and must pass strict segment validation. Pass `normalizeNameFn` to generate safe keys and keep `originalName` as metadata only.
+- **`BunS3Helper` checks names only in `upload`, `writeStream` (the key only) and the bucket operations.** Reads, stat, list, copy, delete, presign and tags do not. Before you pass on a key or bucket name that came from a caller, call `storage.isValidObjectKey({ object })` and `storage.isValidBucketName({ bucket })`. `DiskHelper` always checks.
+- **No access control or overwrite lock.** Storage helpers do not authenticate callers, isolate tenants, or prevent overwriting an existing key. Enforce authorization and tenant prefixes in your service layer, and use `ifMatch`/`versionId` for conditional reads and `ifMatch`/`sourceVersionId` for conditional copies on `BunS3Helper`.
 
-## How it works
+## Pick a backend
 
-- **`BaseStorageHelper` owns the shared logic.** It's an abstract class implementing `IStorageHelper`: name/path validation, MIME type detection, and the `upload()` orchestration itself. Each backend only supplies two protected hooks: `defaultLinkPrefix` and `writeObject()`.
-- **Everything else is per-backend.** `hasBucket`, `getBuckets`, `createBucket`, `getObject`, `getStat`, `removeObject`, `listObjects`, and the rest of `IStorageHelper` are implemented independently per backend. A filesystem `stat()` and an S3 `stat()` share nothing beyond the return shape.
-- **The object-storage backends are interchangeable.** Write services against `IStorageHelper`, not a concrete class, and swap backends by construction only.
-- **`MemoryStorageHelper` is unrelated.** It's a standalone generic key-value store for in-process caching, extending `BaseHelper` directly - no bucket or file concept.
-- **Every write path is validated first.** Every key and every `folderPath` runs through the path rule `isValidObjectKey()` enforces, before anything touches the filesystem or object store.
-- **The original file name is checked by what it becomes.** Without `normalizeNameFn` it is the key, so it must pass `isValidSegment()`. With one, it is only metadata: `Báo cáo [Q3] & tổng hợp #1!.xlsx` is accepted, and only control characters, an empty name or more than 255 characters are refused.
-- **Validation blocks four kinds of bad input:** path traversal (`../`), shell-injection characters, hidden files, and folder nesting beyond `maxFolderDepth` (default `2`).
-- **A log line never carries a caller's key raw.** A rejected key, segment, bucket name or original name is written through `Echo.safe()`: quoted, with line breaks, escape sequences, bidirectional overrides and invisible characters shown as `\uXXXX` escapes. The names in a thrown error's message go through `Echo.text()`, escaped but not quoted. A key chosen by the caller cannot forge a second line in the server log.
-- **A custom `normalizeNameFn` doesn't get a free pass.** Its output runs through the same check, so a traversal payload smuggled back from application code is rejected too.
-- **The S3 backend stays optional.** `BunS3Helper` lives behind a separate sub-path export, so an app that only needs `DiskHelper` or `MemoryStorageHelper` never requires the Bun runtime.
-
-**Backends**
-
-| Backend | Storage | Mechanism | Import |
+| Backend | Stores | Runtime / transport | Import |
 |---|---|---|---|
-| `BunS3Helper` | S3-compatible object storage | Bun's native `S3Client` (Bun runtime only) | `@venizia/ignis-helpers/bun-s3` |
-| `DiskHelper` | Local filesystem, one directory per bucket | Node `fs`/`fs/promises` | `@venizia/ignis-helpers` |
-| `MemoryStorageHelper` | In-process key-value cache | A `Map` | `@venizia/ignis-helpers` |
+| `BunS3Helper` | S3-compatible object storage (AWS S3, R2, Spaces, MinIO) | Bun runtime only (`>= 1.5`), native `S3Client` + SigV4 | `@venizia/ignis-helpers/bun-s3` |
+| `DiskHelper` | Local filesystem, one directory per bucket | Node `fs` / `fs/promises` | `@venizia/ignis-helpers` |
+| `MemoryStorageHelper` | Process-local key-value cache (not `IStorageHelper`) | `Map` | `@venizia/ignis-helpers` |
 
-> [!NOTE]
-> `BunS3Helper` reaches a MinIO server over the same S3 API: set `endpoint.default` to the MinIO address and keep `virtualHostedStyle` at `false`. It also adds presigned URLs, object tagging and byte ranges.
+Type services against `IStorageHelper` rather than a concrete class. To branch on backend capabilities at runtime, check `storage.storageType` (`StorageTypes.DISK` or `StorageTypes.BUN_S3`) instead of `instanceof`.
 
 ## Common tasks
 
-### Choose and construct a backend
+### Connect to S3-compatible storage
+
+`BunS3Helper` lives on a separate sub-path export so apps using only `DiskHelper` or `MemoryStorageHelper` do not require Bun's S3 client. Read credentials through `AppEnvs.getRequired` (which reads `APP_ENV_`-prefixed variables by default):
 
 ```typescript
-import { AppEnvs, DiskHelper } from '@venizia/ignis-helpers';
+import { AppEnvs } from '@venizia/ignis-helpers';
 import { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 
-const disk = new DiskHelper({ basePath: './app_data/storage' });
-
-// Any S3-compatible endpoint: AWS, Cloudflare R2, DigitalOcean Spaces, MinIO.
-const s3 = new BunS3Helper({
-  endpoint: { default: 'http://localhost:9000' },
-  accessKey: AppEnvs.get('APP_ENV_S3_ACCESS_KEY'),
-  secretKey: AppEnvs.get('APP_ENV_S3_SECRET_KEY'),
-  region: 'us-east-1',
+const storage = new BunS3Helper({
+  endpoint: {
+    default: AppEnvs.getRequired('APP_ENV_S3_INTERNAL_ENDPOINT'),
+    public: AppEnvs.get('APP_ENV_S3_PUBLIC_ENDPOINT'),
+  },
+  accessKey: AppEnvs.getRequired('APP_ENV_S3_ACCESS_KEY'),
+  secretKey: AppEnvs.getRequired('APP_ENV_S3_SECRET_KEY'),
+  region: AppEnvs.get('APP_ENV_S3_REGION', { defaultValue: 'us-east-1' }),
 });
 ```
 
-### Upload with a folder path
+Keep `virtualHostedStyle` at its default (`false`) for MinIO and R2; set `virtualHostedStyle: true` for AWS S3. Set `endpoint.public` whenever this process talks to S3 over an internal host and hands presigned URLs or POST policies to browsers (`host` is signed in SigV4 and cannot be rewritten later).
 
-When `folderPath` is set, the default normalization creates a subdirectory-based object name.
+### Write storage-agnostic services with folder paths
 
-```typescript
-const [result] = await storage.upload({
-  bucket: { name: 'uploads' },
-  files: [
-    {
-      originalName: 'avatar.png',
-      mimetype: 'image/png',
-      buffer: avatarBuffer,
-      size: avatarBuffer.length,
-      folderPath: 'users',
-    },
-  ],
-});
-// result.object.key: 'users/avatar.png'
-```
-
-### Download a file
-
-`getObject()` returns a `Readable` stream on every backend, so piping to a response or a write stream works identically.
+Depend on `IStorageHelper` so backends swap at construction. Pass `folderPath` and `normalizeNameFn` so `originalName` can keep spaces or punctuation as metadata while the stored key stays safe:
 
 ```typescript
-const fileStream = await storage.getObject({
-  bucket: { name: 'uploads' },
-  object: { key: 'report.pdf' },
-});
-fileStream.pipe(response);
-```
+import { BaseStorageHelper, type IStorageHelper, type IUploadFile } from '@venizia/ignis-helpers';
 
-`getObjectStream()` returns a web `ReadableStream` instead, which is what a `Response` body wants. It also takes an optional `range`.
-
-### List and delete objects
-
-```typescript
-const objects = await storage.listObjects({ bucket: { name: 'uploads' }, useRecursive: true });
-
-await storage.removeObjects({
-  bucket: { name: 'uploads' },
-  objects: objects.map(object => ({ key: object.name! })),
-});
-```
-
-### Write storage-agnostic services
-
-Depend on `IStorageHelper`, not a concrete class, so backends swap without touching service code.
-
-```typescript
-import type { IBucketRef, IStorageHelper, IUploadFile } from '@venizia/ignis-helpers';
-
-class FileService {
+class DocumentService {
   constructor(private storage: IStorageHelper) {}
 
-  uploadFile(opts: { bucket: IBucketRef; file: IUploadFile }) {
-    const { bucket, file } = opts;
-    return this.storage.upload({ bucket, files: [file] });
+  uploadInvoice(opts: { tenantId: string; file: IUploadFile }) {
+    const { tenantId, file } = opts;
+
+    return this.storage.upload({
+      bucket: { name: 'documents' },
+      files: [{ ...file, folderPath: `${tenantId}/invoices` }],
+      normalizeNameFn: ({ file: naming }) => {
+        const safeName = naming.originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
+
+        return BaseStorageHelper.normalizeObjectName({
+          file: { originalName: safeName, folderPath: naming.folderPath },
+        });
+      },
+    });
   }
 }
 ```
 
-### Cache values in-memory
+Both `folderPath` and the key returned by `normalizeNameFn` are validated before any file is written (default nesting depth is `2` folders; raise `maxFolderDepth` or `maxKeyDepth` when deeper trees are intentional). Use `getObjectStream()` for web `Response` bodies or byte ranges, `getObject()` for Node `Writable` pipes, and `writeStream()` for large uploads without buffering in memory (on `BunS3Helper`; `DiskHelper` buffers in memory).
 
-`MemoryStorageHelper` is a separate, generic key-value store - not a bucket-based backend. The value type comes from the key, so you never pass a type argument at the call site.
+### Cache typed values in memory
+
+`MemoryStorageHelper` binds each key to its value type on the class parameter, so `get()` needs no type argument:
 
 ```typescript
 import { MemoryStorageHelper } from '@venizia/ignis-helpers';
 
-const cache = MemoryStorageHelper.newInstance<{ counter: number }>();
-cache.set('counter', 1);
-cache.get('counter'); // 1, typed number | undefined
-cache.unset('counter'); // true - it was bound
+const cache = MemoryStorageHelper.newInstance<{ retries: number; region: string }>();
+
+cache.set('retries', 3);
+const retries = cache.get('retries'); // number | undefined
+const wasRemoved = cache.unset('retries'); // true
 ```
 
 ## See also
 
-- [Full reference](./api) - every class, method signature, validation rule, and error message
+- [Storage Reference](./api) - constructors, validation rules, presign and tagging, backend matrix, and errors
 - [Static Asset Component](/extensions/components/static-asset/) - serving stored files over HTTP
-- [Request](/references/utilities/request) - `Multipart.read` for file uploads
-- [Helpers Index](../index) - all available helpers
-- [Queue Helper](../queue/) - message queue processing
-
-**Files:**
-
-- [`packages/helpers/src/modules/storage/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base.ts) - `BaseStorageHelper`
-- [`packages/helpers/src/modules/storage/bun-s3/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/helper.ts) - `BunS3Helper`
-- [`packages/helpers/src/modules/storage/disk/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/disk/helper.ts) - `DiskHelper`
-- [`packages/helpers/src/modules/storage/in-memory/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/in-memory/helper.ts) - `MemoryStorageHelper`
+- [Request Utility](/references/utilities/request) - reading multipart file uploads before calling `upload()`
