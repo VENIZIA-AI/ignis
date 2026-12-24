@@ -55,6 +55,10 @@ LIMIT 20
 - **Multiple `where` keys form an implicit `AND`.** A dot-notation key (`'metadata.path'`) targets a JSON or JSONB column instead of a top-level column and supports the same filter operators on PostgreSQL and SQLite, except the array operators, which do not work on a JSON path (see [Quick Reference](./quick-reference)).
 - **A model's `settings.query.filter` merges into every query for that model.** See [Default filter](#default-filter) below.
 
+> [!WARNING] A key whose value is undefined is dropped
+> `updateBy` and `deleteBy` with `where: { status, ownerId: undefined }` write every owner's rows with that status, also when the key sits inside `and`. Only a `where` that ends up wholly empty is refused. Check each value before the call.
+> `{ eq: undefined }`, an `undefined` item in `inq`, and an `or` clause holding only an `undefined` key match nothing.
+
 | Filter property | SQL equivalent | Purpose |
 |---|---|---|
 | `where` | `WHERE` | Filter rows by conditions |
