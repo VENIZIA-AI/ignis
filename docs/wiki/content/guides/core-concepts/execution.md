@@ -14,7 +14,7 @@ import { Execution, ExecutionModes } from '@venizia/ignis';
 // one tenant's work
 await Execution.run({
   mode: ExecutionModes.SCOPED,
-  values: { tenantId: job.data.tenantId },
+  values: { tenantId: jobData.tenantId },
   task: () => {
     return this.invoiceService.close();
   },
@@ -30,23 +30,23 @@ await Execution.run({
 });
 ```
 
-You need no `AsyncLocalStorage` of your own for identity. A runnable version is in the [SQLite quickstart](https://github.com/VENIZIA-AI/ignis/blob/main/examples/sqlite-quickstart/src/services/task.service.ts).
+You need no `AsyncLocalStorage` of your own for identity.
 
 ## What a frame is
 
-```typescript
-const frame = Execution.current(); // undefined outside every frame
-```
+Read the active frame with `Execution.current()` (returns `undefined` outside every frame). Pass these options to `Execution.run`:
 
-| Field | Default | Meaning |
-| --- | --- | --- |
-| `mode` | required | `ExecutionModes.SCOPED` sees rows by its scope; `ExecutionModes.SYSTEM` sees every row |
-| `userId` | `undefined` (or inherited) | Who the work is done for. A request frame names none: audit columns read the request's user |
-| `values` | `{}` (or inherited) | Your own keys, such as the tenant. Deeply frozen copy of arrays and plain objects (class instances are kept as-is) |
-| `reason` | required for `SYSTEM` | Why a system frame sees everything. Forbidden for `SCOPED` |
-| `request` | `undefined` (or inherited) | The web request, when there is one. Read it with `useRequestContext()` |
+| Option / Field | Default | Applies to | Meaning |
+| --- | --- | --- | --- |
+| `mode` | required | Both | `ExecutionModes.SCOPED` sees rows by its scope; `ExecutionModes.SYSTEM` sees every row |
+| `task` | required | Both | Function executed inside the new frame |
+| `userId` | inherited (`undefined` on a root/request frame) | Both | `string \| number \| bigint` user identifier. Request frames leave it unset so audit columns read the authenticated request user |
+| `values` | inherited (`{}` on a root frame) | `SCOPED` only | Partial `IExecutionValues`, merged key by key with parent. Deeply frozen copy of arrays and plain objects (class instances kept as-is) |
+| `isRoot` | `false` | `SCOPED` only | Starts from nothing: inherits no request, user, or values |
+| `reason` | required | `SYSTEM` only | Fixed non-blank sentence naming the work, written to logs. Forbidden for `SCOPED` |
+| `request` (frame field) | inherited | Read-only | The web request, when present. Read it with `useRequestContext()` |
 
-Declare your keys once via module augmentation:
+Declare your `values` keys once via module augmentation:
 
 ```typescript
 declare module '@venizia/ignis' {
@@ -56,18 +56,8 @@ declare module '@venizia/ignis' {
 }
 ```
 
-`values` and `userId` are claims your server code makes. A scoped run that names another tenant reads that tenant, with no log. Never copy them from a request (body, query, header, path) without checking them against the caller.
-
-### `Execution.run` Options
-
-| Option | Default | Applies to | Meaning |
-| --- | --- | --- | --- |
-| `mode` | required | Both | `ExecutionModes.SCOPED` or `ExecutionModes.SYSTEM` |
-| `task` | required | Both | Function executed inside the new frame |
-| `userId` | inherited | Both | `string \| number \| bigint` user identifier |
-| `values` | inherited | `SCOPED` only | Partial `IExecutionValues`, merged key by key with parent |
-| `isRoot` | `false` | `SCOPED` only | Starts from nothing: inherits no request, user, or values |
-| `reason` | required | `SYSTEM` only | Fixed non-blank sentence naming the work, written to logs |
+> [!WARNING] Never copy frame values from an untrusted request
+> `values` and `userId` are claims your server code makes. A scoped run that names another tenant reads that tenant with no log. Never copy them from a request (body, query, header, path) without checking them against the caller.
 
 ## Nested runs
 
@@ -92,33 +82,23 @@ await Execution.run({
 
 | Rule | Meaning |
 | --- | --- |
-| Mode | Comes from that call alone. Rights are never inherited |
-| Request, user, values | Inherited by a nested frame. `values` merge key by key |
-| `isRoot: true` | A scoped frame that inherits nothing |
-| A system run inside a scoped frame with `values` | Sees every row. Logged as a warning, once per reason |
-| A promise still running after `run` returns | Keeps its frame, system rights included |
+| Mode | Comes from that call alone; rights are never inherited |
+| Request, user, values | Inherited by a nested frame; `values` merge key by key |
+| `isRoot: true` | Scoped frame that inherits nothing |
+| System run inside a scoped frame with `values` | Sees every row; logged as a warning once per reason |
+| Promise still running after `run` returns | Keeps its frame, system rights included |
 
-Do not wrap the whole boot in a system run: a listener or a timer your code starts inside it can stay system. Wrap only the reads that need it.
+Do not wrap the whole boot in a system run: a listener or timer started inside it can stay system. Wrap only the reads that need it.
 
 ## What `run` returns
 
-`Execution.run` returns what its `task` returns: the value of a synchronous task, or the promise of an async one. A synchronous throw of the task is thrown at the call, not turned into a rejection. `await Execution.run(...)` works for both.
+`Execution.run` returns what `task` returns: a value for a sync task or a promise for an async one. A synchronous throw escapes at the call rather than becoming a rejected promise.
 
-```typescript
-const iterator = Execution.run({
-  mode: ExecutionModes.SCOPED,
-  values: { toolCallId },
-  task: () => {
-    return stream[Symbol.asyncIterator]();
-  },
-});
-```
-
-A promise or an async iterator the task returns keeps the frame for the work it starts, as `AsyncLocalStorage.run` does. A later call on the iterator (`next`, `return`, `throw`) is made outside the frame unless you wrap it in `run` again with the same options. `run` needs a runner: without one it throws `[Execution] no runner | call ExecutionRunner.install()` at the call, also for an async task. A test that boots no application calls `ExecutionTestHarness.install()`, see [Tests that do not boot an application](#tests-that-do-not-boot-an-application).
+A returned promise or async iterator keeps the frame for the work it starts, like `AsyncLocalStorage.run`. Later `.next()`, `.return()`, or `.throw()` calls on an async iterator run outside the frame unless wrapped in `Execution.run` again. Without an installed runner, `run` throws `[Execution] no runner | call ExecutionRunner.install()` immediately (even for async tasks).
 
 ## Web requests
 
-A server application (`BaseApplication`) opens a scoped frame for every request. You write no code for it:
+A server application (`BaseApplication`) opens a scoped frame for every request automatically:
 
 ```typescript
 import { useRequestContext } from '@venizia/ignis';
@@ -126,48 +106,37 @@ import { useRequestContext } from '@venizia/ignis';
 const request = useRequestContext(); // the request of the current frame
 ```
 
-The user is not copied into the frame. It is read from the request when needed, so authentication that runs after the frame opens is still seen.
+The user is read from the request on demand, so authentication middleware running after the frame opens is still visible.
 
-A request sent straight to `getRootRouter()`, as a test does, gets its frame too. It skips the server's middleware, such as what `setupMiddlewares()` adds. A request through the server opens one frame: a middleware that runs the rest of the request in `Execution.run` keeps its `values`. An `isRoot` run drops the request, so the root router opens a new request frame there, without those `values`.
+A request sent straight to `getRootRouter()` (as in tests) gets a frame too, though it skips server middlewares added by `setupMiddlewares()`. A request through the server opens one frame: a middleware that wraps the rest of the request in `Execution.run` keeps its `values`, whereas an `isRoot` run drops the request and causes the root router to open a fresh request frame without those `values`.
 
 ## Jobs, consumers and ticks
 
-A queue job, a cron tick, and a Kafka or MQTT message start a root frame: scoped, with no user and no values. They never run with the rights of the code that registered them. Name who the work is for:
-
-```typescript
-await Execution.run({
-  mode: ExecutionModes.SCOPED,
-  values: { tenantId: message.tenantId },
-  task: () => {
-    return this.invoiceService.close();
-  },
-});
-```
-
-A scoped model reads nothing in a frame that names nobody.
+A queue job, cron tick, or Kafka/MQTT message starts a root frame: scoped, with no user and no values. It never inherits the rights of the code that registered it. Open a scoped run (as in the opening example) to name who the work is for; a scoped model reads nothing in a frame that names nobody.
 
 | Work | Frame it starts in |
 | --- | --- |
 | Web request, gRPC call | Scoped, with the request |
 | Queue job, cron tick, Kafka or MQTT message, Socket.IO, TCP, UDP or worker-thread event, secrets rotation | Root: nothing of whoever started the listener |
 | Websocket event | Root, with the client's user once known |
-| Event bus handler | The publisher's request, user and values; never system |
-| Sequential queue element | The user and values at enqueue; no request, never system |
+| Event bus handler | Publisher's request, user, and values; never system |
+| Sequential queue element | User and values at enqueue; no request, never system |
 
 ### Carry identity through a BullMQ job
 
-A job carries no identity by itself. Opt in with the `metadata` option: the producer stamps every job it adds, and the worker reads the stamp as `context.metadata`.
+A job carries no identity by itself. Opt in with `metadata`: the producer stamps every job, and the worker reads the stamp as `context.metadata`. Parse untrusted job payloads with Zod before passing values into a frame or repository:
 
 ```typescript
+import type { InvoiceService } from '#src/services/invoice.service';
 import type { IRedisHelper } from '@venizia/ignis';
 import { Execution, ExecutionModes, ExecutionRunner } from '@venizia/ignis';
 import { BullQueueRoles } from '@venizia/ignis-helpers';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
-import type { InvoiceService } from '#src/services/invoice.service';
+import { z } from 'zod';
 
-interface IInvoiceJob {
-  tenantId: string;
-}
+const InvoiceJobSchema = z.object({
+  tenantId: z.string().min(1),
+});
 
 interface IJobIdentity {
   userId?: string;
@@ -175,7 +144,7 @@ interface IJobIdentity {
 
 export class InvoiceQueue {
   static producer(opts: { redisConnection: IRedisHelper }) {
-    return new BullMQHelper<IInvoiceJob, void, IJobIdentity>({
+    return new BullMQHelper<unknown, void, IJobIdentity>({
       queueName: 'invoices',
       identifier: 'invoice-producer',
       role: BullQueueRoles.QUEUE,
@@ -189,15 +158,17 @@ export class InvoiceQueue {
   }
 
   static worker(opts: { redisConnection: IRedisHelper; invoiceService: InvoiceService }) {
-    return new BullMQHelper<IInvoiceJob, void, IJobIdentity>({
+    return new BullMQHelper<unknown, void, IJobIdentity>({
       queueName: 'invoices',
       identifier: 'invoice-worker',
       role: BullQueueRoles.WORKER,
       redisConnection: opts.redisConnection,
       onWorkerData: (job, { metadata }) => {
+        const payload = InvoiceJobSchema.parse(job.data);
+
         return Execution.run({
           mode: ExecutionModes.SCOPED,
-          values: { tenantId: job.data.tenantId },
+          values: { tenantId: payload.tenantId },
           userId: metadata?.userId,
           task: () => {
             return opts.invoiceService.close();
@@ -209,47 +180,35 @@ export class InvoiceQueue {
 }
 ```
 
-- `ExecutionRunner.capture()` returns the current user (the request's included) and the `values`.
-- The stamp is stored in Redis and returned unvalidated. Anyone who writes to your Redis can forge it, and the job data too.
-- Never read a mode from a job. A job that needs every row opens its own system run with its own `reason`.
+- `ExecutionRunner.capture()` returns the current user (the request's included) and `values`.
+- The stamp is stored in Redis and returned unvalidated: anyone who can write to Redis can forge both the stamp and job data.
+- Never read a mode from a job. A job that needs every row opens its own `SYSTEM` run with its own `reason`.
 - A `bigint` user id does not serialize to JSON: send it as text.
 
 ## System runs
 
-```typescript
-await Execution.run({
-  mode: ExecutionModes.SYSTEM,
-  reason: 'draft order reaper',
-  task: () => {
-    return this.orderService.reapDrafts();
-  },
-});
-```
+- `reason` is required: a missing one does not compile and a blank one throws. Write a fixed sentence naming the work.
+- A system frame lifts a model's `access` without calling `resolve`. Writes go in as given: `write.mode: 'assign'` fills nothing.
+- `userId` is optional; without it, the frame inherits the surrounding one.
 
-- `reason` is required. A missing one does not compile; a blank one throws. Write a fixed sentence that names the work.
-- A system frame lifts a model's `access` without calling `resolve`. A write goes in as given: `write.mode: 'assign'` fills nothing.
-- `userId` is optional; without it, the frame inherits the one around it.
-
-Every system run is logged:
+Every system run is logged (each warning stops after 100 distinct keys):
 
 | Event | Level |
 | --- | --- |
 | System run with no request | `debug` |
 | System run inside a request | `info`, with the request id |
 | System run opened inside a scoped frame with `values` | `warn`, once per reason |
-| A hand-off that drops system rights | `warn`, once per queue or event name |
-| A root frame opened inside a frame with a request or a user | `warn`, once per route |
-
-Each warning stops after 100 different keys.
+| Hand-off that drops system rights | `warn`, once per queue or event name |
+| Root frame opened inside a frame with a request or user | `warn`, once per route |
 
 ## Row access: resolve and scope
 
-A model's [`access.resolve`](/guides/core-concepts/persistent/model-settings#_4-access) receives the current frame as `scope`. The framework hands the frame over as it is: **your `resolve` must let `values` narrow what a request's user sees, never replace it.**
+A model's [`access.resolve`](/guides/core-concepts/persistent/model-settings#_4-access) receives the current frame as `scope`. **Your `resolve` must let `values` narrow what a request's user sees, never replace it.**
 
 ```typescript
+import { currentUserTenantIds } from '#src/utilities/tenant';
 import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { currentUserTenantIds } from '#src/utilities/tenant';
 import { invoiceTable } from './invoice.table';
 
 declare module '@venizia/ignis' {
@@ -285,68 +244,43 @@ export class Invoice extends ModelFactory.defineEntity({ table: invoiceTable }) 
 | Frame | What reaches the model |
 | --- | --- |
 | System | Every row; `resolve` is not called |
-| Scoped | What `resolve` returns for the operation and the frame |
-| None | `resolve` gets `scope: undefined`. Return `null` when you cannot tell who is asking |
+| Scoped | What `resolve` returns for the operation and frame |
+| None | `resolve` gets `scope: undefined`; return `null` when you cannot tell who is asking |
 
-With no resolved scope and the default `onMissing: 'deny'`, a read finds nothing and a write throws `403`.
-
-A root run drops the request, and with it the user your `resolve` narrows by. A request user of tenant A who reaches a root run naming tenant B reads B.
+With no resolved scope and the default `onMissing: 'deny'`, a read finds nothing and a write throws `403`. A root run drops the request and its user: a request user of tenant A who reaches a root run naming tenant B reads B.
 
 ## Audit user
 
-The audit columns (`createdBy`, `modifiedBy`) take the frame's `userId`, else the user that authentication put on the request:
+Audit columns (`createdBy`, `modifiedBy`) take the frame's `userId`, else the authenticated request user. A root frame has no user until you pass `userId`, so an audit column with `allowAnonymous: false` refuses the write.
 
-```typescript
-await Execution.run({
-  mode: ExecutionModes.SYSTEM,
-  reason: 'price import',
-  userId: importerId,
-  task: () => {
-    return this.priceService.importAll();
-  },
-});
-```
-
-A root frame has no user until you name one. An audit column with `allowAnonymous: false` then refuses the write.
-The user must fit the column: a text column stores a number user as its text, and a number column takes a whole number, written as one or as decimal text. Anything else is refused.
+The user must fit the column: a text column stores a number user as text, and a number column takes a whole number (numeric or decimal text). Anything else is refused.
 
 ## Hand-offs
 
-The event bus and `SequentialQueueHelper` run work later, for whoever handed it on. System rights never travel:
-
-```typescript
-import { Execution, ExecutionModes } from '@venizia/ignis';
-import { SequentialQueueHelper } from '@venizia/ignis-helpers';
-
-const queue = new SequentialQueueHelper<{ invoiceId: string }>({
-  identifier: 'invoice-mails',
-  onMessage: ({ queueElement }) => {
-    // scoped: the user and values at enqueue; no request
-    return this.invoiceService.send({ invoiceId: queueElement.payload.invoiceId });
-  },
-});
-
-await Execution.run({
-  mode: ExecutionModes.SCOPED,
-  values: { tenantId: 'tenant-a' },
-  task: () => {
-    return queue.enqueue({ invoiceId: 'invoice-1' });
-  },
-});
-```
+The event bus and `SequentialQueueHelper` run work later for whoever handed it on. System rights never travel; a drop logs a warning once. Work that needs every row opens its own `SYSTEM` run inside the handler.
 
 | Hand-off | What travels | Frame at the other end |
 | --- | --- | --- |
-| Event bus handler, retries included | Request, user and values captured at publish | Scoped. A retried handler can run after the response |
+| Event bus handler (retries included) | Request, user, and values captured at publish | Scoped; a retried handler can run after the response |
 | Sequential queue element | User and values captured at enqueue; never the request | Root, built from them |
 
-A handler published from a system run reads by its scope, and the drop is logged once. Work that needs every row opens a system run inside the handler.
+## Background work and your own listeners
 
-## Your own listeners
+Use `Execution.fireAndForget` when you intentionally do not `await` a task so rejections log at `error` level instead of crashing the process. See [Execution reference](/references/utilities/promise) for full options (`scope`, `execution`, `logger`).
 
-A listener you register yourself (an emitter, a Redis `message`) keeps whatever frame it was started or emitted in. Start it from a root frame:
+A promise started inside a request or scoped frame keeps that frame until it settles, and a listener you register yourself (an emitter, a Redis `message`) keeps the frame it was registered or emitted in. Start isolated work inside `Execution.run({ mode: ExecutionModes.SCOPED, isRoot: true, ... })` (`SYSTEM` does not take `isRoot` and keeps the caller's request, user, and values):
 
 ```typescript
+import { Execution, ExecutionModes } from '@venizia/ignis';
+
+// Keeps the current request/tenant frame until sendWebhook settles
+Execution.fireAndForget({
+  logger: this.logger,
+  scope: 'AuditWebhook',
+  execution: this.auditService.sendWebhook({ orderId }),
+});
+
+// Drops caller identity and runs in an isolated root frame inside an emitter listener
 emitter.on('price-changed', (tenantId: string) => {
   try {
     Execution.fireAndForget({
@@ -367,84 +301,19 @@ emitter.on('price-changed', (tenantId: string) => {
 });
 ```
 
-A `run` of an async task returns a promise, and an emitter does not await it: `Execution.fireAndForget` logs its rejection.
-
-## Fire-and-forget
-
-Use `Execution.fireAndForget` when you intentionally do not `await` a task (for example, sending an audit log or emitting a webhook after responding) and still want rejections logged instead of crashing the process as unhandled rejections.
-
-### Options
-
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `scope` | `string` | required | Logger scope name passed to `logger.for(scope)` or `LoggerFactory.getLogger([scope])`. |
-| `execution` | `TValueOrPromise<unknown>` | required | The promise (or synchronous value) to observe. |
-| `logger` | `ILogger` | `LoggerFactory.getLogger([scope])` | Optional logger whose `.for(scope)` receives rejections. |
-
-### Behavior
-
-- Checks `Execution.isPromiseLike(execution)` (object-like with a callable `then`).
-- Synchronous values (`number`, `null`, `undefined`, or plain objects without a callable `then`) return immediately with nothing logged and nothing thrown.
-- Promise-like values are passed to `Promise.resolve(execution).catch(...)`, which logs `'Unhandled error in fire-and-forget execution | Error: %s', error` at `error` level.
-
-> [!WARNING]
-> `execution` is a **value**, not a thunk. If the expression passed to `execution: doWork()` throws **synchronously** before returning a promise, the throw escapes before `Execution.fireAndForget` runs. Inside event listeners or callbacks where an uncaught throw can take down the process, wrap the call in `try`/`catch` or call an `async` function (which turns synchronous throws into a rejected promise).
-
-### Interaction with Execution Frames
-
-A promise started inside a request or scoped frame keeps that frame until it settles (standard `AsyncLocalStorage` propagation). If the background task must not inherit the caller's request, user, or values, start it inside `Execution.run({ mode: ExecutionModes.SCOPED, isRoot: true, task: ... })`. A `SYSTEM` run does not take `isRoot` and keeps the caller's request, user, and values: it lifts row access while still carrying the caller's user into audit columns.
-
-```typescript
-import { Execution, ExecutionModes } from '@venizia/ignis';
-
-// Keeps the current request/tenant frame until sendAudit settles
-Execution.fireAndForget({
-  logger: this.logger,
-  scope: 'AuditWebhook',
-  execution: this.auditService.sendWebhook({ orderId }),
-});
-
-// Drops caller identity and runs in an isolated root frame
-Execution.fireAndForget({
-  logger: this.logger,
-  scope: 'CacheWarm',
-  execution: Execution.run({
-    mode: ExecutionModes.SCOPED,
-    isRoot: true,
-    values: { tenantId },
-    task: () => {
-      return this.cacheService.warm();
-    },
-  }),
-});
-```
+> [!WARNING] execution is evaluated before fireAndForget runs
+> `execution` is a value, not a thunk. If the expression passed to `execution` throws synchronously before returning a promise, the throw escapes before `Execution.fireAndForget` runs. Inside event listeners where an uncaught throw can crash the process, wrap the call in `try`/`catch` or call an `async` function.
 
 ## Scripts and tests
 
-A server application installs the runner when it is constructed. A script or a test with no application installs it itself:
-
-```typescript
-import { Execution, ExecutionModes, ExecutionRunner } from '@venizia/ignis';
-
-ExecutionRunner.install();
-
-await Execution.run({
-  mode: ExecutionModes.SYSTEM,
-  reason: 'backfill invoice totals',
-  task: () => {
-    return backfill();
-  },
-});
-```
-
-Without a runner, `run` throws and `current()` is `undefined`. The framework's listeners and queues run their tasks as before, and `sleep`, `withTimeout`, `withLimit`, and `fireAndForget` work without a runner, including in a browser. The first install wins.
+A server application installs the runner on construction. A script or test with no application calls `ExecutionRunner.install()` first (the first install wins). Without a runner, `Execution.run` throws and `Execution.current()` returns `undefined`, while `sleep`, `withTimeout`, `withLimit`, and `fireAndForget` keep working (including in browsers).
 
 ## Tests that do not boot an application
 
-A test that starts no `BaseApplication` has no runner and no request frame: a repository test, a shared test preload, or a bare Hono app. `ExecutionTestHarness` from `@venizia/ignis/testing` adds what is missing.
+A test that starts no `BaseApplication` (a repository test, test preload, or bare Hono app) has no runner and no request frame. `ExecutionTestHarness` from `@venizia/ignis/testing` supplies both (both methods are safe to call repeatedly):
 
 ```typescript
-// test/preload.ts - passed via --preload ./test/preload.ts in package.json "test"
+// test/preload.ts - passed via --preload ./test/preload.ts
 import { ExecutionTestHarness } from '@venizia/ignis/testing';
 
 ExecutionTestHarness.install();
@@ -463,7 +332,7 @@ test('a tenant reads its own invoices', async () => {
     mode: ExecutionModes.SCOPED,
     values: { tenantId: 'tenant-a' },
     task: () => {
-      return invoiceRepository.find({ filter: {} });
+      return invoiceRepository.find({ filter: { limit: 10 } });
     },
   });
 
@@ -475,7 +344,7 @@ test('a tenant reads its own invoices', async () => {
 });
 ```
 
-A bare Hono app needs the request frame too. `mount` installs the runner and runs every request in a scoped frame. Call it before you add routes: Hono runs handlers in the order you register them, so a route added earlier gets no frame.
+A bare Hono app needs the request frame too. Call `ExecutionTestHarness.mount({ app })` **before** adding routes (Hono runs middleware in registration order, so routes added earlier get no frame). The mounted frame names no tenant and adds no authentication middleware:
 
 ```typescript
 // __tests__/frame.test.ts
@@ -497,55 +366,16 @@ test('a request has a frame', async () => {
 });
 ```
 
-### Run one function inside a request
-
-Pick the smaller of the two:
-
-- The function reads only the frame (`userId`, `values`): call `ExecutionTestHarness.install()` and wrap it in `Execution.run` with `ExecutionModes.SCOPED`, as above. That frame has no request.
-- It reads the request (`useRequestContext()`): run it in the handler of a small app.
-
-```typescript
-// test/helpers/in-request.ts
-import { ExecutionTestHarness } from '@venizia/ignis/testing';
-import { Hono } from 'hono';
-
-export const inRequest = async <Result>(opts: { task: () => Promise<Result> }): Promise<Result> => {
-  const app = ExecutionTestHarness.mount({ app: new Hono() });
-  const results: Result[] = [];
-
-  app.onError((error) => {
-    throw error;
-  });
-  app.get('/', async (context) => {
-    const result = await opts.task();
-    results.push(result);
-
-    return context.body(null, 204);
-  });
-  await app.request('/');
-
-  return results[0];
-};
-```
-
-The task's own error reaches the caller, and no frame is left once it returns.
-
-- Both methods are safe to call again.
-- The frame names no tenant, and authentication is your own middleware: a scoped model reads nothing until a user or `values` give `resolve` a scope.
-- A test that boots a `BaseApplication` needs neither call: it installs the runner and frames [its requests](#web-requests).
+A test that boots a `BaseApplication` needs neither call. To test a single function that reads `useRequestContext()`, invoke it inside a route on a mounted `new Hono()` whose `app.onError` rethrows the error.
 
 ## Lint rules
 
 | Rule | Default | Reports |
 | --- | --- | --- |
-| `@venizia/static-execution-reason` | On in the base preset, off in tests | A system run whose `reason` is not written in the code, or is blank |
-| `@venizia/restrict-execution-call-sites` | Off | `Execution.run`, `ExecutionFrames.run`, and `ExecutionFrames.root` in files you did not list |
+| `@venizia/static-execution-reason` | On in base preset, off in tests | A system run whose `reason` is not written inline (string, plain template, local `const`, or local `static readonly`) or is blank. Imported constants are reported. |
+| `@venizia/restrict-execution-call-sites` | Off | `Execution.run`, `ExecutionFrames.run`, and `ExecutionFrames.root` outside listed files (`sleep`, `withTimeout`, `withLimit`, `current`, and `fireAndForget` are never reported). |
 
-`Execution.sleep`, `Execution.withTimeout`, `Execution.withLimit`, `Execution.current`, and `Execution.fireAndForget` are never reported by `@venizia/restrict-execution-call-sites`.
-
-The reason for `@venizia/static-execution-reason` can be a string, a template without expressions, a `const` of the file, or a `static readonly` field of a class of the file. A constant imported from another file is reported.
-
-Turn the call-site rule on with your own lists in `.configs/linters/oxlint.config.ts` (see [Add to a list](/best-practices/code-style-standards/tooling/lint#add-to-a-list-create)), and point `config` in `lint.toml` at that file. Globs are relative to the working directory:
+Enable `@venizia/restrict-execution-call-sites` in `.configs/linters/oxlint.config.ts` (globs relative to cwd; with no list, every restricted call is reported):
 
 ```typescript
 // .configs/linters/oxlint.config.ts
@@ -563,24 +393,22 @@ export default BaseLintConfig.create({
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `allow` | `string[]` | `[]` | Globs of files allowed to call `Execution.run` without `isRoot`. |
-| `allowRoot` | `string[]` | `[]` | Globs of files allowed to also set `isRoot`, or call `ExecutionFrames.run` / `ExecutionFrames.root`. Options the rule cannot read (a spread, a variable) count as root. |
-
-With no list, every restricted call is reported.
+| `allow` | `string[]` | `[]` | Globs allowed to call `Execution.run` without `isRoot` |
+| `allowRoot` | `string[]` | `[]` | Globs also allowed to set `isRoot` or call `ExecutionFrames.run` / `ExecutionFrames.root` (unreadable options like spreads count as root) |
 
 ## Codemods
 
-These commands ship in `@venizia/dev-configs` 0.5.1 only (0.5.2 has no codemods); run them on 0.5.1 before upgrading to 0.5.2.
+These commands ship in `@venizia/dev-configs` 0.5.1 only (0.5.2 has no codemods); run them on 0.5.1 before upgrading to 0.5.2:
 
 ```bash
-# both are dry runs until you add --write
+# dry runs until you add --write
 devz codemod execution-class src
 devz codemod execution-scope --map scope-helpers.json src
 ```
 
-`execution-class` renames `PromiseUtility` to `Execution`, `executeWithLimit` to `withLimit`, and `voidExecution` to `fireAndForget`.
+`execution-class` renames `PromiseUtility` to `Execution`, `executeWithLimit` to `withLimit`, and `voidExecution` to `fireAndForget` (supports `--reverse`).
 
-`execution-scope` rewrites calls of your own scope helpers to `Execution.run`. Name them in a map:
+`execution-scope` rewrites calls of your own scope helpers to `Execution.run` from a JSON map (no `--reverse`):
 
 ```json
 {
@@ -589,27 +417,23 @@ devz codemod execution-scope --map scope-helpers.json src
 }
 ```
 
-- A helper is read when imported from an application module (a path starting with `.`, `@/`, `~/`, or `#`). For a helper from a package, add `"from": "@acme/core"` to its entry. With `from`, only that module is read; the same name from anywhere else is listed, not rewritten.
-- A system call gets the reason `TODO: reason (<file>:<method>)` for you to replace.
-- It lists the calls it cannot read, and the event handlers and queue consumers to review.
-- It lists, and leaves unrewritten, a system call lexically inside a scoped one: under "innermost wins" it would see more. Review it, then pass `--rewrite-nested`. It does not follow calls across functions.
-- `--write` changes files; it needs a path or `--all`. There is no `--reverse` for `execution-scope` (`execution-class` supports `--reverse`).
-
-Run `devz codemod execution-scope --help` for the call shapes it reads.
+- Helpers imported from app paths (`.`, `@/`, `~/`, `#`) are matched automatically; package helpers need `"from": "@acme/core"`.
+- System calls receive `TODO: reason (<file>:<method>)` to replace.
+- Calls it cannot read, event handlers, queue consumers, and lexically nested system calls inside scoped calls are listed (pass `--rewrite-nested` after review).
 
 ## Troubleshooting
 
 | You see | Cause | Fix |
 | --- | --- | --- |
-| `403`, code `core.repository.scope_write_denied`, "no scope could be resolved for this caller" | A create, update, delete, soft delete or restore ran where `resolve` returned no scope: a job with no `values`, a listener, a script | Open a scoped run that names the tenant, or a system run |
-| The same code with another detail | The written row, or the parent of a [`through`](/guides/core-concepts/persistent/model-settings#scope-a-child-through-its-parent) child, is outside the scope, or the write guard [cannot verify](/guides/core-concepts/persistent/model-settings#write-mode) the scope | Write inside the scope, with a scope the guard can read |
-| A read in a job returns nothing, with no error | The frame names nobody | As above |
-| An update or delete returns `count: 0` | The row is outside a resolved scope | Check the frame's `values` |
-| `[Execution] no runner \| call ExecutionRunner.install()` | A script or a test with no application | Call `ExecutionRunner.install()` first; in a test, see [Tests that do not boot an application](#tests-that-do-not-boot-an-application) |
-| A request in a test has no frame: `useRequestContext()` is `undefined` | A bare Hono app, or a route added before `mount` | Call [`ExecutionTestHarness.mount`](#tests-that-do-not-boot-an-application) before the routes |
-| Boot fails: `settings.access declared while no execution runner is installed` | Models with `access` on a host with no runner | Serve them from a server application, or call `ExecutionRunner.install()` before boot |
+| `403`, code `core.repository.scope_write_denied`, "no scope could be resolved for this caller" | Write ran where `resolve` returned no scope (job with no `values`, listener, script) | Open a scoped run naming the tenant, or a system run |
+| Same code with another detail | Written row or `through` parent is outside scope, or the write guard [cannot verify](/guides/core-concepts/persistent/model-settings#write-mode) the scope | Write inside a verifiable scope |
+| A read in a job returns nothing with no error | Frame names nobody | Open a scoped or system run |
+| Update or delete returns `count: 0` | Row is outside resolved scope | Check the frame's `values` |
+| `[Execution] no runner \| call ExecutionRunner.install()` | Script or test with no application | Call `ExecutionRunner.install()` or [`ExecutionTestHarness.install()`](#tests-that-do-not-boot-an-application) |
+| `useRequestContext()` is `undefined` in a test | Bare Hono app or route added before `mount` | Call [`ExecutionTestHarness.mount`](#tests-that-do-not-boot-an-application) before routes |
+| Boot fails: `settings.access declared while no execution runner is installed` | Scoped models on a host without a runner | Serve from a server application or call `ExecutionRunner.install()` before boot |
 
-Match the code, not the message: `error.normalized.code` equals `RepositoryErrorCodes.SCOPE_WRITE_DENIED`.
+Match the code, not the message: `error.normalized.code === RepositoryErrorCodes.SCOPE_WRITE_DENIED`.
 
 ## See also
 

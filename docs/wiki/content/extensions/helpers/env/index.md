@@ -15,7 +15,7 @@ For the full list of framework `APP_ENV_*` variables, see [Environment Variables
 ```typescript
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
-const jwtSecret = AppEnvs.get('APP_ENV_JWT_SECRET');
+const host = AppEnvs.get('APP_ENV_SERVER_HOST', { defaultValue: 'localhost' });
 const timeout = AppEnvs.get('APP_ENV_TIMEOUT', {
   transform: (raw) => {
     return Parser.toNumber({ input: raw });
@@ -24,21 +24,13 @@ const timeout = AppEnvs.get('APP_ENV_TIMEOUT', {
 });
 ```
 
-`AppEnvs` is created once at module load and reads only keys starting with `APPLICATION_ENV_PREFIX` (default `'APP_ENV'`). It is stored on `globalThis` so duplicate module copies in one process share the same instance.
+Pass `defaultValue` inside the options object, never as a second positional argument. `AppEnvs` is created once at module load, reads only keys starting with `APPLICATION_ENV_PREFIX` (default `'APP_ENV'`), and lives on `globalThis` so duplicate module copies share one instance.
 
 ## Common tasks
 
-### Read a variable with a default
-
-Pass `defaultValue` inside the options object, not as a second positional argument.
-
-```typescript
-const port = AppEnvs.get('APP_ENV_SERVER_PORT', { defaultValue: '3000' });
-```
-
 ### Read a required variable
 
-Use `getRequired()` for a variable the app cannot run without. It throws an `ApplicationError` with `[getRequired] <key> is not set` when the value is unset, empty, or whitespace-only.
+Use `getRequired()` for a variable the app cannot run without. It throws an `ApplicationError` with `[getRequired] <key> is not set` when unset, empty, or whitespace-only.
 
 ```typescript
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
@@ -58,9 +50,9 @@ const mode = AppEnvs.getRequired('APP_ENV_MODE', {
 
 The blank check runs before `transform`, so `transform` receives a non-blank `string`. Returning `null` or `undefined` from `transform` throws `[getRequired] <key> is not valid`. `getRequired()` accepts no `defaultValue`.
 
-### Convert a value while reading it
+### Convert a list while reading it
 
-Pass `transform` to parse instead of casting. For comma-separated lists, use `Parser.toDelimitedArray`; for numbers, use `Parser.toNumber` (see [Quick start](#quick-start)) so invalid text throws instead of returning `NaN`.
+Use `Parser.toDelimitedArray` for comma-separated lists and `Parser.toNumber` for numbers (so invalid text throws instead of returning `NaN`):
 
 ```typescript
 const allowedOrigins = AppEnvs.get('APP_ENV_CORS_ORIGINS', {
@@ -82,7 +74,7 @@ AppEnvs.merge({ envs: { APP_ENV_REGION: 'ap-southeast-1' } });
 
 ### Branch on the deployment stage
 
-Use `Environment.is()` with the stage constants inherited from `EnvironmentNames`.
+Use `Environment.is()` with the stage constants inherited from `EnvironmentNames`:
 
 ```typescript
 import { Environment } from '@venizia/ignis-helpers';
@@ -99,13 +91,6 @@ Set `APPLICATION_ENV_PREFIX` before the first import of `@venizia/ignis-helpers`
 ```bash
 APPLICATION_ENV_PREFIX=MY_APP_ENV
 MY_APP_ENV_SERVER_HOST=0.0.0.0
-```
-
-### List every filtered key
-
-```typescript
-const allKeys = AppEnvs.keys();
-// e.g. ['APP_ENV_SERVER_HOST', 'APP_ENV_SERVER_PORT', 'APP_ENV_JWT_SECRET']
 ```
 
 ## API reference
@@ -153,18 +138,16 @@ All ten values are in `Environment.COMMON_ENVS`, which matches the logger's debu
 
 ## Limits and errors
 
-> [!WARNING] A `transform` must throw for text it cannot parse
+> [!WARNING] A transform must throw for text it cannot parse
 > If `transform` returns `undefined` or `null` for invalid text, `get()` substitutes `defaultValue` instead of failing. With `Parser.toNumber`, an unset or blank variable takes `defaultValue` while invalid text throws.
 
 - **Blank-value rule.** When `defaultValue` is provided (not `undefined`), empty or whitespace-only values (`APP_ENV_HOST=`, `APP_ENV_HOST=   `) skip `transform`. `'0'` and `'false'` are valid values and never count as missing.
 - **`isDevelopment()` vs `Environment.is()`.** `isDevelopment()` checks `Environment.ambient === 'development'`, so `'dev'` and an unset `NODE_ENV` return `false`. `Environment.is({ name: Environment.DEVELOPMENT })` returns `true` when `NODE_ENV` is unset.
 - **Interface scope.** `IApplicationEnvironment` declares `get`, `getRequired`, and `set` only. `merge`, `isDevelopment`, and `keys` exist on `ApplicationEnvironment`.
-- **Startup validation.** `BaseApplication` allows empty values by default. Set `ALLOW_EMPTY_ENV_VALUE` to a false word (such as `false` or `0`) to reject empty prefixed keys at startup. A non-boolean value stops boot. See [Application](/guides/core-concepts/application/).
+- **Startup validation.** `BaseApplication` allows empty values by default. Set `ALLOW_EMPTY_ENV_VALUE` to a false word (such as `false` or `0`) to reject empty prefixed keys at startup. A non-boolean value stops boot.
 
 ## See also
 
 - [Environment Variables Reference](/references/configuration/environment-variables)
 - [Application](/guides/core-concepts/application/)
-- [Helpers Overview](/extensions/helpers/)
-- [Logger](/extensions/helpers/logger/)
-- [Error](/extensions/helpers/error/)
+- [Secrets & Vault](/extensions/helpers/secrets/)

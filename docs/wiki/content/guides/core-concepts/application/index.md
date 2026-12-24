@@ -8,7 +8,7 @@ difficulty: beginner
 
 `BaseApplication` is the root of an IGNIS server. It owns the DI container, runs the 16-step boot sequence, serves HTTP on Bun >= 1.5, and stops cleanly. Extend `BaseApplication`, implement five hook methods, and configure the rest in one config object.
 
-For full layer signatures and options, see [Application Reference](/references/base/application).
+For full layer signatures and every configuration option, see [Application Reference](/references/base/application).
 
 ## Creating an Application
 
@@ -17,7 +17,7 @@ For full layer signatures and options, see [Application Reference](/references/b
 import { BaseApplication } from '@venizia/ignis';
 import type { IApplicationInfo, IServerApplicationConfigs, TValueOrPromise } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { AppEnvs, Parser } from '@venizia/ignis-helpers';
+import { AppEnvs, Environment, Parser } from '@venizia/ignis-helpers';
 import packageJSON from '../package.json';
 
 export const appConfigs: IServerApplicationConfigs = {
@@ -33,7 +33,7 @@ export const appConfigs: IServerApplicationConfigs = {
     isStrict: true,
   },
   debug: {
-    shouldShowRoutes: process.env.NODE_ENV !== 'production',
+    shouldShowRoutes: !Environment.is({ name: Environment.PRODUCTION }),
   },
   artifacts: AutoArtifacts,
 };
@@ -65,13 +65,13 @@ export class Application extends BaseApplication {
 
 | Method | Description |
 |---|---|
-| `constructor(opts)` | Initializes the config, builds the `OpenAPIHono` routers, resolves host/port, and detects the runtime |
+| `constructor(opts)` | Initializes config, builds `OpenAPIHono` routers, resolves host/port, and detects the runtime |
 | `init()` | Registers core bindings, including `CoreBindings.APPLICATION_INSTANCE`. Call it before `start()`. |
 | `start()` | Checks Bun >= 1.5, runs `initialize()`, `setupMiddlewares()`, mounts the root router, starts `Bun.serve`, and runs post-start hooks |
 | `stop()` | Aborts the shutdown signal, stops accepting requests, runs post-stop hooks, drains or cuts in-flight requests, and closes every configured datasource |
 | `initialize()` | Selects the default logger and executes the 16-step boot sequence |
 
-> [!WARNING]
+> [!WARNING] Call init() before start()
 > `start()` does not call `init()` for you. Built-in components inject `CoreBindings.APPLICATION_INSTANCE`, so starting without `init()` throws `Binding key: @app/instance is not bounded in context!` on the first component resolution.
 
 ```typescript
@@ -89,8 +89,6 @@ Implement all five abstract hooks on your subclass (empty bodies are valid):
 | `preConfigure()` | Register what decorators cannot express: registry calls and manual bindings |
 | `postConfigure()` | Run logic after all resources are configured (do not register new datasources, components, or controllers here) |
 | `setupMiddlewares()` | Add custom Hono middlewares after `initialize()` finishes |
-
-Classes are registered via `configs.artifacts` (see [Registering artifacts](./bootstrapping)).
 
 ## Lifecycle Diagram
 
@@ -136,72 +134,23 @@ executePostStartHooks()
 
 Step names live on `ServerBootSteps` (extending kernel `BootSteps`) and can be targeted with `BootSequence.insertAfter`.
 
-## Configuration Options
+## Key Configuration Defaults and Footguns
 
-Pass `IServerApplicationConfigs` to the `BaseApplication` constructor:
+See [Configuration interfaces](/references/base/application#configuration-interfaces) for every option on `IServerApplicationConfigs`. Watch these defaults:
 
-| Option | Default | Description |
-|---|---|---|
-| `host` | `HOST`, `APP_ENV_SERVER_HOST`, else `'localhost'` | Server bind address |
-| `port` | `PORT`, `APP_ENV_SERVER_PORT`, else `3000` | Listen port (`0` requests an ephemeral OS port) |
-| `projectRoot` | `process.cwd()` | Directory holding `node_modules` at runtime (never `__dirname` in a binary) |
-| `path.base` | required | Base mount path (empty string mounts at root) |
-| `path.isStrict` | `true` | Trailing-slash strictness for routes |
-| `debug.shouldShowRoutes` | `false` | Prints registered routes on startup |
-| `favicon` | `'🔥'` | Emoji favicon |
-| `artifacts` | `undefined` | Artifact index, group, or array registered before `preConfigure()` |
-| `discoverArtifacts` | `false` | Registers every decorated class imported in the process |
-| `transports` | `['rest']` | Enabled controller transports (`'rest'`, `'grpc'`, `'ipc'`) |
-| `error.rootKey` | `undefined` | Optional root key wrapping error responses |
-| `error.environment` | `process.env.NODE_ENV` | Ambient environment name (ignored by `BaseApplication`; used by kernel hosts) |
-| `middlewares.cors` | `undefined` | CORS middleware options (installed first) |
-| `middlewares.bodyLimit` | 5 MiB on every route | Request body limit (installed right after request id) |
-| `server.idleTimeout` | Bun's default | Idle connection timeout (`IDuration`, read as whole seconds, max 255) |
-| `server.shutdownTimeout` | `{ value: 15, unit: DurationUnits.SECOND }` | Wait time for in-flight requests after `stop()` starts |
-| `server.maxRequestBodySize` | Bun's default | Largest request body (`ISize`, passed to `Bun.serve` in bytes) |
-| `bootChecks` | `undefined` | Boot checks (`binding`, `allowDerivedKeyCollision`, `allowHotReload`) |
-| `dataSourceCloseTimeout` | `{ value: 10, unit: DurationUnits.SECOND }` | Per-datasource close timeout in `stop()` (`0` waits without limit) |
-
-Notes:
-- `port`: values outside `0..65535` are skipped. With `0`, `getServerPort()` returns the OS-assigned port after `start()`.
-- `path.isStrict: false`: declare routes without trailing slashes; a route declared as `/users/` is unreachable.
-- `middlewares.bodyLimit`: pass it in the constructor config. Changing it in `staticConfigure()` or `preConfigure()` throws. Use `enable: false` to disable, or `BodyLimits.route` for per-route limits.
-- `bootChecks`: see [Boot Checks and Resolution Counting](/references/base/bootstrapping/boot-checks).
-
-### Example Configuration
-
-```typescript
-import { ControllerTransports } from '@venizia/ignis';
-import type { IServerApplicationConfigs } from '@venizia/ignis';
-
-export const appConfigs: IServerApplicationConfigs = {
-  host: '0.0.0.0',
-  port: 3000,
-  path: {
-    base: '/api',
-    isStrict: true,
-  },
-  debug: {
-    shouldShowRoutes: true,
-  },
-  transports: [ControllerTransports.REST, ControllerTransports.GRPC],
-};
-```
+- **`port`**: defaults to `PORT`, `APP_ENV_SERVER_PORT`, else `3000`. Values outside `0..65535` are skipped. Passing `0` requests an ephemeral OS port; read it with `getServerPort()` after `start()`.
+- **`path.isStrict`**: defaults to `true`. With `false`, declare routes without trailing slashes; a route declared as `/users/` is unreachable.
+- **`middlewares.bodyLimit`**: defaults to 5 MiB on every route. Pass it in the constructor config; mutating it in `staticConfigure()` or `preConfigure()` throws. Use `enable: false` to disable, or `BodyLimits.route` for per-route limits.
+- **`transports`**: defaults to `['rest']`. Add `ControllerTransports.GRPC` to enable gRPC (`BaseApplication` skips `ControllerTransports.IPC`, which belongs to ARDOR's `IPCComponent`).
+- **`server.shutdownTimeout`** (default `15 s`) and **`dataSourceCloseTimeout`** (default `10 s`, `0` waits without limit): control request drain and datasource close during `stop()`. See [Graceful shutdown](./shutdown).
+- **`projectRoot`**: defaults to `process.cwd()`. Never pass `__dirname` in a compiled binary.
+- **`bootChecks`**: see [Boot Checks and Resolution Counting](/references/base/bootstrapping/boot-checks).
 
 ## Registering Resources
 
-Decorate classes and set `artifacts: AutoArtifacts`. See [Registering artifacts](./bootstrapping).
+Decorate classes with `@configuration()`, `@datasource()`, `@component()`, `@repository()`, `@service()`, or `@controller()` and set `artifacts: AutoArtifacts`. See [Registering artifacts](./bootstrapping).
 
-| Decorator | Marks | Default scope |
-|---|---|---|
-| `@configuration()` | Configuration class (registered first) | `SINGLETON` |
-| `@datasource({ ... })` | Database connection | `SINGLETON` |
-| `@component()` | Reusable module | `SINGLETON` |
-| `@repository({ model, dataSource })` | Data access | `TRANSIENT` |
-| `@service()` | Business logic | `TRANSIENT` |
-| `@controller({ path })` | API endpoint controller | `SINGLETON` |
-
-Manual registration (`this.dataSource()`, `this.component()`, `this.repository()`, `this.service()`, `this.controller()`, `this.configuration()`) remains available in `preConfigure()` unless `configs.artifacts` is set with `bootChecks.binding.allowManual: false`. See [Dependency Injection](../dependency-injection).
+Manual registration (`this.dataSource()`, `this.component()`, `this.repository()`, `this.service()`, `this.controller()`, `this.configuration()`) remains available in `preConfigure()` unless `configs.artifacts` is set with `bootChecks.binding.allowManual: false`.
 
 ## Runtime Support
 
@@ -224,19 +173,7 @@ this.registerPostStartHook({
 
 ## Graceful Shutdown
 
-`ServerApplication` supports cooperative shutdown through `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`, `installShutdownSignals()`, post-stop hooks, and bounded datasource closing. See [Graceful shutdown](./shutdown).
-
-### The shutdown signal: end long requests before they are cut
-
-`ServerApplication` binds an `AbortSignal` under `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL` that aborts as soon as `stop()` begins. See [The shutdown signal](./shutdown#the-shutdown-signal-end-long-requests-before-they-are-cut).
-
-### The grace period of a container
-
-Set the container termination grace period above the forced exit time: more than `26 s` with default settings. See [The grace period of a container](./shutdown#the-grace-period-of-a-container).
-
-### Start after stop
-
-A `ServerApplication` starts once: `start()` after `stop()` throws `cannot start again after stop()`. See [Start after stop](./shutdown#start-after-stop).
+`ServerApplication` supports cooperative shutdown through `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`, `installShutdownSignals()`, post-stop hooks, and bounded datasource closing. With default settings, set your container termination grace period above `26 s`. A stopped application cannot start again: `start()` after `stop()` throws `cannot start again after stop()`. See [Graceful shutdown](./shutdown).
 
 ## Static File Serving
 
@@ -246,15 +183,10 @@ staticConfigure(): void {
 }
 ```
 
-Uses `hono/bun` `serveStatic`.
+Uses `serveStatic` from `@hono/bun`.
 
 ## See Also
 
 - [Graceful shutdown](./shutdown)
 - [Registering artifacts](./bootstrapping)
-- [Compiling to a single binary](./compiled-binary)
 - [Application Reference](/references/base/application)
-- [REST Controllers](/guides/core-concepts/rest-controllers) and [gRPC Controllers](/guides/core-concepts/grpc-controllers)
-- [Services](/guides/core-concepts/services)
-- [Dependency Injection](/guides/core-concepts/dependency-injection)
-- [Environment Variables](/references/configuration/environment-variables)

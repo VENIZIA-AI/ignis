@@ -42,21 +42,20 @@ Run it from `package.json`:
 | `entrypoint` | `'./dist/index.js'` | Entry module to bundle and compile |
 | `workers` | `[]` | Bun Worker files compiled into the same binary |
 | `outfile` | `'./dist/bin'` | Output binary path |
-| `target` | `BUN_TARGET`, else `'bun-linux-x64'`. With `compile.aot: true` and neither `target` nor `BUN_TARGET`, no target is passed and Bun builds for the host | Bun compile target (for example `bun-linux-x64-musl`) |
-| `plugins` | `[]` | `BunPlugin` array (pass `IgnisArtifactsPlugin.create()`, plus `PlatformaticKafkaPlugin.build()` if using Kafka) |
+| `target` | `BUN_TARGET`, else `'bun-linux-x64'`. With `compile.aot: true` and neither `target` nor `BUN_TARGET`, Bun builds for the host | Bun compile target (for example `bun-linux-x64-musl`) |
+| `plugins` | `[]` | `BunPlugin` array (pass `IgnisArtifactsPlugin.create()`, plus `...PlatformaticKafkaPlugin.build()` if using Kafka) |
 | `define` | `{}` | Compile-time constant replacements merged over `{ 'process.env.NODE_ENV': 'process.env.NODE_ENV' }` |
 | `check` | `false` | Type-check the bundle before emitting; stops the build on type errors |
 | `build` | `{ minify: { whitespace: true, syntax: true }, sourcemap: 'linked' }` | Additional `Bun.build` options replacing defaults of the same name |
-| `compile` | `{}` | Additional `Bun.CompileBuildOptions` (`aot`, `trim`, `assets`, `autoloadDotenv`, and so on). `target` and `outfile` are the top-level options above |
+| `compile` | `{}` | Additional `Bun.CompileBuildOptions` (`aot`, `trim`, `assets`, `autoloadDotenv`, and so on). `target` and `outfile` are top-level options above |
 
-`BunCompiler.compile()` returns Bun's `BuildOutput`. Warnings from your code print as `[BunCompiler] warning: <message> (<file>:<line>)`; warnings from `node_modules` are summarized as one count line (inspect `output.logs` for full details).
+`BunCompiler.compile()` returns Bun's `BuildOutput`. Warnings from your code print as `[BunCompiler] warning: <message> (<file>:<line>)`; warnings from `node_modules` print as one count line (inspect `output.logs` for details).
 
 An invalid `target` or `BUN_TARGET` throws `[BunCompiler] "<value>" is not a compile target | expected ...`. A failed build throws `[BunCompiler] compile failed for entrypoint "<entrypoint>":` followed by one `[<level>] <message>` line per log entry.
 
-An app that starts a Bun Worker lists the worker file in `workers`. The entrypoint starts it by the path it has in the source:
+An app that starts a Bun Worker lists the worker file in `workers` and starts it by its source path (`new Worker('./image-reader.worker.ts')`):
 
 ```typescript
-// src/index.ts: new Worker('./image-reader.worker.ts')
 await BunCompiler.compile({
   entrypoint: './src/index.ts',
   workers: ['./src/image-reader.worker.ts'],
@@ -65,12 +64,10 @@ await BunCompiler.compile({
 
 ## Five rules for compiled binaries
 
-1. **Keep `process.env.NODE_ENV` a runtime read.** `BunCompiler` passes `define: { 'process.env.NODE_ENV': 'process.env.NODE_ENV' }` so bare reads stay dynamic instead of baking `"production"` at build time (caller `define` wins). Set `ENV NODE_ENV=production` in your container or unit file so bundled dependencies do not take development branches. On the raw CLI, pass `--env=disable` or `--define process.env.NODE_ENV=process.env.NODE_ENV`. In app code, read `Environment.ambient` or `Environment.current`.
-
-   The define has a cost: a dependency with a `NODE_ENV !== 'production'` branch keeps that development branch, because the bundler cannot drop it. To drop those branches, pass `define: { 'process.env.NODE_ENV': '"production"' }` to `BunCompiler.compile`; the binary then no longer reads `NODE_ENV` at run time. `Bun.build` with `env: 'disable'` alone does not keep the read: it still bakes `"production"`.
-2. **Do not enable identifier minification.** Full `--minify` renames classes to short identifiers, which breaks binding keys derived from `Class.name`. `BunCompiler` sets `minify: { whitespace: true, syntax: true }`. `IgnisArtifactsPlugin` pins `Class.name` for classes that carry a stereotype decorator, so the derived keys of those classes survive a rename.
+1. **Keep `process.env.NODE_ENV` a runtime read.** `BunCompiler` passes `define: { 'process.env.NODE_ENV': 'process.env.NODE_ENV' }` so bare reads stay dynamic instead of baking `"production"` at build time (caller `define` wins). Set `ENV NODE_ENV=production` in your container or unit file so bundled dependencies do not take development branches. On the raw CLI, pass `--env=disable` or `--define process.env.NODE_ENV=process.env.NODE_ENV` (`Bun.build` with `env: 'disable'` alone still bakes `"production"`). To drop development branches in dependencies, pass `define: { 'process.env.NODE_ENV': '"production"' }` (the binary then ignores `NODE_ENV` at runtime). In app code, read `Environment.ambient` or `Environment.current`.
+2. **Do not enable identifier minification.** Full `--minify` renames classes, which breaks binding keys derived from `Class.name`. `BunCompiler` sets `minify: { whitespace: true, syntax: true }`, and `IgnisArtifactsPlugin` pins `Class.name` for stereotype-decorated classes.
 3. **Leave the default logger alone.** `ServerLoggerStartup.selectDefault()` loads Winston during `initialize()` when installed, and keeps `ConsoleLogger` otherwise. Call `LoggerFactory.use({ provider: PinoLogger })` at the top of `src/index.ts` only if you want Pino.
-4. **Never hardcode binding key strings from class names.** Bun may rename classes when bundling (`UserService` to `UserService2`). `IgnisArtifactsPlugin` pins the name of every class that carries a stereotype decorator, but inject by class (`@inject({ target: UserService })`) or build keys from `Class.name` anyway.
+4. **Never hardcode binding key strings from class names.** Bun may rename classes when bundling (`UserService` to `UserService2`). Inject by class (`@inject({ target: UserService })`) or build keys from `Class.name`.
 5. **Use Postgres, not embedded file databases.** [SQLite](/guides/core-concepts/persistent/sqlite#not-in-a-compiled-binary) and [PGlite](/guides/core-concepts/persistent/pglite#not-in-a-compiled-binary) rely on native or WASM files that are not embedded in the binary.
 
 ## AOT and trim (opt-in, experimental)
@@ -87,19 +84,12 @@ await BunCompiler.compile({
 });
 ```
 
-| Option | Default | What Bun says it does |
+| Option | Default | Effect |
 |---|---|---|
-| `compile.aot` | `false` | Compiles the program's JavaScript and TypeScript to machine code at build time. The executable has no JIT, built-in prototypes such as `Object.prototype` are read-only (assigning throws a `TypeError`), and it cannot be combined with `bytecode`. It needs a target that matches the platform and Bun version running the build, so it cannot cross-compile. It turns `autoloadDotenv` off by default. |
-| `compile.trim` | `false` | Removes the Bun and Node.js APIs the program never calls. With `aot`, the compiler knows which APIs the program uses; without it, Bun only removes the command-line tools. A call to a removed feature throws an `Error` with `code` `ERR_FEATURE_REMOVED`, and other ways of reaching one end the process with exit code `70`. `trim: { allow, remove, locales, log }` keeps or removes named features and locales. |
+| `compile.aot` | `false` | Compiles JS/TS to machine code at build time (no JIT). Built-in prototypes such as `Object.prototype` become read-only (assigning throws `TypeError`). Incompatible with `bytecode`, cannot cross-compile, turns `autoloadDotenv` off by default, and type-checks even when `check: false`. |
+| `compile.trim` | `false` | Removes Bun and Node.js APIs the compiler sees as unused (without `aot`, only CLI tools). Calling a removed feature throws `ERR_FEATURE_REMOVED` or exits with code `70`. Use `trim: { allow, remove, locales, log }` to keep named features. |
 
-What was checked in this repository, with Bun 1.5.0 on linux x64: a one-line program compiled through `BunCompiler` with `{ trim: true }`, with `{ aot: true }` and with both, and each binary read `NODE_ENV` when it started. An `aot` build type-checks the code even with `check: false` and stops on a type error.
-
-What is not proven:
-
-- No IGNIS application was compiled with `trim`. `trim` removes what the compiler cannot see being used, and IGNIS loads optional peers (Redis, BullMQ, Kafka, gRPC) by name at start. Whether a trimmed binary keeps what such a peer needs is untested; `trim.allow` is the way to keep a feature by hand.
-- `aot` with Kafka, a Casbin text model, gRPC with `@connectrpc/connect` and `pino` with the text format was not run. The deployment guide lists what was run and measured: [Deployment strategies](/best-practices/deployment-strategies).
-- No size or speed figure for an IGNIS application with `trim` exists in this repository.
-- Both options are marked experimental by Bun. Run the compiled binary against your own application before you ship it.
+Both options are experimental in Bun. `trim` is untested against full IGNIS apps (IGNIS loads optional peers like Redis, BullMQ, Kafka, and gRPC dynamically by name, so `trim.allow` may be required), and `aot` is untested with Kafka, Casbin text models, gRPC with `@connectrpc/connect`, and Pino text format. Test the compiled binary against your own application before shipping; see [Deployment strategies](/best-practices/deployment-strategies).
 
 ## Optional peers (`Modular`)
 
@@ -121,21 +111,13 @@ Callers that resolve modules inside their own worker thread cannot read `Modular
 
 ## Kafka plugins
 
-If the application imports any Kafka helper, add `PlatformaticKafkaPlugin.build()` from `@venizia/ignis-helpers/kafka` to `plugins`:
+If the application imports any Kafka helper, spread `PlatformaticKafkaPlugin.build()` from `@venizia/ignis-helpers/kafka` into `plugins`:
 
 ```typescript
-import { BunCompiler } from '@venizia/dev-configs/compilers';
-import { IgnisArtifactsPlugin } from '@venizia/ignis-boot/bun';
-import { PlatformaticKafkaPlugin } from '@venizia/ignis-helpers/kafka';
-
-await BunCompiler.compile({
-  entrypoint: './src/index.ts',
-  outfile: './dist/bin',
-  plugins: [IgnisArtifactsPlugin.create(), ...PlatformaticKafkaPlugin.build()],
-});
+plugins: [IgnisArtifactsPlugin.create(), ...PlatformaticKafkaPlugin.build()],
 ```
 
-`PlatformaticKafkaPlugin.build()` returns `[PlatformaticKafkaPlugin.buildWASM(), PlatformaticKafkaPlugin.buildRequire()]`. They inline `@platformatic/wasm-utils`'s `native.wasm` and hoist module-scope `createRequire` calls to static imports. See [Kafka: Compiling to a Single Binary](/extensions/helpers/kafka/compile-binary) for version details.
+`PlatformaticKafkaPlugin.build()` returns `[PlatformaticKafkaPlugin.buildWASM(), PlatformaticKafkaPlugin.buildRequire()]` to inline `@platformatic/wasm-utils`'s `native.wasm` and hoist module-scope `createRequire` calls. See [Kafka: Compiling to a Single Binary](/extensions/helpers/kafka/compile-binary).
 
 ## Docker multi-stage build
 
@@ -174,22 +156,16 @@ Pass `--build-arg APP_BUILD_COMMIT="$(git rev-parse HEAD)"` because `.git` is ex
 
 ## Verify the binary
 
-Run the binary with placeholder hosts and refused ports. This proves module loading and artifact registration, not the database:
+Run the binary with placeholder hosts and refused ports to verify module loading and artifact registration (Postgres pools connect late, so a start does not prove database reachability):
 
 ```bash
 APP_ENV_POSTGRES_HOST=127.0.0.1 APP_ENV_POSTGRES_PORT=1 ./dist/bin
 ```
 
-A Postgres pool connects late, so a start proves nothing about the database. The check passes when either of these happens:
-
-- The binary logs `Server STARTED`.
-- The binary stops because the application itself asks the database during boot (`ECONNREFUSED`).
-
-The check fails when the binary stops at an import, or with `[Modular.load...] ... cannot be loaded in this compiled binary`. In that case see [Optional peers](#optional-peers-modular).
+The check passes when the binary logs `Server STARTED` or stops with `ECONNREFUSED` from a boot-time database query. It fails if it stops on an import or `[Modular.load...] ... cannot be loaded in this compiled binary` (see [Optional peers](#optional-peers-modular)).
 
 ## See also
 
 - [Registering artifacts](./bootstrapping)
 - [Stamping a build](./build-info)
-- [Scanner, Build Plugins, and Build Stamp](/references/base/bootstrapping/generator)
 - [Kafka: Compiling to a Single Binary](/extensions/helpers/kafka/compile-binary)

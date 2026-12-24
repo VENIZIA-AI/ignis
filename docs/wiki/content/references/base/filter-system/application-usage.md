@@ -6,25 +6,11 @@ difficulty: intermediate
 
 # Using Filters in Your Application
 
-A `filter` starts as a JSON-encoded query string on an HTTP request and ends as a Drizzle query. Here is where to hook into each layer.
-
-```
-HTTP Request         GET /products?filter={"where":{"status":"active"},"limit":10}
-      |
-      v
-Controller Layer     Validates via Zod (FilterSchema), parses JSON string to Filter object
-      |
-      v
-Service Layer        Optional: business logic, authorization, may edit the filter
-      |
-      v
-Repository Layer     applyDefaultFilter() merges the @model default filter,
-                     FilterBuilder converts Filter to Drizzle query options, executes
-```
+A `filter` travels from an HTTP query string through Zod validation (`FilterSchema`), optional service scoping, and `applyDefaultFilter()` into a Drizzle query.
 
 ## Generate a CRUD controller from an entity
 
-For a standard `GET`, `POST`, `PATCH`, and `DELETE` resource, generate the controller instead of writing filter parsing by hand. `CRUDControllerFactory.build` builds it from a repository class:
+For standard `GET`, `POST`, `PATCH`, and `DELETE` resources, generate the controller with `CRUDControllerFactory.build`:
 
 ```typescript
 // src/controllers/product.controller.ts
@@ -48,7 +34,7 @@ const _Controller = CRUDControllerFactory.build({
 export class ProductController extends _Controller {}
 ```
 
-This generates the filter-bearing endpoints for the resource:
+This generates the filter-bearing endpoints:
 
 | Method | Endpoint | Query param |
 |---|---|---|
@@ -57,33 +43,39 @@ This generates the filter-bearing endpoints for the resource:
 | `GET` | `/products/find-one` | `filter` |
 | `GET` | `/products/count` | `where` |
 
-`isStrict.requestSchema` defaults to `true` and only makes `count`'s `where` query param Zod-required. `find`, `findById`, and `findOne` always use optional `FilterQuerySchema`. `isStrict.path` also defaults to `true`: `/products/` is then a different route from `/products` and does not match it. Set it to `false` to accept both.
+`isStrict.requestSchema` defaults to `true` and only makes `count`'s `where` query param required (`find`, `findById`, and `findOne` always take optional `FilterQuerySchema`). `isStrict.path` defaults to `true`, so `/products/` does not match `/products`.
 
-Single-record write endpoints (`POST /`, `PATCH /{id}`, `DELETE /{id}`, `POST /{id}/restore`) take no filter. Bulk endpoints (`PATCH /`, `DELETE /`) accept `where` in either the query string or the JSON body, and `POST /restore` accepts `where` in the query string.
+Single-record write endpoints (`POST /`, `PATCH /{id}`, `DELETE /{id}`, `POST /{id}/restore`) take no filter. Bulk `PATCH /` and `DELETE /` accept `where` in either the query string or the JSON body (sending both or neither returns HTTP `400`), and `POST /restore` accepts `where` in the query string.
 
 ## Map a request query string to a parsed filter
 
-`FilterSchema` and `WhereSchema` both accept a JSON string or a plain object, so the same schema validates a Hono query param (always a string) and a filter built in code:
+`FilterSchema` and `WhereSchema` both accept a JSON string or a plain object:
 
-| Request | Parsed filter |
+| Request | Parsed value |
 |---|---|
 | `GET /products?filter={"where":{"status":"active"}}` | `{ where: { status: 'active' } }` |
 | `GET /products?filter={"limit":10,"skip":20}` | `{ limit: 10, skip: 20 }` |
 | `GET /products?filter={"where":{"price":{"gte":100,"lte":500}},"order":["price ASC"]}` | `{ where: { price: { gte: 100, lte: 500 } }, order: ['price ASC'] }` |
 | `GET /products/count?where={"role":"admin"}` | `{ role: 'admin' }` |
 
-`WhereSchema` is independent of `FilterSchema`. It backs the `count` endpoint, which takes `where` directly rather than a full filter.
+`WhereSchema` is independent of `FilterSchema` and backs `count` and bulk `where` routes.
 
 ## Write a custom route that accepts a filter
 
-For a route outside the generated CRUD set, use `FilterQuerySchema`, the same query shape the generated `find` route takes:
+Use `FilterQuerySchema` or `WhereQuerySchema` on custom routes instead of rebuilding the query shape by hand:
+
+| Schema | Query shape | Use it for |
+|---|---|---|
+| `FilterQuerySchema` | `{ filter?: TFilter }` | Routes taking a full filter |
+| `WhereQuerySchema` | `{ where?: TWhere }` | Routes taking conditions without pagination |
+
+Both are plain Zod objects that you can extend (for example `WhereQuerySchema.extend({ q: z.string().max(255).optional() })`). Neither needs `.optional()` around `FilterSchema` (it is already optional).
 
 ```typescript
 import { ProductRepository } from '#src/repositories';
 import { z } from '@hono/zod-openapi';
 import {
   BaseRESTController,
-  BindingKey,
   controller,
   FilterQuerySchema,
   inject,
@@ -95,7 +87,7 @@ import { HTTP } from '@venizia/ignis-helpers';
 @controller({ path: '/products' })
 export class ProductController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
+    @inject({ target: ProductRepository })
     private _productRepository: ProductRepository,
   ) {
     super({ scope: 'ProductController', path: '/products' });
@@ -112,7 +104,9 @@ export class ProductController extends BaseRESTController {
       handler: async (context) => {
         const { filter = {} } = context.req.valid('query');
         this._productRepository.assertRequestFilter({ filter });
-        const results = await this._productRepository.find({ filter });
+        const results = await this._productRepository.find({
+          filter: { ...filter, limit: filter.limit ?? 20 },
+        });
         return context.json(results, HTTP.ResultCodes.RS_2.Ok);
       },
     });
@@ -120,56 +114,44 @@ export class ProductController extends BaseRESTController {
 }
 ```
 
-Call `assertRequestFilter({ filter })` on custom routes when the model has hidden properties. It refuses hidden fields in `where`, `order`, and `include[].scope` with HTTP `400` `Column NOT FOUND`; generated CRUD controllers call it automatically.
+Call `assertRequestFilter({ filter })` on custom routes when the model has hidden properties; it rejects hidden fields in `where`, `order`, and `include[].scope` with HTTP `400` `Column NOT FOUND`. Generated CRUD controllers call it automatically.
 
-The parsed `filter` fits `TFilter<Model>` and `TByIdFilter<Model>`, so it passes to a repository with no cast. Field names from a request are not checked against the model: an array of them is typed `TParsedFieldNames`, which `TFields<Model>` accepts. Only a filter schema produces that brand, so field lists you write in code stay checked against the model.
+The parsed `filter` fits `TFilter<Model>` and `TByIdFilter<Model>` with no cast: parsed `fields` carry the `TParsedFieldNames` brand while literal field lists written in code stay type-checked against the model.
 
-### The two query shapes
+> [!WARNING] Validate untrusted non-HTTP payloads with Zod
+> Socket, queue, and Kafka payloads bypass route schemas. Parse them first: see [Request validation and untrusted payloads](./#request-validation-and-untrusted-payloads).
 
-Use these schemas instead of rebuilding the same object at every route:
+## Scope a filter in a service
 
-| Schema | Query shape | Use it for |
-|---|---|---|
-| `FilterQuerySchema` | `{ filter?: TFilter }` | Any route that takes a full filter |
-| `WhereQuerySchema` | `{ where?: TWhere }` | Any route that takes conditions without pagination |
-
-Both are plain Zod objects, so extend them when a route takes extra parameters:
-
-```typescript
-import { z } from '@hono/zod-openapi';
-import { WhereQuerySchema } from '@venizia/ignis';
-
-const querySchema = WhereQuerySchema.extend({ q: z.string().max(255).optional() });
-```
-
-Neither needs an extra `.optional()`. `FilterSchema` already carries one, so `FilterSchema.optional()` is redundant, and a trailing `.partial()` on a single optional key does nothing.
-
-> [!NOTE]
-> The generated `updateBy` and `deleteBy` routes accept `where` from the query or the JSON body (long ID lists do not fit in a URL). Sending `where` in both places, or in neither, returns HTTP `400` so a missing `where` never rewrites or deletes every row.
-
-## Rewrite a filter before it reaches the repository
-
-Add a service between the controller and the repository when a constraint depends on the caller or session (for example, a tenant ID from the request context). Use [Default Filter](./default-filter) instead when the constraint applies to every caller of the model:
+Add a service when a constraint depends on the authenticated caller or session (use [Default Filter](./default-filter) for model-wide constants). Always source `tenantId` from the verified session or auth context, never from the caller's request body:
 
 ```typescript
 import { ProductRepository } from '#src/repositories';
 import type { productTable } from '#src/schemas';
-import { BindingKey, inject, service } from '@venizia/ignis';
+import { BaseService, inject, service } from '@venizia/ignis';
 import type { TTableObject } from '@venizia/ignis-connectors/relational';
 import type { TFilter } from '@venizia/ignis-filter';
 
 type TProductSchema = TTableObject<typeof productTable>;
 
 @service()
-export class ProductService {
+export class ProductService extends BaseService {
   constructor(
-    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
+    @inject({ target: ProductRepository })
     private _productRepository: ProductRepository,
-  ) {}
+  ) {
+    super({ scope: 'ProductService' });
+  }
 
-  async findProductsForTenant(tenantId: string, filter: TFilter<TProductSchema> = {}) {
+  async findProductsForTenant(opts: { tenantId: string; filter?: TFilter<TProductSchema> }) {
+    const { tenantId, filter = {} } = opts;
+
     return this._productRepository.find({
-      filter: { ...filter, where: { ...filter.where, tenantId } },
+      filter: {
+        ...filter,
+        where: { ...filter.where, tenantId },
+        limit: filter.limit ?? 20,
+      },
     });
   }
 }
@@ -177,29 +159,23 @@ export class ProductService {
 
 ## Build a filter query string from a client
 
-Encode the filter as JSON and pass it as the `filter` query param:
+Encode the filter as JSON and pass it in the `filter` query param:
 
-**cURL:**
 ```bash
 curl -G "http://localhost:3000/products" \
   --data-urlencode 'filter={"where":{"price":{"gte":100,"lte":500},"tags":{"contains":["featured"]}},"order":["price ASC"],"limit":20}'
 ```
 
-**Fetch / Axios:**
 ```typescript
-import axios from 'axios';
-
 const filter = { where: { status: 'active', price: { lte: 100 } }, order: ['createdAt DESC'], limit: 10 };
 
-// fetch
-const response = await fetch(`/api/products?filter=${encodeURIComponent(JSON.stringify(filter))}`);
+const response = await fetch(`/api/products?filter=${encodeURIComponent(JSON.stringify(filter))}`, {
+  signal: AbortSignal.timeout(10_000),
+});
 if (!response.ok) {
   throw new Error(`Request failed with status ${response.status}`);
 }
 const products = await response.json();
-
-// axios
-const { data } = await axios.get('/api/products', { params: { filter: JSON.stringify(filter) } });
 ```
 
 ## Debug what a filter compiles to
@@ -216,11 +192,10 @@ const queryOptions = productRepository.buildQuery({ filter: complexFilter });
 console.log('Generated query options:', queryOptions);
 ```
 
-`options.log` traces repository calls on write verbs only (`create`, `createAll`, `upsert`, `updateById`, `updateEach`, `updateBy`, `deleteById`, `deleteBy`, `restoreById`, `restoreBy`). Reads (`find`, `findOne`, `findById`, `count`) ignore it. See [Log option](../repositories/advanced/return-types-and-debugging#log-option).
+`options.log` traces write verbs only (`create`, `createAll`, `upsert`, `updateById`, `updateEach`, `updateBy`, `deleteById`, `deleteBy`, `restoreById`, `restoreBy`). Reads ignore it. See [Log option](../repositories/advanced/return-types-and-debugging#log-option).
 
 ## See also
 
 - [Filter System Overview](./): the `filter` shape and every `where` operator family
-- [Default Filter](./default-filter): `shouldSkipDefaultFilter` and the model-level alternative to service-layer rewrites
-- [Use Case Gallery](./use-cases): more filter shapes with their generated SQL
-- [Advanced Repository Features](../repositories/advanced): transactions, locking, and `log`/`lock` options
+- [Default Filter](./default-filter): model-level scoping and `shouldSkipDefaultFilter`
+- [Fields, Order & Pagination](./fields-order-pagination): limit defaults, ceilings, and relation scope limits

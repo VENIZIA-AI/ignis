@@ -6,92 +6,31 @@ difficulty: intermediate
 
 # Logical Operators
 
-Logical operators combine multiple conditions using `AND`, `OR`, and `NOT`.
+Logical operators combine conditions using `AND`, `OR`, and `NOT`.
 
 | Form | Where shape | SQL |
 |---|---|---|
-| Implicit AND | Multiple keys in one object | `AND` between each key |
-| Explicit AND | `{ and: [...] }` | `AND` between grouped clauses |
-| OR | `{ or: [...] }` | `OR` between grouped clauses |
+| Implicit AND | Multiple keys in one object | `AND` between keys |
+| Explicit AND | `{ and: [...] }` | `AND` between clauses |
+| OR | `{ or: [...] }` | `OR` between clauses |
 | NOT | `{ field: { not: ... } }` | `NOT` before the negated condition |
 
-## Implicit AND
+## `and` and `or`
 
-Multiple keys in the same object combine with `AND`.
-
-```typescript
-// filter.where value
-const where = { status: 'active', role: 'admin', verified: true };
-// SQL: WHERE ("status" = 'active' AND "role" = 'admin' AND "verified" = true)
-```
-
-## Explicit AND
-
-Use an `and` array to group conditions explicitly.
+Multiple keys in one object combine with `AND`. Use `and` and `or` arrays to group or nest conditions:
 
 ```typescript
-// filter.where value
-const where = {
-  and: [
-    { status: 'active' },
-    { role: { in: ['admin', 'moderator'] } },
-  ],
+// Implicit AND: "status" = 'active' AND "role" = 'admin'
+const flat = { status: 'active', role: 'admin' };
+
+// Top-level key AND-composes with `or`: status = 'active' AND (role = 'admin' OR role = 'moderator')
+const mixed = {
+  status: 'active',
+  or: [{ role: 'admin' }, { role: 'moderator' }],
 };
-// SQL: WHERE ("status" = 'active' AND "role" IN ('admin', 'moderator'))
-```
 
-## OR
-
-Use an `or` array to match any of several conditions.
-
-```typescript
-// filter.where value
-const where = {
-  or: [
-    { status: 'active' },
-    { isPublished: true },
-  ],
-};
-// SQL: WHERE ("status" = 'active' OR "is_published" = true)
-```
-
-## NOT
-
-`not` negates whatever it wraps. A bare value negates `eq`, and a nested operator object negates that operator.
-
-```typescript
-// filter.where values
-const notArchived = { status: { not: 'archived' } };
-// SQL: WHERE NOT "status" = 'archived'
-
-const notPopular = { views: { not: { gt: 100 } } };
-// SQL: WHERE NOT "views" > 100
-```
-
-> [!NOTE]
-> `not` is engine-neutral. `FilterBuilder.buildNotCondition` lives in the shared relational layer, so every SQL engine supports it. For a single condition, one of the dedicated negation operators below is often clearer.
-
-## Dedicated Negation Operators
-
-| Operator | Example | SQL |
-|---|---|---|
-| `ne` / `neq` | `{ status: { ne: 'deleted' } }` | `<>` |
-| `nin` | `{ status: { nin: ['deleted', 'banned'] } }` | `NOT IN` |
-| `nlike` | `{ email: { nlike: '%@test.com' } }` | `NOT LIKE` |
-| `nilike` | `{ email: { nilike: '%@test.com' } }` | `NOT ILIKE` (`NOT LIKE` on SQLite) |
-| `isn` / `ne: null` | `{ verifiedAt: { isn: null } }` | `IS NOT NULL` |
-| `notBetween` | `{ score: { notBetween: [40, 60] } }` | `NOT BETWEEN` |
-
-> [!NOTE]
-> `ne`, `neq`, and `nin` follow SQL three-valued logic. A row whose field is `NULL` never matches them because `NULL <> value` is UNKNOWN, not TRUE. Use `exists`/`notExists` or an explicit `{ field: null }` branch to include `NULL` rows.
-
-## Nested AND/OR
-
-Combine `and` and `or` for multi-level logic:
-
-```typescript
-// (status = 'active' AND verified = true) OR (role = 'admin')
-const where = {
+// Nested: (status = 'active' AND verified = true) OR (role = 'admin')
+const nested = {
   or: [
     { and: [{ status: 'active' }, { verified: true }] },
     { role: 'admin' },
@@ -99,46 +38,40 @@ const where = {
 };
 ```
 
-A top-level key alongside `or` combines with it using `AND`. These two filters are equivalent:
-
-```typescript
-// status = 'active' AND (role = 'admin' OR role = 'moderator')
-const withOr = {
-  status: 'active',
-  or: [{ role: 'admin' }, { role: 'moderator' }],
-};
-
-// Same result using `in`
-const withIn = {
-  status: 'active',
-  role: { in: ['admin', 'moderator'] },
-};
-```
-
 ### Nesting depth limit
 
-On request schemas, `WhereDepthGuard` checks `and` and `or` nesting iteratively before the recursive Zod schema parses. A flat `where` is depth `1`, and each nested `and` or `or` level increments the depth.
+On request schemas, `WhereDepthGuard` checks `and`/`or` nesting before Zod parses. A flat `where` has depth `1`, and each nested `and` or `or` level adds `1`.
 
-The default ceiling is `DEFAULT_MAX_WHERE_DEPTH = 20` (configurable via `limits.whereDepth` in `QuerySchemaFactory.build`). Deeper payloads fail validation. The text `where is nested deeper than 20 levels` sits inside the nested `errors` of an `invalid_union` issue, so the HTTP `422` body shows only `Invalid input` with code `invalid_union`.
+The default ceiling is `DEFAULT_MAX_WHERE_DEPTH = 20` (configurable via `limits.whereDepth` in `QuerySchemaFactory.build`). Deeper payloads fail validation; the text `where is nested deeper than 20 levels` sits inside nested `invalid_union` errors, so the HTTP `422` body shows `Invalid input` with code `invalid_union`.
 
-## Empty Groups
+## `not`
 
-An empty `and` or `or` array resolves to its logical identity with zero conditions:
+`not` negates a bare value (`eq`) or a nested operator object on every relational dialect:
 
 ```typescript
-// Vacuously TRUE: dropped from the query with no condition added
-const emptyAnd = { and: [] };
+const notArchived = { status: { not: 'archived' } };
+// SQL: WHERE NOT "status" = 'archived'
 
-// SQL: WHERE false (vacuously FALSE: matches no rows)
-const emptyOr = { or: [] };
+const notPopular = { views: { not: { gt: 100 } } };
+// SQL: WHERE NOT "views" > 100
+```
+
+For single-operator negations, dedicated operators (`ne`/`neq`, `nin`, `nlike`, `nilike`, `isn`, `notBetween`) are often clearer. Note that `ne`, `neq`, `nin`, `nlike`, and `nilike` follow SQL three-valued logic and never match `NULL` rows unless you add an explicit `{ field: null }` branch.
+
+## Empty groups
+
+An empty `and` or `or` resolves to its logical identity:
+
+```typescript
+const emptyAnd = { and: [] }; // Vacuously TRUE: dropped with no condition added
+const emptyOr = { or: [] };   // SQL: WHERE false (vacuously FALSE: matches no rows)
 ```
 
 > [!NOTE]
-> This matters for caller-built lists such as `{ or: permittedOrgIds.map((id) => ({ orgId: id })) }`. An empty permission list must return zero rows, so `or: []` matching nothing is the safe default.
+> `or: []` matching zero rows is the safe default for caller-built permission lists: an empty list of permitted IDs returns zero rows rather than every row.
 
 ## See also
 
 - [Filter System Overview](./): the `filter` shape and full `where` operator table
-- [Null Operators](./null-operators): `isn`, one of the dedicated negation operators above
-- [Comparison Operators](./comparison-operators): `ne` and `neq`
+- [Null Operators](./null-operators): `isn` and `exists`/`notExists` for nullable columns
 - [Quick Reference](./quick-reference): every operator on one page
