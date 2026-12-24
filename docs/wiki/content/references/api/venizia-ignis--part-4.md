@@ -919,6 +919,7 @@ de-duplication so N simultaneous misses for the same user collapse onto one extr
 
 ```ts
 export declare class UserPolicyLineCache extends BaseHelper {
+    private static readonly GENERATION_SUFFIX;
     private readonly cached;
     private readonly loadLines;
     private readonly pendingLineFetches;
@@ -928,29 +929,43 @@ export declare class UserPolicyLineCache extends BaseHelper {
         };
         loadLines: TPolicyLineLoader;
     });
-    /** Fetch the user's lines, collapsing concurrent misses per key onto one extraction. Best-effort: two misses may race past the cache read and both extract (benign - per-user lines are identical). */
+    /**
+     * Fetch the user's lines, collapsing concurrent misses per key and generation onto one extraction.
+     * The generation is read BEFORE the database, so lines read before an invalidate carry the old one
+     * and are never served after it, whichever process wrote them.
+     */
     fetch(opts: {
         user: IAuthorizationUser;
     }): Promise<string[]>;
-    /** Drop the user's cached entry. */
+    /** Start a new generation, then drop the user's cached entry. */
     invalidate(opts: {
         user: IAuthorizationUser;
     }): Promise<{
         cacheKey: string;
         invalidatedKeys: number;
     }>;
-    /** Drop then recompute the user's cached entry via `loadLines` - an isolated extraction (never a pooled serving enforcer), so a concurrent request cannot make the cache hold another user's lines. */
+    /** Invalidate, then recompute the user's cached entry via `loadLines` - an isolated extraction (never a pooled serving enforcer), so a concurrent request cannot make the cache hold another user's lines. */
     rebuild(opts: {
         user: IAuthorizationUser;
     }): Promise<{
         cacheKey: string;
         lines: string[];
     }>;
+    private readGeneration;
+    private entryMilliseconds;
+    /** The mark lives twice as long as an entry, so it outlasts one written late by a read that began before it. */
+    private startGeneration;
     /** Compute the user's cache key and reject an empty result - consistent with the read path. */
     private resolveCacheKey;
-    /** Single source of truth for the cache encoding. Used by the miss path and rebuild(). */
+    /**
+     * Single source of truth for the cache encoding: a bare array until the first invalidate, then the lines with their generation.
+     * A load that took an entry's lifetime is not written: the mark of an invalidate made meanwhile can expire before this entry would.
+     */
     private writeLines;
-    /** Decode cached policy lines; on any corruption, log and return null so the caller refetches. */
+    /** A bare array has no generation; any other shape than the two `writeLines` produces throws. */
+    private toEntry;
+    private isLines;
+    /** Decode cached policy lines; null when they are of another generation or corrupted, so the caller refetches. */
     private parseLines;
 }
 ```

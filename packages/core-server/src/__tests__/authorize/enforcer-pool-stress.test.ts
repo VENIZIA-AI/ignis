@@ -708,7 +708,9 @@ describe('enforcer-pool-stress — rebuild/invalidate isolation under concurrenc
       }),
     ]);
 
-    const cacheA = JSON.parse(client.store.get('casbin:User:A') ?? 'null') as string[];
+    // A was rebuilt, so its entry carries a generation; B was never invalidated.
+    const cacheA = (JSON.parse(client.store.get('casbin:User:A') ?? 'null') as { lines: string[] })
+      .lines;
     const cacheB = JSON.parse(client.store.get('casbin:User:B') ?? 'null') as string[];
     expect(cacheA).toEqual(['p, User_A, SYSTEM_WIDE, A_secret, read, allow']);
     expect(cacheB).toEqual(['p, User_B, SYSTEM_WIDE, B_secret, read, allow']);
@@ -716,9 +718,10 @@ describe('enforcer-pool-stress — rebuild/invalidate isolation under concurrenc
     e.destroy();
   });
 
-  test('rebuildUserCache writes a bare string[] (NOT an envelope) matching the read path', async () => {
+  test('rebuildUserCache writes the lines with their generation, and the read path serves them', async () => {
     const client = new FakeRedisClient();
-    const e = cachedEnforcer({ adapter: new CountingPerUserAdapter(0), client });
+    const adapter = new CountingPerUserAdapter(0);
+    const e = cachedEnforcer({ adapter, client });
     await e.configure();
 
     const { cacheKey, lineCount } = await e.rebuildUserCache({
@@ -728,8 +731,14 @@ describe('enforcer-pool-stress — rebuild/invalidate isolation under concurrenc
     expect(lineCount).toBe(1);
 
     const parsed: unknown = JSON.parse(client.store.get('casbin:User:A') ?? 'null');
-    expect(Array.isArray(parsed)).toBe(true); // bare array, not { expires, lines }
-    expect(parsed).toEqual(['p, User_A, SYSTEM_WIDE, A_secret, read, allow']);
+    expect(parsed).toEqual({
+      generation: client.store.get('casbin:User:A:generation'),
+      lines: ['p, User_A, SYSTEM_WIDE, A_secret, read, allow'],
+    });
+
+    const result = await decide(e, 'A', 'A_secret');
+    expect(result).toBe('allow');
+    expect(adapter.loadCounts.get('A')).toBe(1);
 
     e.destroy();
   });

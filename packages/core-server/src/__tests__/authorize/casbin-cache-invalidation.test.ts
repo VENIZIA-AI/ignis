@@ -158,6 +158,11 @@ const redisOptions = (opts: {
   };
 };
 
+/** The lines of an entry written after an invalidate, which carries its generation. */
+const storedLines = (opts: { client: FakeRedisClient; key: string }): string[] => {
+  return (JSON.parse(opts.client.store.get(opts.key) ?? 'null') as { lines: string[] }).lines;
+};
+
 describe('CasbinAuthorizationEnforcer — cache invalidation', () => {
   describe('invalidateUserCache', () => {
     test('deletes the user cache key and reports the deleted count', async () => {
@@ -247,7 +252,7 @@ describe('CasbinAuthorizationEnforcer — cache invalidation', () => {
   });
 
   describe('rebuildUserCache', () => {
-    test('reloads policies from the adapter and re-caches them as a line array', async () => {
+    test('reloads policies from the adapter and re-caches them with their generation', async () => {
       const client = new FakeRedisClient();
       const adapter = new FakeFilteredAdapter([
         'p, User_42, data, read, allow',
@@ -261,11 +266,10 @@ describe('CasbinAuthorizationEnforcer — cache invalidation', () => {
         user: { principalType: 'User', userId: 42 },
       });
 
-      const cached = JSON.parse(client.store.get('casbin:User:42') ?? 'null') as string[];
+      const cached = storedLines({ client, key: 'casbin:User:42' });
 
       expect(result.cacheKey).toBe('casbin:User:42');
       expect(result.lineCount).toBe(2);
-      expect(Array.isArray(cached)).toBe(true);
       expect(cached).toContain('p, User_42, data, read, allow');
       expect(cached).toContain('g, User_42, role_admin');
     });
@@ -280,7 +284,7 @@ describe('CasbinAuthorizationEnforcer — cache invalidation', () => {
 
       await enforcer.rebuildUserCache({ user: { principalType: 'User', userId: 42 } });
 
-      const cached = JSON.parse(client.store.get('casbin:User:42') ?? 'null') as string[];
+      const cached = storedLines({ client, key: 'casbin:User:42' });
       expect(cached).not.toContain('p, User_42, stale, read, allow');
       expect(cached).toContain('p, User_42, data, read, allow');
     });
@@ -297,7 +301,7 @@ describe('CasbinAuthorizationEnforcer — cache invalidation', () => {
         enforcer.buildRules({ user: { principalType: 'User', userId: 'B' }, context: fakeContext }),
       ]);
 
-      const cacheA = JSON.parse(client.store.get('casbin:User:A') ?? 'null') as string[];
+      const cacheA = storedLines({ client, key: 'casbin:User:A' });
       const cacheB = JSON.parse(client.store.get('casbin:User:B') ?? 'null') as string[];
 
       // Each user's cache must hold ONLY their own policy line — no leakage of the other user's grant.
