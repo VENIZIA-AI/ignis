@@ -65,10 +65,6 @@ export class StaticAssetRouteOptions {
     // An entry-level `skip` is no default at all: nothing to inherit.
     const entryAuthenticate =
       auth?.authenticate == null || auth.authenticate.skip === true ? undefined : auth.authenticate;
-    const entryAuthorize =
-      auth?.authorize == null || (!Array.isArray(auth.authorize) && 'skip' in auth.authorize)
-        ? undefined
-        : auth.authorize;
 
     return {
       isEnabled: route?.isEnabled ?? true,
@@ -79,7 +75,7 @@ export class StaticAssetRouteOptions {
           endpoint: endpoint.authenticate,
         }),
         authorize: RouteConfigResolver.resolveAuthorize({
-          controller: entryAuthorize,
+          controller: auth?.authorize,
           endpoint,
         }),
       },

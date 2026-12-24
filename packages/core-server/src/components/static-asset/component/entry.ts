@@ -85,7 +85,7 @@ export class StaticAssetEntry {
       authenticate != null &&
       authenticate.skip !== true &&
       (authenticate.strategies?.length ?? 0) > 0;
-    const isAuthorized = authorize != null && !('skip' in authorize);
+    const isAuthorized = authorize != null && !('skip' in authorize && authorize.skip === true);
 
     return isAuthenticated || isAuthorized;
   }

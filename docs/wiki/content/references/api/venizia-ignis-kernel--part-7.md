@@ -244,7 +244,7 @@ export declare class RouteConfigResolver {
     } | undefined;
     /** The authorization of one route. Priority: endpoint authenticate.skip > endpoint authorize.skip > endpoint authorize > controller authorize. */
     static resolveAuthorize(opts: {
-        controller?: IAuthorizationSpec | IAuthorizationSpec[];
+        controller?: TRouteAuthorizeConfig;
         endpoint?: TRouteAuthConfig;
     }): IAuthorizationSpec | IAuthorizationSpec[] | undefined;
     /**

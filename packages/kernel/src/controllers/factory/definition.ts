@@ -13,6 +13,7 @@ import type {
   TCRUDRoutes,
   TRouteAuthConfig,
   TRouteAuthenticateConfig,
+  TRouteAuthorizeConfig,
 } from '../common/index.ts';
 import {
   commonResponseHeaders,
@@ -427,7 +428,7 @@ export class RouteConfigResolver {
 
   /** The authorization of one route. Priority: endpoint authenticate.skip > endpoint authorize.skip > endpoint authorize > controller authorize. */
   static resolveAuthorize(opts: {
-    controller?: IAuthorizationSpec | IAuthorizationSpec[];
+    controller?: TRouteAuthorizeConfig;
     endpoint?: TRouteAuthConfig;
   }): IAuthorizationSpec | IAuthorizationSpec[] | undefined {
     const { controller, endpoint } = opts;
@@ -436,18 +437,21 @@ export class RouteConfigResolver {
       return undefined;
     }
 
-    const authorize = endpoint?.authorize;
+    const authorize = endpoint?.authorize ?? controller;
 
-    if (authorize == null) {
-      return controller;
-    }
-
-    if (Array.isArray(authorize)) {
+    if (authorize == null || Array.isArray(authorize)) {
       return authorize;
     }
 
-    if ('skip' in authorize) {
+    if ('skip' in authorize && authorize.skip === true) {
       return undefined;
+    }
+
+    if (!('action' in authorize && 'resource' in authorize)) {
+      throw getError({
+        message:
+          '[RouteConfigResolver.resolveAuthorize] An authorize config is { skip: true } or names action and resource',
+      });
     }
 
     return authorize;
