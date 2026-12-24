@@ -281,14 +281,14 @@ export class Account extends ModelFactory.defineEntity({ table: accountTable }) 
 
 ## 6. Safe Drizzle Migrations
 
-Application boot never modifies your database schema. Generate and apply migrations explicitly through `drizzle-kit`:
+Application boot never modifies your database schema. Generate and apply migrations explicitly through `drizzle-kit`. Keep `bun --bun`: without it, drizzle-kit fails with `ReferenceError: Bun is not defined` while loading a model that imports `@venizia/ignis`.
 
 ```json
 {
   "scripts": {
-    "migrate:generate": "drizzle-kit generate --config=src/migration.ts",
-    "migrate:dev": "drizzle-kit migrate --config=src/migration.ts",
-    "migrate:push": "drizzle-kit push --config=src/migration.ts"
+    "migrate:generate": "bun --bun drizzle-kit generate --config=src/migration.ts",
+    "migrate:dev": "bun --bun drizzle-kit migrate --config=src/migration.ts",
+    "migrate:push": "bun --bun drizzle-kit push --config=src/migration.ts"
   }
 }
 ```

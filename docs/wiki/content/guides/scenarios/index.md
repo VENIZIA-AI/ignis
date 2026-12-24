@@ -1,11 +1,11 @@
 ---
 title: Scenarios
-description: One page for each task a backend developer does with IGNIS
+description: Task-oriented recipes for building, securing, operating, and upgrading an IGNIS service.
 ---
 
 # Scenarios
 
-One page for each task: what to do, in order, what you should see, and the common errors.
+Pick a task for the exact steps, expected output, and common fixes.
 
 | Task | Page |
 |---|---|
@@ -15,7 +15,7 @@ One page for each task: what to do, in order, what you should see, and the commo
 | Require sign-in | [Require Sign-In on Your Routes](./require-sign-in.md) |
 | Allow actions by role or permission | [Authorization](../../extensions/components/authorization/index.md) |
 | Run work in the background | [Run Background Work](./run-background-work.md) |
-| Call another service | [Call Another Service Over HTTP](./call-another-service.md) |
+| Call another service over HTTP | [Call Another Service Over HTTP](./call-another-service.md) |
 | Test your service | [Testing](../tutorials/testing.md) |
 | Read configuration and secrets | [Environment](../../extensions/helpers/env/index.md), [Secrets and Vault](../core-concepts/secrets-vault.md) |
 | Upload and serve files | [Static Asset](../../extensions/components/static-asset/index.md) |

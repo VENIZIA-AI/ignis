@@ -1,164 +1,81 @@
 # Base Abstractions
 
-Core classes that power every IGNIS application - from the Application entry point to Repositories for data access.
+Core classes that power every IGNIS application - from the application container to repositories and datasources.
 
-> [!IMPORTANT] Base vs. Connectors
-> The persistence layer (`BaseDataSource`/`BaseEntity`/CRUD repositories) is split three ways: an engine-neutral root in `packages/kernel/src`, two paradigm tiers in `packages/connectors/src/{relational,search}/core`, and one branch per engine (postgres, sqlite, typesense, meilisearch). `BaseDataSource` and `BaseEntity` below refer to the **PostgreSQL** `BasePostgresDataSource`/`BasePostgresEntity` - see [Connectors](./connectors) for the full picture, and [Search & Typesense](/guides/core-concepts/persistent/search-typesense) for a search engine.
+> [!IMPORTANT] Persistence aliases on the root barrel
+> `@venizia/ignis` re-exports the PostgreSQL connector for convenience: `BaseDataSource` aliases `BasePostgresDataSource`, and `BaseEntity` / `BasePostgresEntity` alias `BaseRelationalEntity`. Other engines (`sqlite`, `typesense`, `meilisearch`, `http`) and the neutral relational/search tiers live on `@venizia/ignis-connectors/*` subpaths - see [Connectors](./connectors).
 
-## Quick Reference
+## Core classes
 
 | Class | Purpose | Extends |
-|-------|---------|---------|
-| `BaseApplication` | Application entry point, DI container | `ServerApplication` -> `RESTApplication` -> `AbstractApplication` |
-| `BaseRESTController` | REST/HTTP route handlers | `AbstractRESTController` |
-| `BaseGRPCController` | gRPC route handlers (ConnectRPC) | `AbstractGRPCController` |
-| `BaseService` | Business logic layer | `BaseHelper` |
-| `BaseProvider` | Factory pattern for runtime instantiation | `BaseHelper` |
-| `BaseComponent` | Pluggable feature modules | `BaseHelper` |
-| `BaseDataSource` (alias of `BasePostgresDataSource`) | PostgreSQL connections | `AbstractPostgresDataSource` -> `BaseRelationalDataSource` -> `AbstractRelationalDataSource` -> `AbstractDataSource` |
-| `BaseEntity` (alias of `BaseRelationalEntity`) | Drizzle model definitions | `AbstractEntity` |
-| `DefaultCRUDRepository` | Full CRUD operations (PostgreSQL binding) | `DefaultRelationalRepository` -> ... -> `AbstractRepository` |
-| `ReadableRepository` | Read-only operations (PostgreSQL binding) | `ReadableRelationalRepository` -> `RelationalBaseRepository` -> `AbstractRepository` |
-
-## Architecture
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│                     BaseApplication                          │
-│  (DI Container + Lifecycle + Server Management)              │
-├──────────────────────────────────────────────────────────────┤
-│                                                              │
-│  ┌──────────────────┐  ┌─────────────┐  ┌──────────────┐    │
-│  │BaseRESTController │  │ BaseService  │  │BaseComponent │    │
-│  │  (REST Layer)     │  │(Biz Logic)  │  │ (Plugins)    │    │
-│  ├──────────────────┤  └──────┬───────┘  └──────────────┘    │
-│  │BaseGRPCController │        │                              │
-│  │  (gRPC Layer)     │        │                              │
-│  └────────┬──────────┘        │                              │
-│           └─────────┬─────────┘                              │
-│                     ▼                                        │
-│          ┌──────────────────────┐                            │
-│          │DefaultCRUDRepository │                            │
-│          │  (Data Access)       │                            │
-│          └──────────┬───────────┘                            │
-│                     │                                        │
-│          ┌──────────┴──────────┐                             │
-│          ▼                     ▼                             │
-│   ┌──────────────┐      ┌────────────┐                      │
-│   │BaseDataSource │      │ BaseEntity │                      │
-│   │(Connection)   │      │  (Schema)  │                      │
-│   └───────────────┘      └────────────┘                      │
-│                                                              │
-└──────────────────────────────────────────────────────────────┘
-```
-
-## What's in This Section
-
-### Core Application
-- [Application](./application.md) - `BaseApplication` class, resource registration, lifecycle hooks
-- [Bootstrapping](./bootstrapping.md) - Startup sequence, `initialize()` flow
-
-### Transport Layer
-- [REST Controllers](./controllers.md) - REST route handlers, decorators, request/response handling
-- [gRPC Controllers](./grpc-controllers.md) - gRPC/ConnectRPC handlers, RPC decorators
-- [Middlewares](./middlewares.md) - Built-in middlewares for error handling, logging, and request processing
-- [Services](./services.md) - Business logic, injectable services
-
-### Dependency Injection
-- [Dependency Injection](./dependency-injection.md) - Container, bindings, `@inject` patterns
-- [Providers](./providers.md) - Factory pattern for configuration-driven instantiation
-- [Components](./components.md) - Pluggable modules, component lifecycle
-
-### Data Layer
-- [Connectors](./connectors.md) - Base-vs-connectors architecture, dual-door exports, adding an engine
-- [Models & Enrichers](./models.md) - `BaseEntity`, schema definitions, enrichers
-- [DataSources](./datasources.md) - Database connections, auto-discovery
-- [Repositories](./repositories/) - CRUD operations, filtering, relations
-- [Filter System](./filter-system/) - Query filter types and operators
-
-## Three entry points
-
-Most applications import from `@venizia/ignis` and never think about this. A consumer that
-registers and resolves classes but never serves HTTP - a browser-side framework, a tool - imports
-from a kernel sub-path instead.
-
-| Import from | Holds | Browser bundle |
 |---|---|---|
-| `@venizia/ignis-kernel` | Everything: applications, controllers, repositories, the REST surface | 161 KB gzipped |
-| `@venizia/ignis-kernel/metadata` | The stereotypes (`controller` and `ControllerTransports` too, so a browser app can declare an IPC controller), binding and artifact constants, `MetadataRegistry` | **13.9 KB gzipped** |
-| `@venizia/ignis-kernel/repository` | The repository layer, without the OpenAPI layer | **14.7 KB gzipped** |
+| `BaseApplication` | Server entry point, DI container, boot lifecycle | `ServerApplication` -> `RESTApplication` -> `AbstractApplication` -> `ArtifactApplication` |
+| `BaseRESTController` | REST/HTTP route handlers | `AbstractRESTController` |
+| `BaseGRPCController` | ConnectRPC / gRPC route handlers (`@venizia/ignis/grpc`) | `AbstractGRPCController` |
+| `BaseService` | Injectable business logic | `BaseHelper` |
+| `BaseProvider` | Factory for runtime instantiation | `BaseHelper` |
+| `BaseComponent` | Pluggable feature modules | `BaseHelper` |
+| `BaseDataSource` (`BasePostgresDataSource`) | PostgreSQL connection ownership | `AbstractPostgresDataSource` -> `BaseRelationalDataSource` -> `AbstractRelationalDataSource` -> `AbstractDataSource` |
+| `BaseEntity` (`BaseRelationalEntity`) | Drizzle table model definition | `AbstractEntity` |
+| `DefaultCRUDRepository` | Full PostgreSQL CRUD operations | `DefaultRelationalRepository` -> ... -> `AbstractRepository` |
+| `ReadableRepository` | Read-only PostgreSQL operations | `ReadableRelationalRepository` -> `RelationalBaseRepository` -> `AbstractRepository` |
 
-`/metadata` holds the stereotypes (`service`, `component`, `configuration`, `injectable`, `provide`, `model`, `datasource`, `repository`, `inject`), `BindingNamespaces`, `ArtifactNamespaces`, `ArtifactTypes`, `BindingKey` and `MetadataRegistry`.
+## Section index
 
-`/repository` holds `AbstractRepository`, `AbstractDataSource`, `AbstractEntity`, the CRUD contract interfaces, `DataRange`, `DEFAULT_LIMIT`, `DEFAULT_MAX_LIMIT`, `RepositoryOperationScopes`, `SearchErrorCodes`, `SchemaTypes` and the filter vocabulary.
+- **Application & DI:** [Application](./application) | [Bootstrapping](./bootstrapping) | [Dependency Injection](./dependency-injection) | [Providers](./providers) | [Components](./components) | [Secrets & Vault](./secrets)
+- **Transport & Logic:** [REST Controllers](./controllers) | [gRPC Controllers](./grpc-controllers) | [Middlewares](./middlewares) | [Services](./services)
+- **Persistence:** [Connectors](./connectors) | [Models & Enrichers](./models) | [DataSources](./datasources) | [Repositories](./repositories/) | [Filter System](./filter-system/)
 
-Both figures are the whole surface (`export *`). Naming what you import tree-shakes further - two
-symbols come to 11.0 KB.
+## `@venizia/ignis-kernel` entry points
 
-```typescript
-import { service, BindingNamespaces } from '@venizia/ignis-kernel/metadata';
-```
+Server applications normally import from `@venizia/ignis`. Browser bundles and tools that do not serve HTTP or OpenAPI import from a lightweight `@venizia/ignis-kernel` subpath instead - none of these subpaths require `hono`, `@hono/zod-openapi`, `zod`, or `drizzle-orm`:
 
-The root barrel is heavy **correctly** - it carries the REST surface, and `base/controllers` needs
-zod. Every peer is optional, so a sub-path installs without a server HTTP framework: `./metadata` and
-`./repository` load with neither `hono` nor `@hono/zod-openapi` installed.
+| Subpath | Exports |
+|---|---|
+| `@venizia/ignis-kernel` | Full runtime-neutral kernel including `RESTApplication`, controllers, and repositories |
+| `@venizia/ignis-kernel/metadata` | Stereotype decorators (`service`, `component`, `configuration`, `injectable`, `provide`, `model`, `datasource`, `repository`, `controller`, `inject`), `ControllerTransports`, `ArtifactGroup`, `BindingNamespaces`, `ArtifactNamespaces`, `ArtifactTypes`, `BindingKey`, `MetadataRegistry` |
+| `@venizia/ignis-kernel/repository` | `AbstractRepository`, `AbstractDataSource`, `DataSourceRoot`, `AbstractEntity`, CRUD contract interfaces, `DataRange`, `HTTPExtraRequest`, `DEFAULT_LIMIT`, `DEFAULT_MAX_LIMIT`, `RepositoryOperationScopes`, `RepositoryTypes`, `SearchErrorCodes`, `SchemaTypes`, `RequestFilterParts`, filter types |
+| `@venizia/ignis-kernel/application` | `ArtifactApplication` |
+| `@venizia/ignis-kernel/component` | `BaseComponent` |
+| `@venizia/ignis-kernel/provider` | `BaseProvider` |
+| `@venizia/ignis-kernel/service` | `BaseService` |
+| `@venizia/ignis-kernel/statuses` | `Statuses`, `CommonStatuses` |
 
-`./repository` exists because a repository talks to a **datasource**, and `AbstractDataSource` is
-engine-neutral: its only required member is `configure()`. An HTTP request to another server is a
-datasource in the same sense Drizzle-over-Postgres is one - same role, different transport. Both
-halves already speak `@venizia/ignis-filter`, so a consumer on another transport shares the query
-vocabulary rather than translating into its own.
+`CoreBindings` is intentionally excluded from `/metadata` (it stays on the root barrel) so consumers with their own application binding dictionary never collide on key names.
 
-`CoreBindings` is deliberately **not** on `./metadata`. The namespaces are the grammar of a binding
-key; `CoreBindings` is one application's dictionary (`APPLICATION_SERVER`, `APPLICATION_ROOT_ROUTER`),
-and a consumer with its own class of that name would otherwise have two one import apart - binding
-under one key and resolving under another, failing only at run time.
+## Class hierarchy
 
-Both entries are bundled by a guard test that fails over 120 KB or on zod reaching either one. zod is
-browser-**pure**, so the purity gate has no opinion about it; weight needs its own measurement.
+```text
+ArtifactApplication (@venizia/ignis-kernel/application)
+└── AbstractApplication
+    └── RESTApplication
+        ├── ServerApplication -> BaseApplication (@venizia/ignis)
+        └── WorkerApplication (@venizia/ignis-worker)
 
-## Class Hierarchy
-
-```
-AbstractApplication (browser-pure, @venizia/ignis-kernel)
-└── RESTApplication (browser-pure, owns the router)
-    └── ServerApplication (opens the socket)
-        └── BaseApplication ──────► Your Application
-
-AbstractRepository (engine-neutral, @venizia/ignis-kernel)
-├── RelationalBaseRepository (connectors/relational/core)
-│   └── ReadableRelationalRepository
-│       └── PersistableRelationalRepository
-│           └── DefaultRelationalRepository
-│               └── SoftDeletableRelationalRepository
-└── SearchBaseRepository (alias: TypesenseBaseRepository)
-    └── ReadableSearchRepository -> ... -> DefaultSearchRepository
-
-AbstractRESTController
-└── BaseRESTController ──────► Your REST Controller
-
-AbstractGRPCController
-└── BaseGRPCController ──────► Your gRPC Controller
-BaseService ──────► Your Service
-BaseProvider ──────► Your Provider
-BaseComponent ──────► Your Component
-
-AbstractDataSource (engine-neutral, @venizia/ignis-kernel)
+AbstractDataSource (@venizia/ignis-kernel/repository)
 ├── AbstractRelationalDataSource -> BaseRelationalDataSource
-│   ├── AbstractPostgresDataSource -> BasePostgresDataSource (alias: BaseDataSource) ──────► Your DataSource
-│   └── AbstractSqliteDataSource -> BaseSqliteDataSource ──────► Your SQLite DataSource
-└── AbstractSearchDataSource -> BaseSearchDataSource -> TypesenseDataSource · MeilisearchDataSource
+│   ├── AbstractPostgresDataSource -> BasePostgresDataSource (alias: BaseDataSource)
+│   └── AbstractSqliteDataSource -> BaseSqliteDataSource
+├── AbstractSearchDataSource -> BaseSearchDataSource
+│   ├── TypesenseDataSource
+│   └── MeilisearchDataSource
+└── DataSourceRoot -> HTTPDataSource (@venizia/ignis-connectors/http)
 
-AbstractEntity (engine-neutral, @venizia/ignis-kernel)
-└── BaseRelationalEntity (aliases: BaseEntity, BasePostgresEntity) ──────► Your Model
-    └── BaseSqliteEntity ──────► Your SQLite Model
+AbstractEntity (@venizia/ignis-kernel/repository)
+└── BaseRelationalEntity (aliases: BaseEntity, BasePostgresEntity)
+    └── BaseSqliteEntity
+
+AbstractRepository (@venizia/ignis-kernel/repository)
+├── RelationalBaseRepository -> Readable -> Persistable -> Default -> SoftDeletable
+├── SearchBaseRepository -> ReadableSearchRepository -> ... -> DefaultSearchRepository
+└── HTTPRepository (@venizia/ignis-connectors/http)
 ```
 
-### Engine bindings of the relational repository ladder
+### Relational repository bindings
 
-Each SQL engine binds every rung with one thin subclass. The bindings are siblings of each other, not a ladder: `DefaultCRUDRepository` extends `DefaultRelationalRepository`, never `PersistableRepository`.
+Each SQL engine binds every rung with a sibling subclass (`DefaultCRUDRepository` extends `DefaultRelationalRepository`, not `PersistableRepository`):
 
-| Neutral rung | Postgres | SQLite |
+| Neutral (`@venizia/ignis-connectors/relational`) | PostgreSQL (`@venizia/ignis` or `/postgres`) | SQLite (`/sqlite`) |
 |---|---|---|
 | `RelationalBaseRepository` | `PostgresBaseRepository` | `SqliteBaseRepository` |
 | `ReadableRelationalRepository` | `ReadableRepository` | `ReadableSqliteRepository` |
@@ -166,7 +83,10 @@ Each SQL engine binds every rung with one thin subclass. The bindings are siblin
 | `DefaultRelationalRepository` | `DefaultCRUDRepository` | `DefaultSqliteRepository` |
 | `SoftDeletableRelationalRepository` | `SoftDeletableRepository` | `SoftDeletableSqliteRepository` |
 
-> [!NOTE] Where each name resolves
-> The Postgres names come from `@venizia/ignis` or `@venizia/ignis-connectors/postgres`, the SQLite names from `@venizia/ignis-connectors/sqlite`, and the neutral `*Relational*` names from `@venizia/ignis-connectors/relational`. The neutral names are deliberately absent from the engine subpaths, so `RelationalBaseRepository` and `BaseRelationalDataSource` do **not** resolve from `@venizia/ignis` or `@venizia/ignis-connectors/postgres`.
+`BaseRelationalDataSource` and `RelationalBaseRepository` resolve only from `@venizia/ignis-connectors/relational` (never from `@venizia/ignis` or `@venizia/ignis-connectors/postgres`). `BaseRelationalEntity` is also re-exported from the PostgreSQL subpath alongside its `BaseEntity` and `BasePostgresEntity` aliases.
 
-> **Related:** [Core Concepts Guide](../../guides/core-concepts/application/) | [Persistent Layer Guide](../../guides/core-concepts/persistent/)
+## See also
+
+- [Connectors](./connectors) - Multi-engine architecture and subpaths
+- [Application Guide](/guides/core-concepts/application/) - Building and booting an app
+- [Persistent Layer](/guides/core-concepts/persistent/) - Data modeling and queries

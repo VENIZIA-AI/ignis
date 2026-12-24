@@ -1,37 +1,50 @@
+---
+title: Call Another Service Over HTTP
+description: Build a typed HTTP client with NativeFetchNetworkRequest, wire it into a controller, and test with a local stand-in.
+---
+
 # Call Another Service Over HTTP
 
-Your app serves GET /api/invoices/{id}. The route handler asks a billing service for the invoice. The client checks the shape of the answer and stops a call after 5 seconds. This page shows the client, the route, and how to test without the real billing service.
+Need a route to call another HTTP service with a timeout and response validation? This recipe adds `GET /api/invoices/{id}` to `services/core-api` backed by a `BillingClient` service.
 
-All paths below are inside `services/core-api`.
+## 1. Create the HTTP client
 
-## Steps
-
-### 1. Create the client
-
-This file is `src/services/billing.client.ts`:
+Create `src/services/billing.client.ts`:
 
 ```ts
-import { service } from '@venizia/ignis';
-import { AppEnvs, NativeFetchNetworkRequest } from '@venizia/ignis-helpers';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { z } from '@hono/zod-openapi';
+import { service } from '@venizia/ignis';
+import {
+  AppEnvs,
+  DurationUnits,
+  NativeFetchNetworkRequest,
+  SizeUnits,
+} from '@venizia/ignis-helpers';
 
-const InvoiceSchema = z.object({ id: z.string(), total: z.number() });
+export const InvoiceSchema = z.object({
+  id: z.string(),
+  total: z.number(),
+});
 
 @service()
 export class BillingClient extends NativeFetchNetworkRequest {
   constructor() {
     super({
-      name: 'BillingClient',
+      name: BillingClient.name,
       networkOptions: { baseURL: AppEnvs.getRequired('APP_ENV_BILLING_URL') },
+      defaults: {
+        timeout: { value: 5, unit: DurationUnits.SECOND },
+        maxSize: { value: 1, unit: SizeUnits.MEGABYTE },
+      },
     });
   }
 
   async getInvoice(opts: { id: string }) {
-    const url = this.getRequestURL({ paths: ['invoices', opts.id] });
+    const url = this.getRequestURL({
+      paths: ['invoices', encodeURIComponent(opts.id)],
+    });
     const { data } = await this.getNetworkService().get({
       url,
-      timeout: { value: 5, unit: DurationUnits.SECOND },
       schema: InvoiceSchema,
     });
 
@@ -40,36 +53,47 @@ export class BillingClient extends NativeFetchNetworkRequest {
 }
 ```
 
-Add the billing address to `.env`, and set it in your CI too:
+Add `APP_ENV_BILLING_URL=http://localhost:4000` to `services/core-api/.env` (and set it in CI and production); `AppEnvs.getRequired` throws at startup when unset or blank.
 
-```text
-APP_ENV_BILLING_URL=http://localhost:4000
-```
+> [!WARNING] Open defaults on NativeFetchNetworkRequest
+> Unguarded calls have no timeout, no `maxSize` cap, and no SSRF guard by default. Set `defaults.timeout` and `defaults.maxSize`, encode caller-supplied path segments with `encodeURIComponent` (preventing `?` or `#` injection), and never fetch a caller-supplied URL without `URLGuard`.
 
-The app fails at start when the key is missing. The client stops a call after 5 seconds. It checks the response against the schema.
+## 2. Expose the route
 
-### 2. Create the route
-
-This file is `src/controllers/invoice.controller.ts`:
+Create `src/controllers/invoice.controller.ts`:
 
 ```ts
 import { z } from '@hono/zod-openapi';
 import {
+  api,
   BaseRESTController,
-  BindingKey,
   controller,
-  get,
+  type IAuthRouteConfig,
   inject,
   OpenAPIResponse,
-  type TRouteContext,
+  type TContextOf,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
-import type { BillingClient } from '../services/billing.client';
+import { BillingClient, InvoiceSchema } from '../services/billing.client';
+
+const RouteConfigs = {
+  GET_BY_ID: {
+    method: HTTP.Methods.GET,
+    path: '/{id}',
+    request: {
+      params: z.object({ id: z.string().min(1) }),
+    },
+    responses: OpenAPIResponse.json({
+      description: 'One invoice',
+      schema: InvoiceSchema,
+    }),
+  },
+} satisfies Record<string, IAuthRouteConfig>;
 
 @controller({ path: '/invoices' })
 export class InvoiceController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKey.build<BillingClient>({ key: 'services.BillingClient' }) })
+    @inject({ target: BillingClient })
     private billingClient: BillingClient,
   ) {
     super({ scope: InvoiceController.name });
@@ -77,20 +101,9 @@ export class InvoiceController extends BaseRESTController {
 
   override binding() {}
 
-  @get({
-    configs: {
-      path: '/{id}',
-      request: { params: z.object({ id: z.string() }) },
-      responses: {
-        [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
-          description: 'One invoice',
-          schema: z.object({ id: z.string(), total: z.number() }),
-        }),
-      },
-    },
-  })
-  async getInvoice(context: TRouteContext) {
-    const { id } = context.req.param();
+  @api({ configs: RouteConfigs.GET_BY_ID })
+  async getInvoice(context: TContextOf<typeof RouteConfigs.GET_BY_ID>) {
+    const { id } = context.req.valid('param');
     const invoice = await this.billingClient.getInvoice({ id });
 
     return context.json(invoice, HTTP.ResultCodes.RS_2.Ok);
@@ -98,30 +111,30 @@ export class InvoiceController extends BaseRESTController {
 }
 ```
 
-### 3. Try it without a billing service
+> [!WARNING] Public route with caller-supplied ID
+> Omitting `authenticate` leaves this route public, and looking up a caller-supplied `id` does not check ownership. Add authentication and verify invoice access before shipping.
 
-Start a stand-in for the billing service in another terminal:
+## 3. Test with a local stand-in
 
-```bash
-bun -e "Bun.serve({ port: 4000, fetch: () => Response.json({ id: 'inv-1', total: 42 }) })"
-```
-
-## What you see
+Start a stand-in billing service in another terminal, then call your route:
 
 ```bash
+bun -e "Bun.serve({ port: 4000, fetch: () => { return Response.json({ id: 'inv-1', total: 42 }); } })"
 curl http://localhost:3000/api/invoices/inv-1
 ```
 
-The answer is `{"id":"inv-1","total":42}`.
+You get `{"id":"inv-1","total":42}`.
 
 ## Common errors
 
 | Symptom | Fix |
-| --- | --- |
-| Your route answers 400 with `[fetch] Request failed \| status: 404` | The other service answered outside 2xx. The client throws `URLFetchError`. Catch it in the client if a 404 is a normal result. |
-| Your route answers 500 with `ECONNREFUSED` | The other service is not reachable. Check `APP_ENV_BILLING_URL`. |
+|---|---|
+| `400` with `[fetch] Request failed \| status: 404` | Non-2xx upstream answers throw `URLFetchError` (`statusCode` defaults to `400`; upstream status is on `error.status`). Catch `URLFetchError.is(error)` in `BillingClient` to map statuses. |
+| `500` with `ECONNREFUSED` | Upstream is unreachable; verify `APP_ENV_BILLING_URL`. |
+| `[fetch] The response does not match the schema` | Upstream JSON failed `InvoiceSchema` (`FetchSchemaError`). |
 
 ## Next
 
-- [Network](../../extensions/helpers/network/index.md)
-- [Build a gRPC service](../core-concepts/grpc/build-a-service.md)
+- [Network Helpers](../../extensions/helpers/network/index.md)
+- [Build a gRPC Service](../core-concepts/grpc/build-a-service.md)
+- [Require Sign-In](./require-sign-in.md)

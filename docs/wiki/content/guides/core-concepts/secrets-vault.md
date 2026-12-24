@@ -1,57 +1,58 @@
 ---
 title: Secrets & Vault
-description: Load configuration and credentials from a vault, hydrate them at boot, and rotate database credentials without a restart
+description: Load secrets from HashiCorp Vault or an encrypted dotenv vault at boot, read them in services, and rotate dynamic database credentials without restarting.
 difficulty: intermediate
 ---
 
 # Secrets & Vault
 
-IGNIS can load configuration and credentials from a vault instead of reading `process.env` directly. This guide shows how to enable it, how to consume secrets in your code, and how to rotate dynamic database credentials into a live pool without restarting the server.
+Hard-coding credentials in `.env` files means rotating a leaked database password forces a redeploy across every server. IGNIS's secrets subsystem loads static secrets from a vault into `AppEnvs` at boot and rotates dynamic database credentials into live connection pools without a restart.
 
-> [!TIP] You do not have to do anything to keep working as before
-> Until you override `registerSecrets()`, IGNIS uses the `system-envs` provider, which reads `process.env`. Everything below is opt-in.
+Everything here is opt-in: until you override `registerSecrets()`, IGNIS uses `SecretProviders.SYSTEM_ENVS`, which reads `process.env` as usual.
 
-## The Mental Model
+## Two ways secrets reach your app
 
-Secrets reach your app through two paths:
+- **Hydrate at boot** - IGNIS fetches configured secret paths before datasources start and merges them into `AppEnvs` and `process.env` (vault values win over existing env vars).
+- **Inject the provider** - The live `ISecretHelper` is bound as a singleton at `CoreBindings.APPLICATION_CONFIG` (`@app/config`) for on-demand reads, dynamic leases, and rotation hooks.
 
-- **Hydrate** - at boot, IGNIS fetches secrets and merges them into `process.env` / `AppEnvs`. Existing code that reads either one gets the value; new code reads `AppEnvs.get`, as the lint rule asks.
-- **Provider** - the resolved provider is bound in the container at `@app/config`. Inject it wherever you need on-demand reads, dynamic credentials, or rotation.
+## Configure a provider
 
-You configure both in one place: a `registerSecrets()` override on your application class.
-
-## Enabling a Provider
-
-Override `registerSecrets()` on your `Application extends BaseApplication`.
+Override `registerSecrets()` on your `BaseApplication` subclass.
 
 ### HashiCorp Vault
 
-Recommended for enterprise: KV v2 static secrets plus dynamic database credentials with automatic rotation.
+Supports static KV v2 bundles plus dynamic leases with automatic renewal and rotation. Install the optional peer dependency in your application:
+
+```bash
+bun add node-vault
+```
 
 ```typescript
-import { SecretProviders, VaultAuthMethods } from '@venizia/ignis-helpers';
+import { BaseApplication, type TValueOrPromise } from '@venizia/ignis';
+import {
+  AppEnvs,
+  SecretProviders,
+  type TSecretRegistration,
+  VaultAuthMethods,
+} from '@venizia/ignis-helpers';
 
 export class Application extends BaseApplication {
-  override registerSecrets() {
+  override registerSecrets(): TValueOrPromise<TSecretRegistration> {
     return {
       provider: SecretProviders.HASHICORP_VAULT,
-
       config: {
-        endpoint: 'https://vault.internal:8200',
-        // Dev: a raw token. Production: AppRole or Kubernetes.
-        auth: { method: VaultAuthMethods.APP_ROLE, roleId, secretId },
-        // or: { method: VaultAuthMethods.TOKEN, token }
-        // or: { method: VaultAuthMethods.KUBERNETES, role: 'my-app' }
+        // Always use https:// outside local dev; http:// sends tokens and secrets in cleartext.
+        endpoint: AppEnvs.getRequired('APP_ENV_VAULT_ENDPOINT'),
+        auth: {
+          method: VaultAuthMethods.APP_ROLE,
+          roleId: AppEnvs.getRequired('APP_ENV_VAULT_ROLE_ID'),
+          secretId: AppEnvs.getRequired('APP_ENV_VAULT_SECRET_ID'),
+        },
       },
-
-      // Static KV v2 secrets -> merged into AppEnvs once at boot.
       hydrate: [
-        { path: 'secret/data/myapp/config' },                    // keys land as-is
-        { path: 'secret/data/myapp/db', prefix: 'APP_ENV_DB_' }, // optional prefix - any name YOUR code reads
-        // { path: 'secret/data/myapp/db', keys: { password: 'APP_ENV_DB_PASSWORD' } },
+        { path: 'secret/data/myapp/config' },
+        { path: 'secret/data/myapp/db', prefix: 'APP_ENV_DB_' },
       ],
-
-      // Dynamic engine secrets -> renewed and rotated automatically.
       lease: [
         { key: 'datasources.PostgresDataSource', path: 'database/creds/app-role' },
       ],
@@ -60,119 +61,94 @@ export class Application extends BaseApplication {
 }
 ```
 
-`node-vault` is an optional peer. Install it in the application that uses this provider:
-
-```bash
-bun add node-vault
-```
-
-Applications that do not use this provider never need it - not even when compiling a binary with
-`Bun.build`. If your application uses this provider **and** compiles a binary, ship `node-vault` in
-`node_modules` next to the binary, or inject a ready-made `client` through the helper options.
+Other supported `auth` shapes: `{ method: VaultAuthMethods.TOKEN, token }` for local development, or `{ method: VaultAuthMethods.KUBERNETES, role: 'my-app' }` in Kubernetes. If you compile a standalone binary with `Bun.build`, ship `node-vault` in `node_modules` beside the binary, inject a pre-built `client`, or call `Modular.register({ modules: { 'node-vault': nodeVault } })` at startup.
 
 ### Dotenv Vault
 
-An encrypted `.env.vault` file decrypted at runtime with a per-environment `DOTENV_KEY`. Static only.
-
-```typescript
-import { SecretProviders } from '@venizia/ignis-helpers';
-
-export class Application extends BaseApplication {
-  override registerSecrets() {
-    return {
-      provider: SecretProviders.DOTENV_VAULT,
-      config: { path: '.env.vault', dotenvKey: process.env.DOTENV_KEY },
-      hydrate: [{ path: 'ignored' }], // decrypts the file and merges it into AppEnvs
-    };
-  }
-}
-```
+Decrypts an encrypted `.env.vault` file at boot (static only; `lease()` throws). Install the optional peer dependency:
 
 ```bash
 bun add @dotenvx/dotenvx
 ```
 
-### System Env (default)
-
-The default; shown here only to be explicit. Reads `process.env`, no dependencies.
-
 ```typescript
-override registerSecrets() {
-  return { provider: SecretProviders.SYSTEM_ENVS };
-}
-```
+import { BaseApplication, type TValueOrPromise } from '@venizia/ignis';
+import { AppEnvs, SecretProviders, type TSecretRegistration } from '@venizia/ignis-helpers';
 
-## Addressing and Merging
-
-Each `hydrate` entry resolves a path to a flat key-value object that is merged into `AppEnvs` and `process.env`:
-
-- **Convention** - store the keys in the vault already named `APP_ENV_...` and they merge as-is, no mapping needed.
-- **`prefix`** - prepend a string to every merged key.
-- **`keys`** - an explicit `vaultKey -> envKey` map for precise control (wins over `prefix`).
-
-When the provider is live, vault values take precedence over `process.env`.
-
-## Reading Secrets in Your Code
-
-Inject the provider bound at `@app/config`.
-
-```typescript
-import type { ISecretHelper } from '@venizia/ignis-helpers';
-import { BindingKey } from '@venizia/ignis';
-
-@service()
-export class BillingService {
-  constructor(
-    @inject({ key: BindingKey.build<ISecretHelper>({ key: '@app/config' }) }) private secrets: ISecretHelper,
-  ) {}
-
-  async run() {
-    // A single keyed value (TTL-cached):
-    const apiKey = await this.secrets.get({ path: 'secret/data/myapp/stripe', key: 'apiKey' });
-
-    // Or the whole bundle at a path:
-    const bundle = await this.secrets.getBundle({ path: 'secret/data/myapp/stripe' });
+export class Application extends BaseApplication {
+  override registerSecrets(): TValueOrPromise<TSecretRegistration> {
+    return {
+      provider: SecretProviders.DOTENV_VAULT,
+      config: {
+        path: '.env.vault',
+        dotenvKey: AppEnvs.getRequired('APP_ENV_DOTENV_KEY'),
+      },
+      hydrate: [{ path: '.env.vault' }],
+    };
   }
 }
 ```
 
-Code that only relies on hydrated values reads them with `AppEnvs.get` and needs no injection at all.
+### Mapping hydrated keys
 
-## Rotating Database Credentials
+Each `hydrate` entry maps a secret bundle into environment variables:
 
-Dynamic secrets let Vault mint short-lived database credentials that expire and rotate. IGNIS renews them and, on rotation, rebuilds the connection pool gracefully.
+- **No mapping** - store keys already named `APP_ENV_*` in the vault to merge them as-is.
+- **`prefix`** - prepends the prefix to every key in the bundle.
+- **`keys`** - explicit `{ vaultKey: 'APP_ENV_TARGET' }` map; wins over `prefix` and skips keys not listed.
 
-You do **not** write any rotation code for PostgreSQL. Two steps enable it:
+## Read secrets on demand
 
-1. Configure a dynamic database engine in Vault so a read against `database/creds/<role>` returns fresh credentials with a TTL.
-2. Add a `lease` entry whose `key` is the DI binding key of your datasource (`datasources.<ClassName>`), as in the HashiCorp example above.
+Code that only needs static hydrated values reads `AppEnvs.get(...)` or `AppEnvs.getRequired(...)` directly. For on-demand cached reads, inject `CoreBindings.APPLICATION_CONFIG`:
 
-From there IGNIS:
+```typescript
+import { BaseService, CoreBindings, inject, service } from '@venizia/ignis';
+import type { ISecretHelper } from '@venizia/ignis-helpers';
 
-- renews the lease before it expires;
-- when Vault issues fresh credentials, calls the datasource's `onSecretRotated()`, which swaps the new credentials in, builds a new pool, and drains the old one so in-flight transactions finish;
-- keeps the app running - no restart.
+@service()
+export class BillingService extends BaseService {
+  constructor(
+    @inject({ key: CoreBindings.APPLICATION_CONFIG })
+    private secrets: ISecretHelper,
+  ) {
+    super({ scope: BillingService.name });
+  }
 
-> [!WARNING] Your datasource configure() must read from this.settings
-> Rotation writes the new credentials onto `this.settings` and re-runs `configure()`. If your `configure()` builds the pool from a hard-coded connection string instead, rotation rebuilds with stale credentials. Build the pool from `this.settings`:
-> ```typescript
-> override configure(): void {
->   this.client = new Pool(this.settings);
-> }
-> ```
+  async fetchProviderKey(): Promise<string | undefined> {
+    return this.secrets.get({ path: 'secret/data/myapp/stripe', key: 'apiKey' });
+  }
+}
+```
 
-## Behaviour When the Vault Is Down
+## Rotate PostgreSQL credentials without a restart
 
-The failure policy is keyed on `NODE_ENV`:
+`AbstractRelationalDataSource` already implements `onSecretRotated()`. To enable live rotation:
 
-- **Development** (`local`, `debug`, `development`, `dev`, `sit`) - a vault failure logs a warning and falls back to `process.env`, so you can work offline.
-- **Everything else** - a vault failure throws and crashes the boot. The app never starts with missing or empty secrets.
+1. Configure a dynamic database role in Vault (such as `database/creds/app-role`).
+2. Add a `lease` entry in `registerSecrets()` whose `key` matches your datasource binding key (`datasources.<ClassName>`).
+3. Ensure your datasource builds its pool from `this.settings` inside `configure()`:
 
-## Testing Against a Real Vault
+```typescript
+override configure(): void {
+  this.client = new Pool(this.settings);
+}
+```
 
-A local end-to-end setup runs Vault in dev mode against a throwaway PostgreSQL: start `vault server -dev`, export `VAULT_ADDR` and `VAULT_TOKEN`, enable the `database/` secrets engine, and point it at the throwaway database.
+> [!WARNING] Never hard-code connection URLs inside configure
+> Rotation writes the new `{ username, password }` onto `this.settings` (mapped to `{ user, password }`) and re-runs `configure()`, swaps the new pool in, and drains the old pool so in-flight transactions finish. If `configure()` reads `AppEnvs` directly or uses a hard-coded URL, rotation rebuilds the pool with stale credentials.
 
-## See Also
+Each running replica opens, renews, and revokes its own Vault lease independently. `BaseApplication` registers a `secrets.shutdown` post-stop hook that clears timers and revokes leases automatically when `application.stop()` runs.
 
-- [Secrets & Vault Reference](/references/base/secrets) - full API, machinery, and const-classes
-- [DataSources](/guides/core-concepts/persistent/datasources) - the pool that rotation rebuilds
+## Behavior when the vault is unreachable
+
+- **Development environments** (`local`, `debug`, `development`, `dev`, `sit`) - logs a warning, shuts down the partially built provider, falls back to `system-envs`, and continues booting.
+- **Non-development environments** (`staging`, `uat`, `production`, or any other named environment) - throws an `ApplicationError` and aborts startup.
+
+> [!WARNING] Always set NODE_ENV explicitly in production
+> `hydrateSecrets()` currently reads `Environment.current`, which defaults to `'development'` when `NODE_ENV` is unset. Leaving `NODE_ENV` unset causes a Vault failure or empty secret bundle to fall back to `system-envs` instead of failing closed. Also note that an empty hydrate bundle aborts non-development boot only when the entry declares `keys` or a non-empty `prefix`; an entry with neither logs a warning and continues.
+
+## See also
+
+- [Secrets & Vault Reference](/references/base/secrets) - Full interfaces, options tables, lifecycle, and rotation machinery
+- [DataSources](/guides/core-concepts/persistent/datasources) - Pool configuration and lifecycle
+- [Environment Variables](/references/configuration/environment-variables) - Reading hydrated values with `AppEnvs`

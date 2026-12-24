@@ -1,57 +1,57 @@
+---
+title: Change the Schema and Ship a Migration
+description: Add a column to an existing Drizzle model, generate the SQL migration, and apply it cleanly.
+---
+
 # Change the Schema and Ship a Migration
 
-This page starts from [Add a CRUD Resource](./add-a-crud-resource.md). You add a column `isPinned` to notes and ship it as a migration. All commands run in `services/core-api`.
+Ready to evolve a table without breaking existing rows? Starting from [Add a CRUD Resource](./add-a-crud-resource.md), this recipe adds `isPinned` to `notes`. Run all commands in `services/core-api`.
 
-## Steps
+## 1. Add the column
 
-### 1. Add the column to the model
-
-Edit `src/models/note.model.ts`. Add `boolean` to the `drizzle-orm/pg-core` import. Then add this line in the table:
+In `src/models/note.model.ts`, import `boolean` from `drizzle-orm/pg-core` and add the column to `noteTable`:
 
 ```ts
   isPinned: boolean('is_pinned').notNull().default(false),
 ```
 
-### 2. Generate the migration
-
-Run the generate command:
+## 2. Generate the migration
 
 ```bash
 bun --bun drizzle-kit generate
 ```
 
-It writes a new file under `migration/` containing:
+This writes a SQL file under `migration/`:
 
 ```sql
 ALTER TABLE "notes" ADD COLUMN "is_pinned" boolean DEFAULT false NOT NULL;
 ```
 
-### 3. Restart the dev server
+## 3. Apply and commit
 
-Stop `make dev` and start it again. The datasource from the CRUD page applies new migrations when the app starts.
+Restart `make dev` so the local PGlite datasource applies the migration. Commit `migration/` alongside the model change, and never edit a migration that already ran; always generate a new one.
 
-### 4. Commit
+In production, run migrations once as a release step rather than inside `configure()` so replicas do not race on DDL; see [Get Ready for Production](./get-ready-for-production.md).
 
-Commit the migration folder together with the model change. A database that already ran a migration does not run it again. So make a new migration instead of editing an old file.
-
-## What you see
-
-A create request with `isPinned`:
+## 4. Verify
 
 ```bash
-curl -X POST http://localhost:3000/api/notes -H 'content-type: application/json' -d '{"title":"Pinned one","isPinned":true}'
+curl -X POST http://localhost:3000/api/notes \
+  -H 'content-type: application/json' \
+  -d '{"title":"Pinned one","isPinned":true}'
 ```
 
-answers `201`, and the row contains `"isPinned":true`.
+The route returns `201` with `"isPinned":true` in `data`.
 
 ## Common errors
 
 | Symptom | Fix |
-| --- | --- |
-| The app fails at start with `column "owner" of relation "notes" contains null values` (code 23502). A new NOT NULL column has no default and the table has rows. | Give the column a `.default(...)` or leave it nullable. Remove the migration you have not shipped with `bun --bun drizzle-kit drop`, then generate again. |
-| `bun run lint` fails on files under `migration/`. | Add `migration/**` to `.configs/formatters/.ignore`. |
+|---|---|
+| Startup fails with Postgres error `23502` (`contains null values`) | Give a new `NOT NULL` column `.default(...)` or leave it nullable. Drop the unshipped migration with `bun --bun drizzle-kit drop` and regenerate. |
+| `bun run lint` fails on `migration/` | Add `migration/**` to `.configs/formatters/.ignore`. |
 
 ## Next
 
 - [Models](../core-concepts/persistent/models.md)
 - [Require Sign-In](./require-sign-in.md)
+- [Get Ready for Production](./get-ready-for-production.md)

@@ -1,34 +1,19 @@
 # Server Info
 
-Public routes that tell a client something about the server. Today there is one: `GET /server/info/time`, the server clock. A browser or mobile client reads it to find out how far its own clock is off.
+How does a browser or mobile client measure its clock skew against your backend without depending on internal `/health/*` endpoints that operators may block? `ServerInfoComponent` mounts a public, cache-disabled clock route at `GET /server/info/time`.
 
-> [!IMPORTANT]
-> Everything under `/server/info/*` is **public by design**: no authentication, no secret key. The component carries only data that is safe to publish and does not help an attacker. No version, runtime, pid, memory or environment ever goes here - those stay in the gated [`/health/stats`](./health-check).
+> [!IMPORTANT] Public by design
+> Every route under `/server/info/*` has no authentication and no secret key. It exposes only data safe to publish publicly - never runtime versions, PIDs, memory usage, or environment names (those belong in the gated [`/health/stats`](./health-check)).
 
-## Quick Reference
+## Quick start
 
-| Item | Value |
-|------|-------|
-| **Package** | `@venizia/ignis` |
-| **Class** | `ServerInfoComponent` |
-| **Controller** | `ServerInfoController` |
-| **Reporter** | `ServerInfoReporter` - builds the time body, reusable from your own routes |
-| **Options** | `IServerInfoOptions`, bound at `ServerInfoBindingKeys.SERVER_INFO_OPTIONS` |
-| **Runtimes** | Both |
-
-#### Import Paths
-```typescript
-import { ServerInfoComponent, ServerInfoBindingKeys, ServerInfoReporter } from '@venizia/ignis';
-import type { IServerInfoOptions, IServerTime } from '@venizia/ignis';
-```
-
-## In one example
+Register the component in `preConfigure()`:
 
 ```typescript
-import { BaseApplication, ServerInfoComponent, TValueOrPromise } from '@venizia/ignis';
+import { BaseApplication, ServerInfoComponent, type TValueOrPromise } from '@venizia/ignis';
 
 export class Application extends BaseApplication {
-  preConfigure(): TValueOrPromise<void> {
+  override preConfigure(): TValueOrPromise<void> {
     this.component(ServerInfoComponent);
   }
 }
@@ -52,29 +37,11 @@ curl -i localhost:3000/server/info/time
 }
 ```
 
-## Response fields
+Every field comes from one captured instant, and the route always sends `Cache-Control: no-store` so proxies and service workers never serve a stale clock. Unlike the HTTP `Date` header (which only has one-second precision and may be rewritten by proxies), `server.epoch` gives millisecond precision directly from your server.
 
-Every field comes from one captured instant, so they always agree.
+## Computing clock skew on a client
 
-| Field | Meaning |
-|-------|---------|
-| `server.date` | Calendar date in the server time zone, `YYYY-MM-DD` |
-| `server.time` | Wall-clock time in the server time zone, `HH:mm:ss.SSS` |
-| `server.epoch` | Milliseconds since 1970-01-01T00:00:00Z. **Compute clock skew from this field.** |
-| `server.iso` | `date`, `time` and `utc.offset` as ISO-8601, e.g. `2026-11-10T15:00:00.123+07:00` |
-| `tz` | IANA time zone the server process resolved (`TZ`, or the host setting) |
-| `utc.offset` | Offset of `tz` from UTC at response time, `+07:00` style |
-| `utc.minutes` | The same offset in minutes, **positive east of UTC**: `420` for `+07:00`, `-300` for `-05:00` |
-| `utc.iso` | The same instant in UTC, ISO-8601 with milliseconds |
-
-> [!WARNING]
-> The sign of `utc.minutes` is the **opposite** of JavaScript's `Date.prototype.getTimezoneOffset()`, which counts minutes west of UTC (`-420` for `+07:00`). Do not add the two together.
-
-The offset is read at the response instant, so a daylight saving change moves it. The route sends `Cache-Control: no-store`: a cached time is a wrong time, and no cache or service worker may serve it.
-
-## Read the server time and the clock skew
-
-Measure the round trip, then assume the server stamped its answer halfway through it:
+Measure the round trip with `Date.now()` (not `performance.now()`) and assume the server stamped the response at the midpoint:
 
 ```typescript
 const t0 = Date.now();
@@ -82,43 +49,61 @@ const response = await fetch('/server/info/time');
 const t1 = Date.now();
 
 const { server } = await response.json();
-
-// skew ≈ server.epoch − (t0 + t1) / 2
 const skewMs = server.epoch - (t0 + t1) / 2;
-const serverNow = () => Date.now() + skewMs;
+
+const serverNow = () => {
+  return Date.now() + skewMs;
+};
 ```
 
-- `skewMs > 0`: the client clock is behind the server.
-- `skewMs < 0`: the client clock is ahead.
-- The error is at most half the round trip, `(t1 - t0) / 2`. Repeat the request a few times and keep the sample with the shortest round trip.
-- Use `Date.now()` for `t0` and `t1`, the same clock `server.epoch` is measured against. Do not mix in `performance.now()`.
+- `skewMs > 0` means the client clock is behind the server; `skewMs < 0` means it is ahead.
+- Error is bounded by half the round trip `(t1 - t0) / 2`; sample a few calls and keep the lowest round-trip measurement if you need tighter accuracy.
 
-### Why not the `Date` response header
+## Customize the base path
 
-Every HTTP response carries a `Date` header. It is the wrong tool here:
-
-- It has **one-second precision**, so skew under a second is invisible.
-- A **proxy or CDN may rewrite it** (or serve it from cache), so it can describe the proxy, not your server.
-
-## Options
-
-| Option | Type | Default | Meaning |
-|--------|------|---------|---------|
-| `restOptions.path` | `string` | `'/server/info'` | Base path the routes mount under |
+Pass options at registration (overrides any prior binding on `ServerInfoBindingKeys.SERVER_INFO_OPTIONS`):
 
 ```typescript
 this.component(ServerInfoComponent, {
   options: { restOptions: { path: '/clock' } },
 });
-// GET /clock/time
+// Mounts GET /clock/time
 ```
 
-A partly filled options binding falls back to the default for each missing field. Options passed to `this.component(...)` win over a binding made earlier.
+Ensure your reverse proxy or API gateway exposes this path to clients.
 
-## Gateway
+## Caveats
 
-The route sits behind whatever path the application configures. A reverse proxy or API gateway must expose that path to clients, or they cannot read the time. Client features depend on this route, not on `/health/*`, because operators may lock `/health/*` away.
+- **Opposite sign from `getTimezoneOffset()`.** `utc.minutes` is positive east of UTC (`420` for `+07:00`, `-300` for `-05:00`). JavaScript's `Date.prototype.getTimezoneOffset()` counts minutes west of UTC (`-420` for `+07:00`) - do not mix the two signs.
+- **Concurrent multi-app boot path race.** Like `HealthCheckComponent`, `ServerInfoComponent` applies `@controller({ path })` to the shared `ServerInfoController` class via `Reflect.decorate`, so booting two applications concurrently in one process with different `restOptions.path` values can race.
+- **Do not pass untrusted time zones to `ServerInfoReporter.buildTime`.** `ServerInfoReporter` caches one `Intl.DateTimeFormat` per `timeZone` in an unbounded in-memory `Map`. Validate any caller-supplied `timeZone` before passing it to `buildTime({ timeZone })`.
 
-## Adding a route here
+## Reference
 
-Anything a new route answers needs the component's rule: safe to publish, no help to an attacker. If a field would help someone pick an exploit or map the host, it belongs in the gated [`/health/stats`](./health-check) instead.
+Import from `@venizia/ignis`: `ServerInfoComponent`, `ServerInfoController`, `ServerInfoReporter`, `ServerInfoBindingKeys`, `ServerInfoRESTPaths`, `ServerInfoCacheControls`, and types `IServerInfoOptions`, `IServerTime`.
+
+### Options (`IServerInfoOptions`)
+
+Bound at `ServerInfoBindingKeys.SERVER_INFO_OPTIONS` (`@app/server-info/options`).
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `restOptions.path` | `string` | `'/server/info'` | Base path for server info routes |
+
+### Response fields (`IServerTime`)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `server.date` | `string` | Local calendar date in `tz` (`YYYY-MM-DD`) |
+| `server.time` | `string` | Local wall-clock time in `tz` (`HH:mm:ss.SSS`) |
+| `server.epoch` | `number` | Milliseconds since Unix epoch (`Date.now()`) - use for skew calculation |
+| `server.iso` | `string` | Local ISO-8601 timestamp with offset |
+| `tz` | `string` | Process IANA time zone (`TZ` or host setting) |
+| `utc.offset` | `string` | Offset at response time (`+07:00`, adjusts for DST) |
+| `utc.minutes` | `number` | Offset in minutes, positive east of UTC |
+| `utc.iso` | `string` | Same instant in UTC ISO-8601 |
+
+## See also
+
+- [Health Check](./health-check) - Liveness probes and gated server diagnostics
+- [All Components](./index) - Built-in components list

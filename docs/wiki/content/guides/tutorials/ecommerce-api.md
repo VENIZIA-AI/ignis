@@ -1,139 +1,31 @@
+---
+title: Building an E-commerce API
+description: Build a transactional e-commerce backend with products, carts, orders, row-locked stock reservation, and exact decimal money math.
+difficulty: intermediate
+---
+
 # Building an E-commerce API
 
-This tutorial guides you through building a complete e-commerce backend with products, orders, cart, and payments. You'll learn advanced patterns for real-world applications.
+How do you keep inventory, carts, and orders consistent when two shoppers buy the last item at the same time? Think of checkout like a bank transfer: you lock the rows, check balances, debit stock, and write the order inside one database transaction - and you never use JavaScript floats for money.
 
-**Time to Complete:** ~2 hours
+This tutorial builds on [Building a CRUD API](./building-a-crud-api) and assumes you already have a running project with `PostgresDataSource` and [JWT authentication](/extensions/components/authentication/) configured.
 
-## What You'll Build
+## 1. Define the models
 
-- Product catalog with categories
-- Shopping cart management
-- Order processing
-- Payment integration (Stripe)
-- Inventory management
+Each model exports a plain Drizzle table first, then wraps it with `ModelFactory.defineEntity`. Use `decimal(10, 2)` for prices and totals so PostgreSQL stores exact decimal strings.
 
-## Prerequisites
-
-- Completed [Building a CRUD API](./building-a-crud-api.md)
-- PostgreSQL database running
-- Basic understanding of [Dependency Injection](../core-concepts/dependency-injection.md)
-
-## 1. Project Setup
-
-### Initialize the Project
-
-```bash
-mkdir ecommerce-api
-cd ecommerce-api
-bun init -y
-
-# Install dependencies
-bun add hono @hono/zod-openapi @scalar/hono-api-reference @venizia/ignis @venizia/ignis-helpers \
-  @venizia/ignis-boot winston winston-transport winston-daily-rotate-file
-bun add drizzle-orm drizzle-zod pg stripe
-bun add -d typescript @types/bun @venizia/dev-configs drizzle-kit @types/pg
-```
-
-### Project Structure
-
-```
-ecommerce-api/
-├── src/
-│   ├── index.ts
-│   ├── application.ts
-│   ├── models/
-│   │   ├── product.model.ts
-│   │   ├── category.model.ts
-│   │   ├── cart.model.ts
-│   │   ├── order.model.ts
-│   │   └── index.ts
-│   ├── repositories/
-│   │   ├── product.repository.ts
-│   │   ├── category.repository.ts
-│   │   ├── cart.repository.ts
-│   │   └── order.repository.ts
-│   ├── services/
-│   │   ├── product.service.ts
-│   │   ├── cart.service.ts
-│   │   ├── order.service.ts
-│   │   └── payment.service.ts
-│   ├── controllers/
-│   │   ├── product/
-│   │   │   ├── definitions.ts
-│   │   │   ├── product.controller.ts
-│   │   │   └── index.ts
-│   │   ├── cart/
-│   │   │   ├── definitions.ts
-│   │   │   ├── cart.controller.ts
-│   │   │   └── index.ts
-│   │   ├── order/
-│   │   │   ├── definitions.ts
-│   │   │   ├── order.controller.ts
-│   │   │   └── index.ts
-│   │   └── index.ts
-│   └── datasources/
-│       └── postgres.datasource.ts
-└── package.json
-```
-
-## 2. Database Models
-
-Each model is a Drizzle table plus a class built from it with `ModelFactory.defineEntity`. Relations point at tables, keyed by name, and `many` pairs with the `one` of the same name on the other table. See the [Models guide](/guides/core-concepts/persistent/models) for details.
-
-### Category Model
-
-```typescript
-// src/models/category.model.ts
-import { model } from '@venizia/ignis';
-import {
-  PostgresIdEnricher,
-  PostgresTzEnricher,
-  ModelFactory,
-  many,
-  one,
-} from '@venizia/ignis-connectors/postgres';
-import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
-import { pgTable, text, varchar } from 'drizzle-orm/pg-core';
-
-export const categoryTable = pgTable('Category', {
-  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-  ...PostgresTzEnricher.generateColumnDefs(),
-  name: varchar('name', { length: 100 }).notNull(),
-  slug: varchar('slug', { length: 100 }).unique().notNull(),
-  description: text('description'),
-  parentId: text('parent_id'),
-});
-
-@model()
-export class Category extends ModelFactory.defineEntity({
-  table: categoryTable,
-  relations: () => ({
-    parent: one(categoryTable, {
-      fields: [categoryTable.parentId],
-      references: [categoryTable.id],
-    }),
-    // Pairs with the `parent` relation above
-    children: many(categoryTable, { relationName: 'parent' }),
-  }),
-}) {}
-
-export type TCategory = TEntityObject<typeof Category>;
-```
-
-### Product Model
+Create `src/models/product.model.ts`:
 
 ```typescript
 // src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import {
+  ModelFactory,
   PostgresIdEnricher,
   PostgresTzEnricher,
-  ModelFactory,
-  one,
+  type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
-import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
-import { pgTable, text, varchar, decimal, integer, boolean } from 'drizzle-orm/pg-core';
-import { categoryTable } from './category.model';
+import { boolean, decimal, integer, pgTable, text, varchar } from 'drizzle-orm/pg-core';
 
 export const productTable = pgTable('Product', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
@@ -141,113 +33,124 @@ export const productTable = pgTable('Product', {
   name: varchar('name', { length: 255 }).notNull(),
   description: text('description'),
   price: decimal('price', { precision: 10, scale: 2 }).notNull(),
-  compareAtPrice: decimal('compare_at_price', { precision: 10, scale: 2 }),
-  sku: varchar('sku', { length: 100 }).unique(),
   stock: integer('stock').default(0).notNull(),
   isActive: boolean('is_active').default(true).notNull(),
   categoryId: text('category_id'),
-  imageUrl: text('image_url'),
 });
 
 @model()
-export class Product extends ModelFactory.defineEntity({
-  table: productTable,
-  relations: () => ({
-    category: one(categoryTable, {
-      fields: [productTable.categoryId],
-      references: [categoryTable.id],
-    }),
-  }),
-}) {}
+export class Product extends ModelFactory.defineEntity({ table: productTable }) {}
 
 export type TProduct = TEntityObject<typeof Product>;
 ```
 
-### Cart Model
+Create `src/models/cart.model.ts` (unique indexes on `Cart.userId` and `(CartItem.cartId, CartItem.productId)` prevent duplicate rows under concurrent requests):
 
 ```typescript
 // src/models/cart.model.ts
 import { model } from '@venizia/ignis';
 import {
+  many,
+  ModelFactory,
+  one,
   PostgresIdEnricher,
   PostgresTzEnricher,
-  ModelFactory,
-  many,
-  one,
+  type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
-import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
-import { pgTable, text, varchar, integer } from 'drizzle-orm/pg-core';
+import { integer, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { productTable } from './product.model';
 
-export const cartTable = pgTable('Cart', {
-  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-  ...PostgresTzEnricher.generateColumnDefs(),
-  userId: text('user_id'),
-  sessionId: varchar('session_id', { length: 255 }),
-});
+export const cartTable = pgTable(
+  'Cart',
+  {
+    ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
+    ...PostgresTzEnricher.generateColumnDefs(),
+    userId: text('user_id').notNull(),
+  },
+  (table) => {
+    return [uniqueIndex('cart_user_id_idx').on(table.userId)];
+  },
+);
 
-export const cartItemTable = pgTable('CartItem', {
-  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-  ...PostgresTzEnricher.generateColumnDefs(),
-  cartId: text('cart_id').notNull(),
-  productId: text('product_id').notNull(),
-  quantity: integer('quantity').default(1).notNull(),
-});
+export const cartItemTable = pgTable(
+  'CartItem',
+  {
+    ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
+    ...PostgresTzEnricher.generateColumnDefs(),
+    cartId: text('cart_id').notNull(),
+    productId: text('product_id').notNull(),
+    quantity: integer('quantity').default(1).notNull(),
+  },
+  (table) => {
+    return [uniqueIndex('cart_item_cart_product_idx').on(table.cartId, table.productId)];
+  },
+);
 
 @model()
 export class Cart extends ModelFactory.defineEntity({
   table: cartTable,
-  // Pairs with the `cart` relation on CartItem
-  relations: () => ({ items: many(cartItemTable, { relationName: 'cart' }) }),
+  relations: () => {
+    return { items: many(cartItemTable, { relationName: 'cart' }) };
+  },
 }) {}
 
 @model()
 export class CartItem extends ModelFactory.defineEntity({
   table: cartItemTable,
-  relations: () => ({
-    cart: one(cartTable, {
-      fields: [cartItemTable.cartId],
-      references: [cartTable.id],
-    }),
-    product: one(productTable, {
-      fields: [cartItemTable.productId],
-      references: [productTable.id],
-    }),
-  }),
+  relations: () => {
+    return {
+      cart: one(cartTable, {
+        fields: [cartItemTable.cartId],
+        references: [cartTable.id],
+      }),
+      product: one(productTable, {
+        fields: [cartItemTable.productId],
+        references: [productTable.id],
+      }),
+    };
+  },
 }) {}
 
 export type TCart = TEntityObject<typeof Cart>;
 export type TCartItem = TEntityObject<typeof CartItem>;
 ```
 
-### Order Model
+Create `src/models/order.model.ts`:
 
 ```typescript
 // src/models/order.model.ts
 import { model } from '@venizia/ignis';
 import {
+  many,
+  ModelFactory,
+  one,
   PostgresIdEnricher,
   PostgresTzEnricher,
-  ModelFactory,
-  many,
-  one,
+  type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
-import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
-import { pgTable, text, varchar, decimal, integer, jsonb } from 'drizzle-orm/pg-core';
+import { ConstClass, type TConstValue } from '@venizia/ignis-helpers';
+import { decimal, integer, jsonb, pgTable, text, varchar } from 'drizzle-orm/pg-core';
 import { productTable } from './product.model';
+
+export class OrderStatuses extends ConstClass {
+  static readonly PENDING_PAYMENT = 'PENDING_PAYMENT';
+  static readonly PAID = 'PAID';
+  static readonly CANCELLED = 'CANCELLED';
+}
+
+export type TOrderStatus = TConstValue<typeof OrderStatuses>;
 
 export const orderTable = pgTable('Order', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
   ...PostgresTzEnricher.generateColumnDefs(),
-  userId: text('user_id'),
+  userId: text('user_id').notNull(),
   email: varchar('email', { length: 255 }).notNull(),
-  status: varchar('status', { length: 50 }).default('pending').notNull(),
+  status: varchar('status', { length: 50 }).default(OrderStatuses.PENDING_PAYMENT).notNull(),
   subtotal: decimal('subtotal', { precision: 10, scale: 2 }).notNull(),
-  tax: decimal('tax', { precision: 10, scale: 2 }).default('0').notNull(),
-  shipping: decimal('shipping', { precision: 10, scale: 2 }).default('0').notNull(),
+  tax: decimal('tax', { precision: 10, scale: 2 }).default('0.00').notNull(),
+  shipping: decimal('shipping', { precision: 10, scale: 2 }).default('0.00').notNull(),
   total: decimal('total', { precision: 10, scale: 2 }).notNull(),
-  shippingAddress: jsonb('shipping_address'),
-  billingAddress: jsonb('billing_address'),
+  shippingAddress: jsonb('shipping_address').notNull(),
   paymentIntentId: varchar('payment_intent_id', { length: 255 }),
 });
 
@@ -263,1042 +166,1048 @@ export const orderItemTable = pgTable('OrderItem', {
 @model()
 export class Order extends ModelFactory.defineEntity({
   table: orderTable,
-  // Pairs with the `order` relation on OrderItem
-  relations: () => ({ items: many(orderItemTable, { relationName: 'order' }) }),
+  relations: () => {
+    return { items: many(orderItemTable, { relationName: 'order' }) };
+  },
 }) {}
 
 @model()
 export class OrderItem extends ModelFactory.defineEntity({
   table: orderItemTable,
-  relations: () => ({
-    order: one(orderTable, {
-      fields: [orderItemTable.orderId],
-      references: [orderTable.id],
-    }),
-    product: one(productTable, {
-      fields: [orderItemTable.productId],
-      references: [productTable.id],
-    }),
-  }),
+  relations: () => {
+    return {
+      order: one(orderTable, {
+        fields: [orderItemTable.orderId],
+        references: [orderTable.id],
+      }),
+      product: one(productTable, {
+        fields: [orderItemTable.productId],
+        references: [productTable.id],
+      }),
+    };
+  },
 }) {}
 
 export type TOrder = TEntityObject<typeof Order>;
 export type TOrderItem = TEntityObject<typeof OrderItem>;
 ```
 
-### Models Index
+## 2. Create thin repositories
+
+Keep one constructor-free repository per table and coordinate cross-table writes in services. Reuse `PostgresDataSource` from [Building a CRUD API](./building-a-crud-api#_3-configure-the-datasource).
+
+Create `src/repositories/ecommerce.repositories.ts` (or split into one file per model):
 
 ```typescript
-// src/models/index.ts
-export * from './category.model';
-export * from './product.model';
-export * from './cart.model';
-export * from './order.model';
-```
-
-## 3. DataSource
-
-```typescript
-// src/datasources/postgres.datasource.ts
-import {
-  BaseDataSource,
-  datasource,
-  TValueOrPromise,
-} from '@venizia/ignis';
-import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
-import { Pool } from 'pg';
-import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-
-interface IDataSourceConfigs {
-  host: string;
-  port: number;
-  database: string;
-  user: string;
-  password: string;
-}
-
-@datasource({ driver: NodePostgresDriver })
-export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
-  constructor() {
-    super({
-      name: PostgresDataSource.name,
-      config: {
-        host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
-        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
-          transform: raw => Parser.toNumber({ input: raw }),
-          defaultValue: 5432,
-        }),
-        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'ecommerce_db',
-        user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
-        password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
-      },
-    });
-  }
-
-  override configure(): TValueOrPromise<void> {
-    const schema = Object.keys(this.getSchema());
-
-    this.logger.debug(
-      '[configure] Auto-discovered schema | Schema + Relations (%s): %o',
-      schema.length,
-      schema,
-    );
-
-    // The client must land on this.client - a local would leave beginTransaction() with nothing
-    // to resolve a driver from, and it would throw `No driver and no client`. NodePostgresDriver
-    // named in @datasource above is what wires the driver and Drizzle connector from it.
-    this.client = new Pool(this.settings);
-  }
-
-  // Abstract on the Postgres tier - every Postgres datasource implements it.
-  override getConnectionString(): TValueOrPromise<string> {
-    const { host, port, user, password, database } = this.settings;
-    return `postgresql://${user}:${password}@${host}:${port}/${database}`;
-  }
-}
-```
-
-## 4. Repositories
-
-### Product Repository
-
-```typescript
-// src/repositories/product.repository.ts
-import { Product, type productTable } from '#src/models/product.model';
+// src/repositories/ecommerce.repositories.ts
 import { PostgresDataSource } from '#src/datasources/postgres.datasource';
+import { Cart, CartItem, type cartItemTable, type cartTable } from '#src/models/cart.model';
+import { Order, OrderItem, type orderItemTable, type orderTable } from '#src/models/order.model';
+import { Product, type productTable } from '#src/models/product.model';
 import { repository } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
 @repository({ model: Product, dataSource: PostgresDataSource })
 export class ProductRepository extends DefaultCRUDRepository<typeof productTable> {}
-```
 
-### Category Repository
-
-```typescript
-// src/repositories/category.repository.ts
-import { Category, type categoryTable } from '#src/models/category.model';
-import { PostgresDataSource } from '#src/datasources/postgres.datasource';
-import { repository } from '@venizia/ignis';
-import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
-
-@repository({ model: Category, dataSource: PostgresDataSource })
-export class CategoryRepository extends DefaultCRUDRepository<typeof categoryTable> {}
-```
-
-### Cart Repository
-
-```typescript
-// src/repositories/cart.repository.ts
-import { Cart, CartItem, type cartTable, type cartItemTable } from '#src/models/cart.model';
-import { PostgresDataSource } from '#src/datasources/postgres.datasource';
-import { inject, repository, BindingKey } from '@venizia/ignis';
-import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
+@repository({ model: Cart, dataSource: PostgresDataSource })
+export class CartRepository extends DefaultCRUDRepository<typeof cartTable> {}
 
 @repository({ model: CartItem, dataSource: PostgresDataSource })
 export class CartItemRepository extends DefaultCRUDRepository<typeof cartItemTable> {}
 
-@repository({ model: Cart, dataSource: PostgresDataSource })
-export class CartRepository extends DefaultCRUDRepository<typeof cartTable> {
-  constructor(
-    // First parameter MUST be DataSource injection
-    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
-    dataSource: PostgresDataSource,
-
-    // From 2nd parameter, inject additional dependencies
-    @inject({ key: BindingKey.build<CartItemRepository>({ key: 'repositories.CartItemRepository' }) })
-    private _cartItemRepository: CartItemRepository,
-  ) {
-    super(dataSource);
-  }
-
-  async findCartItem(opts: { cartId: string; productId: string }) {
-    return this._cartItemRepository.findOne({
-      filter: { where: { cartId: opts.cartId, productId: opts.productId } },
-    });
-  }
-
-  async addCartItem(opts: { cartId: string; productId: string; quantity: number }) {
-    const rs = await this._cartItemRepository.create({ data: opts });
-    return rs.data;
-  }
-
-  async updateCartItem(opts: { itemId: string; data: { quantity: number } }) {
-    return this._cartItemRepository.updateById({ id: opts.itemId, data: opts.data });
-  }
-
-  async deleteCartItem(opts: { itemId: string }) {
-    return this._cartItemRepository.deleteById({ id: opts.itemId });
-  }
-
-  async getCartItems(opts: { cartId: string }) {
-    return this._cartItemRepository.find({ filter: { where: { cartId: opts.cartId } } });
-  }
-
-  async clearCart(opts: { cartId: string }) {
-    return this._cartItemRepository.deleteBy({ where: { cartId: opts.cartId } });
-  }
-}
-```
-
-### Order Repository
-
-```typescript
-// src/repositories/order.repository.ts
-import { Order, OrderItem, type orderTable, type orderItemTable } from '#src/models/order.model';
-import { PostgresDataSource } from '#src/datasources/postgres.datasource';
-import { inject, repository, BindingKey } from '@venizia/ignis';
-import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
+@repository({ model: Order, dataSource: PostgresDataSource })
+export class OrderRepository extends DefaultCRUDRepository<typeof orderTable> {}
 
 @repository({ model: OrderItem, dataSource: PostgresDataSource })
 export class OrderItemRepository extends DefaultCRUDRepository<typeof orderItemTable> {}
-
-@repository({ model: Order, dataSource: PostgresDataSource })
-export class OrderRepository extends DefaultCRUDRepository<typeof orderTable> {
-  constructor(
-    // First parameter MUST be DataSource injection
-    @inject({ key: BindingKey.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
-    dataSource: PostgresDataSource,
-
-    // From 2nd parameter, inject additional dependencies
-    @inject({ key: BindingKey.build<OrderItemRepository>({ key: 'repositories.OrderItemRepository' }) })
-    private _orderItemRepository: OrderItemRepository,
-  ) {
-    super(dataSource);
-  }
-
-  async createOrderItem(opts: {
-    orderId: string;
-    productId: string;
-    name: string;
-    price: string;
-    quantity: number;
-  }) {
-    const rs = await this._orderItemRepository.create({ data: opts });
-    return rs.data;
-  }
-
-  async getOrderItems(opts: { orderId: string }) {
-    return this._orderItemRepository.find({ filter: { where: { orderId: opts.orderId } } });
-  }
-}
 ```
 
-## 5. Product Service with Inventory
+## 3. Exact money math with `Numeric`
+
+JavaScript floats drift on common prices (`0.07 * 3` produces `0.21000000000000002`, `0.29 * 100` produces `28.999999999999996`). Use `Numeric` from `@venizia/ignis-helpers/numeric` to compute exact decimal totals on `bigint` units.
+
+Create `src/common/money.ts`:
 
 ```typescript
-// src/services/product.service.ts
-import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
-import { ProductRepository } from '../repositories/product.repository';
-import { getError, HTTP } from '@venizia/ignis-helpers';
-import type { TWhere } from '@venizia/ignis-filter';
+// src/common/money.ts
+import { Numeric, NumericRounding } from '@venizia/ignis-helpers/numeric';
 
-@service()
-export class ProductService extends BaseService {
-  constructor(
-    @inject({ key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
-    private _productRepository: ProductRepository,
-  ) {
-    super({ scope: ProductService.name });
-  }
+export const Money = Numeric.define({ digit: 2, rounding: NumericRounding.HALF_EVEN });
+export const Count = Numeric.define({ digit: 0, rounding: NumericRounding.HALF_EVEN });
 
-  async getActiveProducts(opts: { categoryId?: string; limit?: number; offset?: number }) {
-    const where: TWhere = { isActive: true };
-    if (opts.categoryId) {
-      where.categoryId = opts.categoryId;
-    }
+const TAX_NUM = Count.fromUnits({ units: 10n });
+const TAX_DEN = Count.fromUnits({ units: 100n });
+const FREE_SHIPPING_THRESHOLD = Money.parse({ input: '100.00' });
+const FLAT_SHIPPING = Money.parse({ input: '10.00' });
+const ZERO = Money.parse({ input: '0.00' });
 
-    return this._productRepository.find({
-      filter: {
-        where,
-        order: ['createdAt DESC'],
-        limit: opts.limit ?? 20,
-        offset: opts.offset ?? 0,
-      },
-    });
-  }
-
-  async getProductById(opts: { id: string }) {
-    const product = await this._productRepository.findById({ id: opts.id });
-    if (!product) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Product not found' });
-    }
-    return product;
-  }
-
-  async checkStock(opts: { productId: string; quantity: number }): Promise<boolean> {
-    const product = await this.getProductById({ id: opts.productId });
-    return product.stock >= opts.quantity;
-  }
-
-  async reserveStock(opts: { productId: string; quantity: number }) {
-    const product = await this.getProductById({ id: opts.productId });
-
-    if (product.stock < opts.quantity) {
-      throw getError({
-        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
-        message: `Insufficient stock. Available: ${product.stock}`,
+export class Pricing {
+  static calculateOrderTotals(opts: {
+    lines: Array<{ unitPrice: string; quantity: number }>;
+  }): {
+    subtotal: string;
+    tax: string;
+    shipping: string;
+    total: string;
+    totalCents: number;
+  } {
+    const lineTotals = opts.lines.map((line) => {
+      return Money.parse({ input: line.unitPrice }).mul({
+        by: Count.fromUnits({ units: BigInt(line.quantity) }),
       });
-    }
-
-    await this._productRepository.updateById({ id: opts.productId, data: {
-      stock: product.stock - opts.quantity,
-    } });
-  }
-
-  async releaseStock(opts: { productId: string; quantity: number }) {
-    const product = await this.getProductById({ id: opts.productId });
-    await this._productRepository.updateById({ id: opts.productId, data: {
-      stock: product.stock + opts.quantity,
-    } });
-  }
-}
-```
-
-## 6. Cart Service
-
-```typescript
-// src/services/cart.service.ts
-import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
-import { CartRepository } from '../repositories/cart.repository';
-import { ProductService } from './product.service';
-import { getError, HTTP } from '@venizia/ignis-helpers';
-
-interface ICartItem {
-  productId: string;
-  quantity: number;
-}
-
-@service()
-export class CartService extends BaseService {
-  constructor(
-    @inject({ key: BindingKey.build<CartRepository>({ key: 'repositories.CartRepository' }) })
-    private _cartRepository: CartRepository,
-    @inject({ key: BindingKey.build<ProductService>({ key: 'services.ProductService' }) })
-    private _productService: ProductService,
-  ) {
-    super({ scope: CartService.name });
-  }
-
-  async getOrCreateCart(opts: { userId?: string; sessionId?: string }) {
-    // Try to find existing cart
-    let cart = await this._cartRepository.findOne({
-      filter: { where: opts.userId
-        ? { userId: opts.userId }
-        : { sessionId: opts.sessionId } },
     });
 
-    if (!cart) {
-      const rs = await this._cartRepository.create({ data: { userId: opts.userId, sessionId: opts.sessionId } });
-      cart = rs.data;
-    }
-
-    return cart;
-  }
-
-  async addItem(opts: { cartId: string; productId: string; quantity?: number }) {
-    const quantity = opts.quantity ?? 1;
-    // Validate product exists and has stock
-    const product = await this._productService.getProductById({ id: opts.productId });
-
-    if (!product.isActive) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Product is not available' });
-    }
-
-    if (product.stock < quantity) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Insufficient stock' });
-    }
-
-    // Check if item already in cart
-    const existingItem = await this._cartRepository.findCartItem({ cartId: opts.cartId, productId: opts.productId });
-
-    if (existingItem) {
-      // Update quantity
-      const newQuantity = existingItem.quantity + quantity;
-      if (product.stock < newQuantity) {
-        throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Insufficient stock for requested quantity' });
-      }
-      return this._cartRepository.updateCartItem({ itemId: existingItem.id, data: { quantity: newQuantity } });
-    }
-
-    // Add new item
-    return this._cartRepository.addCartItem({
-      cartId: opts.cartId,
-      productId: opts.productId,
-      quantity,
-    });
-  }
-
-  async updateItemQuantity(opts: { cartId: string; productId: string; quantity: number }) {
-    if (opts.quantity <= 0) {
-      return this.removeItem({ cartId: opts.cartId, productId: opts.productId });
-    }
-
-    const product = await this._productService.getProductById({ id: opts.productId });
-    if (product.stock < opts.quantity) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Insufficient stock' });
-    }
-
-    const item = await this._cartRepository.findCartItem({ cartId: opts.cartId, productId: opts.productId });
-    if (!item) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Item not in cart' });
-    }
-
-    return this._cartRepository.updateCartItem({ itemId: item.id, data: { quantity: opts.quantity } });
-  }
-
-  async removeItem(opts: { cartId: string; productId: string }) {
-    const item = await this._cartRepository.findCartItem({ cartId: opts.cartId, productId: opts.productId });
-    if (item) {
-      await this._cartRepository.deleteCartItem({ itemId: item.id });
-    }
-  }
-
-  async getCartWithItems(opts: { cartId: string }) {
-    const cart = await this._cartRepository.findById({ id: opts.cartId });
-    if (!cart) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Cart not found' });
-    }
-
-    const items = await this._cartRepository.getCartItems({ cartId: opts.cartId });
-
-    // Calculate totals
-    let subtotal = 0;
-    const itemsWithDetails = await Promise.all(
-      items.map(async (item) => {
-        const product = await this._productService.getProductById({ id: item.productId });
-        const itemTotal = Number(product.price) * item.quantity;
-        subtotal += itemTotal;
-
-        return {
-          ...item,
-          product,
-          itemTotal,
-        };
-      })
-    );
+    const subtotal = Money.sum({ values: lineTotals });
+    const tax = subtotal.ratio({ num: TAX_NUM, den: TAX_DEN });
+    const shipping = subtotal.compare({ other: FREE_SHIPPING_THRESHOLD }) > 0 ? ZERO : FLAT_SHIPPING;
+    const total = Money.sum({ values: [subtotal, tax, shipping] });
 
     return {
-      ...cart,
-      items: itemsWithDetails,
-      subtotal,
-      itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
-    };
-  }
-
-  async clearCart(opts: { cartId: string }) {
-    await this._cartRepository.clearCart({ cartId: opts.cartId });
-  }
-}
-```
-
-## 7. Order Service with Payments
-
-```typescript
-// src/services/order.service.ts
-import { BaseService, inject, service, BindingKey } from '@venizia/ignis';
-import { OrderRepository } from '../repositories/order.repository';
-import { CartService } from './cart.service';
-import { ProductService } from './product.service';
-import { PaymentService } from './payment.service';
-import { getError, HTTP } from '@venizia/ignis-helpers';
-
-interface IOrderAddress {
-  name: string;
-  line1: string;
-  line2?: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-}
-
-export interface ICreateOrderInput {
-  cartId: string;
-  email: string;
-  shippingAddress: IOrderAddress;
-  billingAddress?: IOrderAddress;
-}
-
-@service()
-export class OrderService extends BaseService {
-  constructor(
-    @inject({ key: BindingKey.build<OrderRepository>({ key: 'repositories.OrderRepository' }) })
-    private _orderRepository: OrderRepository,
-    @inject({ key: BindingKey.build<CartService>({ key: 'services.CartService' }) })
-    private _cartService: CartService,
-    @inject({ key: BindingKey.build<ProductService>({ key: 'services.ProductService' }) })
-    private _productService: ProductService,
-    @inject({ key: BindingKey.build<PaymentService>({ key: 'services.PaymentService' }) })
-    private _paymentService: PaymentService,
-  ) {
-    super({ scope: OrderService.name });
-  }
-
-  async createOrder(opts: { input: ICreateOrderInput }) {
-    // Get cart with items
-    const cart = await this._cartService.getCartWithItems({ cartId: opts.input.cartId });
-
-    if (cart.items.length === 0) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Cart is empty' });
-    }
-
-    // Validate stock for all items
-    for (const item of cart.items) {
-      const hasStock = await this._productService.checkStock({
-        productId: item.productId,
-        quantity: item.quantity,
-      });
-      if (!hasStock) {
-        throw getError({
-          statusCode: HTTP.ResultCodes.RS_4.BadRequest,
-          message: `Insufficient stock for ${item.product.name}`,
-        });
-      }
-    }
-
-    // Calculate totals
-    const subtotal = cart.subtotal;
-    const tax = subtotal * 0.1; // 10% tax
-    const shipping = subtotal > 100 ? 0 : 10; // Free shipping over $100
-    const total = subtotal + tax + shipping;
-
-    // Create payment intent
-    const paymentIntent = await this._paymentService.createPaymentIntent({
-      amount: Math.round(total * 100), // Stripe uses cents
-      currency: 'usd',
-      metadata: {
-        cartId: opts.input.cartId,
-        email: opts.input.email,
-      },
-    });
-
-    // Create order
-    const { data: order } = await this._orderRepository.create({ data: {
-      email: opts.input.email,
-      status: 'pending_payment',
       subtotal: subtotal.toString(),
       tax: tax.toString(),
       shipping: shipping.toString(),
       total: total.toString(),
-      shippingAddress: opts.input.shippingAddress,
-      billingAddress: opts.input.billingAddress ?? opts.input.shippingAddress,
-      paymentIntentId: paymentIntent.id,
-    } });
-
-    // Create order items
-    for (const item of cart.items) {
-      await this._orderRepository.createOrderItem({
-        orderId: order.id,
-        productId: item.productId,
-        name: item.product.name,
-        price: item.product.price,
-        quantity: item.quantity,
-      });
-    }
-
-    return {
-      order,
-      clientSecret: paymentIntent.client_secret,
+      totalCents: Number(total.units),
     };
-  }
-
-  async confirmPayment(opts: { orderId: string; paymentIntentId: string }) {
-    const order = await this._orderRepository.findById({ id: opts.orderId });
-
-    if (!order) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Order not found' });
-    }
-
-    if (order.paymentIntentId !== opts.paymentIntentId) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Invalid payment' });
-    }
-
-    // Verify payment with Stripe
-    const isSuccessful = await this._paymentService.verifyPayment({ paymentIntentId: opts.paymentIntentId });
-
-    if (!isSuccessful) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Payment not confirmed' });
-    }
-
-    // Update order status
-    await this._orderRepository.updateById({ id: opts.orderId, data: { status: 'paid' } });
-
-    // Reserve stock for all items
-    const orderItems = await this._orderRepository.getOrderItems({ orderId: opts.orderId });
-    for (const item of orderItems) {
-      await this._productService.reserveStock({ productId: item.productId, quantity: item.quantity });
-    }
-
-    return this._orderRepository.findById({ id: opts.orderId });
-  }
-
-  async getOrdersByUser(opts: { userId: string }) {
-    return this._orderRepository.find({
-      filter: {
-        where: { userId: opts.userId },
-        order: ['createdAt DESC'],
-      },
-    });
-  }
-
-  async getOrderById(opts: { orderId: string }) {
-    const order = await this._orderRepository.findById({ id: opts.orderId });
-    if (!order) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Order not found' });
-    }
-
-    const items = await this._orderRepository.getOrderItems({ orderId: opts.orderId });
-    return { ...order, items };
-  }
-
-  async updateOrderStatus(opts: { orderId: string; status: string }) {
-    const validStatuses = ['pending_payment', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'];
-
-    if (!validStatuses.includes(opts.status)) {
-      throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Invalid status' });
-    }
-
-    return this._orderRepository.updateById({ id: opts.orderId, data: { status: opts.status } });
   }
 }
 ```
 
-## 8. Payment Service (Stripe)
+## 4. Services: payment, cart, and transactional orders
+
+### Payment service
+
+Keep payment provider calls behind a service that reads secrets via `AppEnvs.getRequired`. Never hardcode API keys in source files.
+
+Create `src/services/payment.service.ts`:
 
 ```typescript
 // src/services/payment.service.ts
 import { BaseService, service } from '@venizia/ignis';
-import Stripe from 'stripe';
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, getError, HTTP } from '@venizia/ignis-helpers';
+
+const PAYMENT_TIMEOUT_MS = 10_000;
+
+export interface IPaymentIntent {
+  id: string;
+  clientSecret: string;
+}
 
 @service()
 export class PaymentService extends BaseService {
-  private _stripe: Stripe;
+  private readonly apiKey: string;
+  private readonly apiBaseUrl: string;
 
   constructor() {
     super({ scope: PaymentService.name });
-
-    const secretKey = AppEnvs.getRequired('APP_ENV_STRIPE_SECRET_KEY');
-    this._stripe = new Stripe(secretKey, {
-      apiVersion: '2023-10-16',
-    });
+    this.apiKey = AppEnvs.getRequired('APP_ENV_PAYMENT_API_KEY');
+    this.apiBaseUrl = AppEnvs.getRequired('APP_ENV_PAYMENT_API_URL');
   }
 
   async createPaymentIntent(opts: {
-    amount: number;
+    orderId: string;
+    amountCents: number;
     currency: string;
-    metadata?: Record<string, string>;
-  }) {
-    return this._stripe.paymentIntents.create({
-      amount: opts.amount,
-      currency: opts.currency,
-      metadata: opts.metadata,
-      automatic_payment_methods: {
-        enabled: true,
+  }): Promise<IPaymentIntent> {
+    const response = await fetch(`${this.apiBaseUrl}/payment-intents`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': opts.orderId,
       },
+      body: JSON.stringify(opts),
+      signal: AbortSignal.timeout(PAYMENT_TIMEOUT_MS),
     });
+
+    if (!response.ok) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.BadGateway,
+        message: 'Failed to create payment intent',
+      });
+    }
+
+    const body: { id: string; clientSecret: string } = await response.json();
+    return body;
   }
 
   async verifyPayment(opts: { paymentIntentId: string }): Promise<boolean> {
-    const paymentIntent = await this._stripe.paymentIntents.retrieve(opts.paymentIntentId);
-    return paymentIntent.status === 'succeeded';
-  }
+    const response = await fetch(
+      `${this.apiBaseUrl}/payment-intents/${encodeURIComponent(opts.paymentIntentId)}`,
+      {
+        headers: { Authorization: `Bearer ${this.apiKey}` },
+        signal: AbortSignal.timeout(PAYMENT_TIMEOUT_MS),
+      },
+    );
 
-  async refundPayment(opts: { paymentIntentId: string; amount?: number }) {
-    return this._stripe.refunds.create({
-      payment_intent: opts.paymentIntentId,
-      amount: opts.amount, // undefined = full refund
-    });
-  }
+    if (!response.ok) {
+      return false;
+    }
 
-  async createWebhookEvent(opts: { payload: string; signature: string }) {
-    const webhookSecret = AppEnvs.getRequired('APP_ENV_STRIPE_WEBHOOK_SECRET');
-    return this._stripe.webhooks.constructEvent(opts.payload, opts.signature, webhookSecret);
+    const body: { status: string } = await response.json();
+    return body.status === 'succeeded';
   }
 }
 ```
 
-## 9. Controllers
+### Cart service
 
-### Product Controller
+Scope every cart operation to the authenticated `userId`. Pass explicit `limit` on `find()` calls - omitting `limit` defaults to `10` rows (`DEFAULT_LIMIT`), which would silently truncate larger carts.
+
+Create `src/services/cart.service.ts`:
+
+```typescript
+// src/services/cart.service.ts
+import { Count, Money } from '#src/common/money';
+import {
+  CartItemRepository,
+  CartRepository,
+  ProductRepository,
+} from '#src/repositories/ecommerce.repositories';
+import { BaseService, inject, service } from '@venizia/ignis';
+import { getError, HTTP } from '@venizia/ignis-helpers';
+
+const MAX_CART_ITEMS = 100;
+
+@service()
+export class CartService extends BaseService {
+  constructor(
+    @inject({ target: CartRepository })
+    private cartRepository: CartRepository,
+    @inject({ target: CartItemRepository })
+    private cartItemRepository: CartItemRepository,
+    @inject({ target: ProductRepository })
+    private productRepository: ProductRepository,
+  ) {
+    super({ scope: CartService.name });
+  }
+
+  async getOrCreateCart(opts: { userId: string }) {
+    const existing = await this.cartRepository.findOne({
+      filter: { where: { userId: opts.userId } },
+    });
+
+    if (existing) {
+      return existing;
+    }
+
+    // Two first-time requests for the same user can race here; the unique index on Cart.userId
+    // prevents duplicate carts (use upsert() or catch the unique-violation error to retry findOne).
+    const { data } = await this.cartRepository.create({
+      data: { userId: opts.userId },
+    });
+
+    return data;
+  }
+
+  async addItem(opts: { userId: string; productId: string; quantity: number }) {
+    const product = await this.productRepository.findById({ id: opts.productId });
+
+    if (!product || !product.isActive) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.NotFound,
+        message: 'Product not available',
+      });
+    }
+
+    const cart = await this.getOrCreateCart({ userId: opts.userId });
+    // Note: concurrent addItem calls for the same (cartId, productId) can race here (either hitting
+    // the unique index on cart_item_cart_product_idx or losing a quantity increment). Wrap in
+    // runInTransaction with a row lock on Cart (or an atomic upsert) in high-concurrency production apps.
+    const existingItem = await this.cartItemRepository.findOne({
+      filter: { where: { cartId: cart.id, productId: opts.productId } },
+    });
+
+    const nextQuantity = (existingItem?.quantity ?? 0) + opts.quantity;
+
+    if (product.stock < nextQuantity) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+        message: 'Insufficient stock',
+      });
+    }
+
+    if (existingItem) {
+      await this.cartItemRepository.updateById({
+        id: existingItem.id,
+        data: { quantity: nextQuantity },
+      });
+    } else {
+      const itemCount = await this.cartItemRepository.count({
+        where: { cartId: cart.id },
+      });
+
+      if (itemCount.count >= MAX_CART_ITEMS) {
+        throw getError({
+          statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+          message: `Cart cannot exceed ${MAX_CART_ITEMS} items`,
+        });
+      }
+
+      await this.cartItemRepository.create({
+        data: { cartId: cart.id, productId: opts.productId, quantity: opts.quantity },
+      });
+    }
+
+    return this.getCartSummary({ userId: opts.userId });
+  }
+
+  async removeItem(opts: { userId: string; productId: string }) {
+    const cart = await this.cartRepository.findOne({
+      filter: { where: { userId: opts.userId } },
+    });
+
+    if (!cart) {
+      return;
+    }
+
+    await this.cartItemRepository.deleteBy({
+      where: { cartId: cart.id, productId: opts.productId },
+    });
+  }
+
+  async getCartSummary(opts: { userId: string }) {
+    const cart = await this.getOrCreateCart({ userId: opts.userId });
+    const items = await this.cartItemRepository.find({
+      filter: { where: { cartId: cart.id }, limit: MAX_CART_ITEMS },
+    });
+
+    if (items.length === 0) {
+      return { cartId: cart.id, items: [], subtotal: '0.00', itemCount: 0 };
+    }
+
+    const productIds = items.map((item) => {
+      return item.productId;
+    });
+    const products = await this.productRepository.find({
+      filter: { where: { id: { inq: productIds } }, limit: productIds.length },
+    });
+    const productById = new Map(
+      products.map((product) => {
+        return [product.id, product];
+      }),
+    );
+
+    const lineTotals = [];
+    const detailedItems = [];
+    let itemCount = 0;
+
+    for (const item of items) {
+      const product = productById.get(item.productId);
+
+      if (!product) {
+        continue;
+      }
+
+      const lineTotal = Money.parse({ input: product.price }).mul({
+        by: Count.fromUnits({ units: BigInt(item.quantity) }),
+      });
+      lineTotals.push(lineTotal);
+      itemCount += item.quantity;
+      detailedItems.push({
+        productId: item.productId,
+        name: product.name,
+        price: product.price,
+        quantity: item.quantity,
+        lineTotal: lineTotal.toString(),
+      });
+    }
+
+    return {
+      cartId: cart.id,
+      items: detailedItems,
+      subtotal: Money.sum({ values: lineTotals }).toString(),
+      itemCount,
+    };
+  }
+}
+```
+
+### Order service with transactions and row locks
+
+Lock product rows with `LockStrengths.UPDATE` (`SELECT ... FOR UPDATE`) inside `runInTransaction` so concurrent checkouts serialize on the same product and cannot oversell stock. Sort items by `productId` before locking so two multi-item orders never deadlock. Keep external payment API calls outside the database transaction so network latency never holds row locks.
+
+Create `src/services/order.service.ts`:
+
+```typescript
+// src/services/order.service.ts
+import { Pricing } from '#src/common/money';
+import { OrderStatuses } from '#src/models/order.model';
+import {
+  CartItemRepository,
+  CartRepository,
+  OrderItemRepository,
+  OrderRepository,
+  ProductRepository,
+} from '#src/repositories/ecommerce.repositories';
+import { PaymentService } from '#src/services/payment.service';
+import { BaseService, inject, LockStrengths, service } from '@venizia/ignis';
+import { getError, HTTP } from '@venizia/ignis-helpers';
+
+export interface IShippingAddress {
+  name: string;
+  line1: string;
+  city: string;
+  postalCode: string;
+  country: string;
+}
+
+const MAX_ORDER_ITEMS = 100;
+
+@service()
+export class OrderService extends BaseService {
+  constructor(
+    @inject({ target: OrderRepository })
+    private orderRepository: OrderRepository,
+    @inject({ target: OrderItemRepository })
+    private orderItemRepository: OrderItemRepository,
+    @inject({ target: CartRepository })
+    private cartRepository: CartRepository,
+    @inject({ target: CartItemRepository })
+    private cartItemRepository: CartItemRepository,
+    @inject({ target: ProductRepository })
+    private productRepository: ProductRepository,
+    @inject({ target: PaymentService })
+    private paymentService: PaymentService,
+  ) {
+    super({ scope: OrderService.name });
+  }
+
+  async createOrder(opts: {
+    userId: string;
+    email: string;
+    shippingAddress: IShippingAddress;
+  }) {
+    const { order, totalCents } = await this.orderRepository.runInTransaction({
+      execute: async ({ transaction }) => {
+        // Lock the Cart row first so two concurrent checkouts serialize instead of double-reserving stock.
+        const cart = await this.cartRepository.findOne({
+          filter: { where: { userId: opts.userId } },
+          options: { transaction, lock: { strength: LockStrengths.UPDATE } },
+        });
+
+        if (!cart) {
+          throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Cart is empty' });
+        }
+
+        const cartItems = await this.cartItemRepository.find({
+          filter: { where: { cartId: cart.id }, limit: MAX_ORDER_ITEMS },
+          options: { transaction },
+        });
+
+        if (cartItems.length === 0) {
+          throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Cart is empty' });
+        }
+
+        // Lock products in locale-independent productId order to prevent deadlocks.
+        const sortedItems = [...cartItems].sort((a, b) => {
+          if (a.productId < b.productId) {
+            return -1;
+          }
+
+          if (a.productId > b.productId) {
+            return 1;
+          }
+
+          return 0;
+        });
+
+        const reservedLines: Array<{
+          productId: string;
+          name: string;
+          unitPrice: string;
+          quantity: number;
+        }> = [];
+
+        for (const item of sortedItems) {
+          const product = await this.productRepository.findById({
+            id: item.productId,
+            options: { transaction, lock: { strength: LockStrengths.UPDATE } },
+          });
+
+          if (!product || !product.isActive || product.stock < item.quantity) {
+            throw getError({
+              statusCode: HTTP.ResultCodes.RS_4.Conflict,
+              message: `Insufficient stock for product ${item.productId}`,
+            });
+          }
+
+          await this.productRepository.updateById({
+            id: product.id,
+            data: { stock: product.stock - item.quantity },
+            options: { transaction },
+          });
+
+          reservedLines.push({
+            productId: product.id,
+            name: product.name,
+            unitPrice: product.price,
+            quantity: item.quantity,
+          });
+        }
+
+        const totals = Pricing.calculateOrderTotals({ lines: reservedLines });
+
+        const { data: createdOrder } = await this.orderRepository.create({
+          data: {
+            userId: opts.userId,
+            email: opts.email,
+            status: OrderStatuses.PENDING_PAYMENT,
+            subtotal: totals.subtotal,
+            tax: totals.tax,
+            shipping: totals.shipping,
+            total: totals.total,
+            shippingAddress: opts.shippingAddress,
+          },
+          options: { transaction },
+        });
+
+        await this.orderItemRepository.createAll({
+          data: reservedLines.map((line) => {
+            return {
+              orderId: createdOrder.id,
+              productId: line.productId,
+              name: line.name,
+              price: line.unitPrice,
+              quantity: line.quantity,
+            };
+          }),
+          options: { transaction },
+        });
+
+        // Delete only the ordered items so items beyond MAX_ORDER_ITEMS are never wiped silently.
+        await this.cartItemRepository.deleteBy({
+          where: {
+            cartId: cart.id,
+            id: {
+              inq: cartItems.map((item) => {
+                return item.id;
+              }),
+            },
+          },
+          options: { transaction },
+        });
+
+        return { order: createdOrder, totalCents: totals.totalCents };
+      },
+    });
+
+    // External HTTP call runs after commit so DB row locks are never held across network I/O.
+    // In production, expire unpaid PENDING_PAYMENT orders in a background job to release stock.
+    const paymentIntent = await this.paymentService.createPaymentIntent({
+      orderId: order.id,
+      amountCents: totalCents,
+      currency: 'usd',
+    });
+
+    const { data: updatedOrder } = await this.orderRepository.updateById({
+      id: order.id,
+      data: { paymentIntentId: paymentIntent.id },
+    });
+
+    return { order: updatedOrder, clientSecret: paymentIntent.clientSecret };
+  }
+
+  async confirmPayment(opts: { userId: string; orderId: string; paymentIntentId: string }) {
+    const existing = await this.orderRepository.findOne({
+      filter: { where: { id: opts.orderId, userId: opts.userId } },
+    });
+
+    if (!existing) {
+      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Order not found' });
+    }
+
+    if (existing.paymentIntentId !== opts.paymentIntentId) {
+      throw getError({ statusCode: HTTP.ResultCodes.RS_4.BadRequest, message: 'Invalid payment' });
+    }
+
+    const isPaid = await this.paymentService.verifyPayment({
+      paymentIntentId: opts.paymentIntentId,
+    });
+
+    if (!isPaid) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+        message: 'Payment not confirmed',
+      });
+    }
+
+    return this.orderRepository.runInTransaction({
+      execute: async ({ transaction }) => {
+        const locked = await this.orderRepository.findById({
+          id: opts.orderId,
+          options: { transaction, lock: { strength: LockStrengths.UPDATE } },
+        });
+
+        if (!locked || locked.userId !== opts.userId) {
+          throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Order not found' });
+        }
+
+        if (locked.status === OrderStatuses.PAID) {
+          return locked;
+        }
+
+        if (locked.status !== OrderStatuses.PENDING_PAYMENT) {
+          throw getError({
+            statusCode: HTTP.ResultCodes.RS_4.Conflict,
+            message: 'Order can no longer be paid',
+          });
+        }
+
+        const { data } = await this.orderRepository.updateById({
+          id: locked.id,
+          data: { status: OrderStatuses.PAID },
+          options: { transaction },
+        });
+
+        return data;
+      },
+    });
+  }
+
+  async getOrderById(opts: { userId: string; orderId: string }) {
+    const order = await this.orderRepository.findOne({
+      filter: { where: { id: opts.orderId, userId: opts.userId } },
+    });
+
+    if (!order) {
+      throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Order not found' });
+    }
+
+    const items = await this.orderItemRepository.find({
+      filter: { where: { orderId: order.id }, limit: MAX_ORDER_ITEMS },
+    });
+
+    return { ...order, items };
+  }
+}
+```
+
+## 5. Controllers
+
+Declare route configs with `satisfies Record<string, IAuthRouteConfig>` and bind them with `bindRoute` so `context.req.valid(...)` infers types automatically without type arguments or casts.
+
+### Public catalog controller
+
+Create `src/controllers/product/product.controller.ts`:
 
 ```typescript
 // src/controllers/product/product.controller.ts
+import { ProductRepository } from '#src/repositories/ecommerce.repositories';
 import { z } from '@hono/zod-openapi';
 import {
   BaseRESTController,
   controller,
-  get,
+  type IAuthRouteConfig,
   inject,
   OpenAPIResponse,
-  TRouteContext, BindingKey,
 } from '@venizia/ignis';
-import { HTTP } from '@venizia/ignis-helpers';
-import { ProductService } from '../services/product.service';
+import type { TWhere } from '@venizia/ignis-filter';
+import { getError, HTTP } from '@venizia/ignis-helpers';
 
-// Define route configs with PascalCase type and SCREAMING_SNAKE_CASE keys
+const ProductResponseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  price: z.string(),
+  stock: z.number(),
+  isActive: z.boolean(),
+  categoryId: z.string().nullable(),
+});
+
 const ProductRoutes = {
   LIST: {
     method: HTTP.Methods.GET,
     path: '/',
     request: {
       query: z.object({
-        category: z.string().optional(),
-        limit: z.string().optional(),
-        offset: z.string().optional(),
+        categoryId: z.string().optional(),
+        limit: z.coerce.number().int().min(1).max(100).default(20),
+        offset: z.coerce.number().int().min(0).default(0),
       }),
     },
-    responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
-        description: 'List of products',
-        schema: z.object({
-          products: z.array(z.unknown()),
-          total: z.number(),
-        }),
+    responses: OpenAPIResponse.json({
+      description: 'Active products',
+      schema: z.object({
+        products: z.array(ProductResponseSchema),
+        count: z.number(),
       }),
-    },
+    }),
   },
   GET_BY_ID: {
     method: HTTP.Methods.GET,
     path: '/{id}',
     request: {
-      params: z.object({ id: z.string().uuid() }),
+      params: z.object({ id: z.string() }),
     },
-    responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
-        description: 'Product details',
-        schema: z.unknown(),
-      }),
-    },
+    responses: OpenAPIResponse.json({
+      description: 'Product details',
+      schema: ProductResponseSchema,
+    }),
   },
-} as const;
-
-type ProductRoutes = typeof ProductRoutes;
+} satisfies Record<string, IAuthRouteConfig>;
 
 @controller({ path: '/products' })
 export class ProductController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKey.build<ProductService>({ key: 'services.ProductService' }) })
-    private _productService: ProductService,
+    @inject({ target: ProductRepository })
+    private productRepository: ProductRepository,
   ) {
-    super({ scope: ProductController.name, path: '/products' });
+    super({ scope: ProductController.name });
   }
 
-  override binding() {}
+  override binding() {
+    this.bindRoute({ configs: ProductRoutes.LIST }).to({
+      handler: async (context) => {
+        const { categoryId, limit, offset } = context.req.valid('query');
+        const where: TWhere = { isActive: true };
 
-  @get({ configs: ProductRoutes.LIST })
-  async listProducts(context: TRouteContext) {
-    const { category, limit, offset } = context.req.valid<{ category?: string; limit?: string; offset?: string }>('query');
+        if (categoryId) {
+          where.categoryId = categoryId;
+        }
 
-    const products = await this._productService.getActiveProducts({
-      categoryId: category,
-      limit: limit ? parseInt(limit) : undefined,
-      offset: offset ? parseInt(offset) : undefined,
+        const products = await this.productRepository.find({
+          filter: { where, order: ['createdAt DESC'], limit, offset },
+        });
+
+        return context.json({ products, count: products.length }, HTTP.ResultCodes.RS_2.Ok);
+      },
     });
 
-    return context.json({ products, total: products.length }, HTTP.ResultCodes.RS_2.Ok);
-  }
+    this.bindRoute({ configs: ProductRoutes.GET_BY_ID }).to({
+      handler: async (context) => {
+        const { id } = context.req.valid('param');
+        const product = await this.productRepository.findOne({
+          filter: { where: { id, isActive: true } },
+        });
 
-  @get({ configs: ProductRoutes.GET_BY_ID })
-  async getProduct(context: TRouteContext) {
-    const { id } = context.req.valid<{ id: string }>('param');
-    const product = await this._productService.getProductById({ id });
-    return context.json(product, HTTP.ResultCodes.RS_2.Ok);
+        if (!product) {
+          throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Product not found' });
+        }
+
+        return context.json(product, HTTP.ResultCodes.RS_2.Ok);
+      },
+    });
   }
 }
 ```
 
-### Cart Controller
+These catalog routes omit `authenticate`, so they are public by default. Filtering by caller-supplied `categoryId` narrows public search results - it never authorizes access to private rows.
+
+### Authenticated cart and order controllers
+
+Every cart and order route requires JWT authentication (`authenticate: { strategies: [Authentication.STRATEGY_JWT] }`) and reads the caller's identity from `context.get(Authentication.CURRENT_USER)`.
+
+> [!WARNING] Authentication alone does not restrict rows
+> Setting `authenticate` without `authorize` allows every signed-in user to reach the endpoint. Here, `CartService` and `OrderService` scope every query by `user.userId`; for admin routes (such as updating order status or inventory), add `authorize` as well.
+
+Create `src/controllers/cart/cart.controller.ts`:
 
 ```typescript
 // src/controllers/cart/cart.controller.ts
+import { CartService } from '#src/services/cart.service';
 import { z } from '@hono/zod-openapi';
 import {
+  Authentication,
   BaseRESTController,
   controller,
-  get,
-  post,
-  put,
-  del,
+  type IAuthRouteConfig,
   inject,
   OpenAPIResponse,
-  TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
-import { CartService } from '../services/cart.service';
+
+const CartSummarySchema = z.object({
+  cartId: z.string(),
+  subtotal: z.string(),
+  itemCount: z.number(),
+  items: z.array(
+    z.object({
+      productId: z.string(),
+      name: z.string(),
+      price: z.string(),
+      quantity: z.number(),
+      lineTotal: z.string(),
+    }),
+  ),
+});
+
+const JWT_AUTH = { strategies: [Authentication.STRATEGY_JWT] };
 
 const CartRoutes = {
   GET: {
     method: HTTP.Methods.GET,
     path: '/',
-    responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
-        description: 'Current cart',
-        schema: z.unknown(),
-      }),
-    },
+    authenticate: JWT_AUTH,
+    responses: OpenAPIResponse.json({
+      description: 'Current user cart',
+      schema: CartSummarySchema,
+    }),
   },
   ADD_ITEM: {
     method: HTTP.Methods.POST,
     path: '/items',
+    authenticate: JWT_AUTH,
     request: {
       body: OpenAPIResponse.jsonContent({
+        description: 'Product and quantity to add',
         schema: z.object({
-          productId: z.string().uuid(),
+          productId: z.string(),
           quantity: z.number().int().positive().default(1),
         }),
       }),
     },
     responses: {
       [HTTP.ResultCodes.RS_2.Created]: OpenAPIResponse.jsonContent({
-        description: 'Item added to cart',
-        schema: z.unknown(),
+        description: 'Updated cart',
+        schema: CartSummarySchema,
       }),
-    },
-  },
-  UPDATE_ITEM: {
-    method: HTTP.Methods.PUT,
-    path: '/items/{productId}',
-    request: {
-      params: z.object({ productId: z.string().uuid() }),
-      body: OpenAPIResponse.jsonContent({
-        schema: z.object({
-          quantity: z.number().int().min(0),
-        }),
-      }),
-    },
-    responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
-        description: 'Item quantity updated',
-        schema: z.unknown(),
-      }),
+      ...OpenAPIResponse.errors(),
     },
   },
   REMOVE_ITEM: {
     method: HTTP.Methods.DELETE,
     path: '/items/{productId}',
+    authenticate: JWT_AUTH,
     request: {
-      params: z.object({ productId: z.string().uuid() }),
+      params: z.object({ productId: z.string() }),
     },
     responses: {
-      [HTTP.ResultCodes.RS_2.NoContent]: {
-        description: 'Item removed from cart',
-      },
+      [HTTP.ResultCodes.RS_2.NoContent]: { description: 'Item removed' },
+      ...OpenAPIResponse.errors(),
     },
   },
-} as const;
-
-type CartRoutes = typeof CartRoutes;
+} satisfies Record<string, IAuthRouteConfig>;
 
 @controller({ path: '/cart' })
 export class CartController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKey.build<CartService>({ key: 'services.CartService' }) })
-    private _cartService: CartService,
+    @inject({ target: CartService })
+    private cartService: CartService,
   ) {
-    super({ scope: CartController.name, path: '/cart' });
+    super({ scope: CartController.name });
   }
 
-  override binding() {}
+  override binding() {
+    this.bindRoute({ configs: CartRoutes.GET }).to({
+      handler: async (context) => {
+        const userId = String(context.get(Authentication.CURRENT_USER).userId);
+        const summary = await this.cartService.getCartSummary({ userId });
+        return context.json(summary, HTTP.ResultCodes.RS_2.Ok);
+      },
+    });
 
-  @get({ configs: CartRoutes.GET })
-  async getCart(context: TRouteContext) {
-    const sessionId = context.req.header('X-Session-ID') ?? 'guest';
-    const cart = await this._cartService.getOrCreateCart({ sessionId });
-    const cartWithItems = await this._cartService.getCartWithItems({ cartId: cart.id });
-    return context.json(cartWithItems, HTTP.ResultCodes.RS_2.Ok);
-  }
+    this.bindRoute({ configs: CartRoutes.ADD_ITEM }).to({
+      handler: async (context) => {
+        const userId = String(context.get(Authentication.CURRENT_USER).userId);
+        const { productId, quantity } = context.req.valid('json');
+        const summary = await this.cartService.addItem({
+          userId,
+          productId,
+          quantity,
+        });
+        return context.json(summary, HTTP.ResultCodes.RS_2.Created);
+      },
+    });
 
-  @post({ configs: CartRoutes.ADD_ITEM })
-  async addToCart(context: TRouteContext) {
-    const sessionId = context.req.header('X-Session-ID') ?? 'guest';
-    const { productId, quantity } = context.req.valid<{ productId: string; quantity: number }>('json');
-
-    const cart = await this._cartService.getOrCreateCart({ sessionId });
-    await this._cartService.addItem({ cartId: cart.id, productId, quantity });
-
-    const updatedCart = await this._cartService.getCartWithItems({ cartId: cart.id });
-    return context.json(updatedCart, HTTP.ResultCodes.RS_2.Created);
-  }
-
-  @put({ configs: CartRoutes.UPDATE_ITEM })
-  async updateCartItem(context: TRouteContext) {
-    const sessionId = context.req.header('X-Session-ID') ?? 'guest';
-    const { productId } = context.req.valid<{ productId: string }>('param');
-    const { quantity } = context.req.valid<{ quantity: number }>('json');
-
-    const cart = await this._cartService.getOrCreateCart({ sessionId });
-    await this._cartService.updateItemQuantity({ cartId: cart.id, productId, quantity });
-
-    const updatedCart = await this._cartService.getCartWithItems({ cartId: cart.id });
-    return context.json(updatedCart, HTTP.ResultCodes.RS_2.Ok);
-  }
-
-  @del({ configs: CartRoutes.REMOVE_ITEM })
-  async removeFromCart(context: TRouteContext) {
-    const sessionId = context.req.header('X-Session-ID') ?? 'guest';
-    const { productId } = context.req.valid<{ productId: string }>('param');
-
-    const cart = await this._cartService.getOrCreateCart({ sessionId });
-    await this._cartService.removeItem({ cartId: cart.id, productId });
-
-    return context.body(null, HTTP.ResultCodes.RS_2.NoContent);
+    this.bindRoute({ configs: CartRoutes.REMOVE_ITEM }).to({
+      handler: async (context) => {
+        const userId = String(context.get(Authentication.CURRENT_USER).userId);
+        const { productId } = context.req.valid('param');
+        await this.cartService.removeItem({ userId, productId });
+        return context.body(null, HTTP.ResultCodes.RS_2.NoContent);
+      },
+    });
   }
 }
 ```
 
-### Order Controller
+Create `src/controllers/order/order.controller.ts`:
 
 ```typescript
 // src/controllers/order/order.controller.ts
+import { OrderService } from '#src/services/order.service';
 import { z } from '@hono/zod-openapi';
 import {
+  Authentication,
   BaseRESTController,
   controller,
-  get,
-  post,
+  type IAuthRouteConfig,
   inject,
   OpenAPIResponse,
-  TRouteContext, BindingKey,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
-import { type ICreateOrderInput, OrderService } from '../services/order.service';
+
+const ShippingAddressSchema = z.object({
+  name: z.string().min(1),
+  line1: z.string().min(1),
+  city: z.string().min(1),
+  postalCode: z.string().min(1),
+  country: z.string().min(2),
+});
+
+const OrderResponseSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  email: z.string(),
+  status: z.string(),
+  subtotal: z.string(),
+  tax: z.string(),
+  shipping: z.string(),
+  total: z.string(),
+  paymentIntentId: z.string().nullable(),
+});
+
+const JWT_AUTH = { strategies: [Authentication.STRATEGY_JWT] };
 
 const OrderRoutes = {
   CREATE: {
     method: HTTP.Methods.POST,
     path: '/',
+    authenticate: JWT_AUTH,
     request: {
       body: OpenAPIResponse.jsonContent({
+        description: 'Checkout details for the authenticated user cart',
         schema: z.object({
-          cartId: z.string().uuid(),
           email: z.string().email(),
-          shippingAddress: z.object({
-            name: z.string(),
-            line1: z.string(),
-            line2: z.string().optional(),
-            city: z.string(),
-            state: z.string(),
-            postalCode: z.string(),
-            country: z.string(),
-          }),
+          shippingAddress: ShippingAddressSchema,
         }),
       }),
     },
     responses: {
       [HTTP.ResultCodes.RS_2.Created]: OpenAPIResponse.jsonContent({
-        description: 'Order created',
+        description: 'Created order and payment client secret',
         schema: z.object({
-          order: z.unknown(),
+          order: OrderResponseSchema,
           clientSecret: z.string(),
         }),
       }),
+      ...OpenAPIResponse.errors(),
     },
   },
   CONFIRM: {
     method: HTTP.Methods.POST,
     path: '/{id}/confirm',
+    authenticate: JWT_AUTH,
     request: {
-      params: z.object({ id: z.string().uuid() }),
+      params: z.object({ id: z.string() }),
       body: OpenAPIResponse.jsonContent({
-        schema: z.object({
-          paymentIntentId: z.string(),
-        }),
+        description: 'Payment intent confirmation',
+        schema: z.object({ paymentIntentId: z.string() }),
       }),
     },
-    responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
-        description: 'Order confirmed',
-        schema: z.unknown(),
-      }),
-    },
+    responses: OpenAPIResponse.json({
+      description: 'Confirmed order',
+      schema: OrderResponseSchema,
+    }),
   },
   GET_BY_ID: {
     method: HTTP.Methods.GET,
     path: '/{id}',
+    authenticate: JWT_AUTH,
     request: {
-      params: z.object({ id: z.string().uuid() }),
+      params: z.object({ id: z.string() }),
     },
-    responses: {
-      [HTTP.ResultCodes.RS_2.Ok]: OpenAPIResponse.jsonContent({
-        description: 'Order details',
-        schema: z.unknown(),
+    responses: OpenAPIResponse.json({
+      description: 'Order with items',
+      schema: OrderResponseSchema.extend({
+        items: z.array(
+          z.object({
+            id: z.string(),
+            productId: z.string(),
+            name: z.string(),
+            price: z.string(),
+            quantity: z.number(),
+          }),
+        ),
       }),
-    },
+    }),
   },
-} as const;
-
-type OrderRoutes = typeof OrderRoutes;
+} satisfies Record<string, IAuthRouteConfig>;
 
 @controller({ path: '/orders' })
 export class OrderController extends BaseRESTController {
   constructor(
-    @inject({ key: BindingKey.build<OrderService>({ key: 'services.OrderService' }) })
-    private _orderService: OrderService,
+    @inject({ target: OrderService })
+    private orderService: OrderService,
   ) {
-    super({ scope: OrderController.name, path: '/orders' });
+    super({ scope: OrderController.name });
   }
 
-  override binding() {}
+  override binding() {
+    this.bindRoute({ configs: OrderRoutes.CREATE }).to({
+      handler: async (context) => {
+        const userId = String(context.get(Authentication.CURRENT_USER).userId);
+        const { email, shippingAddress } = context.req.valid('json');
+        const result = await this.orderService.createOrder({
+          userId,
+          email,
+          shippingAddress,
+        });
+        return context.json(result, HTTP.ResultCodes.RS_2.Created);
+      },
+    });
 
-  @post({ configs: OrderRoutes.CREATE })
-  async createOrder(context: TRouteContext) {
-    const body = context.req.valid<ICreateOrderInput>('json');
-    const result = await this._orderService.createOrder({ input: body });
-    return context.json(result, HTTP.ResultCodes.RS_2.Created);
-  }
+    this.bindRoute({ configs: OrderRoutes.CONFIRM }).to({
+      handler: async (context) => {
+        const userId = String(context.get(Authentication.CURRENT_USER).userId);
+        const { id } = context.req.valid('param');
+        const { paymentIntentId } = context.req.valid('json');
+        const order = await this.orderService.confirmPayment({
+          userId,
+          orderId: id,
+          paymentIntentId,
+        });
+        return context.json(order, HTTP.ResultCodes.RS_2.Ok);
+      },
+    });
 
-  @post({ configs: OrderRoutes.CONFIRM })
-  async confirmOrder(context: TRouteContext) {
-    const { id: orderId } = context.req.valid<{ id: string }>('param');
-    const { paymentIntentId } = context.req.valid<{ paymentIntentId: string }>('json');
-
-    const order = await this._orderService.confirmPayment({ orderId, paymentIntentId });
-    return context.json(order, HTTP.ResultCodes.RS_2.Ok);
-  }
-
-  @get({ configs: OrderRoutes.GET_BY_ID })
-  async getOrder(context: TRouteContext) {
-    const { id: orderId } = context.req.valid<{ id: string }>('param');
-    const order = await this._orderService.getOrderById({ orderId });
-    return context.json(order, HTTP.ResultCodes.RS_2.Ok);
+    this.bindRoute({ configs: OrderRoutes.GET_BY_ID }).to({
+      handler: async (context) => {
+        const userId = String(context.get(Authentication.CURRENT_USER).userId);
+        const { id } = context.req.valid('param');
+        const order = await this.orderService.getOrderById({
+          userId,
+          orderId: id,
+        });
+        return context.json(order, HTTP.ResultCodes.RS_2.Ok);
+      },
+    });
   }
 }
 ```
 
-## 10. Application Setup
+## 6. Wire the application
 
-Nothing here registers a class. `@datasource`, `@repository`, `@service` and `@controller` already mark everything you wrote, and `artifacts: AutoArtifacts` scans `src` at start-up and registers every marked class - including `CategoryRepository`, `CartItemRepository` and `OrderItemRepository`, which the services and controllers inject. `preConfigure()` keeps only what a decorator cannot express: the framework components you turn on.
+`artifacts: AutoArtifacts` discovers all models, repositories, services, and controllers automatically. Register only your framework components in `preConfigure()`:
 
 ```typescript
 // src/application.ts
-import { APIReferenceComponent, BaseApplication, HealthCheckComponent } from '@venizia/ignis';
-import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis';
+import {
+  APIReferenceComponent,
+  AuthenticateComponent,
+  BaseApplication,
+  HealthCheckComponent,
+  type IApplicationInfo,
+} from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-
-export const appConfigs: IApplicationConfigs = {
-  host: process.env.HOST ?? '0.0.0.0',
-  port: +(process.env.PORT ?? 3000),
-  path: { base: '/api', isStrict: true },
-  // Finds PostgresDataSource, the repositories, the services and the controllers
-  artifacts: AutoArtifacts,
-};
+import { LoggerFactory } from '@venizia/ignis-helpers';
+import { WinstonLogger } from '@venizia/ignis-helpers/winston';
 
 export class EcommerceApp extends BaseApplication {
   getAppInfo(): IApplicationInfo {
-    // description is required - APIReferenceComponent reads it for the OpenAPI document.
     return {
       name: 'ecommerce-api',
       version: '1.0.0',
-      description: 'Products, carts and orders over IGNIS',
+      description: 'Products, carts, and transactional orders over IGNIS',
     };
   }
 
   staticConfigure() {}
 
   preConfigure() {
-    // Components
+    this.component(AuthenticateComponent);
     this.component(HealthCheckComponent);
     this.component(APIReferenceComponent);
   }
@@ -1307,86 +1216,22 @@ export class EcommerceApp extends BaseApplication {
 
   setupMiddlewares() {}
 }
+
+LoggerFactory.use({ provider: WinstonLogger });
+
+export const application = new EcommerceApp({
+  scope: 'EcommerceApp',
+  config: {
+    path: { base: '/api', isStrict: true },
+    artifacts: AutoArtifacts,
+  },
+});
 ```
 
-Create `src/index.ts` as in [Complete Installation](./complete-installation.md#create-entry-point), with `new EcommerceApp({ scope: 'EcommerceApp', config: appConfigs })`.
+Bind your JWT strategy options before `this.component(AuthenticateComponent)` as shown in [Authentication](/extensions/components/authentication/), create `src/index.ts` from [Complete Installation](./complete-installation#create-entry-point), push the schema with `bun run db:push`, and start the server with `bun run server:dev`.
 
-## 11. Running the Application
+## Next steps
 
-### Environment Variables
-
-```bash
-# .env
-NODE_ENV=development
-APP_ENV_SERVER_HOST=0.0.0.0
-APP_ENV_SERVER_PORT=3000
-
-# Database
-APP_ENV_POSTGRES_HOST=localhost
-APP_ENV_POSTGRES_PORT=5432
-APP_ENV_POSTGRES_USERNAME=ecommerce
-APP_ENV_POSTGRES_PASSWORD=password
-APP_ENV_POSTGRES_DATABASE=ecommerce_db
-
-# Stripe
-APP_ENV_STRIPE_SECRET_KEY=sk_test_xxx
-APP_ENV_STRIPE_WEBHOOK_SECRET=whsec_xxx
-```
-
-### Start the Server
-
-```bash
-bun run server:dev
-```
-
-### Test the API
-
-```bash
-# Get products
-curl http://localhost:3000/api/products
-
-# Add to cart
-curl -X POST http://localhost:3000/api/cart/items \
-  -H "Content-Type: application/json" \
-  -H "X-Session-ID: my-session" \
-  -d '{"productId": "uuid-here", "quantity": 2}'
-
-# Get cart
-curl http://localhost:3000/api/cart \
-  -H "X-Session-ID: my-session"
-
-# Create order
-curl -X POST http://localhost:3000/api/orders \
-  -H "Content-Type: application/json" \
-  -d '{
-    "cartId": "cart-uuid",
-    "email": "customer@example.com",
-    "shippingAddress": {
-      "name": "John Doe",
-      "line1": "123 Main St",
-      "city": "San Francisco",
-      "state": "CA",
-      "postalCode": "94102",
-      "country": "US"
-    }
-  }'
-```
-
-## Summary
-
-You've built a complete e-commerce API with:
-
-| Feature | Implementation |
-|---------|---------------|
-| Product Catalog | ProductService with filtering |
-| Shopping Cart | CartService with session handling |
-| Order Processing | OrderService with stock validation |
-| Payments | PaymentService with Stripe integration |
-| Inventory | Stock reservation on order confirmation |
-
-## Next Steps
-
-- Add user authentication with [Auth Component](/extensions/components/authentication/)
-- Add order notifications with [Mail Component](/extensions/components/mail/)
-- Add real-time updates with [Socket.IO](./realtime-chat.md)
-- Deploy with [Deployment Guide](/best-practices/deployment-strategies)
+- [Transactions](../core-concepts/persistent/transactions) - isolation levels, row locks, and nested transactions
+- [Authorization](/extensions/components/authorization/) - add role-based permissions for catalog admin routes
+- [Numeric Helper](/extensions/helpers/numeric/) - exact decimals, rounding modes, and allocation

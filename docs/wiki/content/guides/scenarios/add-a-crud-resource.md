@@ -1,25 +1,24 @@
+---
+title: Add a CRUD Resource
+description: Add a Postgres-backed REST resource under /api/notes to core-api using PGlite, Drizzle, and CRUDControllerFactory.
+---
+
 # Add a CRUD Resource
 
-Add your first stored resource, a `note`, to the `core-api` app from the [5-Minute Quickstart](../get-started/5-minute-quickstart.md): a REST API under `/api/notes` backed by a Postgres table. It uses [PGlite](../core-concepts/persistent/pglite.md), Postgres running inside the app process, so you need no database server. For a server, see [Postgres drivers](../core-concepts/persistent/postgres-drivers.md).
+Want a Postgres-backed `/api/notes` API without running a database server? This recipe adds a `note` resource to `core-api` from the [5-Minute Quickstart](../get-started/5-minute-quickstart.md) using [PGlite](../core-concepts/persistent/pglite.md). Decorated classes register automatically; for a Postgres server, see [Postgres Drivers](../core-concepts/persistent/postgres-drivers.md).
 
-There is nothing to register: the app finds decorated classes.
+Run all commands in `services/core-api`.
 
-## Steps
-
-### 1. Install
-
-Run all commands in `services/core-api`:
+## 1. Install packages
 
 ```bash
-bun add @venizia/ignis-connectors drizzle-orm @electric-sql/pglite
+bun add @venizia/ignis-connectors drizzle-orm drizzle-zod @electric-sql/pglite
 bun add -d drizzle-kit
 ```
 
-Add `app_data/` to your `.gitignore`. This folder holds the PGlite data files.
+Add `app_data/` to `.gitignore` to keep local PGlite files out of git.
 
-### 2. Model
-
-Declare the Drizzle table, then build the model class from it:
+## 2. Define the model
 
 Create `src/models/note.model.ts`:
 
@@ -39,9 +38,7 @@ export const noteTable = pgTable('notes', {
 export class Note extends ModelFactory.defineEntity({ table: noteTable }) {}
 ```
 
-### 3. Datasource
-
-The datasource connects to PGlite and applies the migration when the app starts:
+## 3. Add the datasource
 
 Create `src/datasources/pglite.datasource.ts`:
 
@@ -69,7 +66,9 @@ export class PGliteDataSource extends BasePostgresDataSource<
   constructor() {
     super({
       name: PGliteDataSource.name,
-      config: { dataDir: AppEnvs.get('APP_ENV_PGLITE_DATA_DIR', { defaultValue: './app_data/pgdata' }) },
+      config: {
+        dataDir: AppEnvs.get('APP_ENV_PGLITE_DATA_DIR', { defaultValue: './app_data/pgdata' }),
+      },
     });
   }
 
@@ -89,9 +88,9 @@ export class PGliteDataSource extends BasePostgresDataSource<
 }
 ```
 
-### 4. Repository
+On shutdown, IGNIS closes every configured datasource via `PGliteDriver.end()`, draining the slot and closing PGlite.
 
-The repository binds the model to the datasource:
+## 4. Add the repository
 
 Create `src/repositories/note.repository.ts`:
 
@@ -105,9 +104,7 @@ import { Note, type noteTable } from '../models/note.model';
 export class NoteRepository extends PGliteCRUDRepository<typeof noteTable> {}
 ```
 
-### 5. Controller
-
-The controller factory builds the routes from the repository:
+## 5. Build the controller
 
 Create `src/controllers/note.controller.ts`:
 
@@ -124,7 +121,10 @@ const NoteCRUDController = CRUDControllerFactory.build({
 export class NoteController extends NoteCRUDController {}
 ```
 
-### 6. Create the migration
+> [!WARNING] Generated routes are public by default
+> Omitting `authenticate` leaves every route open to any caller. Protect routes before exposing them; see [Require Sign-In](./require-sign-in.md).
+
+## 6. Generate the migration
 
 Create `drizzle.config.ts`:
 
@@ -138,67 +138,36 @@ export default defineConfig({
 });
 ```
 
-Then generate the migration:
+Run `bun --bun drizzle-kit generate`, then add `migration/**` to `.configs/formatters/.ignore` so generated JSON snapshots pass `bun run lint`.
+
+## 7. Run and verify
+
+Restart `make dev` from the project root and create a note:
 
 ```bash
-bun --bun drizzle-kit generate
+curl -X POST http://localhost:3000/api/notes \
+  -H 'content-type: application/json' \
+  -d '{"title":"First note"}'
 ```
 
-drizzle-kit writes JSON files that are not formatted, so `bun run lint` fails on them. Add this line to `.configs/formatters/.ignore`:
+`POST /api/notes` returns `201` with `{"count":1,"data":{"id":"...","title":"First note","body":null,"createdAt":"..."}}`. Invalid bodies return `422` naming the failing field.
 
-```text
-migration/**
-```
+Mounted routes (also at `http://localhost:3000/api/doc/explorer`):
 
-### 7. Run it
-
-Stop `make dev` if it is running, then start it again from the project root:
-
-```bash
-make dev
-```
-
-## What you see
-
-Create a note:
-
-```bash
-curl -X POST http://localhost:3000/api/notes -H 'content-type: application/json' -d '{"title":"First note"}'
-```
-
-```json
-{"count":1,"data":{"id":"01a26da4-a412-750d-927c-3faf68d00105","title":"First note","body":null,"createdAt":"2026-12-13T04:23:56.181Z"}}
-```
-
-The app now serves these routes, also listed at `http://localhost:3000/api/doc/explorer`:
-
-| Route | Does |
-|---|---|
-| `GET /api/notes` | list notes, as an array in `data` |
-| `GET /api/notes/{id}` | read one note |
-| `GET /api/notes/find-one` | read the first note that matches a filter |
-| `GET /api/notes/count?where={}` | count notes, for example `{"count":1}` |
-| `POST /api/notes` | create a note |
-| `PATCH /api/notes/{id}` | change a note |
-| `DELETE /api/notes/{id}` | delete a note |
-
-A read of a note that does not exist answers `200` with `{"count":0,"data":null}`, not `404`. A request body that does not fit the table answers `422` and names the field:
-
-```bash
-curl -X POST http://localhost:3000/api/notes -H 'content-type: application/json' -d '{}'
-# "message":"Invalid input: expected string, received undefined" ... "path":"title"
-```
+- `GET /api/notes` returns up to `10` notes by default (max `1000` per request).
+- `GET /api/notes/{id}` returns `200` with `{"count":0,"data":null}` when missing, not `404`.
+- `GET /api/notes/find-one`, `GET /api/notes/count?where={}`, `POST /api/notes`, `PATCH /api/notes/{id}`, and `DELETE /api/notes/{id}`.
 
 ## Common errors
 
 | Symptom | Fix |
 |---|---|
-| `drizzle-kit generate` fails while loading the model, with an error from a hono package | Run `bun --bun drizzle-kit generate`: without `--bun`, drizzle-kit runs on Node, which cannot load the framework. |
-| `GET /count` without `?where={}` answers `422` with "Invalid input" on path "where" | Pass `where={}`. With curl, add `-g`. |
-| Every request answers `500` and the log says "INVALID ENV IDENTIFIER \| env: undefined" | `NODE_ENV` is not set. Start the app with `make dev`, which sets it. |
+| `drizzle-kit generate` fails loading a Hono package | Run `bun --bun drizzle-kit generate` so it uses Bun, not Node. |
+| `GET /count` without `?where={}` returns `422` | Pass `?where={}` (add `-g` with curl). |
+| Errors log `INVALID ENV IDENTIFIER \| env: undefined` and hide details | `NODE_ENV` is unset, so the error middleware sanitizes responses as production. Start with `make dev`. |
 
 ## Next
 
 - [REST Controllers](../core-concepts/rest-controllers.md)
 - [Repositories](../core-concepts/persistent/repositories.md)
-- [Building a CRUD API](../tutorials/building-a-crud-api.md) builds a whole app from an empty folder.
+- [Change the Schema](./change-the-schema.md)
