@@ -36,6 +36,17 @@ arrow-body-style-house-rule:
       - "Rename any `@venizia/arrow-body-style` override or disable comment back to `arrow-body-style`."
   data: Nothing stored changes.
 
+secrets-unset-node-env:
+  symbols: [hydrateSecrets]
+  upgrade:
+    steps:
+      - "Find where the app runs with NODE_ENV unset and registerSecrets() returns a provider or hydrate entries of its own."
+      - "Set NODE_ENV there: development for the fallback to system-envs, the real name elsewhere."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to 0.5.1. Keeping NODE_ENV set is safe there too."
+  data: Nothing stored changes.
+
 cast-rule-error:
   symbols: [BaseLintConfig.create]
   upgrade:

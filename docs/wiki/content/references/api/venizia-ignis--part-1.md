@@ -610,6 +610,10 @@ export declare abstract class BaseApplication extends ServerApplication implemen
     /** Adds the gRPC branch the kernel cannot own: `GRPCComponent` needs `AbstractGRPCController`, core-only code that reaches `node:module`. */
     registerControllers(): Promise<void>;
     registerSecrets(): TValueOrPromise<TSecretRegistration>;
+    /** A failed or empty secret load continues only when `NODE_ENV` names a development environment; unset does not. */
+    private isSecretFallbackAllowed;
+    /** Stops a provider the boot gives up on, so its renewal timers die with it. A failed shutdown is logged, never thrown. */
+    private shutdownFailedSecretProvider;
     hydrateSecrets(): Promise<void>;
     /** Applies each hydrate entry in declaration order; paths that resolve empty while declaring an expectation are collected in `emptyHydrations` rather than failing here. */
     protected hydrateSecretEntries(opts: {
