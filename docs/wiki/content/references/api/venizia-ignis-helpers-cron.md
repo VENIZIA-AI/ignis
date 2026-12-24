@@ -28,7 +28,7 @@ export declare class CronHelper extends BaseHelper {
     static newInstance(opts: ICronHelperOptions): CronHelper;
     /** Builds the job. Synchronous, so the constructor still THROWS on a bad cronTime. */
     protected buildInstance(): void;
-    /** Async because `CronJob.stop()` resolves only once an in-flight tick finishes; fire-and-forgetting it would let the replacement job start while the old handler is still running. */
+    /** Stops the old job, then builds a new one. A tick already running is not waited for (`waitForCompletion` is not set), so it can still run beside the new job. */
     configure(): Promise<void>;
     start(): void;
     stop(): Promise<void>;
