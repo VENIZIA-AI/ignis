@@ -1,204 +1,54 @@
 # Best Practices
 
-Production-ready patterns, security guidelines, and optimization strategies for building robust IGNIS applications. These best practices are distilled from real-world experience building enterprise applications.
+Building a reliable IGNIS server comes down to consistent structure, safe defaults, and knowing where the framework already protects you. Use the reading order below to move from architecture to production readiness.
 
-<div class="guide-cards">
+## Reading Order
 
-<a href="./architectural-patterns" class="guide-card highlight">
-<h3>Architecture</h3>
-<p>Layered architecture, DI, components, lifecycle hooks</p>
-</a>
+### 1. Foundation
 
-<a href="./code-style-standards/" class="guide-card">
-<h3>Code Standards</h3>
-<p>Naming, types, patterns, bun lint, bun fmt</p>
-</a>
+| Guide | What it covers |
+|-------|----------------|
+| [Architectural Patterns](./architectural-patterns) | Request layers, dependency injection, components, the 16-step boot sequence, and CRUD controllers |
+| [Architecture Decisions](./architecture-decisions) | When to add a service, build a component, write raw SQL, or split a module |
+| [Code Style Standards](./code-style-standards/) | Naming, strict typing, route definitions, and `bun lint` / `bun fmt` |
 
-<a href="./security-guidelines" class="guide-card highlight">
-<h3>Security</h3>
-<p>Auth, validation, secrets, CORS, rate limiting</p>
-</a>
+### 2. Data and APIs
 
-<a href="./data-modeling" class="guide-card">
-<h3>Data Modeling</h3>
-<p>Schemas, enrichers, relations, migrations</p>
-</a>
+| Guide | What it covers |
+|-------|----------------|
+| [Data Modeling](./data-modeling) | Table definitions with `ModelFactory.defineEntity`, enrichers, relations, hidden fields, and safe migrations |
+| [API Usage Examples](./api-usage-examples) | Copy-ready patterns for routes, CRUD controllers, repositories, middleware, services, errors, and transactions |
+| [Error Handling](./error-handling) | Catalogued errors, normalized responses, and scoped logging |
 
-<a href="./testing-strategies" class="guide-card">
-<h3>Testing</h3>
-<p>Unit tests, integration tests, mocking</p>
-</a>
+### 3. Quality and Debugging
 
-<a href="./performance-optimization" class="guide-card">
-<h3>Performance</h3>
-<p>Query optimization, caching, pooling</p>
-</a>
+| Guide | What it covers |
+|-------|----------------|
+| [Testing Strategies](./testing-strategies) | Unit, integration, and end-to-end testing with IGNIS containers |
+| [Common Pitfalls](./common-pitfalls) | Frequent mistakes in registration, injection, transactions, relations, and parsing |
+| [Troubleshooting Tips](./troubleshooting-tips) | Fast diagnosis for startup, routing, and query issues |
 
-<a href="./error-handling" class="guide-card">
-<h3>Error Handling</h3>
-<p>Error patterns, logging, user-friendly messages</p>
-</a>
+### 4. Production and Contributing
 
-<a href="./deployment-strategies" class="guide-card">
-<h3>Deployment</h3>
-<p>Docker, Kubernetes, cloud platforms, CI/CD</p>
-</a>
+| Guide | What it covers |
+|-------|----------------|
+| [Security Guidelines](./security-guidelines) | Authentication, authorization, input validation, secrets, CORS, and filename sanitization with `Multipart.sanitizeFilename()` |
+| [Performance Optimization](./performance-optimization) | Column projection, pagination limits, relation depth, pooling, caching, and background workers |
+| [Deployment Strategies](./deployment-strategies) | Packaging, containerization, health checks, and CI/CD |
+| [Contribution Workflow](./contribution-workflow) | Monorepo build order, Makefile commands, tests, and pull requests |
 
-</div>
+## Non-Negotiable Defaults
 
-## Learning Path
+Keep these rules in view across every layer before shipping to production:
 
-<div class="roadmap">
-
-<div class="roadmap-stage">
-<div class="stage-header">
-<span class="stage-num">1</span>
-<h4>Foundation</h4>
-</div>
-<p><a href="./architectural-patterns">Architecture</a> → <a href="./architecture-decisions">Decisions Guide</a> → <a href="./code-style-standards/">Code Standards</a></p>
-<span class="stage-desc">Understand patterns and establish coding conventions</span>
-</div>
-
-<div class="roadmap-stage">
-<div class="stage-header">
-<span class="stage-num">2</span>
-<h4>Data Layer</h4>
-</div>
-<p><a href="./data-modeling">Data Modeling</a> → <a href="./api-usage-examples">API Patterns</a> → <a href="./error-handling">Error Handling</a></p>
-<span class="stage-desc">Design your data layer and handle edge cases</span>
-</div>
-
-<div class="roadmap-stage">
-<div class="stage-header">
-<span class="stage-num">3</span>
-<h4>Quality Assurance</h4>
-</div>
-<p><a href="./testing-strategies">Testing</a> → <a href="./common-pitfalls">Avoid Pitfalls</a> → <a href="./troubleshooting-tips">Troubleshooting</a></p>
-<span class="stage-desc">Write tests and prevent common mistakes</span>
-</div>
-
-<div class="roadmap-stage">
-<div class="stage-header">
-<span class="stage-num">4</span>
-<h4>Production Ready</h4>
-</div>
-<p><a href="./security-guidelines">Security</a> → <a href="./performance-optimization">Performance</a> → <a href="./deployment-strategies">Deployment</a></p>
-<span class="stage-desc">Secure, optimize, and deploy your application</span>
-</div>
-
-</div>
-
-## Quick Reference
-
-### Essential Patterns
-
-```typescript
-// ✅ Layered Architecture
-Controller → Service → Repository → DataSource
-
-// ✅ Dependency Injection
-@inject({ key: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: UserService.name }) })
-
-// ✅ Error Handling
-throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'User not found' });
-
-// ✅ Scoped Logging (ILogger - never names a provider)
-this.logger.for('createUser').info('User created | id: %s', user.id);
-
-// ✅ Input Validation
-request: { body: OpenAPIResponse.jsonContent({ schema: z.object({ email: z.string().email() }) }) }
-```
-
-### Anti-Patterns to Avoid
-
-```typescript
-// ❌ Business logic in controllers
-@get({ configs: RouteConfigs.GET_USER })
-async getUser(context: TRouteContext) {
-  const { id } = context.req.valid<{ id: string }>('param');
-  const user = await this.userRepository.findById({ id });
-  if (user.lastLogin < cutoff) await this.sendReminder(user); // Move to service!
-  return context.json(user, HTTP.ResultCodes.RS_2.Ok);
-}
-
-// ❌ Catching all errors silently
-try { await riskyOperation(); } catch (e) { /* swallowed */ }
-
-// ❌ Raw Error - loses statusCode, messageCode and the normalized response shape
-throw new Error('User not found'); // Use getError()
-```
-
-### Security Checklist
-
-| Check | Action |
-|-------|--------|
-| Secrets | Store in environment variables, never in code |
-| Input | Validate with Zod schemas at API boundaries |
-| Auth | Protect routes with `authenticate: { strategies: [Authentication.STRATEGY_JWT] }` |
-| Sensitive data | Use `properties.hidden` in model settings |
-| File uploads | Use `Multipart.sanitizeFilename()` for all user-provided filenames |
-| CORS | Configure allowed origins explicitly |
-
-### Performance Checklist
-
-| Check | Action |
-|-------|--------|
-| Queries | Use `fields` to select only needed columns |
-| Pagination | Always set `limit` on find operations |
-| Relations | Limit `include` depth to 2 levels max |
-| Connection pool | Configure pool size based on load |
-| Background jobs | Offload CPU-intensive tasks to workers |
-| Caching | Cache expensive queries with Redis |
-
-## All Best Practices
-
-### Architecture & Design
-
-| Guide | Description |
-|-------|-------------|
-| [Architectural Patterns](./architectural-patterns) | Layered architecture, DI, components, mixins |
-| [Architecture Decisions](./architecture-decisions) | When to use services, repositories, components |
-
-### Development
-
-| Guide | Description |
-|-------|-------------|
-| [Code Style Standards](./code-style-standards/) | Naming conventions, types, bun lint, bun fmt |
-| [Data Modeling](./data-modeling) | Schema design, enrichers, relations, migrations |
-| [API Usage Examples](./api-usage-examples) | Routing, repositories, middleware, services |
-
-### Quality
-
-| Guide | Description |
-|-------|-------------|
-| [Testing Strategies](./testing-strategies) | Unit tests, integration tests, mocking, E2E |
-| [Error Handling](./error-handling) | Error patterns, structured errors, logging |
-| [Common Pitfalls](./common-pitfalls) | Mistakes to avoid and how to fix them |
-| [Troubleshooting Tips](./troubleshooting-tips) | Debug common issues quickly |
-
-### Production
-
-| Guide | Description |
-|-------|-------------|
-| [Security Guidelines](./security-guidelines) | Authentication, validation, secrets, CORS |
-| [Performance Optimization](./performance-optimization) | Query optimization, caching, connection pooling |
-| [Deployment Strategies](./deployment-strategies) | Docker, Kubernetes, cloud platforms, CI/CD |
-
-### Contributing
-
-| Guide | Description |
-|-------|-------------|
-| [Contribution Workflow](./contribution-workflow) | Git workflow, PR guidelines, code review |
-
-> [!TIP] New to IGNIS?
-> Start with the [Getting Started Guide](/guides/) for tutorials, then return here for production-ready patterns.
-
-> [!WARNING] Production Deployment?
-> Before deploying, review the [Security Guidelines](./security-guidelines) and [Deployment Strategies](./deployment-strategies) thoroughly.
+- **Protect every non-public route.** Routes without `authenticate` are public, and `authenticate` alone allows any signed-in user to reach every record unless you add `authorize` or row access scopes.
+- **Pass `limit` on every `find`.** Without one you get at most 10 rows (or the model's own default), with no sign that the result was cut.
+- **Inject by class.** Prefer `@inject({ target: MyService })` over string keys so typos fail at compile time.
+- **Throw catalogued errors via `getError()`.** Plain `Error` loses status codes and normalized error codes; log with `this.logger.for('methodName')`.
+- **Read secrets through `AppEnvs.getRequired('APP_ENV_...')`.** `AppEnvs` drops any environment variable without the `APP_ENV` prefix unless `APPLICATION_ENV_PREFIX` changes it.
 
 ## See Also
 
-- [Getting Started](/guides/) - New to IGNIS? Start here
-- [API Reference](/references/) - Detailed API documentation
-- [Core Concepts](/guides/core-concepts/application/) - Deep dive into architecture
-- [Changelogs](/changelogs/) - Version history and updates
+- [Getting Started](/guides/) - Step-by-step tutorials for new IGNIS applications
+- [Core Concepts](/guides/core-concepts/application/) - Deep dive into the application container and lifecycle
+- [API Reference](/references/) - Full reference tables for every module

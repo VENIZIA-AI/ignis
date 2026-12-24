@@ -1,26 +1,25 @@
 # Common Pitfalls
 
-Avoid these common mistakes when building IGNIS applications.
+Most bugs in a new IGNIS service come from a handful of wiring and runtime traps. Use this list to recognize the exact symptom and apply the idiomatic fix.
 
-## 1. Forgetting to Register Resources
+## 1. Forgetting to Register Artifacts
 
-**Problem:** Created a Controller/Service/Repository but getting `Binding key: <key> is not bounded in context!` errors.
+**Symptom:** Startup or a request throws `Binding key: <key> is not bounded in context!`.
 
-**Cause:** The class is not in the artifact index. One of these is missing:
+**Cause:** The class is missing one of three things: its stereotype decorator (`@controller`, `@service()`, `@repository`, `@datasource`, `@component()`), a named export under `src/`, or `artifacts: AutoArtifacts` in the application config.
 
-- The decorator on the class: `@controller`, `@service()`, `@repository`, `@datasource` or `@component()`.
-- A place under the scanned `src` folder. A file outside it is never found.
-- `artifacts: AutoArtifacts` in the application config.
-
-**Solution:** Decorate the class and make sure the config passes the artifacts:
+**Fix:** Decorate the class and include `AutoArtifacts` in the application config:
 
 ```typescript
-// src/services/my-new.service.ts
-@service()
-export class MyNewService extends BaseService {}
-
-// src/application.ts
 import AutoArtifacts from '@venizia/ignis-boot/auto';
+import { BaseService, type IApplicationConfigs, service } from '@venizia/ignis';
+
+@service()
+export class BillingService extends BaseService {
+  constructor() {
+    super({ scope: BillingService.name });
+  }
+}
 
 export const appConfigs: IApplicationConfigs = {
   path: { base: '/api', isStrict: true },
@@ -28,462 +27,357 @@ export const appConfigs: IApplicationConfigs = {
 };
 ```
 
-The class must be a named export. See [Registering artifacts](/guides/core-concepts/application/bootstrapping).
+See [Registering Artifacts](/guides/core-concepts/application/bootstrapping).
 
-## 2. Incorrect Injection Keys
+## 2. Hand-Typing Injection Keys
 
-**Problem:** `Binding key: <key> is not bounded in context!` when using `@inject`.
+**Symptom:** `Binding key: <key> is not bounded in context!` caused by a misspelled string key or wrong namespace.
 
-**Solution:** Use `BindingKey.build()` helper:
+**Fix:** Inject registered classes by target with `@inject({ target })` instead of building string keys:
 
 ```typescript
-// ✅ GOOD
-@inject({
-  key: BindingKey.build<unknown>({
-    namespace: BindingNamespaces.REPOSITORY,
-    key: ConfigurationRepository.name,
-  }),
-})
+import { inject } from '@venizia/ignis';
+import { ConfigurationRepository } from '#src/repositories';
 
-// ❌ BAD - typo in string (note: "Repository" is misspelled)
-@inject({ key: BindingKey.build<unknown>({ key: 'repositories.ConfigurationRepositry' }) })
+// GOOD - checked by TypeScript, no string key to mistype
+@inject({ target: ConfigurationRepository })
 ```
+
+Reserve `BindingKey.build()` for non-class value bindings, and export those keys from a shared constants class.
 
 ## 3. Business Logic in Controllers
 
-**Problem:** Complex logic in controller methods makes them hard to test and maintain.
+**Symptom:** Controller handlers grow hard to test because they mix HTTP parsing with validation, multi-table writes, and side effects.
 
-**Solution:** Move business logic to Services. Controllers should only handle HTTP.
+**Fix:** Keep controllers thin - validate the request with `TContextOf`, delegate to a service using an options object, and return the HTTP response:
 
--   **Bad:**
-    ```typescript
-    import { post, type TRouteContext } from '@venizia/ignis';
-    import { getError, HTTP } from '@venizia/ignis-helpers';
-
-    // In a Controller
-    @post({ configs: RouteConfigs.CREATE_USER })
-    async createUser(context: TRouteContext) {
-      const { name, email, companyName } = context.req.valid<TCreateUser>('json');
-
-      // Complex logic inside the controller
-      const existingUser = await this.userRepository.findByEmail(email);
-      if (existingUser) {
-        throw getError({ message: 'Email already exists' });
-      }
-
-      const company = await this.companyRepository.findOrCreate(companyName);
-      const user = await this.userRepository.create({
-        data: { name, email, companyId: company.id },
-      });
-
-      return context.json(user, HTTP.ResultCodes.RS_2.Created);
-    }
-    ```
--   **Good:**
-    ```typescript
-    // In a Controller
-    @post({ configs: RouteConfigs.CREATE_USER })
-    async createUser(context: TRouteContext) {
-      const userData = context.req.valid<TCreateUser>('json');
-      // Delegate to the service
-      const newUser = await this.userService.createUser(userData);
-      return context.json(newUser, HTTP.ResultCodes.RS_2.Created);
-    }
-
-    // In UserService
-    async createUser(data: TCreateUser) {
-      // All the complex logic now resides in the service
-      const existingUser = await this.userRepository.findByEmail(data.email);
-      // ...
-      return this.userRepository.create({ data });
-    }
-    ```
-
-## 4. Missing Environment Variables
-
-**Pitfall:** The application fails to start or behaves unexpectedly because required environment variables are not defined in your `.env` file. The framework does not check them for you: by default it starts with empty `APP_ENV_` values.
-
-**Solution:** Always create a `.env` file for your local development by copying `.env.example`. Ensure all required variables, especially secrets and database connection details, are filled in. Set `ALLOW_EMPTY_ENV_VALUE=false` to refuse to start when an `APP_ENV_` variable is present but empty. A variable that is missing altogether is not reported.
-
-**Example (`.env.example`):**
-```
-# Ensure these have strong, unique values in your .env file
-APP_ENV_APPLICATION_SECRET=
-APP_ENV_JWT_SECRET=
-
-# Ensure these point to your local database
-APP_ENV_POSTGRES_HOST=0.0.0.0
-APP_ENV_POSTGRES_PORT=5432
-APP_ENV_POSTGRES_USERNAME=postgres
-APP_ENV_POSTGRES_PASSWORD=password
-APP_ENV_POSTGRES_DATABASE=db
-```
-
-## 5. Not Using `as const` for Route Definitions
-
-**Pitfall:** When using the decorator-based routing with a shared `RouteConfigs` object, you forget to add `as const` to the object definition. TypeScript will infer the types too broadly.
-
-**Solution:** Always use `as const` when exporting a shared route configuration object.
-
-**Example (`src/controllers/test/definitions.ts`):**
 ```typescript
+import { BaseRESTController, controller, inject, post, type TContextOf } from '@venizia/ignis';
+import { HTTP } from '@venizia/ignis-helpers';
+import { UserService } from '#src/services';
+import { UserRouteConfigs } from './definitions';
+
+@controller({ path: '/users' })
+export class UserController extends BaseRESTController {
+  constructor(
+    @inject({ target: UserService })
+    private userService: UserService,
+  ) {
+    super({ scope: UserController.name });
+  }
+
+  override binding(): void {}
+
+  @post({ configs: UserRouteConfigs.CREATE_USER })
+  async createUser(context: TContextOf<typeof UserRouteConfigs.CREATE_USER>) {
+    const data = context.req.valid('json');
+    const created = await this.userService.createUser({ data });
+
+    return context.json(created, HTTP.ResultCodes.RS_2.Created);
+  }
+}
+```
+
+## 4. Missing or Empty Environment Variables
+
+**Symptom:** The application boots with empty config values and fails later when connecting to a database or signing a token.
+
+**Cause:** `validateEnvs()` allows empty `APP_ENV_*` values by default, and it only inspects variables that exist in the environment - a missing variable is never reported. In addition, `AppEnvs` drops any variable without the `APP_ENV` prefix (or `APPLICATION_ENV_PREFIX`).
+
+**Fix:** Read mandatory settings with `AppEnvs.getRequired('APP_ENV_...')`, which throws `[getRequired] <key> is not set` when the key is missing or blank. Set `ALLOW_EMPTY_ENV_VALUE=false` to also reject empty `APP_ENV_*` entries at boot.
+
+## 5. Typing Route Configs Without `satisfies`
+
+**Symptom:** Route config typos go unnoticed until registration, or `as const` turns nested arrays like `strategies` into readonly tuples while untyped `TRouteContext` forces manual `valid<T>()` casts.
+
+**Fix:** Validate route maps with `satisfies Record<string, IAuthRouteConfig>` and use `HTTP.Methods.*` constants:
+
+```typescript
+import { z } from '@hono/zod-openapi';
+import { type IAuthRouteConfig, OpenAPIResponse } from '@venizia/ignis';
+import { HTTP } from '@venizia/ignis-helpers';
+
 export const RouteConfigs = {
-  GET_USERS: { /* ... */ },
-  GET_USER_BY_ID: { /* ... */ },
-} as const; // <-- This is crucial!
+  GET_USER: {
+    method: HTTP.Methods.GET,
+    path: '/{id}',
+    request: { params: z.object({ id: z.string() }) },
+    responses: OpenAPIResponse.json({ schema: z.object({ id: z.string(), name: z.string() }) }),
+  },
+} satisfies Record<string, IAuthRouteConfig>;
 ```
-This ensures that the route configuration object is treated as a readonly literal, which is important for type safety throughout your application.
 
-## 6. Bulk Operations Without WHERE Clause
+Pair this with `bindRoute` or `TContextOf<typeof RouteConfigs.GET_USER>` so `context.req.valid('param')` is inferred automatically.
 
-**Problem:** Attempting to update or delete all records without an explicit `where` condition.
+## 6. Bulk Operations Without a `where` Condition
 
-**Solution:** IGNIS prevents accidental bulk data destruction. You must either provide a `where` condition or explicitly set `force: true`.
+**Symptom:** `updateBy` or `deleteBy` throws `[_update] Entity: User | DENY to perform update | Empty where condition`.
+
+**Cause:** IGNIS blocks table-wide updates and deletes when the caller passes an empty `where: {}`.
+
+**Fix:** Provide an explicit filter, or pass `options: { force: true }` when you intentionally want to update every row matched by the model's filters:
 
 ```typescript
-// ❌ BAD - Will throw error
+// Explicit filter (normal case)
 await userRepository.updateBy({
-  data: { status: 'INACTIVE' },
-  where: {},  // Empty where = targets ALL records
-});
-// Error: [_update] Entity: User | DENY to perform update | Empty where condition
-
-// ✅ GOOD - Explicit where condition
-await userRepository.updateBy({
-  data: { status: 'INACTIVE' },
   where: { lastLoginAt: { lt: new Date('2024-01-01') } },
+  data: { status: 'INACTIVE' },
 });
 
-// ✅ GOOD - Intentionally run without a condition of your own
+// Intentional empty caller filter
 await userRepository.updateBy({
-  data: { status: 'INACTIVE' },
   where: {},
-  options: { force: true },  // Explicitly allow empty where
+  data: { status: 'INACTIVE' },
+  options: { force: true },
 });
 ```
 
-> [!WARNING]
-> The `force: true` flag bypasses the safety check. The model's default filter and row access still apply. A model with neither has ALL its records changed.
+> [!WARNING] Scope of the force flag
+> `force: true` bypasses the empty-where guard. The model's default filter and row access scope still apply, so on a model with neither, every row in the table is modified or deleted.
 
 ## 7. Schema Key Mismatch
 
-**Problem:** The repository cannot find its table in the DataSource schema.
+**Symptom:** Queries throw `[UserRepository] Schema key mismatch | Entity name 'User' not found in connector.query | Available keys: [...]`.
 
-**Error Message:**
-```
-[UserRepository] Schema key mismatch | Entity name 'User' not found in connector.query | Available keys: [users, Post] | Ensure the model's name (@model({ name }), else the class name) matches the schema registration key
-```
+**Cause:** Repositories look up their table by the model's name (`@model({ name })`, defaulting to the class name), not the SQL table name. A hand-built schema keyed by SQL table name (`{ users: userTable }`) will not match.
 
-**Cause:** The repository looks its entity up by the model's name: `@model({ name })`, else the class name. The datasource's schema is keyed the same way when it is built from the registry. A schema you wrote by hand under another key (the SQL table name, for example) is not found.
+**Fix:** Let the datasource auto-discover its schema from bound repositories, or key custom schemas by the model name (`{ User: userTable }`). Never declare `@model({ tableName })` or `static TABLE_NAME` - `@model()` rejects both at decoration time.
+
+## 8. Parsing Validation Error Responses
+
+**Symptom:** Clients receive HTTP `422` from Zod validation but fail to extract field errors.
+
+IGNIS formats `ZodError` responses with status `422`, `normalized.code` taken from the first issue's `params.code` (falling back to the raw Zod issue code), an always-empty `normalized.args` (`{}`), and per-field issues inside `details.cause`. `details.stack` is omitted in production; `details.cause` is kept.
+
+Attach a stable application code to custom refinements with `params.code`:
 
 ```typescript
-export const userTable = pgTable('users', { /* ... */ });
+import { z } from '@hono/zod-openapi';
 
-// ❌ BAD - the model is named 'User', the hand-written schema key is 'users'
-const schema = { users: userTable };
+const isTwoDecimals = (value: number): boolean => {
+  // Not `value * 100`: 0.07 * 100 is 7.000000000000001, which would refuse a valid price.
+  return Number(value.toFixed(2)) === value;
+};
 
-// ✅ GOOD - the key is the model name
-@model() // named 'User', the class name
-export class User extends ModelFactory.defineEntity({ table: userTable }) {}
-const schema = { User: userTable };
+export const PriceSchema = z.number().refine(isTwoDecimals, {
+  message: 'At most 2 decimal places',
+  params: { code: 'server.core.product.price.too_many_decimals' },
+});
 ```
 
-The SQL table name is never part of the key: `User.getTableConfig().name` gives it. `@model({ tableName })` and `static TABLE_NAME` are refused when the class is decorated.
+## 9. Circular Model Imports
 
-## 8. Validation Error Response Structure
+**Symptom:** Startup crashes with `Cannot access 'User' before initialization`.
 
-**Problem:** Client receives validation errors but doesn't know how to parse them.
+**Cause:** Two model classes import each other and evaluate schema references at module load time.
 
-**Solution:** Understand the Zod validation error response format:
+**Fix:** Declare Drizzle tables as standalone `const` exports and pass a thunk to `ModelFactory.defineEntity({ table, relations })`. Relations point at tables (not model classes), and the thunk runs lazily on first use:
 
-```json
-{
-  "statusCode": 422,
-  "message": "Invalid email address",
-  "normalized": {
-    "text": "Invalid email address",
-    "code": "invalid_format",
-    "args": {}
+```typescript
+import { model, ModelFactory, one } from '@venizia/ignis';
+import { pgTable, text } from 'drizzle-orm/pg-core';
+import { userTable } from './user.table';
+
+export const orderTable = pgTable('Order', {
+  id: text('id').primaryKey(),
+  ownerId: text('owner_id').notNull(),
+});
+
+@model()
+export class Order extends ModelFactory.defineEntity({
+  table: orderTable,
+  relations: () => {
+    return {
+      owner: one(userTable, {
+        fields: [orderTable.ownerId],
+        references: [userTable.id],
+      }),
+    };
   },
-  "requestId": "abc123",
-  "details": {
-    "url": "http://localhost:3000/users",
-    "path": "/users",
-    "cause": [
-      {
-        "path": "email",
-        "message": "Invalid email address",
-        "code": "invalid_format"
-      },
-      {
-        "path": "age",
-        "message": "Invalid input: expected number, received string",
-        "code": "invalid_type",
-        "expected": "number"
-      }
-    ]
-  }
-}
+}) {}
 ```
-
-- `normalized.code` comes from the first issue carrying a `params.code`, otherwise the first issue's raw Zod code. Attach a stable code clients can branch on with `.refine()`:
-  ```typescript
-  z.number().refine(isTwoDecimals, {
-    message: 'At most 2 decimal places',
-    params: { code: 'app.price.too_many_places' },
-  });
-  ```
-- `args` is always `{}` here - per-field detail lives in `details.cause`.
-- `details.stack` is omitted in production; `details.cause` is not.
-
-**Client-side handling:**
-```typescript
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { z } from 'zod';
-
-const validationErrorSchema = z.object({
-  details: z.object({
-    cause: z.array(z.object({ path: z.string(), message: z.string() })),
-  }),
-});
-
-const response = await fetch('/users', {
-  method: 'POST',
-  headers: { [HTTP.Headers.CONTENT_TYPE]: HTTP.HeaderValues.APPLICATION_JSON },
-  body: JSON.stringify(data),
-});
-
-if (response.status === HTTP.ResultCodes.RS_4.UnprocessableEntity) {
-  const body = await response.json();
-  const { details } = validationErrorSchema.parse(body);
-  for (const issue of details.cause) {
-    console.log(`Field '${issue.path}': ${issue.message}`);
-  }
-}
-```
-
-## 9. Circular Dependency Issues
-
-**Problem:** Application fails to start with `Cannot access 'X' before initialization` or similar errors.
-
-**Cause:** Two models reference each other's schema. With a cycle, one module runs before the other has created its class, so reading `User.schema` there throws a `ReferenceError`.
-
-**Solution:** `relations` accepts a resolver function. Use it - the framework calls it in `datasources.schema()`, after every model has finished loading:
-
-```typescript
-import { User } from './user.model';
-
-// ❌ BAD - array literal is evaluated at module load, while the cycle is still open
-@model()
-export class Order extends BaseRelationalEntity<typeof Order.schema> {
-  static override relations: TRelationConfig[] = [
-    { name: 'owner', type: RelationTypes.ONE, schema: User.schema, metadata: { ... } },
-  ];
-}
-
-// ✅ GOOD - resolver defers the User.schema read until after both modules finish loading
-@model()
-export class Order extends BaseRelationalEntity<typeof Order.schema> {
-  static override relations = (): TRelationConfig[] => [
-    { name: 'owner', type: RelationTypes.ONE, schema: User.schema, metadata: { ... } },
-  ];
-}
-```
-
-**Alternative:** Restructure so both models import their shared pieces from a third module.
 
 ## 10. Transaction Not Rolling Back
 
-**Problem:** An error occurs, but some of the database changes are still saved.
+**Symptom:** An error aborts a workflow, yet some writes remain committed in the database.
 
-**Cause:** A call inside the transaction did not receive `options: { transaction }`. It ran outside the transaction, so a rollback does not undo it.
+**Cause:** One of the repository calls inside `execute` omitted `options: { transaction }`, so it ran on a separate connection outside the transaction.
 
-**Solution:** Use `runInTransaction`, and pass its `transaction` to every call:
+**Fix:** Always use `runInTransaction` (never manage `beginTransaction` / `commit` / `rollback` by hand) and pass `options: { transaction }` to every call inside `execute`:
 
 ```typescript
-// ❌ BAD - the second call runs outside the transaction, so it stays saved after a rollback
 await userRepository.runInTransaction({
   execute: async ({ transaction }) => {
-    await userRepository.create({ data, options: { transaction } });
-    await orderRepository.updateById({ id, data: other });
-  },
-});
-
-// ✅ GOOD - every call takes the transaction
-await userRepository.runInTransaction({
-  execute: async ({ transaction }) => {
-    await userRepository.create({ data, options: { transaction } });
-    await orderRepository.updateById({ id, data: other, options: { transaction } });
+    await userRepository.create({ data: userData, options: { transaction } });
+    await orderRepository.updateById({ id: orderId, data: orderPatch, options: { transaction } });
   },
 });
 ```
 
-Do not write `beginTransaction`, `commit` and `rollback` by hand. `runInTransaction` commits when `execute` resolves. When `execute` throws, it rolls back and rethrows the original error. A failed commit throws too, so the changes are saved only if `runInTransaction` resolves.
+Pass an existing `transaction` to `runInTransaction({ transaction, execute })` when a nested method should join its caller's transaction instead of opening a new one. See [Transactions](/guides/core-concepts/persistent/transactions#runintransaction).
 
-To let a method join its caller's transaction, pass that one in: `runInTransaction({ transaction, execute })`. The caller then commits or rolls back. See [Transactions](/guides/core-concepts/persistent/transactions#runintransaction).
+## 11. Background Work Without an Audit User
 
-## 11. Background Work Without a User
+**Symptom:** Rows written by a queue worker, cron job, or message consumer have `null` in `createdBy` and `modifiedBy`, or throw `[getCurrentUserId] Invalid request context to identify user`.
 
-**Problem:** A queue job, a cron tick or a consumed message writes a row, and its `createdBy` and `modifiedBy` are `null`.
+**Cause:** Background work runs outside an HTTP request frame, so no user is bound unless you propagate one.
 
-**Cause:** That work does not belong to a request. It starts in its own frame, which has no user until you name one. A run with `isRoot: true` drops the caller's user in the same way.
+| `allowAnonymous` on audit column | Default | Behavior without a user |
+|----------------------------------|---------|-------------------------|
+| `true` | Yes | Stores `null` silently |
+| `false` | No | Throws `[getCurrentUserId] Invalid request context to identify user` |
 
-A promise you start inside a request and do not await is not affected: it keeps the request and its user until it settles.
-
-**Solution:** Hand the user over with the work, and name it in `Execution.run`:
+**Fix:** Capture the user on the producer with `ExecutionRunner.capture()`, pass it through job `metadata`, and restore it in the worker with `Execution.run({ mode: ExecutionModes.SCOPED, userId, task })`. Close both helpers in `registerPostStopHook`:
 
 ```typescript
-// The producer stamps the current user on every job it adds
-new BullMQHelper<IInvoiceJob, void, IJobIdentity>({
-  queueName: 'invoices',
-  identifier: 'invoice-producer',
-  role: BullQueueRoles.QUEUE,
-  redisConnection,
-  metadata: () => {
-    const { userId } = ExecutionRunner.capture();
+import { type BaseApplication, Execution, ExecutionModes, ExecutionRunner } from '@venizia/ignis';
+import { BullQueueRoles, type IRedisHelper } from '@venizia/ignis-helpers';
+import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
+import type { InvoiceService } from '#src/services';
 
-    return { userId: userId === undefined ? undefined : String(userId) };
-  },
-});
+interface IInvoiceJob {
+  invoiceId: string;
+}
 
-// ❌ BAD - the job has no user, so the audit columns are null
-new BullMQHelper<IInvoiceJob, void, IJobIdentity>({
-  queueName: 'invoices',
-  identifier: 'invoice-worker',
-  role: BullQueueRoles.WORKER,
-  redisConnection,
-  onWorkerData: (job) => {
-    return invoiceService.close({ id: job.data.invoiceId });
-  },
-});
+interface IJobIdentity {
+  userId?: string;
+}
 
-// ✅ GOOD - the worker names the user the producer handed over
-new BullMQHelper<IInvoiceJob, void, IJobIdentity>({
-  queueName: 'invoices',
-  identifier: 'invoice-worker',
-  role: BullQueueRoles.WORKER,
-  redisConnection,
-  onWorkerData: (job, { metadata }) => {
-    return Execution.run({
-      mode: ExecutionModes.SCOPED,
-      userId: metadata?.userId,
-      task: () => {
-        return invoiceService.close({ id: job.data.invoiceId });
+export class InvoiceQueueWiring {
+  static register(opts: {
+    application: BaseApplication;
+    redisConnection: IRedisHelper;
+    invoiceService: InvoiceService;
+  }) {
+    const { application, redisConnection, invoiceService } = opts;
+
+    const producer = new BullMQHelper<IInvoiceJob, void, IJobIdentity>({
+      queueName: 'invoices',
+      identifier: 'invoice-producer',
+      role: BullQueueRoles.QUEUE,
+      redisConnection,
+      metadata: () => {
+        const { userId } = ExecutionRunner.capture();
+
+        return { userId: userId === undefined ? undefined : String(userId) };
       },
     });
-  },
-});
+
+    const worker = new BullMQHelper<IInvoiceJob, void, IJobIdentity>({
+      queueName: 'invoices',
+      identifier: 'invoice-worker',
+      role: BullQueueRoles.WORKER,
+      redisConnection,
+      onWorkerData: (job, { metadata }) => {
+        return Execution.run({
+          mode: ExecutionModes.SCOPED,
+          userId: metadata?.userId,
+          task: () => {
+            return invoiceService.close({ id: job.data.invoiceId });
+          },
+        });
+      },
+    });
+
+    application.registerPostStopHook({
+      identifier: 'invoices.worker.close',
+      hook: () => {
+        return worker.close();
+      },
+    });
+    application.registerPostStopHook({
+      identifier: 'invoices.producer.close',
+      hook: () => {
+        return producer.close();
+      },
+    });
+
+    return { producer, worker };
+  }
+}
 ```
 
-The audit columns take the `userId` of the frame, else the user that authentication put on the request. With neither, the column decides:
+For scheduled tasks with no human caller, pass a system user ID in `userId` when columns set `allowAnonymous: false`. See [Execution](/guides/core-concepts/execution#jobs-consumers-and-ticks).
 
-| `allowAnonymous` | What the write does |
-| --- | --- |
-| `true` (default) | Stores `null`, with no error |
-| `false` | Throws `[getCurrentUserId] Invalid request context to identify user` |
+## 12. Swapped Relation `fields` and `references`
 
-Work that no user started, such as a cron tick, needs a system user's id in `userId` when the column has `allowAnonymous: false`. See [Jobs, consumers and ticks](/guides/core-concepts/execution#jobs-consumers-and-ticks) and [Audit user](/guides/core-concepts/execution#audit-user).
+**Symptom:** Included relations return `null` or empty arrays, the log warns `Cannot resolve relation` (or boot fails with that message for an unpaired inverse `one()`).
 
-## 12. Incorrect Relation Configuration
+**Cause:** `fields` and `references` were swapped, or placed on the `many()` side instead of the `one()` side.
 
-**Problem:** Relations return empty arrays or `null` unexpectedly, the log warns `Cannot resolve relation`, or the application stops at boot with that message.
-
-**Cause:** Mismatch between `fields` and `references` in relation metadata (or defining them on the wrong side).
-
-**Solution:** `fields`/`references` belong on the `RelationTypes.ONE` side (the entity holding the foreign key). The `RelationTypes.MANY` side only takes a `relationName` pointing at the matching `one` relation:
+**Fix:** On `one()`, `fields` is always the foreign key on the current table and `references` is the key on the target table. On `many()`, pass only `{ relationName }` matching the inverse `one()` key:
 
 ```typescript
-// ❌ BAD - fields and references swapped on the ONE side (on Post)
-static override relations = (): TRelationConfig[] => [
-  {
-    name: 'author',
-    type: RelationTypes.ONE,
-    schema: User.schema,
-    metadata: {
-      fields: [User.schema.id],           // Wrong! This should be Post.schema.authorId
-      references: [Post.schema.authorId], // Wrong! This should be User.schema.id
-    },
-  },
-];
+import { many, model, ModelFactory, one } from '@venizia/ignis';
+import { postTable } from './post.table';
+import { userTable } from './user.table';
 
-// ✅ GOOD - Correct configuration
-// On Post: "Post belongs to one User where Post.authorId = User.id"
-static override relations = (): TRelationConfig[] => [
-  {
-    name: 'author',
-    type: RelationTypes.ONE,
-    schema: User.schema,
-    metadata: {
-      fields: [Post.schema.authorId],  // Current entity's foreign key
-      references: [User.schema.id],    // Related entity's key
-    },
+// Post owns the foreign key: fields = Post.authorId, references = User.id
+@model()
+export class Post extends ModelFactory.defineEntity({
+  table: postTable,
+  relations: () => {
+    return {
+      author: one(userTable, {
+        fields: [postTable.authorId],
+        references: [userTable.id],
+      }),
+    };
   },
-];
+}) {}
 
-// On User: "User has many Posts" - MANY side references the one relation by name
-static override relations = (): TRelationConfig[] => [
-  {
-    name: 'posts',
-    type: RelationTypes.MANY,
-    schema: Post.schema,
-    metadata: {
-      relationName: 'author', // Points to the 'one' relation name on Post
-    },
+// User is the inverse side: name the matching `one` relation only
+@model()
+export class User extends ModelFactory.defineEntity({
+  table: userTable,
+  relations: () => {
+    return {
+      posts: many(postTable, { relationName: 'author' }),
+    };
   },
-];
+}) {}
 ```
 
-**Rule of thumb:** on the `ONE` side, `fields` is the foreign key on the current entity, `references` is the key on the related entity. The `MANY` side only names its inverse relation.
+## 13. Clearing Fields During Partial Updates
 
-## 13. Overwriting Data with Partial Updates
+**Symptom:** A `PATCH` request overwrites omitted fields with `null`.
 
-**Problem:** A PATCH request clears fields that the client did not send.
+**Cause:** The handler normalized missing fields to `null` (for example `phone: body.phone ?? null`) before calling `updateById`.
 
-**Cause:** The handler fills in the fields the client did not send, for example with `null`, and passes the whole object to the update.
-
-**Solution:** Pass only the fields that were sent. `updateById()` updates those, and leaves out a field whose value is `undefined`:
+**Fix:** Leave omitted keys `undefined`. `updateById()` skips every property whose value is `undefined` and updates only the keys that were sent:
 
 ```typescript
-// ❌ BAD - a field the client did not send becomes null
+// Only updates `name`; every other column stays untouched
 await userRepository.updateById({
   id: userId,
-  data: { name: body.name, phone: body.phone ?? null },
-});
-
-// ✅ GOOD - only the provided fields are updated
-await userRepository.updateById({
-  id: userId,
-  data: { name: 'New Name' }, // Only updates 'name', leaves other fields intact
+  data: { name: body.name, phone: body.phone },
 });
 ```
 
-## 14. Renaming Wire Keys Before Parsing Them
+## 14. Renaming Wire Keys Before Parsing Them {#_14-renaming-wire-keys-before-parsing-them}
 
-**Problem:** A response or a raw row arrives in `snake_case`, and the code runs `Parser.toCamelCase` and then parses the result with a second schema.
+**Symptom:** Code runs `Parser.toCamelCase({ input: raw, nested: true })` on an incoming `snake_case` payload and then parses the result with a Zod schema.
 
-**Cause:** `toCamelCase` answers `Record<string, unknown>`, so nothing is validated or typed until the second parse. With `nested: true` it also renames every key at every depth, including free-form maps and metadata whose keys are data (`{ 'x-request-id': ... }` becomes `xRequestId`).
+**Cause:** `toCamelCase` returns `Record<string, unknown>`, so nothing is validated until the second pass. With `nested: true`, it also renames keys inside free-form maps and headers whose keys are data (`{ 'x-request-id': '...' }` becomes `xRequestId`).
 
-**Solution:** Parse once at the boundary. A schema with `.transform` validates the shape, types it, and renames only the fields you declare:
+**Fix:** Parse once at the boundary with a Zod schema and `.transform()` so only declared fields are renamed:
 
 ```typescript
 import { z } from 'zod';
 
-// ❌ BAD - two passes, and every key is renamed, declared or not
-const renamed = Parser.toCamelCase({ input: raw, nested: true });
-const user = CamelUserSchema.parse(renamed);
-
-// ✅ GOOD - one pass: validated, typed and renamed where you say so
 const WireUserSchema = z
   .object({ user_id: z.string(), created_at: z.string() })
-  .transform((value) => ({ userId: value.user_id, createdAt: value.created_at }));
+  .transform((value) => {
+    return { userId: value.user_id, createdAt: value.created_at };
+  });
 
-const user = WireUserSchema.parse(raw); // { userId: string; createdAt: string }
+const user = WireUserSchema.parse(raw);
 ```
 
-Keep `toCamelCase` for data of unknown shape that only needs its keys renamed, such as logs or a display of arbitrary metadata. See [Parser](/references/utilities/parse).
+Keep `Parser.toCamelCase` for untyped payloads whose keys only need formatting, such as logs or arbitrary metadata display. See [Parser](/references/utilities/parse).
 
 ## See Also
 
-- [Troubleshooting Tips](./troubleshooting-tips) - Debug common issues
-- [Error Handling](./error-handling) - Proper error handling patterns
-- [Architecture Decisions](./architecture-decisions) - Avoid design mistakes
+- [Troubleshooting Tips](./troubleshooting-tips) - Diagnose startup, routing, and query failures
+- [Error Handling](./error-handling) - Structured errors and validation formatting
+- [Architecture Decisions](./architecture-decisions) - Avoid structural mistakes early
