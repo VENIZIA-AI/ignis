@@ -1,33 +1,65 @@
 ---
 title: Mail Component
-description: Send email through pluggable transports (Nodemailer, Mailgun, Amazon SES, custom) with templates, batch sending, and a pluggable queue executor
+description: Send transactional and templated email through Nodemailer, Mailgun, Amazon SES, or a custom transport, with attachment controls and an optional verification queue.
 difficulty: intermediate
 ---
 
 # Mail Component
 
-`MailComponent` wires a pluggable email transport (Nodemailer, Mailgun, Amazon SES, or your own) into `MailService`. It adds template rendering, batch sending, and an independent queue executor for verification-code/token flows.
+Every backend eventually sends password resets, receipts, or verification codes, yet each mail provider expects a different client, MIME format, and error model. **How do your services send email through one contract without tying business logic to a specific SMTP server or HTTP API?**
 
-## In one example
+Think of `MailComponent` as a mailroom desk. Your services hand over a standard envelope (`IMailMessage`), the desk validates headers and attachment rules, and the configured carrier (`IMailTransport`) delivers it through Nodemailer, Mailgun, Amazon SES, or your own backend. Without one shared entry point, every service ends up duplicating header checks, attachment guards, and provider-specific error handling.
 
-Pass the options at the call site, then inject `IMailService` anywhere to send:
+## Quick start
+
+Register `MailComponent` in `preConfigure()` with a transport configuration, then inject `IMailService` into any service:
 
 ```typescript
-import { BaseApplication, TValueOrPromise } from '@venizia/ignis';
+import { BaseApplication, BaseService, inject } from '@venizia/ignis';
 import { AppEnvs } from '@venizia/ignis-helpers';
-import { MailComponent, MailProviders } from '@venizia/ignis/mail';
+import { type IMailService, MailComponent, MailKeys, MailProviders } from '@venizia/ignis/mail';
 
-export class Application extends BaseApplication {
-  preConfigure(): TValueOrPromise<void> {
+export class WelcomeService extends BaseService {
+  constructor(
+    @inject({ key: MailKeys.MAIL_SERVICE })
+    private mailService: IMailService,
+  ) {
+    super({ scope: WelcomeService.name });
+  }
+
+  async sendWelcome(opts: { email: string; name: string }) {
+    const result = await this.mailService.send({
+      to: opts.email,
+      subject: 'Welcome',
+      html: `<h1>Welcome, ${Bun.escapeHTML(opts.name)}</h1>`,
+      text: `Welcome, ${opts.name}`,
+    });
+
+    if (!result.success) {
+      this.logger.for(this.sendWelcome.name).error('Mail send failed: %s', result.error);
+    }
+
+    return result;
+  }
+}
+
+export abstract class Application extends BaseApplication {
+  override preConfigure(): void {
     this.component(MailComponent, {
       options: {
         provider: MailProviders.NODEMAILER,
-        from: 'noreply@example.com',
+        from: AppEnvs.getRequired('APP_ENV_MAIL_FROM'),
         config: {
-          host: 'smtp.gmail.com',
+          host: AppEnvs.getRequired('APP_ENV_MAIL_HOST'),
           port: 465,
           secure: true,
-          auth: { user: AppEnvs.get('APP_ENV_MAIL_USER'), pass: AppEnvs.get('APP_ENV_MAIL_PASS') },
+          connectionTimeout: 10_000,
+          greetingTimeout: 10_000,
+          socketTimeout: 15_000,
+          auth: {
+            user: AppEnvs.getRequired('APP_ENV_MAIL_USER'),
+            pass: AppEnvs.getRequired('APP_ENV_MAIL_PASS'),
+          },
         },
       },
     });
@@ -35,155 +67,46 @@ export class Application extends BaseApplication {
 }
 ```
 
-Binding `MailKeys.MAIL_OPTIONS` yourself works too, and the order does not matter. [How it works](#how-it-works) says why.
+Defaults to watch before pasting:
 
-```typescript
-import { BaseService, inject } from '@venizia/ignis';
-import { MailKeys, type IMailService } from '@venizia/ignis/mail';
+- **Built-in transports return failures instead of throwing.** `send()` returns `{ success: false, error }` for SMTP or API errors. Check `result.success` so failed emails do not vanish silently.
+- **IGNIS enforces no send timeout or TLS mode.** Set `secure`, TLS options, and socket timeouts in your provider `config` (as shown above for Nodemailer).
+- **Safe attachment defaults, open `from` fallback.** `attachmentRoot` is unset by default (every `attachment.path` is refused) and `maxAttachmentSize` defaults to 25 MB decoded (~34 MB after base64, which exceeds the 25 MB wire cap of common providers). If neither the message nor `options.from` sets a sender, `send()` falls back to `noreply@example.com`.
+- **Queueing is off by default.** If you do not bind `MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG`, `MailComponent` binds the `direct` executor, which runs immediately with no queue or retries.
 
-export class UserService extends BaseService {
-  constructor(@inject({ key: MailKeys.MAIL_SERVICE }) private mailService: IMailService) {
-    super({ scope: UserService.name });
-  }
+## Pick a transport
 
-  async sendWelcomeEmail(email: string) {
-    return this.mailService.send({ to: email, subject: 'Welcome!', html: '<h1>Welcome!</h1>' });
-  }
-}
+Install only the optional peer package your chosen provider needs (requires Bun `>=1.5`):
+
+| Provider constant | Transport class | Optional peer | Minimum peer version |
+|---|---|---|---|
+| `MailProviders.NODEMAILER` | `NodemailerTransportHelper` | `nodemailer` | `^10.1.7` |
+| `MailProviders.MAILGUN` | `MailgunTransportHelper` | `mailgun.js` | `^14.1.0` |
+| `MailProviders.AMAZON_SES` | `AmazonSESTransportHelper` | `@aws-sdk/client-sesv2` | `^3.1154.0` |
+| `MailProviders.CUSTOM` | Your `IMailTransport` object | None | - |
+
+Amazon SES over SMTP uses `MailProviders.NODEMAILER`. `MailProviders.AMAZON_SES` uses the SES v2 HTTPS API.
+
+## How the pieces fit
+
+```mermaid
+flowchart LR
+  App["Application preConfigure"] --> Comp["MailComponent"]
+  Comp --> Svc["MailService"]
+  Comp --> Tpl["TemplateEngineService"]
+  Comp --> Gen["Verification generators"]
+  Comp --> Exec["IMailQueueExecutor"]
+  Tpl --> Svc
+  Svc --> Trans["IMailTransport"]
 ```
 
-`MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG` is optional -- omit it and `MailComponent` binds a `direct` executor (no queue) by default.
-
-## How it works
-
-- **One required setting.** `MailComponent.binding()` throws `Mail options not configured` if nothing supplied `MailKeys.MAIL_OPTIONS`. Every other binding is optional, with a working default: queue executor config, verification generators, and more.
-
-- **Two ways to supply it, and order never matters.** `this.component(MailComponent, { options })` reaches `MailComponent.configure(opts)`, which binds `MailKeys.MAIL_OPTIONS` for you. Or bind the key yourself anywhere in `preConfigure()`. `configure()` does not run until the `registerComponents` boot step, several steps after `preConfigure()` finishes, so a hand-written binding placed after `this.component(...)` still lands in time. Supply both and the call-site options win.
-
-- **Transport is a discriminated union.** `TMailOptions.provider` picks the transport class:
-
-  | `provider` | Class |
-  |---|---|
-  | `nodemailer` | `NodemailerTransportHelper` |
-  | `mailgun` | `MailgunTransportHelper` |
-  | `amazon-ses` | `AmazonSESTransportHelper` |
-  | `custom` | Your own object, implementing `IMailTransport` (`send()` + `verify()`) |
-
-  `MailTransportProvider` is the factory that switches on the provider. It throws for an unsupported provider string.
-
-- **`MailService` is the one sending entry point.** `send()` validates the message and applies the attachment policy; `sendBatch()` and `sendTemplate()` go through `send()`; `verify()` checks the transport. Failures are normalized into `MailErrors` (4xx) or `MailErrorCodes` (server-side). A transport called directly skips every check `send()` makes, header injection included:
-
-  | Case | Result |
-  |---|---|
-  | Validation error | Passes through unchanged as `400` |
-  | Transport throws | Wrapped as `SEND_FAILED` (`500`) |
-  | Built-in transport (Nodemailer, Mailgun, Amazon SES) | Never throws - returns `{ success: false, error }` instead |
-
-- **Attachments reach the transport as bytes, never as a path.** `send()` reads every attachment into `content` first. A `path` is read only inside the `attachmentRoot` option, and refused when that option is unset. A message's attachments together may not pass `maxAttachmentSize` (default 25 MB). `text` and `html` must be strings for the same reason. See [Attachments](./usage#attachments).
-
-- **The queue executor is a separate subsystem, not a mail queue.** `IMailQueueExecutor` (`direct` / `internal-queue` / `bullmq`) exposes only `enqueueVerificationEmail()` and `setProcessor()`, and never touches `MailService`. Call `setProcessor()` before `enqueueVerificationEmail()`, with your own function - typically one wrapping `mailService.send()`.
-
-- **Templates are a simple substitution engine.** `TemplateEngineService` stores templates in an in-memory `Map`. It replaces <code v-pre>{{variable}}</code> placeholders, with dot-notation for nested own properties. A value is HTML-escaped in the body; <code v-pre>{{{variable}}}</code> inserts it as it is, for markup you trust. A missing value is logged and left as the literal placeholder text, not blanked out.
-
-- **Startup logging never leaks credentials.** `MailComponent` logs only `mailOptions.provider` and `queueExecutorConfig.type`. It never logs the SMTP password, OAuth2 secret, API key, or Redis password nested inside them.
-
-## Common tasks
-
-### Send an email
-
-Inject `IMailService` via `MailKeys.MAIL_SERVICE` and call `send()`.
-
-```typescript
-const result = await this.mailService.send({
-  to: 'user@example.com',
-  subject: 'Welcome!',
-  html: '<h1>Welcome!</h1>',
-  text: 'Welcome!',
-});
-```
-
-### Send a batch of emails
-
-`sendBatch()` runs each message through `send()` with bounded concurrency (default `5`).
-
-```typescript
-const results = await this.mailService.sendBatch(messages, { concurrency: 5 });
-```
-
-### Send a registered template
-
-Register a template on `TemplateEngineService`, then send it through `IMailService`.
-
-```typescript
-this.templateEngine.registerTemplate({
-  name: 'welcome-email',
-  content: '<h1>Welcome {{userName}}!</h1>',
-  options: { subject: 'Welcome to {{appName}}' },
-});
-
-await this.mailService.sendTemplate({
-  templateName: 'welcome-email',
-  data: { userName: 'Jane', appName: 'My App' },
-  recipients: 'user@example.com',
-});
-```
-
-### Switch to Mailgun
-
-`config` must carry `username`, `key`, and `domain` -- the transport validates them eagerly, on construction.
-
-```typescript
-{
-  provider: MailProviders.MAILGUN,
-  from: 'noreply@example.com',
-  config: { username: 'api', key: AppEnvs.get('MAILGUN_API_KEY'), domain: 'mg.example.com' },
-}
-```
-
-### Queue verification emails
-
-Get the queue executor instance, register a processor, then enqueue.
-
-```typescript
-const executor = this.application.get<IMailQueueExecutor>({
-  key: MailKeys.MAIL_QUEUE_EXECUTOR_INSTANCE,
-});
-
-executor.setProcessor(async email => {
-  await this.mailService.send({ to: email, subject: 'Verify', html: '...' });
-  return { success: true, message: 'Sent', expiresIn: { value: 10, unit: DurationUnits.MINUTE } };
-});
-
-await executor.enqueueVerificationEmail('user@example.com');
-```
-
-### Generate a verification code and token
-
-`MAIL_VERIFICATION_DATA_GENERATOR` composes a numeric code and a base64url token in one call.
-
-```typescript
-const data = this.verificationGenerator.generateVerificationData({
-  codeLength: 6,
-  tokenLength: 32,
-  codeExpiry: { value: 10, unit: DurationUnits.MINUTE },
-  tokenExpiry: { value: 24, unit: DurationUnits.HOUR },
-});
-```
+- **Two ways to pass `MAIL_OPTIONS`, order-independent.** Pass `{ options }` to `this.component(MailComponent, { options })`, or bind `MailKeys.MAIL_OPTIONS` anywhere in `preConfigure()`. `MailComponent.configure()` runs at component registration after `preConfigure()` completes; if you provide both, the call-site `{ options }` win.
+- **`MailService` is the guarded sending path.** `send()`, `sendBatch()`, and `sendTemplate()` validate headers, body types, and attachments before calling `IMailTransport.send()`. Calling a transport directly skips header checks and attachment size limits.
+- **The queue executor is independent of `MailService`.** `IMailQueueExecutor` handles scheduling and retries around a verification processor callback that you register with `setProcessor()`. It never calls `MailService` on its own.
+- **Shutdown closes resources in order.** `MailComponent` registers post-stop hooks to close the queue executor first (`mail.queue-executor.close`) and the transport second (`mail.transport.close`). For BullMQ, your application still owns closing its Redis helper.
 
 ## See also
 
-- [Usage & Examples](./usage) -- sending, templates, queue executors, and verification generators
-- [API Reference](./api) -- architecture, binding keys, interfaces, and internals
-- [Error Reference](./errors) -- error codes and troubleshooting
-- [Components Overview](/guides/core-concepts/components) -- component system basics
-- [Queue Helper](/extensions/helpers/queue/) -- the in-memory/BullMQ primitives the queue executors are built on
-- [Redis Helper](/extensions/helpers/redis/) -- `RedisSingleHelper`, `RedisSentinelHelper` and `RedisClusterHelper`: the BullMQ queue executor takes any of them
-
-**Files:**
-
-- [`packages/core-server/src/components/mail/component/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/component/component.ts) -- `MailComponent`
-- [`packages/core-server/src/components/mail/services/mail.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/services/mail.service.ts) -- `MailService`
-- [`packages/core-server/src/components/mail/services/template.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/services/template.service.ts) -- `TemplateEngineService`
-- [`packages/core-server/src/components/mail/services/generators/`](https://github.com/VENIZIA-AI/ignis/tree/main/packages/core-server/src/components/mail/services/generators) -- verification generators
-- [`packages/core-server/src/components/mail/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/common/keys.ts) -- `MailKeys`
-- [`packages/core-server/src/components/mail/common/types/`](https://github.com/VENIZIA-AI/ignis/tree/main/packages/core-server/src/components/mail/common/types) -- `TMailOptions`, `IMailMessage`, and every mail interface
+- [Usage & Examples](./usage) - sending, attachments, templates, queue executors, and verification flows
+- [API Reference](./api) - binding keys, options tables, interfaces, and transport details
+- [Error Reference](./errors) - error codes and troubleshooting

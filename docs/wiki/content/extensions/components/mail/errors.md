@@ -1,237 +1,90 @@
+---
+title: Mail - Error Reference & Troubleshooting
+description: Error codes, HTTP statuses, messages, and concise troubleshooting for the Mail component.
+difficulty: intermediate
+---
+
 # Mail - Error Reference & Troubleshooting
 
-> Complete error code reference and troubleshooting guide for the Mail component.
+Every thrown error in `@venizia/ignis/mail` is an `ApplicationError` created with `getError()`. Read the code on `error.normalized.code`.
 
-## Error reference
+- **4xx caller errors** come from the `MailErrors` catalog, whose literal code strings register on `IErrorKeyRegistry` for autocomplete.
+- **5xx server errors** use `MailErrorCodes` (`SEND_FAILED`, `BATCH_SEND_FAILED`, `VERIFICATION_FAILED`), `MailErrors.INVALID_CONFIGURATION` with `statusCode: 500`, or codeless `500` errors from `NumericUIDHelper` / `TokenUIDHelper` (rows marked `-`).
+- **Rows marked `-` for code** pass no `error` or `messageCode` to `getError()`, so `error.normalized.code` is `undefined` and `statusCode` is `400` unless the row says otherwise.
+- **Built-in transport delivery failures do not throw.** `NodemailerTransportHelper`, `MailgunTransportHelper`, and `AmazonSESTransportHelper` catch errors and return `{ success: false, error }` from `send()` or `false` from `verify()`.
 
-All errors are created via `getError()`. Only errors that carry a status and a code reach you as an `ApplicationError` with those fields; the rows marked `--` throw a plain error with only a `message`. Read an error's code at `error.normalized.code` - there is no flat `error.messageCode`.
+## `MailService` errors
 
-The 4xx rows below come from the `MailErrors` catalog, which holds the status and the code together so two throw sites cannot disagree. The 5xx rows stay codeless by design - a delivery failure is not something a caller can act on.
+| Condition | Status | Code (`error.normalized.code`) | Message |
+|---|---|---|---|
+| `to` is missing or empty array | `400` | `core.mail.invalid_recipient` | `Recipient email address is required` |
+| `subject` is empty or missing | `400` | `core.mail.invalid_configuration` | `Email subject is required` |
+| Both `text` and `html` are missing | `400` | `core.mail.invalid_configuration` | `Email must have either text or html content` |
+| Address, subject, or header value has CR/LF/NUL or is not a string; header name is not printable ASCII without `:` | `400` | `core.mail.invalid_header` | `Invalid mail header \| ...` |
+| `text` or `html` is not a string (`null` counts as absent) | `400` | `core.mail.body_source_refused` | `Mail body refused \| text and html must be strings; ...` |
+| Attachment `path` used when `attachmentRoot` is unset | `400` | `core.mail.attachment_path_refused` | `Mail attachment path refused \| attachment.path is read only under attachmentRoot, which is not set \| ...` |
+| Attachment `path` outside `attachmentRoot`, missing, directory, FIFO, or unreadable | `400` | `core.mail.attachment_path_refused` | `Mail attachment path refused \| attachment.path must name a readable file inside attachmentRoot \| ...` |
+| Attachment `href` or `raw` provided | `400` | `core.mail.attachment_path_refused` | `Mail attachment path refused \| attachment.href and attachment.raw are not supported \| ...` |
+| Attachment `content` is not `Buffer`, `Uint8Array`, `string`, or stream | `400` | `core.mail.invalid_configuration` | `Invalid mail attachment \| attachment.content must be a Buffer, a Uint8Array, a string or a stream` |
+| Combined message attachments exceed `maxAttachmentSize` | `413` | `core.mail.attachment_too_large` | `Mail attachments are over maxAttachmentSize (<n> bytes per message) \| ...` |
+| Custom transport throws during `send()` | `500` | `core.mail.send_failed` | `Failed to send email` (original error in `cause`) |
+| Batch operation fails in `sendBatch()` | `500` | `core.mail.batch_send_failed` | `Failed to send batch emails` (original error in `cause`) |
+| `sendTemplate()` called without `MAIL_TEMPLATE_ENGINE` bound | `500` | `core.mail.invalid_configuration` | `Template engine not configured` |
+| Custom transport throws during `verify()` | `500` | `core.mail.verification_failed` | `Mail transport verification failed` (original error in `cause`) |
 
-### `MailService` errors
+Validation errors thrown before `transport.send()` re-throw unchanged and are never wrapped as `core.mail.send_failed`.
 
-| Condition | Status | Error code | Message |
-|-----------|--------|-----------|---------|
-| `to` is missing or an empty array | 400 | `core.mail.invalid_recipient` | `Recipient email address is required` |
-| `subject` is falsy | 400 | `core.mail.invalid_configuration` | `Email subject is required` |
-| Both `text` and `html` are falsy | 400 | `core.mail.invalid_configuration` | `Email must have either text or html content` |
-| An address, subject or header value is not a clean string, or a header name is invalid | 400 | `core.mail.invalid_header` | `Invalid mail header \| ...` |
-| `text` or `html` is not a string | 400 | `core.mail.body_source_refused` | `Mail body refused \| text and html must be strings; ...` |
-| An attachment `path` with no `attachmentRoot` set | 400 | `core.mail.attachment_path_refused` | `Mail attachment path refused \| attachment.path is read only under attachmentRoot, which is not set \| ...` |
-| An attachment `path` outside `attachmentRoot`, missing, a directory, a FIFO or unreadable (one message for all) | 400 | `core.mail.attachment_path_refused` | `Mail attachment path refused \| attachment.path must name a readable file inside attachmentRoot \| ...` |
-| An attachment `content` that is not bytes, text or a stream | 400 | `core.mail.invalid_configuration` | `Invalid mail attachment \| attachment.content must be a Buffer, a Uint8Array, a string or a stream` |
-| An attachment with `href` or `raw` | 400 | `core.mail.attachment_path_refused` | `Mail attachment path refused \| attachment.href and attachment.raw are not supported \| ...` |
-| A message's attachments over `maxAttachmentSize` | 413 | `core.mail.attachment_too_large` | `Mail attachments are over maxAttachmentSize (<n> bytes per message) \| ...` |
-| Transport throws during `send()` | 500 | `core.mail.send_failed` | `Failed to send email` (the original error is logged and rides in `cause`) |
-| Batch operation fails | 500 | `core.mail.batch_send_failed` | `Failed to send batch emails` (original in `cause`) |
-| Template engine not configured for `sendTemplate()` | 500 | `core.mail.invalid_configuration` | `Template engine not configured` |
-| Transport throws during `verify()` | 500 | `core.mail.verification_failed` | `Mail transport verification failed` (original in `cause`) |
+## Setup and transport errors
 
-The `invalid_header` row fires when an address, the subject or a header value holds a line break, CR or NUL, or is not a string. It also fires when a header name is not printable ASCII without a colon.
+| Source | Condition | Status | Code | Message |
+|---|---|---|---|---|
+| `MailComponent` | `MAIL_OPTIONS` unbound when `binding()` runs | `400` | - | `Mail options not configured` |
+| `MailComponent` | `maxAttachmentSize` is not a positive `{ value, unit }` | `500` | `core.mail.invalid_configuration` | `Invalid mail options \| maxAttachmentSize must be a positive size { value, unit } \| ...` |
+| `MailComponent` | `attachmentRoot` is not an absolute path | `500` | `core.mail.invalid_configuration` | `Invalid mail options \| attachmentRoot must be an absolute path` |
+| `MailComponent` | `attachmentRoot` does not exist or is not a directory | `500` | `core.mail.invalid_configuration` | `Invalid mail options \| attachmentRoot must be an existing directory` |
+| `MailTransportProvider` | Unknown `provider` string | `500` | `core.mail.invalid_configuration` | `Unsupported mail provider: <provider>` |
+| `MailTransportProvider` | Missing `config` for `nodemailer`, `mailgun`, `amazon-ses`, or `custom` | `500` | `core.mail.invalid_configuration` | `Invalid <Provider> configuration` (`Invalid custom mail provider configuration` for `custom`) |
+| `MailTransportProvider` | `custom` transport fails `MailGuard.isTransport()` | `500` | `core.mail.invalid_configuration` | `Custom mail provider must implement IMailTransport interface. Missing methods: <methods>` (empty after `:` when `close` is present but not a function) |
+| `MailgunTransportHelper` | `config` missing `username`, `key`, or `domain` | `500` | `core.mail.invalid_configuration` | `Invalid Mailgun configuration \| Missing required keys: <keys>` |
+| `AmazonSESTransportHelper` | `config` missing `region` | `500` | `core.mail.invalid_configuration` | `Invalid Amazon SES Configuration \| Missing region` |
+| `MailQueueExecutorProvider` | Unknown executor `type` (untyped JS) | `400` | - | `Unknown mail queue executor type: <type>` |
 
-> [!NOTE]
-> "Transport throws during `send()`/`verify()`" only fires for a **custom** transport. The built-in `NodemailerTransportHelper`, `MailgunTransportHelper` and `AmazonSESTransportHelper` never throw from `send()` or `verify()`. They catch internally and return `{ success: false, error }` (or `false` for `verify()`). A 400 validation error raised by `validateMessage()` is re-thrown unchanged, not wrapped as `SEND_FAILED`.
+## Template, queue executor, and generator errors
 
-### `MailComponent` errors
-
-| Condition | Status | Error code | Message |
-|-----------|--------|-----------|---------|
-| `MAIL_OPTIONS` still unbound when `binding()` runs | -- | -- | `Mail options not configured` |
-| `maxAttachmentSize` is not a positive size | 500 | `core.mail.invalid_configuration` | `Invalid mail options \| maxAttachmentSize must be a positive size { value, unit }` |
-| `attachmentRoot` is not an absolute path | 500 | `core.mail.invalid_configuration` | `Invalid mail options \| attachmentRoot must be an absolute path` |
-| `attachmentRoot` is missing or not a directory | 500 | `core.mail.invalid_configuration` | `Invalid mail options \| attachmentRoot must be an existing directory` |
-
-### `MailTransportProvider` errors
-
-| Condition | Status | Error code | Message |
-|-----------|--------|-----------|---------|
-| Unsupported provider string | 500 | `core.mail.invalid_configuration` | `Unsupported mail provider: <provider>` |
-| Nodemailer options fail the type guard | 500 | `core.mail.invalid_configuration` | `Invalid Nodemailer configuration` |
-| Mailgun options fail the type guard | 500 | `core.mail.invalid_configuration` | `Invalid Mailgun configuration` |
-| Amazon SES options fail the type guard | 500 | `core.mail.invalid_configuration` | `Invalid Amazon SES configuration` |
-| Custom options fail the type guard | 500 | `core.mail.invalid_configuration` | `Invalid custom mail provider configuration` |
-| Custom config missing `send`/`verify` | 500 | `core.mail.invalid_configuration` | `Custom mail provider must implement IMailTransport interface. Missing methods: <methods>` |
-
-### `MailgunTransportHelper` errors
-
-| Condition | Status | Error code | Message |
-|-----------|--------|-----------|---------|
-| `config` is missing `username`, `key`, or `domain` | 500 | `core.mail.invalid_configuration` | `Invalid Mailgun configuration \| Missing required keys: <keys>` |
-
-### `AmazonSESTransportHelper` errors
-
-| Condition | Status | Error code | Message |
-|-----------|--------|-----------|---------|
-| `config.region` is missing | 500 | `core.mail.invalid_configuration` | `Invalid Amazon SES Configuration \| Missing region` |
-
-Both helper checks run on `configure()`, one layer deeper than `MailTransportProvider`'s type guard. A `config` object that passes the provider's guard - it merely has *a* `config` property - can still fail these if it is missing the specific keys the client needs.
-
-### `MailQueueExecutorProvider` errors
-
-| Condition | Status | Error code | Message |
-|-----------|--------|-----------|---------|
-| Unknown executor type (plain JavaScript only: the types require a known `type`) | -- | -- | `Unknown mail queue executor type: <type>` |
-
-### `TemplateEngineService` errors
-
-| Condition | Status | Error code | Message |
-|-----------|--------|-----------|---------|
-| Neither `templateName` nor `templateData` provided | -- | -- | `Either templateName or templateData must be provided` |
-| Template name not found in registry | 404 | `core.mail.template_not_found` | `Template not found: <name>` |
-| Missing template data keys (with `requireValidate: true` or `missing: 'throw'`) | 400 | `core.mail.invalid_configuration` | `Missing template data for keys: <keys>` |
-| A section left open, a closing tag that does not match, an unsupported tag (a partial, a comment, a delimiter change), a function or an object where text goes | 400 | `core.mail.template_invalid` | A message that names the section, the tag or the key |
-
-### Queue executor errors
-
-| Condition | Executor | Message |
-|-----------|----------|---------|
-| Processor not set before enqueue | Direct, Internal Queue -- always | `Processor not set. Call setProcessor() first.` |
-| Processor not set before enqueue | BullMQ -- only outside `'queue-only'` mode | `Processor not set. Call setProcessor() first.` |
-| Processor not set before adding a worker | BullMQ | `Processor not set. Call setProcessor() first.` |
-| Enqueue attempted in `worker-only` mode | BullMQ | `Cannot enqueue jobs in worker-only mode. Set mode to "queue-only" or "both".` |
-| `enqueueVerificationEmail()` after `close()` | Internal Queue | `The executor is closed and takes no more jobs.` (`MailExecutorErrors.CLOSED`) |
-| Queue helper unexpectedly `null` | BullMQ | `Queue helper not initialized. This should not happen in queue-enabled mode.` |
+| Source | Condition | Status | Code | Message |
+|---|---|---|---|---|
+| `TemplateEngineService` | Neither `templateName` nor `templateData` given | `400` | - | `Either templateName or templateData must be provided` |
+| `TemplateEngineService` | `templateName` not registered | `404` | `core.mail.template_not_found` | `Template not found: <name>` |
+| `TemplateEngineService` | Registered template has `content === undefined` | `400` | `core.mail.invalid_configuration` | `Template has no content: <name>` |
+| `TemplateEngineService` | Missing keys with `requireValidate: true` or `missing: 'throw'` | `400` | `core.mail.invalid_configuration` | `Missing template data for keys: <keys>` |
+| `MailTemplateRenderer` | Unclosed/mismatched section, depth `> 64`, unsupported tag, or object/array/date/function value | `400` | `core.mail.template_invalid` | Names the section, tag, or key |
+| All executors | `enqueueVerificationEmail()` called before `setProcessor()` (except BullMQ `queue-only`), or `BullMQ.addWorker()` before `setProcessor()` | `400` | - | `Processor not set. Call setProcessor() first.` (`MailExecutorErrors.PROCESSOR_NOT_SET`) |
+| `InternalQueueMailExecutorHelper` | `enqueueVerificationEmail()` called after `close()` | `400` | - | `The executor is closed and takes no more jobs.` (`MailExecutorErrors.CLOSED`) |
+| `InternalQueueMailExecutorHelper` / `BullMQMailExecutorHelper` | Processor returns `{ success: false }` (internal retry trigger) | `400` | `core.mail.send_failed` | `[processJob\|onWorkerData] Processor reported failure \| jobId: <id> \| reason: <message>` |
+| `BullMQMailExecutorHelper` | `enqueueVerificationEmail()` called in `worker-only` mode | `400` | - | `Cannot enqueue jobs in worker-only mode. Set mode to "queue-only" or "both".` |
+| `BullMQMailExecutorHelper` | `queueHelper` missing in queue-enabled mode | `400` | - | `Queue helper not initialized. This should not happen in queue-enabled mode.` |
+| `BullMQMailExecutorHelper` | One or more workers or queue fail during `close()` | `400` | - | `[close] Incomplete BullMQ mail executor teardown \| failures: ...` |
+| `NumericCodeGenerator` | `length` outside `1..14` (`10 ** length > 2 ** 48`) | `500` | - | `[NumericUIDHelper] Invalid length \| ...` |
+| `RandomTokenGenerator` | `bytes` is not a number or `< 16` | `400` / `500` | - | `[RandomTokenGenerator][generateToken] Invalid bytes ...` or `[TokenUIDHelper] bytes must be an integer of at least 16 ...` |
 
 ## Troubleshooting
 
-### "Mail options not configured"
-
-- **Cause.** Nothing supplied `MailKeys.MAIL_OPTIONS`. `binding()` checks `isBound()` and throws immediately. This is not an ordering problem - `binding()` runs at the `registerComponents` boot step, long after `preConfigure()` returns, so any `this.bind()` in `preConfigure()` would have landed in time.
-- **Fix.** Pass the options at the call site:
-
-```typescript
-this.component(MailComponent, {
-  options: {
-    provider: MailProviders.NODEMAILER,
-    from: 'noreply@example.com',
-    config: { host: 'smtp.example.com', port: 587, secure: false, auth: { user: '...', pass: '...' } },
-  },
-});
-```
-
-Or bind the key yourself, anywhere in `preConfigure()`:
-
-```typescript
-this.bind({ key: MailKeys.MAIL_OPTIONS }).toValue({
-  provider: MailProviders.NODEMAILER,
-  from: 'noreply@example.com',
-  config: { host: 'smtp.example.com', port: 587, secure: false, auth: { user: '...', pass: '...' } },
-});
-
-this.component(MailComponent);
-```
-
-### "Invalid Mailgun configuration | Missing required keys: ..."
-
-- **Cause.** The Mailgun `config` object is missing `username`, `key`, or `domain`. A common mistake is naming the field `apiKey` instead of `key`.
-- **Fix.** Use the exact field names `mailgun.js` expects:
-
-```typescript
-config: { username: 'api', key: AppEnvs.get('MAILGUN_API_KEY'), domain: 'mg.example.com' }
-```
-
-### `core.mail.template_not_found` from `sendTemplate()`
-
-- **Cause.** The template name was never registered via `templateEngine.registerTemplate()`. This often happens because a database-backed sync runs after the first `sendTemplate()` call, not before it.
-- **Fix.** Register the template first:
-
-```typescript
-this.templateEngine.registerTemplate({
-  name: 'welcome-email',
-  content: '<h1>Welcome {{userName}}</h1>',
-});
-```
-
-### `core.mail.attachment_path_refused` from `send()`
-
-- **Cause.** An attachment names a `path`, and either the mail options set no `attachmentRoot`, or the path resolves outside it. A missing file, a directory, a FIFO and an unreadable file answer the same way, so a caller cannot probe which files exist. `href` and `raw` sources are refused too.
-- **Fix.** Pass the bytes as `content` (a `Buffer`, a string, or a stream). Or set `attachmentRoot` and keep the files under it:
-
-```typescript
-this.component(MailComponent, {
-  options: { provider: MailProviders.NODEMAILER, config, attachmentRoot: '/srv/app/mail-assets' },
-});
-```
-
-In `development`, the error's `cause` carries the filesystem reason (`ENOENT`, `ELOOP`); other environments hide it.
-
-### `core.mail.body_source_refused` from `send()`
-
-- **Cause.** `text` or `html` is an object - typically `{ path }` or `{ href }` copied from a request body. Nodemailer would read that file or URL into the email.
-- **Fix.** Pass the body itself as a string. To send a file's contents as the body, read it yourself first.
-
-### `core.mail.attachment_too_large` from `send()`
-
-- **Cause.** The attachments of one message add up to more than `maxAttachmentSize` (default 25 MB).
-- **Fix.** Send smaller attachments, or raise `maxAttachmentSize` on the mail options. The limit counts decoded bytes; base64 adds about 37% on the wire, so stay well under your provider's own message limit - `{ value: 18, unit: SizeUnits.MEGABYTE }` for the 25 MB cap of Gmail and Mailgun.
-
-### Emails silently fail with `success: false`
-
-- **Cause.** The transport connection is misconfigured: wrong credentials, a blocked port, or an expired OAuth2 token. `MailService.send()` never throws for a built-in transport's connection failure - it returns `{ success: false, error }`.
-- **Fix.** Check `result.error` for the underlying transport error, and verify the connection at startup:
-
-```typescript
-const isConnected = await this.mailService.verify();
-if (!isConnected) {
-  this.logger.error('Mail transport verification failed');
-}
-```
-
-### BullMQ executor is not processing jobs
-
-- **Cause.** Either `mode` is `'queue-only'` (enqueues but never starts a worker), or the Redis connection is unreachable.
-- **Fix.** Run `mode: 'both'` or `'worker-only'` on the instance meant to process jobs, and confirm Redis connectivity:
-
-```typescript
-{
-  type: MailQueueExecutorTypes.BULLMQ,
-  options: {
-    redis: redisHelper, // a ready, connected Redis helper
-    queue: { identifier: 'mail-queue', name: 'mail-queue' },
-    mode: BullMQExecutorModes.BOTH, // must be BOTH or WORKER_ONLY to process
-  },
-}
-```
-
-### A template renders an empty value where I expected text
-
-- **Cause.** The `data` passed to `render()`/`sendTemplate()` has no value for a <code v-pre>{{key}}</code> the template uses. By default a missing value renders as an empty string (`missing: 'empty'`).
-- **Fix.** Find what is missing, or fail loudly:
-
-```typescript
-const validation = this.templateEngine.validateTemplateData({ template, data });
-if (!validation.isValid) {
-  console.error('Missing keys:', validation.missingKeys);
-}
-```
-
-```typescript
-const html = this.templateEngine.render({
-  templateName: 'welcome-email',
-  data,
-  missing: 'throw', // or requireValidate: true to list every missing key at once
-});
-```
-
-### `core.mail.template_invalid`
-
-- **Cause.** The template is malformed (a <code v-pre>{{#list}}</code> with no <code v-pre>{{/list}}</code>), uses a tag the renderer does not have, or a <code v-pre>{{key}}</code> holds an object, a list, a date or a function.
-- **Fix.** Close every section; drop partials and delimiter changes; resolve a locale object (`{ en, vi }`) to a string, and format a date, before rendering.
-
-### "Cannot enqueue jobs in worker-only mode"
-
-- **Cause.** The BullMQ executor is running with `mode: 'worker-only'`, which never creates a queue and therefore cannot accept new jobs.
-- **Fix.** Use `'both'` or `'queue-only'` on any instance that needs to enqueue. Reserve `'worker-only'` for dedicated worker processes that only consume.
-
-### Startup logs and credentials
-
-`MailComponent.createAndBindInstances()` logs only `mailOptions.provider` and `queueExecutorConfig.type`, at `info` level. It never logs the full config object, by design. That keeps SMTP passwords, OAuth2 secrets, Mailgun API keys, AWS secret access keys, and Redis passwords out of the log - at least through the component itself.
-
-> [!WARNING]
-> That guarantee is scoped to `MailComponent`'s own logging. If your wrapper component or any other code logs the `TMailOptions`/`TMailQueueExecutorConfig` object directly - for example, `logger.info('%j', mailOptions)` while debugging - you reintroduce the leak yourself. Log individual safe fields instead of the whole object.
+| Symptom | Cause | Fix |
+|---|---|---|
+| `Mail options not configured` | Nothing supplied `MailKeys.MAIL_OPTIONS` before component registration | Pass `{ options }` to `this.component(MailComponent, { options })` or bind `MailKeys.MAIL_OPTIONS` in `preConfigure()` |
+| `Invalid Mailgun configuration \| Missing required keys: ...` | `config` is missing `username`, `key`, or `domain` (commonly using `apiKey` instead of `key`) | Pass exact keys `{ username: 'api', key, domain }` |
+| `core.mail.template_not_found` | `sendTemplate()` ran before `registerTemplate()` | Register all templates at startup before serving traffic |
+| `core.mail.attachment_path_refused` | `attachmentRoot` is unset, `path` escapes it, file is missing/unreadable/not a regular file, or `href`/`raw` was passed | Pass bytes as `content`, or configure `attachmentRoot` and keep files inside it; in development, inspect `error.cause` for the filesystem reason |
+| `core.mail.body_source_refused` | `text` or `html` is not a string (for example `{ path }` or `{ href }`) | Read any file yourself and pass a string body |
+| `core.mail.attachment_too_large` | Combined decoded attachment bytes exceed `maxAttachmentSize` (default 25 MB) | Reduce attachment size or raise `maxAttachmentSize`; keep it at `18` MB or lower for providers with a 25 MB wire cap |
+| `send()` returns `{ success: false, error }` without throwing | Built-in transport connection, auth, or provider API error | Inspect `result.error` and call `await mailService.verify()` during startup health checks |
+| Template renders blank values | `data` is missing keys and `missing` defaults to `'empty'` | Call `validateTemplateData()` or pass `requireValidate: true` / `missing: MailTemplateMissingModes.THROW` |
+| `core.mail.template_invalid` | Unclosed/mismatched section, depth `> 64`, unsupported tag, or non-primitive placeholder value | Close every section, remove unsupported tags, and format dates or objects into strings before rendering |
+| BullMQ jobs stay queued | `mode` is `QUEUE_ONLY`, or Redis stopped reconnecting after default `maxRetry: 5` | Run `BOTH` or `WORKER_ONLY` on worker processes, and pass `maxRetry: RedisDefaults.RETRY_FOREVER` (`-1`) on the Redis helper |
+| `Cannot enqueue jobs in worker-only mode` | Producer called `enqueueVerificationEmail()` on a `WORKER_ONLY` executor | Use `QUEUE_ONLY` or `BOTH` on processes that enqueue jobs |
 
 ## See also
 
-- [Overview](./) -- quick start, imports, common configuration tasks
-- [Usage & Examples](./usage) -- sending emails, templates, queue executors, verification generators
-- [API Reference](./api) -- architecture, binding keys, interfaces, and internals
+- [Overview](./) - quick start, transport selection, and component architecture
+- [Usage & Examples](./usage) - sending, attachments, templates, queue executors, and verification flows
+- [API Reference](./api) - binding keys, options tables, interfaces, and helper methods

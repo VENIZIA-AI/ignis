@@ -1,515 +1,419 @@
+---
+title: Mail - Usage & Examples
+description: Practical workflows for sending mail, handling attachments safely, rendering templates, queueing verification jobs, and generating verification tokens.
+difficulty: intermediate
+---
+
 # Mail - Usage & Examples
 
-> Practical examples for sending emails and attachments, using templates, queue executors, and verification generators.
+Once `MailComponent` is wired into your application, day-to-day work shifts from transport setup to real workflows: batch delivery, attachments, reusable HTML templates, retries, and verification codes. **How do you use each capability without tripping over silent failures, path traversal, or duplicate sends?**
 
-## Sending emails
+Think of `MailService`, `TemplateEngineService`, `IMailQueueExecutor`, and the verification generators as separate tools on one bench: you only inject the pieces a given service needs.
 
-Inject `IMailService` via the `MailKeys.MAIL_SERVICE` binding key from any service.
+## Sending mail
 
-**Send a single email:**
-
-```typescript
-import { BaseService, inject } from '@venizia/ignis';
-import { MailKeys, type IMailService } from '@venizia/ignis/mail';
-
-export class UserService extends BaseService {
-  constructor(
-    @inject({ key: MailKeys.MAIL_SERVICE })
-    private _mailService: IMailService,
-  ) {
-    super({ scope: UserService.name });
-  }
-
-  async sendWelcomeEmail(opts: { userEmail: string; userName: string }) {
-    const result = await this._mailService.send({
-      to: opts.userEmail,
-      subject: 'Welcome to Our App!',
-      html: `<h1>Welcome ${Bun.escapeHTML(opts.userName)}!</h1><p>Thanks for joining us.</p>`,
-      text: `Welcome ${opts.userName}! Thanks for joining us.`,
-    });
-
-    if (result.success) {
-      this.logger.info('[sendWelcomeEmail] Email sent: %s', result.messageId);
-    } else {
-      this.logger.error('[sendWelcomeEmail] Failed to send email: %s', result.error);
-    }
-
-    return result;
-  }
-}
-```
-
-- **Default `from`.** If `message.from` is omitted, `send()` fills it from `MailKeys.MAIL_OPTIONS`. With `fromName` set, the default renders as `"fromName" <from>`; with neither `from` nor `fromName`, it falls back to `MailDefaults.FALLBACK_FROM` (`noreply@example.com`).
-- **Transport errors never throw here.** The built-in Nodemailer, Mailgun and Amazon SES transports catch their own errors and return `{ success: false, error }`. `send()` only throws `SEND_FAILED` for a custom transport that throws instead of returning a failed result.
-
-**Send a batch of emails:**
-
-```typescript
-async sendBulkNotifications(users: Array<{ email: string; name: string }>) {
-  const messages = users.map(user => ({
-    to: user.email,
-    subject: 'Important Update',
-    html: `<p>Hello ${Bun.escapeHTML(user.name)}, we have an important update for you.</p>`,
-  }));
-
-  const results = await this.mailService.sendBatch(messages, {
-    concurrency: 5, // Send 5 emails at a time
-  });
-
-  const successCount = results.filter(r => r.success).length;
-  this.logger.info(
-    '[sendBulkNotifications] Sent %d/%d emails successfully',
-    successCount,
-    results.length,
-  );
-
-  return results;
-}
-```
-
-- **Concurrency defaults to `MailDefaults.BATCH_CONCURRENCY` (`5`).** `sendBatch()` runs every message through `send()` with `Execution.withLimit()`.
-- **One bad message never aborts the batch.** A `send()` that throws is caught per-message and converted to `{ success: false, error }`; only a failure of the batch operation itself throws `BATCH_SEND_FAILED`.
-
-### Message validation
-
-`MailService.validateMessage()` runs before every send. It throws immediately - before the transport is ever called - if any of these hold:
-
-| Condition | Error code | Message |
-|-----------|-----------|---------|
-| `to` is missing or an empty array | `MailErrors.INVALID_RECIPIENT` | `Recipient email address is required` |
-| `subject` is missing | `MailErrors.INVALID_CONFIGURATION` | `Email subject is required` |
-| Both `text` and `html` are missing | `MailErrors.INVALID_CONFIGURATION` | `Email must have either text or html content` |
-| An address, the subject or a header is malformed (see below) | `MailErrors.INVALID_HEADER` | `Invalid mail header \| ...` |
-| `text` or `html` is neither a string nor `null` (a `Buffer`, a stream, `{ path }`, `{ href }`) | `MailErrors.BODY_SOURCE_REFUSED` | `Mail body refused \| text and html must be strings; ...` |
-
-A header is malformed when an address, the subject or a header value has a line break, CR or NUL, when a header value is not a string, or when a header name is not printable ASCII without a colon.
-
-```typescript
-// Throws before reaching the transport
-await mailService.send({
-  to: 'user@example.com',
-  subject: '', // Empty subject triggers validation error
-  html: '<p>Hello</p>',
-});
-// Error: { statusCode: 400, message: 'Email subject is required',
-//          normalized: { code: 'core.mail.invalid_configuration', args: {}, text: 'Email subject is required' } }
-```
-
-### Attachments
-
-Pass the bytes as `content` - a `Buffer`, a `Uint8Array`, a string, a `Readable` or a web `ReadableStream`:
-
-```typescript
-await this.mailService.send({
-  to: 'user@example.com',
-  subject: 'Your invoice',
-  html: '<p>Invoice attached.</p>',
-  attachments: [
-    { filename: 'invoice.pdf', content: pdfBuffer, contentType: 'application/pdf' },
-    { filename: 'notes.txt', content: 'Paid in full' },
-    { filename: 'report.csv', content: createReadStream('./tmp/report.csv') },
-  ],
-});
-```
-
-To attach a file by `path` instead, set `attachmentRoot` on the mail options. A `path` is then read only from inside that directory:
-
-```typescript
-this.component(MailComponent, {
-  options: {
-    provider: MailProviders.NODEMAILER,
-    config: { host, port, secure, auth },
-    attachmentRoot: '/srv/app/mail-assets',
-  },
-});
-
-// Reads /srv/app/mail-assets/logo.png; filename and contentType follow from the path
-await this.mailService.send({
-  to: 'user@example.com',
-  subject: 'Hello',
-  html: '<img src="cid:logo">',
-  attachments: [{ path: 'logo.png', cid: 'logo' }],
-});
-```
-
-`MailService.send()` turns every attachment into `content` bytes before the transport sees it, so no transport ever reads a path on its own. The rules:
-
-| Attachment | Result |
-|---|---|
-| `path` with no `attachmentRoot` set | Refused - `core.mail.attachment_path_refused` (400) |
-| `path` that resolves outside the root (`..`, an absolute path elsewhere, a symlink pointing out) | Refused - `core.mail.attachment_path_refused` (400) |
-| `path` to a missing file, a directory, a FIFO or an unreadable file | Refused - the same error and message, so a caller cannot probe which files exist |
-| `path` to a file inside the root | Read and sent as `content`; `filename` and `contentType` default from the path |
-| `path` as a URL (`https://...`, `data:...`) | Treated as a file name under the root, never fetched |
-| `href` or `raw` (Nodemailer sources) | Refused - `core.mail.attachment_path_refused` (400) |
-| `content` that is not bytes, text or a stream | Refused - `core.mail.invalid_configuration` (400) |
-| All attachments of one message over `maxAttachmentSize` (default 25 MB) | Refused - `core.mail.attachment_too_large` (413) |
-
-The size limit counts every attachment of the message together, so it also bounds each one. A file is sized before it is opened and counted again while it is read. A stream is counted while it drains: once the running total passes the limit, the read stops and the rest is never buffered. When a send is refused, every attachment stream it was given is destroyed.
-
-The limit counts decoded bytes, and base64 adds about 37% on the wire. The 25 MB default therefore sends about 34 MB, over the 25 MB cap of Gmail and of Mailgun - set `maxAttachmentSize: { value: 18, unit: SizeUnits.MEGABYTE }` for those. Plan memory for about four times the limit per send in flight.
-
-Both options are checked when the component starts. `maxAttachmentSize` must be a positive size (`{ value, unit }`), and `attachmentRoot` an absolute path to an existing directory. Anything else fails the boot with `Invalid mail options`.
-
-> [!WARNING]
-> Never copy `attachments` from a request body into a message. Map what the caller uploaded to `content` yourself. `path` names a file on your server, so a caller who controls it chooses which file gets mailed. `attachmentRoot` limits that choice to one directory. It does not make `path` safe to hand over.
->
-> Keep the root writable only by code you trust. Anything that can create links inside it - an archive extraction, a shared upload folder - can swap a directory for a symlink between the check and the read, and a hard link is followed like the file it points to.
->
-> The same goes for the body. Nodemailer reads a `text` or `html` given as `{ path }` or `{ href }`, so `send()` accepts only strings there - `null` counts as absent - and refuses anything else, a `Buffer` or a stream included, with `core.mail.body_source_refused` (400). The Nodemailer transport also sets Nodemailer's own `disableFileAccess` and `disableUrlAccess`.
-
-## Template engine
-
-### Register and send a template
-
-Inject both `TemplateEngineService` and `IMailService`. `sendTemplate()` renders through the engine and sends via `IMailService` -- it never bypasses `send()`.
+Inject `IMailService` with `MailKeys.MAIL_SERVICE`. Use `send()` for one message and `sendBatch()` for a list:
 
 ```typescript
 import { BaseService, inject } from '@venizia/ignis';
-import { MailKeys, type TemplateEngineService, type IMailService } from '@venizia/ignis/mail';
+import { type IMailService, MailKeys } from '@venizia/ignis/mail';
 
 export class NotificationService extends BaseService {
+  constructor(
+    @inject({ key: MailKeys.MAIL_SERVICE })
+    private mailService: IMailService,
+  ) {
+    super({ scope: NotificationService.name });
+  }
+
+  async sendBulkUpdate(opts: { users: Array<{ email: string; name: string }> }) {
+    const messages = opts.users.map((user) => {
+      return {
+        to: user.email,
+        subject: 'Account update',
+        html: `<p>Hello ${Bun.escapeHTML(user.name)}, your report is ready.</p>`,
+        text: `Hello ${user.name}, your report is ready.`,
+      };
+    });
+
+    const results = await this.mailService.sendBatch(messages, { concurrency: 5 });
+    const sent = results.filter((item) => {
+      return item.success;
+    }).length;
+
+    this.logger
+      .for(this.sendBulkUpdate.name)
+      .info('Batch finished | sent: %d | total: %d', sent, results.length);
+
+    return results;
+  }
+}
+```
+
+Key sending rules:
+
+- **Validation runs before the transport.** `send()` throws `400` immediately for a missing `to`, `subject`, or body (`text`/`html`), a non-string body, or a malformed header/address. See [Error Reference](./errors) for every code.
+- **Built-in transports never throw on delivery errors.** Nodemailer, Mailgun, and Amazon SES return `{ success: false, error }`. Only a custom transport that throws turns into `SEND_FAILED` (`500`).
+- **One bad message never aborts `sendBatch()`.** Concurrency defaults to `5` (`MailDefaults.BATCH_CONCURRENCY`). Any per-message throw is caught and returned as `{ success: false, error }`.
+- **Default `from`.** When `message.from` is omitted, `send()` uses `options.from` (formatted as `"fromName" <from>` when `fromName` is also set). Without `options.from`, `fromName` is ignored and `send()` falls back to `noreply@example.com`.
+
+> [!WARNING]
+> Validate caller-supplied recipient addresses before calling `send()`. Header validation blocks CR, LF, and NUL injection, not arbitrary recipient addresses or comma-separated recipient lists (`"a@example.com, b@example.com"`). Always verify that a caller is allowed to email the target address.
+
+## Attachments
+
+Pass attachment bytes directly as `content` (`Buffer`, `Uint8Array`, `string`, Node `Readable`, or web `ReadableStream<Uint8Array>`):
+
+```typescript
+import { createReadStream } from 'node:fs';
+import { BaseService, inject } from '@venizia/ignis';
+import { type IMailService, MailKeys } from '@venizia/ignis/mail';
+
+export class InvoiceService extends BaseService {
+  constructor(
+    @inject({ key: MailKeys.MAIL_SERVICE })
+    private mailService: IMailService,
+  ) {
+    super({ scope: InvoiceService.name });
+  }
+
+  async sendInvoice(opts: { to: string; pdfBuffer: Buffer }) {
+    return this.mailService.send({
+      to: opts.to,
+      subject: 'Your invoice',
+      html: '<p>Invoice attached.</p>',
+      attachments: [
+        { filename: 'invoice.pdf', content: opts.pdfBuffer, contentType: 'application/pdf' },
+        { filename: 'notes.txt', content: 'Paid in full' },
+        { filename: 'report.csv', content: createReadStream('./reports/latest.csv') },
+      ],
+    });
+  }
+}
+```
+
+To attach server-side files by `path` instead, configure `attachmentRoot` (an absolute path to an existing directory) and optionally cap total decoded size with `maxAttachmentSize`:
+
+```typescript
+import { BaseApplication } from '@venizia/ignis';
+import { AppEnvs, SizeUnits } from '@venizia/ignis-helpers';
+import { MailComponent, MailProviders } from '@venizia/ignis/mail';
+
+export abstract class Application extends BaseApplication {
+  override preConfigure(): void {
+    this.component(MailComponent, {
+      options: {
+        provider: MailProviders.AMAZON_SES,
+        from: AppEnvs.getRequired('APP_ENV_MAIL_FROM'),
+        attachmentRoot: '/srv/app/mail-assets',
+        maxAttachmentSize: { value: 18, unit: SizeUnits.MEGABYTE },
+        config: {
+          region: AppEnvs.getRequired('APP_ENV_AWS_REGION'),
+        },
+      },
+    });
+  }
+}
+```
+
+With `attachmentRoot` set, `{ path: 'logo.png', cid: 'logo' }` reads `/srv/app/mail-assets/logo.png` and fills `filename` and `contentType` from the path when omitted.
+
+`MailService.send()` resolves every attachment into `content` bytes before the transport sees it, and drops `path`, `href`, `raw`, and `encoding`:
+
+| Attachment input | Behavior |
+|---|---|
+| `path` with no `attachmentRoot` | Refused (`core.mail.attachment_path_refused`, `400`) |
+| `path` resolving outside `attachmentRoot` (`..`, absolute path elsewhere, symlink out) | Refused (`core.mail.attachment_path_refused`, `400`) |
+| `path` to a missing file, directory, FIFO, or unreadable file | Refused with the same error and message so callers cannot probe the filesystem |
+| `path` shaped like a URL (`https://...`, `data:...`) | Resolved as a filename under `attachmentRoot`, never fetched |
+| `href` or `raw` | Refused (`core.mail.attachment_path_refused`, `400`) |
+| Both `content` and `path` set | `content` wins; `path` is ignored |
+| Neither `content` nor `path` set | Resolves to an empty 0-byte `Buffer` |
+| Unsupported `content` type | Refused (`core.mail.invalid_configuration`, `400`) |
+| Combined message attachments over `maxAttachmentSize` (default 25 MB) | Refused (`core.mail.attachment_too_large`, `413`); streams stop reading as soon as the budget is exceeded and all streams are destroyed on failure |
+
+`maxAttachmentSize` counts decoded bytes. Base64 encoding adds about 37% on the wire, so the 25 MB default sends roughly 34 MB - above the 25 MB wire limit of providers such as Gmail and Mailgun. Set `maxAttachmentSize: { value: 18, unit: SizeUnits.MEGABYTE }` when targeting a 25 MB cap, and budget roughly four times the limit in memory per concurrent send.
+
+> [!WARNING]
+> Never copy attachment objects from a request body into a message. Map uploaded bytes to `content` yourself and sanitize `filename`, `contentType`, and `cid` (only Amazon SES checks attachment metadata headers for line breaks). Keep `attachmentRoot` writable only by trusted code: a writer inside the root can swap a directory for a symlink between validation and open, or plant a hard link. Never pass `{ path }` or `{ href }` as `text` or `html` - `send()` accepts only strings (`core.mail.body_source_refused`, `400`).
+
+## Templates
+
+`TemplateEngineService` stores templates in an in-memory `Map` per process. Templates are lost on restart and are not shared across replicas; if you store templates in a database, load and register them with `registerTemplate()` at startup before the first `sendTemplate()` call.
+
+```typescript
+import { BaseService, inject } from '@venizia/ignis';
+import {
+  type IMailService,
+  MailKeys,
+  type TemplateEngineService,
+} from '@venizia/ignis/mail';
+
+export class OnboardingService extends BaseService {
   constructor(
     @inject({ key: MailKeys.MAIL_TEMPLATE_ENGINE })
     private templateEngine: TemplateEngineService,
     @inject({ key: MailKeys.MAIL_SERVICE })
     private mailService: IMailService,
   ) {
-    super({ scope: NotificationService.name });
+    super({ scope: OnboardingService.name });
     this.registerTemplates();
   }
 
-  registerTemplates() {
+  registerTemplates(): void {
     this.templateEngine.registerTemplate({
       name: 'welcome-email',
-      content: `
-        <html>
-          <body>
-            <h1>Welcome {{userName}}!</h1>
-            <p>Your account has been created successfully.</p>
-            <p>Your verification code is: <strong>{{verificationCode}}</strong></p>
-          </body>
-        </html>
-      `,
+      content: '<h1>Welcome {{userName}}</h1><p>Code: <strong>{{code}}</strong></p>',
       options: {
         subject: 'Welcome to {{appName}}',
-        description: 'Welcome email for new users',
+        description: 'New account welcome message',
       },
     });
   }
 
-  async sendWelcomeEmail(userEmail: string, userName: string, verificationCode: string) {
+  async sendWelcome(opts: { email: string; userName: string; code: string }) {
     return this.mailService.sendTemplate({
       templateName: 'welcome-email',
-      data: { userName, verificationCode, appName: 'My Application' },
-      recipients: userEmail,
-      options: {
-        // `path` is read under `attachmentRoot` - see Attachments above
-        attachments: [{ path: 'logo.png', cid: 'logo' }],
-      },
+      data: { userName: opts.userName, code: opts.code, appName: 'Acme' },
+      recipients: opts.email,
     });
   }
 }
 ```
 
-- **Subject resolution order.** `options.subject` wins if you pass it. Otherwise the template's own `subject` wins, rendered as plain text (never HTML-escaped). If neither is set, the subject is `MailDefaults.SUBJECT` (`'No Subject'`). The recipients (`recipients`) and the rendered body are the call's own: `options.to` and `options.html` do not replace them, and `options.requireValidate` only controls rendering.
-- **`sendTemplate()` requires the template engine binding.** It throws `INVALID_CONFIGURATION` ("Template engine not configured") if `MailKeys.MAIL_TEMPLATE_ENGINE` was never injected. The constructor parameter is `isOptional: true`, so a service still compiles without it - but the first `sendTemplate()` call then fails.
+Subject resolution in `sendTemplate()`:
+
+1. `options.subject` wins if provided and is sent verbatim (not rendered as a template).
+2. Otherwise the registered template's `subject` is rendered with `format: MailTemplateFormats.TEXT` (no HTML escaping).
+3. If neither is set, `sendTemplate()` uses `MailDefaults.SUBJECT` (`'No Subject'`).
+
+> [!WARNING] Template subject still renders when overridden
+> `sendTemplate()` renders the registered template's `subject` unconditionally before checking `options.subject`. With `requireValidate: true` or `missing: MailTemplateMissingModes.THROW`, a missing key inside the template's `subject` still throws even when `options.subject` replaces it (and logs a warning under `EMPTY`).
+
+`options.to` and `options.html` never override `recipients` or the rendered template body. `sendTemplate()` requires `MailKeys.MAIL_TEMPLATE_ENGINE` to be bound; otherwise it throws `500` `core.mail.invalid_configuration`.
 
 ### How rendering works
 
-`TemplateEngineService` keeps templates in an in-memory `Map<string, ITemplate>`. Its renderer is written for IGNIS (no Mustache): <code v-pre>{{key}}</code>, <code v-pre>{{{key}}}</code>, <code v-pre>{{a.b}}</code> and the sections below. There are no partials, no lambdas, no delimiter change and no code execution.
+The renderer is built into IGNIS (no external template package, no partials, no lambdas, no delimiter changes, no code execution):
 
-- **Escaping.** <code v-pre>{{variable}}</code> is HTML-escaped with `Bun.escapeHTML`, so a user name such as `<a href=...>` cannot become live markup in a mail. <code v-pre>{{{variable}}}</code> inserts the value as it is: use it only for markup you wrote. `render()` takes `format: MailTemplateFormats.HTML` (the default) or `MailTemplateFormats.TEXT` (no escaping).
-- **Nested lookup.** A key is resolved by splitting on `.` and walking the data (`user.profile.name`). Only own properties are read: <code v-pre>{{constructor}}</code> and <code v-pre>{{__proto__.x}}</code> never reach the prototype chain.
-- **Text only.** A value is a string, a number or a boolean. An object, a list or a date in a <code v-pre>{{key}}</code> slot throws `core.mail.template_invalid`, never `[object Object]`: resolve a locale (`{ en, vi }`) or format a date before rendering. A function value is refused too.
+- **HTML escaping.** <code v-pre>{{key}}</code> escapes values with `Bun.escapeHTML` when `format` is `MailTemplateFormats.HTML` (the default). <code v-pre>{{{key}}}</code> inserts the raw string in both `HTML` and `TEXT` modes. Never pass untrusted user input into <code v-pre>{{{key}}}</code> or into template source.
+- **Own-property lookup.** Dot notation (<code v-pre>{{user.profile.name}}</code>) reads own properties only, so <code v-pre>{{constructor}}</code> and <code v-pre>{{__proto__.x}}</code> cannot touch prototypes.
+- **Primitive values only.** A placeholder value must be a string, number, or boolean. Objects, arrays, dates, and functions throw `core.mail.template_invalid` (`400`) instead of rendering `[object Object]`.
+- **Sections (max nesting depth 64).** Unclosed sections (<code v-pre>{{#items}}</code> without <code v-pre>{{/items}}</code>), mismatched closing tags, or unsupported tags (<code v-pre>{{> x}}</code>, <code v-pre>{{! x}}</code>, <code v-pre>{{= ...}}</code>, <code v-pre>{{& x}}</code>) throw `core.mail.template_invalid`. An unclosed placeholder like <code v-pre>{{foo</code> stays as literal text.
 
-### Sections
-
-| Tag | Renders the block |
+| Tag | Renders when |
 |---|---|
-| <code v-pre>{{#items}}...{{/items}}</code> | once per item of a list; <code v-pre>{{.}}</code> is the item, and its keys resolve against the item first, then the outer data |
-| <code v-pre>{{#flag}}...{{/flag}}</code> | once, when the value is truthy (`true`, a non-empty string, a non-zero number, an object) |
-| <code v-pre>{{^flag}}...{{/flag}}</code> | when the value is absent, `null`, `false`, `''`, `0` or an empty list |
+| <code v-pre>{{#items}}...{{/items}}</code> | Once per array item; <code v-pre>{{.}}</code> is the item, and keys resolve on the item before outer data |
+| <code v-pre>{{#flag}}...{{/flag}}</code> | Once when truthy (`true`, non-empty string, non-zero number, object) |
+| <code v-pre>{{^flag}}...{{/flag}}</code> | Once when absent, `null`, `false`, `''`, `0`, or an empty array |
 
 ```typescript
-const html = this.templateEngine.render({
-  templateData: '<ul>{{#lines}}<li>{{name}} x{{qty}} ({{currency}})</li>{{/lines}}</ul>{{^lines}}<p>No lines</p>{{/lines}}',
-  data: { currency: 'EUR', lines: [{ name: 'Pen', qty: 2 }] },
+import { TemplateEngineService } from '@venizia/ignis/mail';
+
+const templateEngine = new TemplateEngineService();
+const html = templateEngine.render({
+  templateData:
+    '<ul>{{#lines}}<li>{{name}} x{{qty}} ({{currency}})</li>{{/lines}}</ul>{{^lines}}<p>None</p>{{/lines}}',
+  data: { currency: 'USD', lines: [{ name: 'Notebook', qty: 2 }] },
 });
 ```
 
-Sections nest to 64. A section left open, a closing tag that does not match, and a Mustache tag this renderer does not have (a partial <code v-pre>{{> x}}</code>, a comment, a delimiter change, <code v-pre>{{& x}}</code>) throw `core.mail.template_invalid` when the template is rendered or validated.
-
-### Missing values
-
-`missing` on `render()` and `sendTemplate()` options chooses what a <code v-pre>{{key}}</code> the data does not have (`undefined` or `null`) becomes:
-
-| `missing` | Output |
-|---|---|
-| `'empty'` (default) | nothing: a mail never shows `{{reason}}` to a customer |
-| `'keep'` | the tag as written (the behaviour before this option, useful while debugging) |
-| `'throw'` | the render fails at the first one, `core.mail.invalid_configuration` |
-
-A render that leaves values empty logs one warning with the keys (never the values). To print text such as <code v-pre>{{x}}</code> literally, pass it as data and insert it with <code v-pre>{{{key}}}</code>: a value is never parsed as a template.
-
-`requireValidate: true` checks every key outside the sections first and names all the missing ones in one error, whatever `missing` says. A section key is never "missing" for it: an absent section is an optional block.
-
-### Validate template data before sending
-
-```typescript
-const template = '<h1>Hello {{userName}}, your code is {{code}}</h1>';
-const data = { userName: 'John' }; // Missing 'code'
-
-const validation = this.templateEngine.validateTemplateData({ template, data });
-
-if (!validation.isValid) {
-  console.error('Missing template variables:', validation.missingKeys); // ['code']
-}
-
-// Or throw at render time instead of checking manually
-try {
-  const html = this.templateEngine.render({
-    templateData: template,
-    data,
-    requireValidate: true, // Throws INVALID_CONFIGURATION naming every missing key
-  });
-} catch (error) {
-  console.error('Template rendering failed:', error.message);
-}
-```
-
-`validateTemplateData()` extracts every unique placeholder key from the template and reports:
-
-```typescript
-{
-  isValid: boolean;      // true if all placeholders resolve to a non-null value
-  missingKeys: string[]; // placeholder names missing from data
-  allKeys: string[];     // every unique placeholder name found
-}
-```
-
-### Sync templates from a database
-
-```typescript
-import { z } from '@hono/zod-openapi';
-import { BindingKey } from '@venizia/ignis';
-
-const templateSchema = z.object({
-  content: z.string(),
-  subject: z.string().optional(),
-  description: z.string().optional(),
-});
-
-async syncTemplatesFromDatabase() {
-  const templateEngine = this.application.get<TemplateEngineService>({
-    key: MailKeys.MAIL_TEMPLATE_ENGINE,
-  });
-
-  const configRepository = this.application.get({
-    key: BindingKey.build<ConfigurationRepository>({ key: 'repositories.ConfigurationRepository' }),
-  });
-
-  const templateConfigs = await configRepository.find({
-    filter: { where: { code: { inq: ['MAIL_TEMPLATE_WELCOME', 'MAIL_TEMPLATE_VERIFICATION'] } } },
-  });
-
-  templateConfigs.forEach(config => {
-    // jValue is a TJSONValue: parse it, never read its keys unchecked
-    const parsed = templateSchema.safeParse(config.jValue);
-
-    if (!parsed.success) {
-      this.logger.warn('[syncTemplates] Skipped template %s: its jValue is not a template', config.code);
-      return;
-    }
-
-    templateEngine.registerTemplate({
-      name: config.code,
-      content: parsed.data.content,
-      options: { subject: parsed.data.subject, description: parsed.data.description },
-    });
-    this.logger.info('[syncTemplates] Registered template: %s', config.code);
-  });
-}
-```
+- **Missing placeholders.** Control `undefined`/`null` values with `missing` (`MailTemplateMissingModes`): `EMPTY` (default: renders `''` and logs only the missing key names at `warn`), `KEEP` (leaves the tag literal), or `THROW` (throws `400` `core.mail.invalid_configuration` at the first missing key).
+- **Upfront validation.** Pass `requireValidate: true` to `render()` or `sendTemplate()`, or call `validateTemplateData({ template, data })` directly, to check every top-level placeholder outside sections and list all missing keys at once. Absent section keys are never treated as missing.
 
 ## Queue executors
 
-`IMailQueueExecutor` is a separate subsystem from `MailService`. It only exposes `enqueueVerificationEmail()` and `setProcessor()`, and it never calls `send()` on its own. You provide the processor function - typically one that wraps `mailService.send()`. The executor's job is timing, retry, and delivery guarantees around calling that function.
+`IMailQueueExecutor` is separate from `MailService`. It exposes `enqueueVerificationEmail()` and `setProcessor()`, and never calls `MailService` directly - you register a processor callback that wraps your sending logic.
 
-| Executor | Class | Backing |
-|----------|-------|---------|
-| `direct` | `DirectMailExecutorHelper` | None -- calls the processor immediately |
-| `internal-queue` | `InternalQueueMailExecutorHelper` | In-memory `SequentialQueueHelper` |
-| `bullmq` | `BullMQMailExecutorHelper` | Redis, via `BullMQHelper` |
+| Type (`MailQueueExecutorTypes`) | Backing | Accepted-and-ignored options | Persistence & replicas |
+|---|---|---|---|
+| `DIRECT` (default) | None (inline call) | Ignores all `IMailQueueOptions` (`priority`, `delay`, `attempts`, `backoff`) | No queue, no retries |
+| `INTERNAL_QUEUE` | In-memory `SequentialQueueHelper` | Ignores `priority` (strictly FIFO) | Single process only; lost on restart; not shared across replicas |
+| `BULLMQ` | Redis via `BullMQHelper` | None | Persisted in Redis; shared across replicas |
 
-### Direct executor
-
-The direct executor calls the processor immediately, with no queueing. It returns `{ queued: false, ... }`. If `enqueueVerificationEmail()` runs before `setProcessor()`, it throws `Processor not set. Call setProcessor() first.` Use it for development, or whenever a caller needs a synchronous result.
+> [!WARNING]
+> Queued delivery is at-least-once. If a mail provider accepts a message but the connection times out or the worker crashes before recording completion, `internal-queue` and `bullmq` retry the processor and send the email again. Make verification emails idempotent or tolerate duplicate sends.
 
 ### Internal queue executor
 
-The internal queue executor is in-memory and single-instance, backed by `SequentialQueueHelper` from `@venizia/ignis-helpers` with `autoDispatch: true`.
+Bind `{ type: MailQueueExecutorTypes.INTERNAL_QUEUE, options: { identifier: 'mail-internal-queue' } }` to `MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG` for single-instance background sending with retries:
 
-- Job IDs follow `job_<counter>_<timestamp>`.
-- A `delay` option schedules the enqueue itself via `setTimeout`, tracked in a `delayedJobs` map.
-- On failure - a thrown error, or the processor returning `{ success: false }` - it retries up to `options.attempts` (default `3`).
-- Does not persist jobs across restarts. `close()` clears every pending delayed/retry timer, and `enqueueVerificationEmail()` throws `MailExecutorErrors.CLOSED` once the executor is closed.
-
-Retry backoff:
-
-| `backoff` config | Delay |
-|---|---|
-| `{ type: 'exponential', delay }` | `delay * 2^(attempt - 1)` |
-| `{ type: 'fixed', delay }` | the `delay` |
-| Not set | 1 second |
-
-The `delay` option and a retry wait at most `2147483647ms` (about 24.8 days), the longest delay a timer holds.
+- Calls your processor sequentially; retries on a thrown error or when the processor returns `{ success: false }`.
+- Retries up to `options.attempts` (default `3`), using `options.backoff` (`MailBackoffTypes.FIXED` or `EXPONENTIAL`, default 1 second fixed). Both `delay` and retry waits cap at `2147483647ms` (about 24.8 days).
+- In multi-replica deployments, each replica keeps its own in-memory queue and timers; jobs never move between replicas and are lost on restart.
+- `close()` clears pending delayed/retry timers and makes later `enqueueVerificationEmail()` calls throw `MailExecutorErrors.CLOSED`. However, it never calls `SequentialQueueHelper.close()` and never drains buffered or in-flight jobs before `MailComponent`'s next post-stop hook (`mail.transport.close`) closes the transport underneath them.
 
 ### BullMQ executor
 
-Redis-backed, distributed, backed by `BullMQHelper`. Job persistence, worker concurrency, prioritization, and delayed execution come from BullMQ itself. `removeOnComplete: true`, and `removeOnFail` keeps a failed job for `MailDefaults.FAILED_JOB_RETENTION` (7 days, at most 1000 jobs). Default enqueue options: `attempts: 3`, `backoff: { type: 'exponential', delay: { value: 1, unit: DurationUnits.SECOND } }`.
+Requires optional peers `bullmq` (`^6.4.0`) and `ioredis` (`^6.0.0`). `mode` is required and controls which side runs in this process:
 
-**Mode gates what the executor can do:**
+| `mode` (`BullMQExecutorModes`) | Queue created | Workers created | Can enqueue | Can process |
+|---|---|---|---|---|
+| `QUEUE_ONLY` | Yes | No (`setProcessor()` skips workers; calling `addWorker()` after `setProcessor()` still starts one) | Yes - without calling `setProcessor()` | No |
+| `WORKER_ONLY` | No | Yes | No (throws) | Yes |
+| `BOTH` | Yes | Yes | Yes (requires `setProcessor()` first) | Yes |
 
-| Mode | Queue created | Workers created | Can enqueue | Can process |
-|------|----------------|------------------|-------------|-------------|
-| `'queue-only'` | Yes | No (`setProcessor()` skips worker creation) | Yes -- **without** calling `setProcessor()` first | No |
-| `'worker-only'` | No | Yes | No (throws) | Yes |
-| `'both'` | Yes | Yes | Yes (requires `setProcessor()` first) | Yes |
-
-> [!IMPORTANT]
-> `'queue-only'` mode is the one exception to "call `setProcessor()` before you enqueue." In that mode, `enqueueVerificationEmail()` does not need a processor. A producer instance can enqueue jobs that a separate `worker-only` instance later processes.
-
-**The Redis connection is yours.** Pass a ready helper - single, sentinel or cluster - as `redis`. The queue and each worker duplicate its client, and the executor never closes it: close the helper when your application shuts down. On a cluster the queue is named `{mail-queue}` so its keys share one slot (a name that already starts with `{` is left alone).
+Pass a ready Redis helper (`RedisSingleHelper`, `RedisSentinelHelper`, or `RedisClusterHelper`) as `redis`. The queue and each worker duplicate its client, and **your application owns closing the Redis helper** on shutdown. On Redis Cluster, queue names that do not start with `{` are wrapped as `{<name>}` so keys share one hash slot.
 
 ```typescript
-import { RedisSentinelHelper } from '@venizia/ignis-helpers';
-import { BullMQExecutorModes, MailKeys, MailQueueExecutorTypes } from '@venizia/ignis/mail';
+import { BaseApplication } from '@venizia/ignis';
+import {
+  AppEnvs,
+  DurationUnits,
+  RedisDefaults,
+  RedisSentinelHelper,
+} from '@venizia/ignis-helpers';
+import {
+  BullMQExecutorModes,
+  type BullMQMailExecutorHelper,
+  MailKeys,
+  MailQueueExecutorTypes,
+} from '@venizia/ignis/mail';
 
-this.bind({ key: MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG }).toValue({
-  type: MailQueueExecutorTypes.BULLMQ,
-  options: {
-    redis: new RedisSentinelHelper({
+export abstract class Application extends BaseApplication {
+  private mailRedis?: RedisSentinelHelper;
+
+  override preConfigure(): void {
+    this.mailRedis = new RedisSentinelHelper({
       name: 'mail-redis',
-      sentinel: { masterName: 'mymaster', nodes: [{ host: 'sentinel-1', port: 26379 }] },
-      maxRetry: -1,
-    }),
-    // `prefix` is optional: it is the Redis key prefix of the queue and of every worker (BullMQ's `bull` when left out).
-    queue: { identifier: 'mail-queue', name: 'mail-queue' },
-    mode: BullMQExecutorModes.BOTH,
-  },
-});
+      password: AppEnvs.getRequired('APP_ENV_REDIS_PASSWORD'),
+      maxRetry: RedisDefaults.RETRY_FOREVER,
+      sentinel: {
+        masterName: AppEnvs.getRequired('APP_ENV_REDIS_SENTINEL_MASTER'),
+        nodes: [{ host: AppEnvs.getRequired('APP_ENV_REDIS_SENTINEL_HOST'), port: 26379 }],
+      },
+    });
+
+    this.bind({ key: MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG }).toValue({
+      type: MailQueueExecutorTypes.BULLMQ,
+      options: {
+        redis: this.mailRedis,
+        queue: { identifier: 'mail-queue', name: 'mail-queue' },
+        mode: BullMQExecutorModes.BOTH,
+      },
+    });
+  }
+
+  override postConfigure(): void {
+    const redis = this.mailRedis;
+
+    if (!redis) {
+      return;
+    }
+
+    // Registered in postConfigure so it runs after MailComponent's own post-stop hooks (FIFO).
+    this.registerPostStopHook({
+      identifier: 'mail.redis.disconnect',
+      hook: async () => {
+        await redis.disconnect();
+      },
+    });
+  }
+
+  // Call it from postConfigure() or later: the executor exists only after the components are registered.
+  async wireMailWorkers(opts: {
+    sendVerification: (email: string) => Promise<void>;
+  }): Promise<void> {
+    const executor = this.get<BullMQMailExecutorHelper>({
+      key: MailKeys.MAIL_QUEUE_EXECUTOR_INSTANCE,
+    });
+
+    await executor.setProcessor(
+      async (email) => {
+        await opts.sendVerification(email);
+        return {
+          success: true,
+          message: 'Verification email sent',
+          expiresIn: { value: 10, unit: DurationUnits.MINUTE },
+        };
+      },
+      {
+        numberOfWorkers: 2,
+        concurrencyPerWorker: 10,
+        lockDuration: { value: 60, unit: DurationUnits.SECOND },
+      },
+    );
+  }
+}
 ```
 
 > [!IMPORTANT]
-> Give the helper an unbounded `maxRetry` (`-1`) so it keeps reconnecting. The default is 5 attempts, which rides out a restart of a few seconds; a longer Sentinel failover or network drop would end the queue until the process restarts.
+> Set `maxRetry: RedisDefaults.RETRY_FOREVER` (`-1`) on the Redis helper backing BullMQ. The default (`5`) gives up during a longer failover or network drop, stopping job processing until the process restarts.
 
-**Dynamic worker management.** Get the bound instance and manage workers at runtime - no restart required:
-
-```typescript
-const executor = this.application.get<BullMQMailExecutorHelper>({
-  key: MailKeys.MAIL_QUEUE_EXECUTOR_INSTANCE,
-});
-
-executor.addWorker({ workerIdentifier: 'mail-queue-worker-extra', concurrency: 10, lockDuration: { value: 60, unit: DurationUnits.SECOND } });
-
-executor.getWorkerCount(); // e.g. 2
-executor.getMode();        // e.g. 'both'
-
-await executor.removeWorker(1); // remove by array index
-await executor.clearWorkers();  // close and remove every worker
-```
-
-`setProcessor()` on the BullMQ executor is `async` and takes an optional second argument for worker configuration. It clears all existing workers before creating new ones:
-
-```typescript
-await executor.setProcessor(
-  async (email: string) => {
-    // your processing logic
-    return { success: true, message: 'Sent', expiresIn: { value: 10, unit: DurationUnits.MINUTE } };
-  },
-  {
-    numberOfWorkers: 3,       // default: 1
-    concurrencyPerWorker: 10, // default: 5
-    lockDuration: { value: 60, unit: DurationUnits.SECOND }, // job lock duration, default: 30 seconds
-  },
-);
-```
+BullMQ jobs default to `attempts: 3`, exponential backoff starting at `1` second, `removeOnComplete: true`, and `removeOnFail: MailDefaults.FAILED_JOB_RETENTION` (7 days, max 1000 jobs; BullMQ evicts failed jobs on a best-effort basis only when another job fails, so failed jobs holding recipient emails can linger longer on quiet queues). `setProcessor()` on `BullMQMailExecutorHelper` is `async` and closes existing workers before starting new ones. Scale workers at runtime with `addWorker()`, `removeWorker(index)`, `clearWorkers()`, `getWorkerCount()`, and `getMode()`.
 
 ## Verification generators
 
-`MailComponent` binds three generators. All are **transient** - a fresh instance per resolution, since none is registered with `.setScope('singleton')`:
+`MailComponent` binds three transient generators:
 
-| Generator | Implements | Behavior |
-|-----------|-----------|----------|
-| `NumericCodeGenerator` | `IVerificationCodeGenerator` | A uniform random integer in `[0, 10^length)`, zero-padded |
-| `RandomTokenGenerator` | `IVerificationTokenGenerator` | `bytes` random bytes as a base64url string |
-| `DefaultVerificationDataGenerator` | `IVerificationDataGenerator` | Composes both generators into a full `IVerificationData` with separate expiries |
-
-`NumericCodeGenerator` draws from `crypto.getRandomValues` with rejection sampling, so no code is likelier than another, and pads with `padStart()`: code `42` at length `6` becomes `"000042"`.
-
-`RandomTokenGenerator` reads `crypto.getRandomValues` and encodes through `TokenUIDHelper`: 32 bytes produce a 43-character string, URL-safe, no padding. `bytes` must be an integer of at least `16`.
-
-`DefaultVerificationDataGenerator` composes the two generators via `@inject`.
-
-`DefaultVerificationDataGenerator.generateVerificationData()` returns:
-
-- A short numeric code (manual entry: SMS, email)
-- A long base64url token (URL-based verification links)
-- Separate expiries: the code expires after `codeExpiry`, the token after `tokenExpiry`
-- ISO 8601 generation timestamps, `codeAttempts: 0`, `lastCodeSentAt` set to now
-
-**End-to-end verification flow:**
+| Generator | Binding key | Output and bounds |
+|---|---|---|
+| `NumericCodeGenerator` | `MAIL_VERIFICATION_CODE_GENERATOR` | Uniform zero-padded numeric code (`length` `1` to `14`) |
+| `RandomTokenGenerator` | `MAIL_VERIFICATION_TOKEN_GENERATOR` | Cryptographic base64url token (`bytes` integer `>= 16`; 32 bytes -> 43 chars) |
+| `DefaultVerificationDataGenerator` | `MAIL_VERIFICATION_DATA_GENERATOR` | Composes both with separate expiries, ISO 8601 timestamps, `codeAttempts: 0`, and `lastCodeSentAt` |
 
 ```typescript
 import { BaseService, inject } from '@venizia/ignis';
-import { MailKeys, type IMailService, type IVerificationDataGenerator } from '@venizia/ignis/mail';
+import { AppEnvs, DurationUnits } from '@venizia/ignis-helpers';
+import {
+  type IMailService,
+  type IVerificationData,
+  type IVerificationDataGenerator,
+  MailKeys,
+} from '@venizia/ignis/mail';
 
-export class AuthService extends BaseService {
+export class VerificationService extends BaseService {
   constructor(
     @inject({ key: MailKeys.MAIL_SERVICE })
     private mailService: IMailService,
     @inject({ key: MailKeys.MAIL_VERIFICATION_DATA_GENERATOR })
     private verificationGenerator: IVerificationDataGenerator,
   ) {
-    super({ scope: AuthService.name });
+    super({ scope: VerificationService.name });
   }
 
-  async sendVerificationEmail(userEmail: string) {
-    const verificationData = this.verificationGenerator.generateVerificationData({
+  async sendVerification(opts: {
+    userEmail: string;
+    persistHashed: (data: IVerificationData) => Promise<void>;
+  }) {
+    const data = this.verificationGenerator.generateVerificationData({
       codeLength: 6,
       tokenLength: 32,
       codeExpiry: { value: 10, unit: DurationUnits.MINUTE },
       tokenExpiry: { value: 24, unit: DurationUnits.HOUR },
     });
 
-    // Persist verificationData to your own user/verification table here.
+    // Placeholder hook: this sample delegates storage; do not ship without hashing and persisting.
+    await opts.persistHashed(data);
 
-    const result = await this.mailService.send({
-      to: userEmail,
-      subject: 'Email Verification',
-      html: `
-        <h2>Verify Your Email</h2>
-        <p>Your verification code is: <strong>${verificationData.verificationCode}</strong></p>
-        <p>This code expires at: ${verificationData.codeExpiresAt}</p>
-        <p>Or click this link: https://example.com/verify?token=${verificationData.verificationToken}</p>
-      `,
+    const baseUrl = AppEnvs.getRequired('APP_ENV_APP_BASE_URL');
+    const verifyUrl = `${baseUrl}/verify?token=${encodeURIComponent(data.verificationToken)}`;
+
+    return this.mailService.send({
+      to: opts.userEmail,
+      subject: 'Verify your email',
+      html: `<p>Code: <strong>${data.verificationCode}</strong></p><p><a href="${verifyUrl}">Verify email</a></p>`,
+      text: `Code: ${data.verificationCode}\nLink: ${verifyUrl}`,
     });
-
-    return { result, verificationData };
   }
 }
 ```
 
+> [!WARNING]
+> Never store raw verification codes or tokens in the database. Store a cryptographic hash, compare submissions in constant time (`Hash.equals`), enforce a strict attempt limit on numeric codes, and read the user's current verification state from the database before issuing or redeeming a token.
+
 ## Logging and credentials
 
-`MailComponent.createAndBindInstances()` logs only `mailOptions.provider` and `queueExecutorConfig.type`, at `info` level. It never logs the full config objects, by design. That keeps SMTP passwords, OAuth2 secrets, API keys, and Redis passwords out of the log sink - at least through the component itself.
+`MailComponent` logs only `mailOptions.provider` and `queueExecutorConfig.type` at `info` level during startup. It never logs SMTP passwords, OAuth2 secrets, API keys, or Redis passwords.
+
+> [!WARNING] Executors log recipient email addresses
+> All three queue executors log recipient email addresses at `info` level (`BullMQMailExecutorHelper` also logs them at `error` level on worker failure), and `MailService.send()` plus the built-in transports log `to` at `debug` level. Filter or redact PII in your log sink if your policy forbids raw recipient addresses in logs.
 
 > [!WARNING]
-> That guarantee only covers what `MailComponent` logs internally. If your own wrapper component or bootstrap code logs the `TMailOptions` or `TMailQueueExecutorConfig` object directly, you reintroduce the leak yourself. This commonly happens while debugging a binding. Log individual safe fields (`provider`, `type`) instead of the whole object.
+> This guarantee covers only `MailComponent` itself. If your own bootstrap or debugging code logs `TMailOptions` or `TMailQueueExecutorConfig` directly, those credentials reach your log sink. Log only safe fields (`provider`, `type`).
 
 ## See also
 
-- [Setup & Configuration](./) -- quick reference, setup, configuration, and binding keys
-- [API Reference](./api) -- architecture, interfaces, and internals
-- [Error Reference](./errors) -- error codes and troubleshooting
+- [Overview](./) - quick start, transport selection, and component architecture
+- [API Reference](./api) - binding keys, options tables, interfaces, and helper methods
+- [Error Reference](./errors) - error codes and troubleshooting
