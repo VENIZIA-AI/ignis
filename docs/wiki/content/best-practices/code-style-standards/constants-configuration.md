@@ -1,222 +1,118 @@
 # Constants & Configuration
 
-Best practices for defining constants and managing configuration.
+What happens when a request sends `'archived'` to a field typed as `'active' | 'inactive'`? TypeScript erases union types at compile time, so without a runtime list your boundary check has nothing to validate against.
 
-## Constants Pattern
+## Const Classes Over Enums and Unions
 
-**Prefer static classes over enums** for better tree-shaking and extensibility.
+Represent every enumerable string set as a class extending `ConstClass` (`@venizia/ignis-helpers/common`), paired with `TConstValue<typeof X>`:
 
-### Basic Constants
-
-```typescript
-export class Authentication {
-  static readonly STRATEGY_BASIC = 'basic';
-  static readonly STRATEGY_JWT = 'jwt';
-  static readonly TYPE_BEARER = 'Bearer';
-}
-
-export class HealthCheckRESTPaths {
-  static readonly ROOT = '/';
-  static readonly PING = '/ping';
-}
-```
-
-### Typed Constants with Validation
-
-For constants that need type extraction and runtime validation, use this pattern:
+- `values()` returns a cached non-empty tuple of all string statics (inherited values first) and throws if none exist.
+- `isValid(value)` validates at runtime and narrows `value` to `TConstValue<typeof X>`.
+- New const classes use `UPPER_CASE` values matching their keys (`ACTIVE = 'ACTIVE'`). Existing framework classes keep their stored values.
 
 ```typescript
-import { ConstClass, TConstValue } from '@venizia/ignis-helpers';
-
-// 1. Extend ConstClass: it adds values() and isValid(value)
-export class DocumentUITypes extends ConstClass {
-  // 2. Define static readonly values
-  static readonly SWAGGER = 'swagger';
-  static readonly SCALAR = 'scalar';
-}
-
-// 3. Extract union type from class values
-export type TDocumentUIType = TConstValue<typeof DocumentUITypes>;
-// Result: 'swagger' | 'scalar'
-```
-
-### Full Example with Usage
-
-```typescript
-import { ConstClass, TConstValue } from '@venizia/ignis-helpers';
+import { ConstClass, HTTP, type TConstValue } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 
 export class UserStatuses extends ConstClass {
-  static readonly ACTIVE = 'active';
-  static readonly INACTIVE = 'inactive';
-  static readonly PENDING = 'pending';
-  static readonly BANNED = 'banned';
+  static readonly ACTIVE = 'ACTIVE';
+  static readonly INACTIVE = 'INACTIVE';
+  static readonly PENDING = 'PENDING';
 }
 
-UserStatuses.values(); // ['active', 'inactive', 'pending', 'banned']
-UserStatuses.isValid('active'); // true, and narrows the argument to TUserStatus
-
-// Type-safe union type
 export type TUserStatus = TConstValue<typeof UserStatuses>;
-// Result: 'active' | 'inactive' | 'pending' | 'banned'
 
-// Usage in interfaces
-interface IUser {
-  id: string;
-  status: TUserStatus; // Type-safe!
-}
+export class UserStatusValidator {
+  static assertValid(opts: { status: string }): TUserStatus {
+    const { status } = opts;
 
-// Usage with validation
-const updateUserStatus = (opts: { userId: string; status: string }) => {
-  const { status } = opts;
+    if (!UserStatuses.isValid(status)) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+        message: `[UserStatusValidator][assertValid] Invalid status: ${status} | Valid: ${UserStatuses.values().join(', ')}`,
+      });
+    }
 
-  if (!UserStatuses.isValid(status)) {
-    throw getError({
-      statusCode: HTTP.ResultCodes.RS_4.BadRequest,
-      message: `Invalid status: ${status}. Valid: ${UserStatuses.values().join(', ')}`,
-    });
+    return status;
   }
-  // status is validated at runtime
-};
-```
-
-## Enum vs Static Class Comparison
-
-| Aspect | Static Class | TypeScript Enum |
-|--------|--------------|-----------------|
-| Tree-shaking | Full support | Partial (IIFE blocks it) |
-| Bundle size | Minimal | Larger (IIFE wrapper) |
-| Runtime validation | `isValid()` and `values()` from `ConstClass` | O(n) with `Object.values()` |
-| Type extraction | `TConstValue<typeof X>` → values | `keyof typeof X` → keys (not values!) |
-| Add methods | Yes | Not possible |
-| Compiled output | Clean class | IIFE wrapper |
-
-**Compiled JavaScript:**
-
-```typescript
-// Enum compiles to IIFE (not tree-shakable)
-var UserStatus;
-(function (UserStatus) {
-  UserStatus["ACTIVE"] = "active";
-})(UserStatus || (UserStatus = {}));
-
-// Static class compiles cleanly
-class UserStatuses { }
-UserStatuses.ACTIVE = 'active';
-```
-
-**Type Extraction Difference:**
-
-```typescript
-// Enum - extracts KEYS
-type T = keyof typeof UserStatus; // 'ACTIVE' | 'INACTIVE'
-
-// Static Class - extracts VALUES
-type T = TConstValue<typeof UserStatuses>; // 'active' | 'inactive'
-```
-
-**When to use `const enum`:** Only for numeric flags with no iteration needed (values are inlined, zero runtime). But doesn't work with `--isolatedModules`.
-
-**Verdict:** Use Static Class for 90% of cases - better tree-shaking, easy validation, type-safe values, extensible with methods.
-
-## Configuration Patterns
-
-### Default Options
-
-Every configurable class should define `DEFAULT_OPTIONS`:
-
-```typescript
-const DEFAULT_OPTIONS: IHealthCheckOptions = {
-  restOptions: { path: '/health' },
-};
-
-const DEFAULT_SERVER_OPTIONS: Partial<IServerOptions> = {
-  identifier: 'SOCKET_IO_SERVER',
-  path: '/io',
-  cors: {
-    origin: '*',
-    methods: ['GET', 'POST'],
-  },
-};
-```
-
-### Option Merging
-
-```typescript
-// In component constructor or binding
-const extraServerOptions =
-  this.application.get<Partial<IServerOptions>>({
-    key: SocketIOBindingKeys.SERVER_OPTIONS,
-    isOptional: true,
-  }) ?? {};
-
-this.serverOptions = Object.assign({}, DEFAULT_SERVER_OPTIONS, extraServerOptions);
-```
-
-### Constructor Validation
-
-Validate required options in the constructor:
-
-```typescript
-constructor(options: IJWSTokenServiceOptions) {
-  super({ scope: JWSTokenService.name });
-
-  if (!options.jwtSecret) {
-    throw getError({
-      statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-      message: '[JWSTokenService] Invalid jwtSecret',
-    });
-  }
-
-  if (!options.getTokenExpiresFn) {
-    throw getError({
-      statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-      message: '[JWSTokenService] Invalid getTokenExpiresFn',
-    });
-  }
-
-  this.options = options;
 }
 ```
 
-## Environment Variables Management
+Never use TypeScript `enum` or `const enum`. Standard enums emit non-tree-shakable IIFEs and make `keyof typeof` return keys instead of values; a `const enum` from another package cannot be read under `isolatedModules`, which the presets turn on. `@venizia/const-class-values` warns on exported raw string-literal unions. Numeric or module namespace objects (like `HTTP`) do not extend `ConstClass`.
 
-Avoid using `process.env` directly in your business logic. Instead, use the `AppEnvs`
-helper and define your keys as constants.
+## Configuration Options
 
-Two constraints it enforces:
+Define `DEFAULT_OPTIONS`, merge overrides with `Object.assign({}, DEFAULT_OPTIONS, opts)`, and validate required keys inside a constructor taking `opts`:
 
-- Only variables whose name starts with the prefix (`APP_ENV` by default, override with
-  `APPLICATION_ENV_PREFIX`) are visible. Anything else reads back as `undefined`.
-- Values are raw strings. A non-string type parameter is an assertion, not a conversion - pass
-  `transform` to actually convert.
-
-**Define Keys (`src/common/environments.ts`):**
 ```typescript
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+
+interface ITokenServiceOptions {
+  jwtSecret: string;
+  issuer?: string;
+}
+
+const DEFAULT_OPTIONS: Partial<ITokenServiceOptions> = {
+  issuer: 'ignis-app',
+};
+
+export class TokenService extends BaseHelper {
+  readonly options: ITokenServiceOptions;
+
+  constructor(opts: ITokenServiceOptions) {
+    super({ scope: TokenService.name });
+
+    const merged = Object.assign({}, DEFAULT_OPTIONS, opts);
+
+    if (!merged.jwtSecret) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message: '[TokenService] Missing jwtSecret | Provide a non-empty signing secret',
+      });
+    }
+
+    this.options = merged;
+  }
+}
+```
+
+Express measured quantities in public options as `{ value, unit }` with `IDuration`/`DurationUnits` or `ISize`/`SizeUnits` (`@venizia/ignis-helpers/common`), never bare numbers like `timeoutMs` or `maxBytes` (`@venizia/no-unit-suffixed-quantity`).
+
+## Environment Variables (`AppEnvs`)
+
+Read `APP_ENV_*` variables through `AppEnvs` (`@venizia/ignis-helpers`) using key constants, never `process.env` directly:
+
+```typescript
+import { AppEnvs } from '@venizia/ignis-helpers';
+import { Parser } from '@venizia/ignis-helpers/core';
+
 export class EnvironmentKeys {
   static readonly APP_ENV_STRIPE_KEY = 'APP_ENV_STRIPE_KEY';
   static readonly APP_ENV_MAX_RETRIES = 'APP_ENV_MAX_RETRIES';
 }
-```
 
-**Usage:**
-```typescript
-import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-import { EnvironmentKeys } from '#src/common/environments';
+const stripeKey = AppEnvs.getRequired(EnvironmentKeys.APP_ENV_STRIPE_KEY);
 
-// Correct usage
-const stripeKey = AppEnvs.get(EnvironmentKeys.APP_ENV_STRIPE_KEY);
-
-// Numbers need an explicit transform - the stored value is a string. A value that is not a number throws.
-const retries = AppEnvs.get(EnvironmentKeys.APP_ENV_MAX_RETRIES, {
-  transform: raw => Parser.toNumber({ input: raw }),
+const maxRetries = AppEnvs.get(EnvironmentKeys.APP_ENV_MAX_RETRIES, {
+  transform: (raw) => {
+    return Parser.toNumber({ input: raw });
+  },
   defaultValue: 3,
 });
 ```
 
-`defaultValue` applies when a variable is unset or blank (`KEY=` or only spaces); `??` does not, so `AppEnvs.get(key) ?? 'x'` gives `''` for a blank value. Without a `defaultValue`, `get` returns `''` unchanged, and `'0'` and `'false'` are values, not blank. The `@venizia/prefer-framework-api` lint rule reports `??` fallbacks and number conversions around a read.
+Key `AppEnvs` behaviors:
+
+- **Prefix filter:** Only keys starting with `APP_ENV` (`APPLICATION_ENV_PREFIX` overrides) are loaded at startup; other keys read back as `undefined`.
+- **Blank vs. unset:** With `defaultValue`, unset or blank (`KEY=` or spaces) returns `defaultValue` and skips `transform`. Without `defaultValue`, `get` returns `''` unchanged. `'0'` and `'false'` are values, not blank.
+- **Required reads:** `AppEnvs.getRequired(key)` throws on unset, blank, or `null`/`undefined` transform output, and takes no `defaultValue`.
+- **Raw strings only:** Pass `transform` (such as `Parser.toNumber` or `Parser.toBoolean`) to convert and reject bad text.
+
+`@venizia/prefer-framework-api` flags `process.env.APP_ENV_*`, `AppEnvs.get(key) ?? 'literal'`, `=== 'true'`/`'false'` comparisons, and outer `Number(...)` or `parseInt(...)` wrappers around `AppEnvs.get`.
 
 ## See Also
 
-- [Naming Conventions](./naming-conventions) - Constant naming
-- [Type Safety](./type-safety) - Type extraction patterns
-- [Configuration Reference](../../references/configuration/) - Environment variables
+- [Naming Conventions](./naming-conventions) - Identifier and file naming
+- [Type Safety](./type-safety) - Derived types and generics
+- [Configuration Reference](../../references/configuration/) - Environment reference

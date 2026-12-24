@@ -1,280 +1,136 @@
 # Control Flow & Organization
 
-Guidelines for control flow, logging, error handling, and code organization.
+Why does a missing brace or an empty `catch` block create the hardest bugs to trace in production? Like guardrails on a mountain road, strict braces, exhaustive switches, and loud errors force failures to surface right where they happen.
 
-## Control Flow Patterns
+## Braces, Switches, and Loops
 
-### Mandatory Braces
-
-**Always use braces for `if`, `for`, `while`, and `do-while` statements**, even for single-line bodies. Never use inline statements.
-
-```typescript
-// ✅ GOOD - Always use braces
-if (condition) {
-  doSomething();
-}
-
-for (const item of items) {
-  process(item);
-}
-
-while (running) {
-  tick();
-}
-
-do {
-  attempt();
-} while (retrying);
-
-// ❌ BAD - Never inline without braces
-if (condition) doSomething();
-for (const item of items) process(item);
-while (running) tick();
-```
-
-**Why braces are mandatory:**
-- Prevents bugs when adding statements later
-- Clearer code structure at a glance
-- Consistent formatting across codebase
-
-### Switch Statement Requirements
-
-**All switch statements must:**
-1. Use braces `{}` for each case block
-2. Include a `default` case (even if it throws)
+- **Mandatory braces (`curly`):** Always use `{}` on `if`, `for`, `while`, and `do-while`.
+- **Switch statements:** Wrap every `case` in `{}` (`unicorn/switch-case-braces`) and include a `default` branch (`default-case`, exempt in tests).
+- **Named loop heads (`@venizia/no-call-in-loop-head`):** Assign calls to a `const` before `for...of` or `for...in` (`const entries = Object.entries(map); for (const [key, value] of entries)`).
+- **Flat nesting (`max-depth: 3`):** Return early or extract a helper before a fourth nested block.
 
 ```typescript
-// ✅ GOOD - Braces and default case
-switch (status) {
-  case 'active': {
-    activateUser();
-    break;
+import { ConstClass, HTTP, type TConstValue } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+
+class AccountStatuses extends ConstClass {
+  static readonly ACTIVE = 'ACTIVE';
+  static readonly SUSPENDED = 'SUSPENDED';
+}
+
+type TAccountStatus = TConstValue<typeof AccountStatuses>;
+
+const describeStatus = (opts: { status: TAccountStatus }): string => {
+  const { status } = opts;
+
+  switch (status) {
+    case AccountStatuses.ACTIVE: {
+      return 'enabled';
+    }
+    case AccountStatuses.SUSPENDED: {
+      return 'disabled';
+    }
+    default: {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+        message: `[describeStatus] Unknown status: ${status} | Use AccountStatuses`,
+      });
+    }
   }
-  case 'inactive': {
-    deactivateUser();
-    break;
+};
+```
+
+## Logging
+
+Classes extending `BaseHelper` (services, controllers, repositories, helpers) inherit `this.logger`. Scope each call with `this.logger.for('methodName')` instead of typing `[methodName]` inside the message.
+
+Outside `BaseHelper`, call `LoggerFactory.getLogger(['Scope'])` and type the field as `ILogger` (`@venizia/ignis-helpers/core`) - never a concrete provider class or `console` (`no-console`).
+
+```typescript
+import { BaseService } from '@venizia/ignis';
+
+export class StorageBindingService extends BaseService {
+  constructor() {
+    super({ scope: StorageBindingService.name });
   }
-  case 'pending': {
-    notifyAdmin();
-    break;
+
+  async syncRemote(opts: { key: string }): Promise<void> {
+    const { key } = opts;
+    this.logger.for('syncRemote').info('Starting sync | key: %s', key);
+
+    try {
+      await Promise.resolve();
+    } catch (error) {
+      this.logger.for('syncRemote').error('Sync failed | key: %s | error: %s', key, error);
+      throw error;
+    }
   }
-  default: {
-    throw getError({
-      statusCode: HTTP.ResultCodes.RS_4.BadRequest,
-      message: `Unknown status: ${status}`,
-    });
-  }
-}
-
-// ❌ BAD - Missing braces and default case
-switch (status) {
-  case 'active':
-    activateUser();
-    break;
-  case 'inactive':
-    deactivateUser();
-    break;
-  // Missing default case!
 }
 ```
 
-**Why these rules:**
-- Braces prevent variable scoping issues between cases
-- Default case ensures all values are handled
-- Throwing in default catches unexpected values early
+Use `%s` for strings and `Error` instances, `%o` or `%j` for plain objects (never string concatenation). `ILogger` has five levels: `emerg`, `error`, `warn`, `info`, and `debug`.
 
-## Logging Patterns
+> [!WARNING]
+> Always log `Error` instances with `%s`, never `%j` - `message` and `stack` are non-enumerable, so `%j` drops them. Objects passed to `%s` inspect up to `APP_ENV_LOGGER_INSPECT_DEPTH` levels deep (default `5`; invalid or negative values fall back to `5`).
+>
+> Secret-looking keys, bearer tokens, and URL credentials are redacted to `[REDACTED]` automatically. `APP_ENV_LOGGER_DO_REDACT=false` disables key masking and credential/URL scrubbing (only cycle breaking and string length capping remain active) - never set it in production.
 
-### Method Context Prefix
+Never swallow an error in `catch` (`@venizia/no-silent-catch`). See [Async Style](./async-style).
 
-Always include class and method context in log messages:
+## Standardized Errors
 
-```typescript
-// Format: [ClassName][methodName] Message with %s placeholders
-this.logger.info('[binding] Asset storage bound | Key: %s | Type: %s', key, storageType);
-this.logger.debug('[authenticate] Token validated | User: %s', userId);
-this.logger.warn('[register] Skipping duplicate registration | Type: %s', opts.type);
-this.logger.error('[generate] Token generation failed | Error: %s', error.message);
-```
+Throw with `getError({ ... })` or `ApplicationError.throw({ ... })` (`@venizia/ignis-helpers/core`) and `HTTP.ResultCodes.*` (`@venizia/ignis-helpers/common`). Never use `new Error(...)` (`@venizia/no-new-error`), `new ApplicationError(...)`, or raw status numbers (`@venizia/prefer-framework-api`).
 
-### Structured Data
-
-Use format specifiers for structured logging:
+- **Internal failures:** Format messages as `[Scope][method] what happened | what to do`.
+- **Client-facing failures:** Reference a catalogued `TErrorDefinition` with a five-segment code (`<app>.<module>.<entity>.<action>.<reason>`), never inline codes.
 
 ```typescript
-// %s - string, %d - number, %j - JSON object
-this.logger.info('[create] User created | ID: %s | Status: %s', user.id, user.status);
-this.logger.debug('[config] Server options: %j', this.serverOptions);
-```
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 
-> [!NOTE]
-> `%j` on an `Error` instance drops `message` and `stack` - they are non-enumerable, so `JSON.stringify` never sees them. Use `%s` for errors, `%j`/`%o` for plain data objects. An object passed to `%s` is inspected up to `APP_ENV_LOGGER_INSPECT_DEPTH` levels deep (default `5`) instead of Node's hard-coded `depth: 0`, so nested fields print instead of collapsing to `[Object]`. See [Logger Helper](/extensions/helpers/logger/) for details.
+const assertConfigured = (opts: { apiKey?: string }): void => {
+  const { apiKey } = opts;
 
-### Log Levels
-
-Exactly five levels exist, each a direct method on `ILogger`:
-
-| Level | Use For |
-|-------|---------|
-| `emerg` | The process cannot continue |
-| `error` | Exceptions that need attention |
-| `warn` | Recoverable issues, deprecations |
-| `info` | Important business events |
-| `debug` | Detailed debugging information |
-
-> [!NOTE]
-> Secret-looking keys (token, password, apiKey, ...) are redacted to `[REDACTED]` before a line
-> reaches any transport. `APP_ENV_LOGGER_DO_REDACT=false` disables it - local debugging only.
-
-### Never Swallow a Catch
-
-An empty or comment-only `catch` is banned. Log, then rethrow or return a defined fallback.
-
-```typescript
-// ✅ GOOD
-try {
-  await syncRemote();
-} catch (error) {
-  this.logger.error('[syncRemote] Sync failed | Error: %s', error);
-  throw error;
-}
-
-// ❌ BAD - the failure disappears
-try {
-  await syncRemote();
-} catch {
-  // ignore
-}
-```
-
-## Standardized Error Handling
-
-Use the `getError` helper and `HTTP` constants to throw consistent, formatted exceptions.
-**Never `new Error`.** Across package boundaries test identity with `ApplicationError.isApplicationError()`, never
-`instanceof` - the class has more than one identity in a monorepo.
-
-The normalized message is always one shape: `{ text, code, args }`, read from `error.normalized`.
-
-### Basic Error
-
-```typescript
-import { getError, HTTP } from '@venizia/ignis-helpers';
-
-if (!record) {
-  throw getError({
-    statusCode: HTTP.ResultCodes.RS_4.NotFound,
-    message: 'Record not found',
-    details: { id: requestedId },
-  });
-}
-```
-
-### Error with Context
-
-Include class/method context in error messages:
-
-```typescript
-// Format: [ClassName][methodName] Descriptive message
-throw getError({
-  statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-  message: '[JWSTokenService][generate] Failed to generate token',
-});
-
-throw getError({
-  statusCode: HTTP.ResultCodes.RS_4.Unauthorized,
-  message: '[AuthMiddleware][authenticate] Missing authorization header',
-});
-```
-
-### Validation Errors
-
-```typescript
-constructor(options: IServiceOptions) {
-  if (!options.apiKey) {
+  if (!apiKey) {
     throw getError({
       statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-      message: '[PaymentService] Missing required apiKey configuration',
+      message: '[PaymentService][init] Missing apiKey | Set APP_ENV_PAYMENT_API_KEY',
     });
   }
-}
+};
+
+const readMessage = (opts: { error: unknown }): string | undefined => {
+  const { error } = opts;
+
+  return ApplicationError.isApplicationError(error) ? error.normalized.text : undefined;
+};
 ```
 
-### HTTP Status Code Quick Reference
+> [!NOTE]
+> Check error identity with `ApplicationError.isApplicationError(error)`, never `instanceof ApplicationError` (`@venizia/prefer-framework-api` enforces this). Two ESM/CJS copies in a monorepo produce separate class identities, breaking `instanceof`. Read the normalized `{ text, code, args }` payload from `error.normalized`.
 
-| Category | Constant | Use Case |
-|----------|----------|----------|
-| Success | `HTTP.ResultCodes.RS_2.Ok` | Successful response |
-| Created | `HTTP.ResultCodes.RS_2.Created` | Resource created |
-| Bad Request | `HTTP.ResultCodes.RS_4.BadRequest` | Invalid input |
-| Unauthorized | `HTTP.ResultCodes.RS_4.Unauthorized` | Missing/invalid auth |
-| Forbidden | `HTTP.ResultCodes.RS_4.Forbidden` | Insufficient permissions |
-| Not Found | `HTTP.ResultCodes.RS_4.NotFound` | Resource not found |
-| Internal Error | `HTTP.ResultCodes.RS_5.InternalServerError` | Server errors |
+## Import Order
 
-## Code Organization
-
-### Section Separator Comments
-
-Use visual separators for major code sections in long files:
+`bun fmt` sorts imports (`[fmt.sortImports]` in the starter `fmt.toml`), so never order them by hand. There is no blank line between the groups, except after `react`:
 
 ```typescript
-// ---------------------------------------------------------------------------
-// Type Definitions
-// ---------------------------------------------------------------------------
-
-type TMyType = { /* ... */ };
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-const DEFAULT_OPTIONS = { /* ... */ };
-
-// ---------------------------------------------------------------------------
-// Main Implementation
-// ---------------------------------------------------------------------------
-
-export class MyClass {
-  // ...
-}
-```
-
-**Guidelines:**
-- Use for files > 200 lines with distinct sections
-- Use 75-character wide separator lines
-- Descriptive section names (2-4 words)
-
-### Import Organization Order
-
-Organize imports in this order:
-
-```typescript
-// 1. Node built-ins (with 'node:' prefix)
+import { UserService } from '#src/services';
+import { z } from '@hono/zod-openapi';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import { Hono } from 'hono';
 import fs from 'node:fs';
 import path from 'node:path';
-
-// 2. Third-party packages (alphabetical)
-import { z } from '@hono/zod-openapi';
-import { Hono } from 'hono';
-
-// 3. Internal absolute imports (by domain/package)
-import { getError } from '@venizia/ignis-helpers';
-import { AbstractEntity } from '#src/base/models';
-import { UserService } from '#src/services';
-
-// 4. Relative imports (same feature) - LAST
-import { AbstractRepository } from './base';
 import { QueryBuilder } from '../query';
+import { AbstractRepository } from './base';
 ```
 
-**Rules:**
-- Blank line between each group
-- Alphabetical within each group
-- `node:` prefix for Node.js built-ins
-- Relative imports only for same feature/module
+The order is `react`, then the project's own `#src/...` paths, then packages and Node built-ins (`node:` prefix required), then relative files.
+
+Do not add decorative section separator banners (`// ---- Constants ----`) - split files that grow hard to scan instead.
 
 ## See Also
 
-- [Error Handling](../error-handling) - Comprehensive error patterns
-- [Logging Reference](../../extensions/helpers/logger/) - Logger API
-- [Function Patterns](./function-patterns) - Method organization
+- [Error Handling](../error-handling) - Catalogued errors and error middleware
+- [Async Style](./async-style) - Silent catch and promise rules
+- [Logger Helper](../../extensions/helpers/logger/) - Providers and transports

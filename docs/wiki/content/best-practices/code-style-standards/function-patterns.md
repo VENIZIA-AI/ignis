@@ -1,209 +1,101 @@
 # Function Patterns
 
-Consistent function patterns improve code readability and maintainability.
+Why does IGNIS pass `{ name }` even to a function with a single argument? Think of labeled shipping boxes: a positional argument looks shorter while there is only one value, but the moment a second option arrives, every call site breaks.
 
-## Module Exports
+## Exports and Function Shape
 
-### Prefer Named Exports
+Use named exports everywhere; reserve `export default` for config files (such as `oxlint.config.ts`) or lazy UI components.
 
-Avoid `export default` except for configuration files (e.g., `.configs/linters/oxlint.config.ts`) or lazy-loaded components. Use named exports for all classes, functions, and constants.
-
-**Why?**
-- **Refactoring:** Renaming a symbol automatically updates imports across the monorepo
-- **Consistency:** Enforces consistent naming across all files importing the module
+Exported functions live as static methods on a role class (`Parser.toNumber`, `URLPolicy.assertSafeURL`), never as standalone exported arrows or `function` declarations (only existing framework exports like `getError` are exempt). Local unexported helpers are arrow functions with block bodies and explicit `return` (`func-style` bans `function` declarations outside tests; `@venizia/arrow-body-style` bans implicit returns).
 
 ```typescript
-// ✅ GOOD
-export class UserController { }
-export const createUser = () => { };
-export const DEFAULT_OPTIONS = { };
+export class SlugFormatter {
+  static toPath(opts: { slug: string }): string {
+    const { slug } = opts;
 
-// ❌ BAD
-export default class UserController { }
-export function createUser() { }   // arrow functions only, never `function`
-```
-
-## The Options Object Pattern
-
-Every function and constructor takes a single object parameter named `opts`. This is not a
-preference and it has no argument-count threshold.
-
-**Why?**
-- **Extensibility:** You can add new properties without breaking existing calls
-- **Readability:** Named keys act as documentation at the call site
-
-```typescript
-// ✅ GOOD
-class UserService {
-  createUser(opts: { name: string; email: string; role?: string }) {
-    // ...
+    return `/${slug.trim().toLowerCase()}`;
   }
 }
-// Usage: service.createUser({ name: 'John', email: 'john@example.com' });
 
-// ❌ BAD
-class UserService {
-  createUser(name: string, email: string, role?: string) {
-    // ...
+// Local helper: block-body arrow with explicit return
+const normalizeTag = (opts: { tag: string }): string => {
+  const { tag } = opts;
+
+  return tag.trim().toLowerCase();
+};
+```
+
+## The `opts` Object Rule
+
+Every function, public method, and non-injected constructor takes a single object parameter named `opts`, destructured on line 1 - even for one parameter, and including dispatch calls (`invoke({ command, args })`). Group related options into one nested object (`{ limit: { default: 20, max: 100 } }`, not `{ defaultLimit, maxLimit }`).
+
+```typescript
+export class UserService {
+  createUser(opts: { name: string; email: string; role?: string }): { name: string; email: string } {
+    const { name, email } = opts;
+
+    return { name, email };
+  }
+
+  isValidEmail(opts: { email: string }): boolean {
+    const { email } = opts;
+
+    return email.includes('@');
   }
 }
-// Usage: service.createUser('John', 'john@example.com');
 ```
 
-### One parameter is not an exception
+**One exception - type guards:** TypeScript type predicates (`value is T`) can only narrow a direct parameter, never a property of `opts`. Keep the candidate positional on guards (`ConstClass.isValid(value)`, `ApplicationError.isApplicationError(error)`, `Parser.isRecord(value)`). Plain boolean checks still take `opts`. `@venizia/max-params-own` also caps positional parameters at 5 on authored functions (library callbacks and `@inject` constructors are exempt).
 
-A single positional parameter is the tempting case. Take the object anyway.
+## Verb Prefixes
 
-```typescript
-// ✅ GOOD
-isValidName(opts: { name: string }): boolean;
+Open static and helper method names with a verb stating what the call does:
 
-// ❌ BAD
-isValidName(name: string): boolean;
-```
+| Prefix | Purpose | Example |
+| --- | --- | --- |
+| `generate*` | Create column or schema definitions | `PostgresIdEnricher.generateColumnDefs()` |
+| `build*` | Construct structured values or classes | `CRUDControllerFactory.build()`, `BindingKey.build()` |
+| `to*` | Convert input types | `Parser.toCamelCase()`, `Parser.toNumber()` |
+| `is*` | Boolean check or type guard | `ApplicationError.isApplicationError()`, `Execution.isPromiseLike()` |
+| `has*` | Existence or ownership check | `hasBucket()` |
+| `assert*` | Validate and throw on failure | `URLPolicy.assertSafeURL()`, `URLBuilder.assertBase()` |
+| `extract*` | Pull a component from a composite value | `extractTimestamp()`, `extractWorkerId()` |
+| `enrich*` | Add derived columns or fields | `PostgresUserAuditEnricher.enrich()` |
+| `resolve*` | Resolve flexible inputs to one value | `Resolver.resolveValue()`, `ClassResolver.resolveClass()` |
 
-One positional parameter reads fine until the second one arrives. By then the method is published,
-and the cost moves from the one person writing it to every caller. `IStorageHelper` kept three
-methods positional on that reasoning. Converting them later touched 72 call sites in this repository.
+Use `is*` when callers branch on `true`/`false`. Use `assert*` when every caller would throw on failure, keeping one error code in one place.
 
-Mixing both shapes inside one interface is its own defect. A reader cannot tell which shape a method
-takes without opening it.
+## Class Scope and Timing
 
-## Function Naming Conventions
-
-Use consistent prefixes based on function purpose:
-
-| Prefix | Purpose | Examples |
-|--------|---------|----------|
-| `generate*` | Create column definitions / schemas | `PostgresIdEnricher.generateColumnDefs()`, `PostgresTzEnricher.generateColumnDefs()` |
-| `build*` | Construct complex objects | `buildValueCondition()`, `buildJSONOrderBy()` |
-| `to*` | Convert/transform data | `Parser.toCamelCase()`, `Parser.toBoolean()` |
-| `is*` | Boolean validation/check | `ApplicationError.isApplicationError()`, `Parser.isRecord()`, `Execution.isPromiseLike()` |
-| `has*` | Boolean ownership check | `hasBucket()`, `hasPermission()` |
-| `assert*` | Throws when the condition fails, returns nothing | `assertBucketExists()`, `assertOwner()` |
-| `extract*` | Pull out specific parts | `extractTimestamp()`, `extractWorkerId()`, `extractSequence()` |
-| `enrich*` | Enhance with additional data | `PostgresUserAuditEnricher.enrich()`, `enrichWithMetadata()` |
-| `get*` | Retrieve/fetch data | `getSchema()`, `getConnector()`, `getError()` |
-| `resolve*` | Determine/compute value | `Resolver.resolveValue()`, `ClassResolver.resolveClass()` |
-
-### `is*` versus `assert*`
-
-They answer the same question and differ in what happens next. `is*` returns a boolean and leaves the
-decision to the caller. `assert*` throws and returns `void`, so the code after it can rely on the
-condition without a branch.
-
-Reach for `assert*` when every caller would throw on `false` anyway - the branch is then noise, and
-each caller writing its own error message is how one condition ends up with four different codes.
-
-**Examples:**
+Pass `super({ scope: ClassName.name })` on `BaseHelper`, `BaseService`, and `BaseRESTController` subclasses. Time slow operations with `Timing.measure` (`@venizia/ignis-helpers/core`):
 
 ```typescript
-// Generators - create schema definitions
-const idCols = PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } });
-const tzCols = PostgresTzEnricher.generateColumnDefs();
+import { BaseService } from '@venizia/ignis';
+import { Timing } from '@venizia/ignis-helpers/core';
 
-// Builders - construct complex query objects
-const condition = buildValueCondition(column, value);
-const orderBy = buildJSONOrderBy(schema, path, direction);
-
-// Converters - transform data types
-const camelCase = Parser.toCamelCase({ input: 'snake_case' });
-const bool = Parser.toBoolean({ input: 'true' });
-
-// Validators - boolean checks
-if (ApplicationError.isApplicationError(error)) { /* ... */ }
-if (Parser.isRecord(value)) { /* ... */ }
-if (Execution.isPromiseLike(result)) { /* ... */ }
-
-// Extractors - pull specific data
-const timestamp = extractTimestamp(snowflakeId);
-const workerId = extractWorkerId(snowflakeId);
-```
-
-## Scope Naming
-
-Every class extending a base class should set its scope using `ClassName.name`:
-
-```typescript
-export class PaymentService extends BaseService {
+export class SyncService extends BaseService {
   constructor() {
-    super({ scope: PaymentService.name });
+    super({ scope: SyncService.name });
   }
-}
 
-export class UserController extends BaseRESTController {
-  constructor() {
-    super({ scope: UserController.name, path: '/users' });
-  }
-}
-```
-
-## Performance Logging Pattern
-
-Use `performance.now()` for timing critical operations with method-scoped logging:
-
-```typescript
-async syncData() {
-  const t = performance.now();
-  this.logger.for('syncData').info('START | Syncing data...');
-
-  // ... operation to measure ...
-
-  this.logger.for('syncData').info('DONE | Took: %s (ms)', performance.now() - t);
-}
-```
-
-**With the helper utility:**
-
-```typescript
-import { Timing } from '@venizia/ignis-helpers';
-
-await Timing.measure({
-  logger: this.logger,
-  level: 'info',              // default: 'debug'
-  scope: 'DataSync',
-  description: 'Sync user records',
-  task: async () => {
-    await syncAllUsers();
-  },
-});
-// Logs: [DataSync] DONE | Sync user records | Took: 1234.56 (ms)
-```
-
-**Method-scoped logging pattern:**
-
-Any class extending `BaseHelper` (services, controllers, repositories, helpers) already has
-`this.logger`. Acquire one standalone with `LoggerFactory.getLogger([scope])` and always annotate
-`ILogger` - never a concrete provider class.
-
-```typescript
-import { LoggerFactory, ILogger } from '@venizia/ignis-helpers';
-
-class UserService {
-  private logger: ILogger = LoggerFactory.getLogger(['UserService']);
-
-  async createUser(data: TCreateUserRequest) {
-    // .for() returns a method-scoped child logger
-    this.logger.for('createUser').info('Creating user');
-    // Output: [UserService-createUser] Creating user
-
-    try {
-      const { data: user } = await this.userRepository.create({ data });
-      this.logger.for('createUser').info('User created: %s', user.id);
-      return user;
-    } catch (error) {
-      // %s, not %j - `message` and `stack` are non-enumerable, so %j drops them
-      this.logger.for('createUser').error('Failed: %s', error);
-      throw error;
-    }
+  async syncAll(): Promise<void> {
+    await Timing.measure({
+      logger: this.logger,
+      level: 'info',
+      scope: SyncService.name,
+      description: 'Sync records',
+      task: async () => {
+        await Promise.resolve();
+      },
+    });
   }
 }
 ```
 
-Levels are exactly five, each a direct method: `debug`, `info`, `warn`, `error`, `emerg`.
+Always pass `logger: this.logger` to `Timing.measure`: when omitted, `logger` defaults to `console` (`level` defaults to `'debug'`, `description` defaults to `'Executing'`). For method-scoped logging (`this.logger.for('method')`) and redaction rules, see [Control Flow & Organization](./control-flow).
 
 ## See Also
 
-- [Naming Conventions](./naming-conventions) - Class and file naming
-- [Type Safety](./type-safety) - Typed function signatures
-- [Route Definitions](./route-definitions) - Controller methods
+- [Naming Conventions](./naming-conventions) - Class, file, and acronym rules
+- [Control Flow & Organization](./control-flow) - Logging and error handling
+- [Type Safety](./type-safety) - Explicit return types and generics

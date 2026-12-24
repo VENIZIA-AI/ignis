@@ -1,208 +1,116 @@
 # Naming Conventions
 
-Consistent naming improves code readability and maintainability.
+Have you ever opened a folder and wasted five minutes guessing whether user queries live in `userRepo.ts`, `users.ts`, or `user.util.ts`? Predictable names work like a library call number: once you know the entity and its role, you know the exact path and symbol name without searching.
 
-## Never Abbreviate an Identifier
+## Identifiers, Acronyms, and Roles
 
-Hard rule. Write the whole word - in class names, variables, and type parameters alike.
+Write full words everywhere - classes, variables, properties, and type parameters (`ProductRepository<TDocument>`, never `ProductRepo<TDoc>` or `TC`).
 
-```typescript
-// ✅ GOOD
-class ProductRepository { }
-type TProductDocument = { };
-const configuration = resolveConfiguration();
-class Repository<TDocument> { }
+Keep these acronyms uppercase inside or at the end of a name: `HTTP`, `GRPC`, `SQL`, `JSON`, `API`, `URL`, `UID`, and `IPC` (`HTTPSender`, `baseURL`, `getURLs`). At the start of a camelCase value or member, lowercase them (`httpClient`, `url`). Proper names and `Id` stay mixed case (`Postgres`, `Sqlite`, `userId`).
 
-// ❌ BAD
-class ProductRepo { }
-type TProductDoc = { };
-const cfg = resolveCfg();
-class Repository<TDoc> { }
-```
+Name classes by their role suffix (`[Feature]Component`, `Controller`, `Service`, `Repository`, `Strategy`, `Factory`, `Helper`). Never create `*Utility` classes, `*.util.ts` files, or `utils/` folders - name a static class for what it does (`Parser`, `Execution`, `Timing`).
 
-## Directory Structure
+## Folders and Files
 
-### Component Organization
+Domain folders are singular (`mail/`, `logger/`, `secret/`); role folders are plural (`controllers/`, `models/`, `repositories/`, `services/`). Every folder has an `index.ts` barrel that only re-exports. Once a folder has three or more subfolders, its only loose file is `index.ts` - never leave `component.ts` or `controller.ts` loose beside `common/`.
 
-```
-src/components/[feature]/
-├── index.ts              # Barrel exports
-├── component.ts          # IoC binding setup
-├── controller.ts         # Route handlers
-└── common/
-    ├── index.ts          # Barrel exports
-    ├── keys.ts           # Binding key constants
-    ├── types.ts          # Interfaces and types
-    └── rest-paths.ts     # Route path constants
-```
-
-### Complex Component (with multiple features)
-
-```
-src/components/auth/
+```text
+src/components/mail/
 ├── index.ts
-├── authenticate/
-│   ├── index.ts
-│   ├── component.ts
-│   ├── common/
-│   ├── controllers/
-│   ├── services/
-│   └── strategies/
-└── models/
-    ├── entities/         # Database models
-    └── requests/         # Request schemas
+├── common/               # constants.ts, errors.ts, keys.ts, types.ts, index.ts
+├── component/            # component.ts, index.ts
+├── controllers/          # mail.controller.ts, index.ts
+└── services/             # mail.service.ts, index.ts
 ```
 
-### Barrel Exports
+Use kebab-case and pick one file pattern per entity:
 
-Every folder should have an `index.ts` that re-exports its contents:
+- **`<name>.<role>.ts`** (singular role) when a folder holds several entities (`product.repository.ts`, `jwt-token.service.ts`).
+- **Bare `<role>.ts`** inside an entity folder (`category/schema.ts`, `category/model.ts`) - never repeat the folder name (`category/category.schema.ts`).
+- **Plural bare names** for shared declarations (`types.ts`, `constants.ts`, `keys.ts`, `errors.ts`), never `user.types.ts` or `.type.ts`.
 
-```typescript
-// components/health-check/index.ts
-export * from './common';
-export * from './component';
-export * from './controller';
+> [!WARNING]
+> Never put `<stem>.ts` beside `<stem>/` in the same folder (such as `metadata.ts` next to `metadata/index.ts`). Extensionless imports silently pick the file and skip `metadata/index.ts`. Move the file into the folder under a role name and re-export it from the barrel.
 
-// components/health-check/common/index.ts
-export * from './keys';
-export * from './rest-paths';
-export * from './types';
-```
+## Types and Wire Boundaries
 
-## Class Names
+`typescript/naming-convention` enforces `I` on interfaces (`IAuthService`) and `T` (or `*Type`) on type aliases (`TSignInRequest`).
 
-| Type | Pattern | Example |
-|------|---------|---------|
-| Components | `[Feature]Component` | `HealthCheckComponent`, `AuthComponent` |
-| Controllers | `[Feature]Controller` | `UserController`, `AuthController` |
-| Services | `[Feature]Service` | `JWSTokenService`, `PaymentService` |
-| Repositories | `[Feature]Repository` | `UserRepository`, `OrderRepository` |
-| Strategies | `[Feature]Strategy` | `JWSAuthenticationStrategy`, `BasicAuthenticationStrategy` |
-| Factories | `[Feature]Factory` | `UIProviderFactory` |
-
-## File Names
-
-Both styles are acceptable: `[type].ts` or `[name].[type].ts`
-
-| Type | Single File | Multiple Files |
-|------|-------------|----------------|
-| Components | `component.ts` | `auth.component.ts` |
-| Controllers | `controller.ts` | `user.controller.ts` |
-| Services | `service.ts` | `jwt-token.service.ts` |
-| Repositories | `repository.ts` | `user.repository.ts` |
-| Types/Interfaces | `types.ts` | `user.types.ts` |
-| Constants | `constants.ts` | `keys.ts`, `rest-paths.ts` |
-| Schemas | `schema.ts` | `sign-in.schema.ts` |
-
-**Guidelines:**
-- Use `[type].ts` when there's only one file of that type in the folder
-- Use `[name].[type].ts` when there are multiple files of the same type
-- Use kebab-case for multi-word names: `jwt-token.service.ts`
-- **A file name never repeats its folder.** Name the file for its role inside the folder:
-  `logger/winston/logger.ts`, not `logger/winston/winston-logger.ts`
-
-## Type and Interface Prefixes
+Keep all fields in your own types camelCase. Confine `snake_case` wire keys to mapper boundaries using string-literal indexing, never lint disables:
 
 ```typescript
-// Interfaces use 'I' prefix
-interface IHealthCheckOptions {
-  restOptions: { path: string };
+interface IOrderSummary {
+  createdAt: string;
 }
 
-interface IAuthService {
-  signIn(context: TContext, opts: TSignInRequest): Promise<Record<string, unknown>>;
+export class OrderMapper {
+  static toSummary(opts: { row: Record<string, string> }): IOrderSummary {
+    const { row } = opts;
+
+    return { createdAt: row['created_at'] ?? '' };
+  }
 }
-
-// Type aliases use 'T' prefix
-type TSignInRequest = z.infer<typeof SignInRequestSchema>;
-type TJWKSMode = TConstValue<typeof JWKSModes>;
-
-// An enumerable set is a const class + TConstValue, never a bare string-literal union:
-// the union has no runtime values to validate against.
-class LogLevels {
-  static readonly DEBUG = 'debug';
-  static readonly INFO = 'info';
-  static readonly WARN = 'warn';
-  static readonly ERROR = 'error';
-  static readonly EMERG = 'emerg';
-}
-
-type TLogLevel = TConstValue<typeof LogLevels>;
-
-// Generic constraints
-type TTableSchemaWithId<TC extends TableConfig = TableConfig> = PgTable<TC> & {
-  id: TIdColumn;
-};
 ```
 
 ## Binding Keys
 
-Use static class with `@app/[component]/[feature]` format:
+Define container keys in a static class with `BindingKey.build<T>({ key: '@app/<component>/<feature>' })` (`@venizia/ignis-inversion`) so container lookups stay typed:
 
 ```typescript
+import { BindingKey } from '@venizia/ignis-inversion';
+
+interface IHealthCheckOptions {
+  restOptions: { path: string };
+}
+
 export class HealthCheckBindingKeys {
-  static readonly HEALTH_CHECK_OPTIONS = '@app/health-check/options';
-}
-
-export class SocketIOBindingKeys {
-  static readonly SOCKET_IO_INSTANCE = '@app/socket-io/instance';
-  static readonly SERVER_OPTIONS = '@app/socket-io/server-options';
+  static readonly HEALTH_CHECK_OPTIONS = BindingKey.build<IHealthCheckOptions>({
+    key: '@app/health-check/options',
+  });
 }
 ```
 
-## Private Field Naming
+## Private Fields and Nullable Caches
 
-Use underscore prefix (`_`) for private and protected class fields to distinguish them from public fields and method parameters.
+The naming rule allows a leading `_` on private and protected members to separate fields from parameters. Repositories have no constructor (`@repository({ model, dataSource })` wires them); services and controllers decorate every constructor parameter with `@inject`.
+
+When caching a lazy value that may legitimately evaluate to `undefined`, type the field with `TNullable<T>` (`@venizia/ignis-helpers/common`) and use `null` as the "uncomputed" sentinel (`@venizia/prefer-tnullable` flags hand-written `T | null | undefined`):
 
 ```typescript
-class MyRepository extends DefaultRelationalRepository {
-  // Private fields with underscore prefix
-  private _dataSource: AbstractDataSource;
-  private _entity: AbstractEntity;
-  private _hiddenProperties: Set<string> | null = null;
+import type { TNullable } from '@venizia/ignis-helpers/common';
+import { BaseService, inject } from '@venizia/ignis';
 
-  // Protected fields also use underscore prefix
-  protected _schemaFactory?: ReturnType<typeof createSchemaFactory>;
-
-  constructor(dataSource: AbstractDataSource) {
-    // 'dataSource' (param) vs '_dataSource' (field)
-    this._dataSource = dataSource;
+class CatalogRepository {
+  loadDefaults(): Record<string, unknown> | undefined {
+    return undefined;
   }
 }
-```
 
-**Benefits:**
-- Clear distinction between fields and parameters
-- Avoids naming conflicts in constructors
-- Consistent with TypeScript community conventions
+export class CatalogService extends BaseService {
+  // null = uncomputed; undefined = computed with no value
+  private _defaults: TNullable<Record<string, unknown>> = null;
 
-## Sentinel Value Pattern for Caching
+  constructor(
+    @inject({ target: CatalogRepository })
+    private _catalogRepository: CatalogRepository,
+  ) {
+    super({ scope: CatalogService.name });
+  }
 
-Use `null` to distinguish "not computed" from "computed as undefined" for lazy-initialized cached values.
-
-```typescript
-class Repository {
-  // null = not computed yet, undefined = computed but no value
-  private _visibleProperties: Record<string, unknown> | null | undefined = null;
-
-  get visibleProperties(): Record<string, unknown> | undefined {
-    if (this._visibleProperties !== null) {
-      return this._visibleProperties;
+  get defaults(): Record<string, unknown> | undefined {
+    if (this._defaults !== null) {
+      return this._defaults;
     }
-    // Compute once and cache (may be undefined)
-    this._visibleProperties = this.computeVisibleProperties();
-    return this._visibleProperties;
+
+    this._defaults = this._catalogRepository.loadDefaults();
+
+    return this._defaults;
   }
 }
 ```
-
-**Why not just `undefined`?**
-- `undefined` can be a valid computed result
-- `null` clearly indicates "never computed"
-- Prevents redundant re-computation
 
 ## See Also
 
-- [Type Safety](./type-safety) - Type naming and constraints
-- [Function Patterns](./function-patterns) - Function naming conventions
-- [Constants & Configuration](./constants-configuration) - Constant naming
+- [Type Safety](./type-safety) - Generics and shared type shapes
+- [Function Patterns](./function-patterns) - Static classes and verb prefixes
+- [Constants & Configuration](./constants-configuration) - `ConstClass` and `AppEnvs`

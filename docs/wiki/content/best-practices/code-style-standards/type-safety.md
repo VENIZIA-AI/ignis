@@ -1,207 +1,145 @@
 # Type Safety
 
-Strict type safety ensures long-term maintainability and catches errors at compile-time.
+Want TypeScript to catch real bugs instead of just turning red lines green? Avoid casts, derive types from one source of truth, and use IGNIS's shared type utilities.
 
-## Avoid `any` and `unknown`
+## Narrow untyped boundaries instead of casting
 
-**Never use `any` or `unknown` as much as possible.** You must specify clear, descriptive types for all variables, parameters, and return values.
-
-| Type | Problem | Solution |
-|------|---------|----------|
-| `any` | Bypasses all type checking | Use specific types or generics |
-| `unknown` | Forces manual type checking | Use interfaces or type guards |
-
-**Why?**
-- **Maintenance**: Developers reading your code will know exactly what the data structure is
-- **Refactoring**: Changing an interface automatically highlights all broken code
-- **Documentation**: Types act as a self-documenting contract
-
-```typescript
-const data: TUserResponse = await fetchData();
-const result: TProcessResult = processData();
-```
-
-Never annotate a value as `any`, and give `unknown` a name as soon as you can.
-
-### When a Boundary Cannot Be Typed
-
-Some values genuinely arrive untyped (a parsed body, a third-party callback). Never silence the
-compiler with a type assertion. Narrow the value with a type guard, or parse it with a schema.
+`typescript/consistent-type-assertions` rejects `as X` in non-test code (`as const` and `satisfies` pass). At untyped boundaries, parse with Zod or narrow with a type guard:
 
 ```typescript
 import { z } from '@hono/zod-openapi';
 
-const UserSchema = z.object({ id: z.string(), email: z.string().email() });
+const UserSchema = z.object({ id: z.uuid(), email: z.email() });
+type TUser = z.infer<typeof UserSchema>;
 
-// Parse: throws when the shape is wrong, returns a typed value otherwise
-const user = UserSchema.parse(raw);
-
-// Guard: narrows for the rest of the scope
-const isHandler = (value: unknown): value is (...args: unknown[]) => unknown => {
-  return typeof value === 'function';
+const parseUser = (opts: { raw: unknown }): TUser => {
+  return UserSchema.parse(opts.raw);
 };
 
-if (isHandler(raw)) {
-  raw();
-}
-```
-
-## Derive Types, Never Duplicate Them
-
-Prefer a compile-time type derived from the definition over a hand-maintained copy. A duplicate
-drifts silently; a derived type breaks the build the moment the definition changes.
-
-```typescript
-// ✅ GOOD - derived from the single source of truth
-type TUser = typeof User.schema.$inferSelect;
-type TNewUser = typeof User.schema.$inferInsert;
-type TSignInRequest = z.infer<typeof SignInRequestSchema>;
-
-// ❌ BAD - a parallel definition that will drift
-type TUser = {
-  id: string;
-  email: string;
-  createdAt: Date;
+// Type guards take value positionally: a predicate cannot narrow a property of opts
+const isUser = (value: unknown): value is TUser => {
+  return typeof value === 'object' && value !== null && 'id' in value && 'email' in value;
 };
 ```
 
-## Explicit Return Types
+## Derive types from one source of truth
 
-Always define explicit return types for **public methods** and **API handlers**.
-
-**Why?**
-- **Compiler Performance:** Speeds up TypeScript type checking in large projects
-- **Safety:** Prevents accidental exposure of internal types or sensitive data
+Never copy a table or schema into a second manual type. Derive row, insert, and payload types so schema changes fail at compile time:
 
 ```typescript
-// ✅ GOOD
-public async findUser(id: string): Promise<User | null> {
-  // ...
-}
+import { z } from '@hono/zod-openapi';
+import { model } from '@venizia/ignis';
+import {
+  ModelFactory,
+  PostgresIdEnricher,
+  PostgresTzEnricher,
+  type TEntityObject,
+  type TTableInsert,
+} from '@venizia/ignis-connectors/postgres';
+import { pgTable, text } from 'drizzle-orm/pg-core';
 
-// ❌ BAD (Implicit inference)
-public async findUser(id: string) {
-  // Return type is inferred - can change unexpectedly
-}
-```
+export const userTable = pgTable('User', {
+  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
+  ...PostgresTzEnricher.generateColumnDefs(),
+  email: text('email').notNull(),
+});
 
-## Type Inference Patterns
+@model()
+export class User extends ModelFactory.defineEntity({ table: userTable }) {}
 
-### Zod Schema to Type
+export type TUser = TEntityObject<typeof User>;
+export type TNewUser = TTableInsert<typeof userTable>;
 
-```typescript
-// Define schema
 export const SignInRequestSchema = z.object({
   email: z.email(),
   password: z.string().min(8),
 });
-
-// Infer type from schema
 export type TSignInRequest = z.infer<typeof SignInRequestSchema>;
 ```
 
-### Const Assertion for Literal Types
+Use `TEntityObject<typeof Entity>` instead of Drizzle's `$inferSelect`: it includes declared relations and avoids index-signature widening from the base table type.
+
+To validate an object shape while keeping literal keys and values (for example `RouteConfigs`), use `satisfies Record<string, IAuthRouteConfig>` instead of `as const` or a widening annotation. See [Route Definitions](./route-definitions).
+
+## Shared utility types and return types
+
+Use IGNIS's shared types instead of spelling unions by hand (`@venizia/prefer-tnullable` and `@venizia/prefer-shared-value-types` enforce this):
+
+| Shape | Shared type | Package |
+| --- | --- | --- |
+| `Value \| null \| undefined` | `TNullable<Value>` | `@venizia/ignis-helpers/common` |
+| `Value \| Promise<Value>` | `TValueOrPromise<Value>` | `@venizia/ignis-helpers/common` |
+| `Value \| (() => Value)` | `TValueOrResolver<Value>` | `@venizia/ignis-inversion` |
+| Constructor of `Instance` | `TClass<Instance>` | `@venizia/ignis-inversion` |
+
+Annotate explicit return types on public methods and API handlers to speed up type checking and prevent accidental return-shape drift:
 
 ```typescript
-const RouteConfigs = {
-  GET_USERS: { method: 'GET', path: '/users' },
-  GET_USER_BY_ID: { method: 'GET', path: '/users/:id' },
-} as const;
+import type { TNullable } from '@venizia/ignis-helpers/common';
 
-// Type is now narrowed to literal values
-type RouteKey = keyof typeof RouteConfigs; // 'GET_USERS' | 'GET_USER_BY_ID'
+export class UserLookupService {
+  async findUser(opts: { id: string }): Promise<TNullable<TUser>> {
+    return opts.id ? null : undefined;
+  }
+}
 ```
 
-### Generic Type Constraints
+## Generics, overloads, and discriminated unions
 
-<!-- docs-code: off -->
+Name type parameters with full words (`RouteEnv`, `TSignInInput`, `TCreateData`), never abbreviations like `E` or `SIRQ`:
+
 ```typescript
-export class DefaultRelationalRepository<
-  EntitySchema extends TTableSchemaWithId = TTableSchemaWithId
-> {
-  // EntitySchema is constrained to have an 'id' column
-}
+import type { TContext } from '@venizia/ignis';
+import type { TNullable } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import type { Env } from 'hono';
 
 export interface IAuthService<
-  E extends Env = Env,
-  SIRQ extends TSignInRequest = TSignInRequest,
-  SIRS = Record<string, unknown>,
+  RouteEnv extends Env = Env,
+  TSignInInput = TSignInRequest,
+  TSignInOutput = Record<string, unknown>,
 > {
-  signIn(context: TContext<E>, opts: SIRQ): Promise<SIRS>;
+  signIn(opts: { context: TContext<RouteEnv>; input: TSignInInput }): Promise<TSignInOutput>;
 }
-```
-<!-- docs-code: on -->
 
-### Method Overloading for Conditional Returns
+// Method overloads narrow conditional return types driven by a boolean option
+export class EntityStore<TCreateData, TEntity> {
+  constructor(private readonly buildEntity: (opts: { data: TCreateData }) => TEntity) {}
 
-Use TypeScript method overloads when return types depend on input options:
+  create(opts: {
+    data: TCreateData;
+    options: { shouldReturn: false };
+  }): Promise<{ count: number; data: TNullable<never> }>;
+  create(opts: {
+    data: TCreateData;
+    options?: { shouldReturn?: true };
+  }): Promise<{ count: number; data: TEntity }>;
+  async create(opts: {
+    data: TCreateData;
+    options?: { shouldReturn?: boolean };
+  }): Promise<{ count: number; data: TNullable<TEntity> }> {
+    const entity = this.buildEntity({ data: opts.data });
 
-```typescript
-class Repository<T, R> {
-  // Overload 1: shouldReturn: false → no data returned
-  create(opts: { data: T; options: { shouldReturn: false } }): Promise<{ count: number; data: undefined | null }>;
-  // Overload 2: shouldReturn: true (default) → data is R
-  create(opts: { data: T; options?: { shouldReturn?: true } }): Promise<{ count: number; data: R }>;
-  // Implementation signature
-  create(opts: { data: T; options?: { shouldReturn?: boolean } }): Promise<{ count: number; data: R | undefined | null }> {
-    // implementation
+    return { count: 1, data: opts.options?.shouldReturn === false ? null : entity };
   }
 }
 
-// Usage
-const result1 = await userRepository.create({ data: user, options: { shouldReturn: false } });
-// result1.data is typed as undefined | null
-
-const result2 = await userRepository.create({ data: user });
-// result2.data is typed as R (the entity type)
-```
-
-**When to use:**
-- Return type varies based on boolean flag
-- API with optional "return data" behavior
-- Methods with conditional processing
-
-## Type Guard Patterns
-
-```typescript
-// Type guard function
-const isUser = (obj: unknown): obj is TUser => {
-  return (
-    typeof obj === 'object' &&
-    obj !== null &&
-    'id' in obj &&
-    'email' in obj
-  );
-};
-
-// Usage
-const data = await fetchData();
-if (isUser(data)) {
-  // data is now typed as TUser
-  console.log(data.email);
-}
-```
-
-## Discriminated Unions
-
-```typescript
-type TResult<T> =
-  | { success: true; data: T }
+// Discriminated unions narrow branches without casts
+type TOutcome<TValue> =
+  | { success: true; data: TValue }
   | { success: false; error: string };
 
-const processResult = <T>(result: TResult<T>) => {
-  if (result.success) {
-    // TypeScript knows result.data exists
-    return result.data;
+const unwrapOutcome = <TValue>(opts: { outcome: TOutcome<TValue> }): TValue => {
+  if (opts.outcome.success) {
+    return opts.outcome.data;
   }
 
-  // TypeScript knows result.error exists
-  throw getError({ message: result.error });
+  throw getError({ message: opts.outcome.error });
 };
 ```
 
-## See Also
+## See also
 
-- [Naming Conventions](./naming-conventions) - Type naming prefixes
-- [Function Patterns](./function-patterns) - Typed function signatures
-- [Advanced Patterns](./advanced-patterns) - Generic patterns
+- [Naming Conventions](./naming-conventions)
+- [Function Patterns](./function-patterns)
+- [Advanced Patterns](./advanced-patterns)

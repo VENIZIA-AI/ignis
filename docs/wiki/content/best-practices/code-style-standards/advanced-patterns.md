@@ -1,269 +1,176 @@
 # Advanced Patterns
 
-Advanced TypeScript patterns used throughout the IGNIS framework.
+When deep inheritance gets brittle or circular imports break startup order, what patterns does IGNIS reach for? Each pattern below solves one structural problem with plain TypeScript.
 
-## Mixin Pattern
+## Mixins (`TMixinTarget`)
 
-Create reusable class extensions without deep inheritance:
+Compose reusable behavior across unrelated base classes with `TMixinTarget<T>` (`@venizia/ignis-helpers/common`). Constrain `T` whenever the mixin reads properties from the base class:
 
 ```typescript
-import { ILogger, LoggerFactory, TMixinTarget } from '@venizia/ignis-helpers';
+import type { TMixinTarget } from '@venizia/ignis-helpers/common';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
 
-export const LoggableMixin = <BaseClass extends TMixinTarget<object>>(
-  baseClass: BaseClass,
-) => {
-  return class extends baseClass {
-    protected logger: ILogger = LoggerFactory.getLogger([this.constructor.name]);
-
-    log(message: string): void {
-      this.logger.info(message);
-    }
-  };
+type TWithId = {
+  id: string;
 };
 
-// Usage
-class MyService extends LoggableMixin(BaseService) {
-  doWork(): void {
-    this.log('Work started');  // Method from mixin
-  }
-}
-```
-
-### Multiple Mixins
-
-```typescript
-class MyService extends LoggableMixin(CacheableMixin(BaseService)) {
-  // Has both logging and caching capabilities
-}
-```
-
-### Typed Mixin with Constraints
-
-```typescript
-type TWithId = { id: string };
-
-export const TimestampMixin = <
-  BaseClass extends TMixinTarget<TWithId>
->(baseClass: BaseClass) => {
+export const TimestampMixin = <BaseClass extends TMixinTarget<TWithId>>(baseClass: BaseClass) => {
   return class extends baseClass {
-    createdAt: Date = new Date();
     updatedAt: Date = new Date();
 
-    touch(): void {
+    touch(opts: { reason: string }): void {
+      const { reason } = opts;
+      const logger = LoggerFactory.getLogger([this.constructor.name]);
+
       this.updatedAt = new Date();
+      logger.for('touch').debug('Updated %s | reason: %s', this.id, reason);
     }
   };
 };
 ```
 
-## Factory Pattern with Dynamic Class
+## Dynamic Class Factories (`XFactory.build`)
 
-Generate classes dynamically with configuration:
+A static factory generates a configured class at startup. Follow two conventions:
+
+- Extend nothing (`BaseHelper` is only for stateful helpers you instantiate or bind).
+- Expose `static build(opts)` when building one kind of class, or `static from({ type, options })` plus typed shorthands (`fromX(opts)`) for multiple variants.
+
+IGNIS uses this pattern in `CRUDControllerFactory.build` (`@venizia/ignis`):
 
 ```typescript
-class CRUDControllerFactory extends BaseHelper {
-  static crud<Repository extends TClass<IRepository>>(opts: ICRUDControllerOptions<Repository>) {
-    const { repository, routes } = opts;
+import { CRUDControllerFactory, CRUDRoutes, controller } from '@venizia/ignis';
 
-    // The entity comes from @repository({ model }) on the repository class
-    const model = MetadataRegistry.getInstance().repositories.binding({ target: repository })?.model;
-    const entityClass = Resolver.isClass(model) ? model : model();
-    const entityInstance = new entityClass();
-
-    // Derive request/response schemas + route configs from the entity; only listed routes get one
-    const definitions = RouteConfigResolver.defineControllerRouteConfigs({
-      idType: entityInstance.getIdType(),
-      routes,
-      schema: {
-        select: entityInstance.getSchema({ type: SchemaTypes.SELECT }),
-        create: entityInstance.getSchema({ type: SchemaTypes.CREATE }),
-        update: entityInstance.getSchema({ type: SchemaTypes.UPDATE }),
-      },
-    });
-
-    return class extends PersistableCRUDController {
-      constructor(repositoryInstance: InstanceType<Repository>) {
-        super({ scope: new.target.name, repository: repositoryInstance, definitions });
-      }
-
-      /** Registers each listed CRUD route handler, after the subclass's binding(). */
-      override bindDefaultRoutes(): TValueOrPromise<void> {
-        if (definitions.FIND) {
-          this.defineRoute({
-            configs: definitions.FIND,
-            handler: async context => this.find({ context }),
-          });
-        }
-        // ... the other routes, each guarded the same way
-      }
-    };
-  }
-}
-
-// Usage - the entity comes from the repository's @repository({ model }), the path from @controller
-const UserCrudController = CRUDControllerFactory.build({
+// Omitting authenticate and authorize leaves all CRUDRoutes.READ routes public.
+const UserCRUDController = CRUDControllerFactory.build({
   repository: UserRepository,
   routes: CRUDRoutes.READ,
 });
 
 @controller({ path: '/users' })
-export class UserController extends UserCrudController {
-  // Additional custom routes
-}
+export class UserController extends UserCRUDController {}
 ```
 
 > [!NOTE]
-> The path is only on `@controller({ path })`. The generated routes register after the subclass's
-> `binding()`, so a custom static path declared there wins over `/{id}`.
+> `CRUDControllerFactory.build` registers generated routes after the subclass's `binding()`, so custom static paths in `binding()` win over `/{id}`. It also throws if every controller-level `authorize` spec uses `AuthorizationActions.READ` and a listed write route (`create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`, `restoreById`, `restoreBy`) does not declare its own `authorize` or `authenticate: { skip: true }`.
 
-## Value Resolver Pattern
-
-Support multiple input types that resolve to a single value:
+A custom factory follows the same `build(opts)` shape without extending `BaseHelper`:
 
 ```typescript
-export type TResolver<T> = (...args: never[]) => T;
-export type TValueOrResolver<T> = T | TResolver<T>;
-declare class Resolver {
-  static isClass<T>(target: unknown): target is TClass<T>;
-}
-```
+import type { TAbstractMixinTarget } from '@venizia/ignis-helpers/common';
+import { BaseService } from '@venizia/ignis';
 
-`Resolver.isClass` tells a class constructor from an arrow or regular function by testing the function's source against `/^class[\s{]/`, since every non-arrow function has a prototype. It is sound only on ES2020+ output.
+export class ScopedServiceFactory {
+  static build<TargetService extends TAbstractMixinTarget<BaseService>>(opts: {
+    baseClass: TargetService;
+    label: string;
+  }) {
+    const { baseClass, label } = opts;
 
-```typescript
-// A resolver is anything callable that is not a class - a class is a value, never a factory
-export class Resolver {
-  private static isResolver<T>(
-    valueOrResolver: TValueOrResolver<T>,
-  ): valueOrResolver is TResolver<T> {
-    return typeof valueOrResolver === 'function' && !Resolver.isClass(valueOrResolver);
-  }
+    abstract class ScopedService extends baseClass {
+      readonly label = label;
+    }
 
-  // Resolver.resolveValue is declared in @venizia/ignis-inversion
-  static resolveValue<T>(opts: { value: TValueOrResolver<T> }): T {
-    const { value } = opts;
-
-    // A class constructor is returned as-is; only a plain function is called
-    return Resolver.isResolver(value) ? value() : value;
+    return ScopedService;
   }
 }
 ```
 
-### Usage
+## Value Resolvers (`TValueOrResolver`)
+
+Accept `TValueOrResolver<T>` (`@venizia/ignis-inversion`) so callers can pass a direct value/class or a lazy `() => T` resolver to break import cycles. Resolve it with `Resolver.resolveValue({ value })` or `Resolver.resolveValueAsync({ value })` instead of writing `typeof value === 'function'` by hand:
 
 ```typescript
-interface IOptions {
-  entity: TValueOrResolver<typeof User>;
+import { Resolver, type TValueOrResolver } from '@venizia/ignis-inversion';
+
+class UserEntity {
+  name = 'default';
 }
 
-// All valid:
-const opts1: IOptions = { entity: User };           // Direct class
-const opts2: IOptions = { entity: () => User };     // Resolver function (for lazy loading)
+const lazyEntity: TValueOrResolver<typeof UserEntity> = () => {
+  return UserEntity;
+};
 
-// In consumer code
-const EntityClass = Resolver.resolveValue({ value: opts.entity });
+const EntityClass = Resolver.resolveValue({ value: lazyEntity });
 const instance = new EntityClass();
 ```
 
-### Why Use Value Resolvers?
+`Resolver.resolveValue` returns class constructors unchanged and only invokes plain functions.
 
-1. **Circular Dependency Prevention**: Lazy loading via resolver functions breaks cycles
-2. **Lazy Initialization**: Defer expensive imports until needed
-3. **Testing**: Easy to swap implementations via resolvers
-4. **Flexibility**: Single API accepts multiple input types
+> [!WARNING]
+> `Resolver.isClass` tests `Function.prototype.toString.call(target)` against `/^class[\s{]/`. It requires ES2020+ output where native `class` syntax is preserved - transpiling to ES5 breaks it.
 
-## Builder Pattern
+## Builders and Registries
 
-For constructing complex objects step-by-step:
+Keep fluent builders and lookup registries aligned with `opts`, `ConstClass`, and `getError`:
 
 ```typescript
-class QueryBuilder<T> {
-  private _where: Record<string, unknown> = {};
-  private _orderBy: string[] = [];
+import { ConstClass, HTTP, type TConstValue } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+
+export class SortDirections extends ConstClass {
+  static readonly ASC = 'ASC';
+  static readonly DESC = 'DESC';
+}
+
+export type TSortDirection = TConstValue<typeof SortDirections>;
+
+export class QueryBuilder {
+  private _order: string[] = [];
   private _limit?: number;
-  private _offset?: number;
 
-  where(conditions: Record<string, unknown>): this {
-    this._where = { ...this._where, ...conditions };
+  orderBy(opts: { field: string; direction?: TSortDirection }): this {
+    const { field, direction = SortDirections.ASC } = opts;
+    this._order.push(`${field} ${direction}`);
+
     return this;
   }
 
-  orderBy(field: string, direction: 'asc' | 'desc' = 'asc'): this {
-    this._orderBy.push(`${field} ${direction.toUpperCase()}`);
+  limit(opts: { count: number }): this {
+    const { count } = opts;
+    this._limit = count;
+
     return this;
   }
 
-  limit(n: number): this {
-    this._limit = n;
-    return this;
-  }
-
-  offset(n: number): this {
-    this._offset = n;
-    return this;
-  }
-
-  build(): TQueryOptions {
-    return {
-      where: this._where,
-      order: this._orderBy,
-      limit: this._limit,
-      offset: this._offset,
-    };
+  build(): { order: string[]; limit?: number } {
+    return { order: this._order, limit: this._limit };
   }
 }
 
-// Usage
-const query = new QueryBuilder()
-  .where({ status: 'active' })
-  .orderBy('createdAt', 'desc')
-  .limit(10)
-  .offset(0)
-  .build();
-```
+export class StrategyRegistry<TStrategy> {
+  private _strategies = new Map<string, TStrategy>();
 
-## Registry Pattern
+  register(opts: { name: string; strategy: TStrategy }): void {
+    const { name, strategy } = opts;
 
-Centralized registration of components:
-
-```typescript
-class StrategyRegistry<T> {
-  private _strategies = new Map<string, T>();
-
-  register(name: string, strategy: T): void {
     if (this._strategies.has(name)) {
-      throw getError({ message: `[register] Strategy '${name}' already registered` });
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.Conflict,
+        message: `[StrategyRegistry][register] Duplicate strategy '${name}' | Use a unique name`,
+      });
     }
+
     this._strategies.set(name, strategy);
   }
 
-  get(name: string): T {
-    const strategy = this._strategies.get(name);
+  get(opts: { name: string }): TStrategy {
+    const strategy = this._strategies.get(opts.name);
+
     if (!strategy) {
-      throw getError({ message: `[get] Strategy '${name}' not found` });
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.NotFound,
+        message: `[StrategyRegistry][get] Strategy '${opts.name}' not found | Register it first`,
+      });
     }
+
     return strategy;
   }
-
-  has(name: string): boolean {
-    return this._strategies.has(name);
-  }
-
-  all(): Map<string, T> {
-    return new Map(this._strategies);
-  }
 }
-
-// Usage
-const authRegistry = new StrategyRegistry<IAuthStrategy>();
-authRegistry.register('jwt', new JWTStrategy());
-authRegistry.register('basic', new BasicStrategy());
-
-const strategy = authRegistry.get('jwt');
 ```
 
 ## See Also
 
-- [Type Safety](./type-safety) - Generic type patterns
+- [Type Safety](./type-safety) - Generics and shared type shapes
 - [Repositories Reference](../../references/base/repositories/) - Repository hierarchy
-- [Architectural Patterns](../architectural-patterns) - High-level patterns
+- [Architectural Patterns](../architectural-patterns) - System-level patterns
