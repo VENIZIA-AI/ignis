@@ -1,18 +1,21 @@
 ---
 title: Authentication
-description: JWT (JWS/JWKS) and Basic HTTP authentication component with multi-strategy support and a built-in auth controller
+description: Verify caller identity with JWT (JWS or JWKS), HTTP Basic, or service-to-service assertions in IGNIS.
 difficulty: intermediate
 ---
 
 # Authentication
 
-`AuthenticateComponent` wires up JWT and/or Basic HTTP authentication. It configures token services, route-level strategies, and an optional built-in `/auth` controller for sign-in, sign-up, and password change.
+**How does your API verify who sent a request before running a handler?** `AuthenticateComponent` validates caller credentials with JWT (JWS or JWKS), HTTP Basic, or service-to-service assertions, then attaches the verified identity to the request context.
 
-## In one example
+Think of it like a badge reader at a building turnstile. Each route states which badge types it accepts, and the reader hands a verified visitor pass (`Authentication.CURRENT_USER`) to your handler. Without it, every controller repeats header parsing, signature checks, and error sanitization.
 
-The smallest real setup: symmetric JWT (JWS), one strategy, one protected route.
+## Minimal setup
 
-```typescript
+Bind at least one of `JWT_OPTIONS`, `BASIC_OPTIONS`, or `SERVICE_OPTIONS` in `preConfigure()`, add `AuthenticateComponent`, and register the matching strategy:
+
+```ts
+// src/application.ts
 import {
   AuthenticateBindingKeys,
   AuthenticateComponent,
@@ -21,8 +24,8 @@ import {
   BaseApplication,
   JOSEStandards,
   JWSAuthenticationStrategy,
-  TJWTTokenServiceOptions,
-  TValueOrPromise,
+  type TJWTTokenServiceOptions,
+  type TValueOrPromise,
 } from '@venizia/ignis';
 import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
@@ -32,17 +35,20 @@ export class Application extends BaseApplication {
       standard: JOSEStandards.JWS,
       options: {
         jwtSecret: AppEnvs.getRequired('APP_ENV_JWT_SECRET'),
-        getTokenExpiresFn: () => AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
-          transform: raw => Parser.toNumber({ input: raw }),
-          defaultValue: 86400,
-        }),
+        getTokenExpiresFn: () => {
+          return AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
+            transform: (raw) => {
+              return Parser.toNumber({ input: raw });
+            },
+            defaultValue: 86400,
+          });
+        },
         claims: { issuer: 'my-api', audience: 'my-api' },
       },
     });
 
     this.component(AuthenticateComponent);
 
-    // Strategies are NOT auto-registered - register them after the component
     AuthenticationStrategyRegistry.getInstance().register({
       container: this,
       strategies: [{ name: Authentication.STRATEGY_JWT, strategy: JWSAuthenticationStrategy }],
@@ -51,142 +57,71 @@ export class Application extends BaseApplication {
 }
 ```
 
-```typescript
-const SECURE_ROUTE = {
-  path: '/data',
-  method: HTTP.Methods.GET,
-  authenticate: { strategies: [Authentication.STRATEGY_JWT] },
-  responses: OpenAPIResponse.json({ description: 'Protected', schema: z.object({ data: z.any() }) }),
-} as const;
-```
+Protect a route with `authenticate` and read the verified user from `Authentication.CURRENT_USER`:
 
-## How it works
+```ts
+// src/controllers/profile.controller.ts
+import { z } from '@hono/zod-openapi';
+import {
+  Authentication,
+  BaseRESTController,
+  controller,
+  get,
+  type IAuthRouteConfig,
+  OpenAPIResponse,
+  type TContextOf,
+} from '@venizia/ignis';
+import { HTTP } from '@venizia/ignis-helpers';
 
-- **One component, three auth mechanisms.** `AuthenticateComponent.binding()` reads `JWT_OPTIONS` (JWS or JWKS), `BASIC_OPTIONS` and `SERVICE_OPTIONS` from the DI container, and registers the token services their presence implies.
-  - Bind at least one of the three - the component throws at startup if none is set. A service that only verifies assertions binds `SERVICE_OPTIONS` alone.
-- **Strategies are manual, on purpose.** The component registers *token services* - JWS, JWKS, Basic - never *strategies*. Register strategies yourself after the component, via `AuthenticationStrategyRegistry.getInstance().register(...)`.
-- **The registry is a DI-backed singleton.** `AuthenticationStrategyRegistry` binds each strategy into the container as a singleton, under the key `authentication.strategy.<name>`. A route's `authenticate.strategies` list references strategies by that same name.
-- **`authenticate()` is the middleware entry point.** Route-level `authenticate: { strategies, mode }` config and the standalone `authenticate()` function both run through the same `AuthenticationProvider`, which sets `Authentication.CURRENT_USER` on success. See [Multi-strategy authentication](./usage#multi-strategy-authentication) for what `'any'` and `'all'` mode do.
-- **The auth controller is optional and generated.** Set `REST_OPTIONS.useAuthController: true` to call `AuthControllerFactory.build()`, which builds a `BaseRESTController` subclass at runtime - routes for `/sign-in`, `/sign-up`, `/change-password`, `/token/refresh`, `/who-am-i`, and `/me`. You back it with your own `IAuthService` implementation.
-
-**JOSE standards**
-
-| Standard | Class | Keying | Use case |
-|----------|-------|--------|----------|
-| JWS | `JWSTokenService` | Shared secret (HS256) | Single service signs and verifies |
-| JWKS Issuer | `JWKSIssuerTokenService` | Private + public key (ES256/RS256/EdDSA) | Issues tokens, serves `/certs` |
-| JWKS Verifier | `JWKSVerifierTokenService` | Remote JWKS URL | Verifies tokens from another issuer, only |
-
-## Common tasks
-
-**Configure JWS (symmetric JWT).** One shared secret signs and verifies.
-
-```typescript
-import { AppEnvs, Parser } from '@venizia/ignis-helpers';
-
-this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
-  standard: JOSEStandards.JWS,
-  options: {
-    jwtSecret: AppEnvs.getRequired('APP_ENV_JWT_SECRET'),
-    getTokenExpiresFn: () => AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
-      transform: raw => Parser.toNumber({ input: raw }),
-      defaultValue: 86400,
+const RouteConfigs = {
+  GET_PROFILE: {
+    path: '/profile',
+    method: HTTP.Methods.GET,
+    authenticate: { strategies: [Authentication.STRATEGY_JWT] },
+    responses: OpenAPIResponse.json({
+      description: 'Authenticated user profile',
+      schema: z.object({ userId: z.union([z.string(), z.number()]) }),
     }),
-    claims: { issuer: 'my-api', audience: 'my-api' },
   },
-});
+} satisfies Record<string, IAuthRouteConfig>;
+
+@controller({ path: '/api' })
+export class ProfileController extends BaseRESTController {
+  constructor() {
+    super({ scope: ProfileController.name });
+  }
+
+  override binding() {}
+
+  @get({ configs: RouteConfigs.GET_PROFILE })
+  getProfile(context: TContextOf<typeof RouteConfigs.GET_PROFILE>) {
+    const user = context.get(Authentication.CURRENT_USER);
+    return context.json({ userId: user.userId }, HTTP.ResultCodes.RS_2.Ok);
+  }
+}
 ```
 
-**Every JWT configuration needs `claims`.** `claims.issuer` is stamped as `iss` on every token IGNIS signs and required on every token it verifies. A token signed with the same key for another purpose (a password-reset or invite token) has no matching `iss`, so it does not authenticate a request. `claims.audience` is optional: set it and it is stamped as `aud` and required too, which pins a token to one service; leave it out and no `aud` is stamped or checked, so a token with or without one verifies. A configuration without `issuer`, with an `audience` that is empty, or with a misspelt key in `claims` refuses to boot, and the message names the key. The accepted algorithm is pinned too: `HS256` (or `headerAlgorithm`) for JWS, `algorithm` for a JWKS issuer, and `verify.algorithms` for a JWKS verifier.
+Defaults and startup rules:
 
-**Configure JWKS Issuer (asymmetric JWT, microservice-friendly).** Signs with a private key, serves the public key at `/certs`.
+- **Routes are public by default.** Omitting `authenticate` leaves a route open; passing `authenticate` with an empty `strategies` array fails boot.
+- **JWT and Basic strategies are manual.** `AuthenticateComponent` registers token services, not JWT or Basic strategies. Only `ServiceAuthenticationStrategy` registers automatically when `SERVICE_OPTIONS` is bound.
+- **`claims.issuer` is required; `claims.audience` is optional.** Omitting `audience` disables `aud` stamping and verification, so tokens for another service from the same issuer still verify. `jwtSecret` must be at least 32 UTF-8 bytes.
+- **`jose` must be installed for JWT or service auth.** The component loads `jose` at boot and fails startup if missing.
 
-```typescript
-import { AppEnvs, Parser } from '@venizia/ignis-helpers';
+## Choosing a mechanism
 
-this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
-  standard: JOSEStandards.JWKS,
-  options: {
-    mode: JWKSModes.ISSUER,
-    algorithm: 'ES256',
-    keys: { driver: JWKSKeyDrivers.FILE, format: JWKSKeyFormats.PEM, private: './keys/private.pem', public: './keys/public.pem' },
-    kid: 'my-key-id-1',
-    getTokenExpiresFn: () => AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
-      transform: raw => Parser.toNumber({ input: raw }),
-      defaultValue: 86400,
-    }),
-    claims: { issuer: 'https://auth.example.com', audience: 'my-api' },
-  },
-});
-```
+| Mechanism | Binding key | Token service | Strategy | Use case |
+|---|---|---|---|---|
+| JWS | `JWT_OPTIONS` | `JWSTokenService` | `JWSAuthenticationStrategy` | One service signs and verifies with a shared secret |
+| JWKS Issuer | `JWT_OPTIONS` | `JWKSIssuerTokenService` | `JWKSIssuerAuthenticationStrategy` | Signs with a private key and serves `/certs` |
+| JWKS Verifier | `JWT_OPTIONS` | `JWKSVerifierTokenService` | `JWKSVerifierAuthenticationStrategy` | Verifies tokens against a remote `/certs` URL |
+| HTTP Basic | `BASIC_OPTIONS` | `BasicTokenService` | `BasicAuthenticationStrategy` | Checks `Authorization: Basic` via your callback |
+| Service Assertions | `SERVICE_OPTIONS` | `ServiceAssertionSignerService` / `ServiceAssertionVerifierService` | `ServiceAuthenticationStrategy` | Per-request Ed25519 service-to-service calls |
 
-**Add Basic auth.** Provide a `verifyCredentials` callback. It becomes the `'basic'` strategy's source of truth.
-
-```typescript
-import { CredentialHash } from '@venizia/ignis-helpers';
-
-this.bind<TBasicTokenServiceOptions>({ key: AuthenticateBindingKeys.BASIC_OPTIONS }).toValue({
-  verifyCredentials: async ({ credentials, context }) => {
-    const user = await userRepo.findByUsername(credentials.username);
-    if (user && await CredentialHash.verify({ password: credentials.password, hash: user.passwordHash })) {
-      return { userId: user.id, roles: user.roles };
-    }
-    return null;
-  },
-});
-```
-
-**Enable the built-in `/auth` controller.** Requires `jwtOptions` and a bound `IAuthService`.
-
-```typescript
-this.service(AuthenticationService);
-
-this.bind<TAuthenticationRESTOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
-  useAuthController: true,
-  controllerOpts: {
-    restPath: '/auth',
-    serviceKey: BindingKey.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: AuthenticationService.name }),
-  },
-});
-```
-
-**Secure a route with multiple strategies.** `mode: 'any'` (default) falls back through strategies. `mode: 'all'` requires every one to pass.
-
-```typescript
-const FALLBACK_AUTH_CONFIG = {
-  path: '/api/data',
-  method: HTTP.Methods.GET,
-  authenticate: { strategies: [Authentication.STRATEGY_JWT, Authentication.STRATEGY_BASIC], mode: AuthenticationModes.ANY },
-  responses: OpenAPIResponse.json({ description: 'Data', schema: z.object({ data: z.any() }) }),
-} as const;
-```
-
-**Add auth entity columns to a Drizzle table.** Spread helper functions into `pgTable()` for User/Role/Permission/PolicyDefinition columns.
-
-```typescript
-import { AuthModelColumn, PostgresIdEnricher, PostgresTzEnricher } from '@venizia/ignis';
-
-export const users = pgTable('users', {
-  ...PostgresIdEnricher.generateColumnDefs(),
-  ...PostgresTzEnricher.generateColumnDefs(),
-  ...AuthModelColumn.buildUser({ idType: 'number' }),
-  username: text('username').unique().notNull(),
-});
-```
+For built-in `/auth` sign-in, sign-up, password-change, and profile endpoints, enable `REST_OPTIONS.useAuthController: true` with an `IAuthService`; see [API Endpoints](./usage#api-endpoints).
 
 ## See also
 
-- [Usage & Examples](./usage) - securing routes, auth flows, JWKS microservice patterns, entity column helpers
-- [API Reference](./api) - architecture, service class hierarchy, strategy registry, controller factory
-- [Error Reference](./errors) - every error message and how to fix it
-- [Components Overview](/guides/core-concepts/components) - component system basics
-- [REST Controllers](/guides/core-concepts/rest-controllers) - protecting routes with `authenticate`
-- [Crypto Helper](/extensions/helpers/crypto/) - password hashing utilities for `verifyCredentials`
-
-**Files:**
-
-- [`packages/core-server/src/components/auth/authenticate/component/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/component/component.ts) - `AuthenticateComponent`
-- [`packages/kernel/src/auth/authenticate/common/types/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/types/index.ts) - all option interfaces
-- [`packages/kernel/src/auth/authenticate/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/keys.ts) - `AuthenticateBindingKeys`
-- [`packages/kernel/src/auth/authenticate/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/constants/index.ts) - `Authentication`, `JOSEStandards`, `JWKSModes`, `JWKSKeyDrivers`, `JWKSKeyFormats`
-- [`packages/core-server/src/components/auth/models/entities`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities) - `AuthModelColumn.buildUser`, `AuthModelColumn.buildRole`, `AuthModelColumn.buildPermission`, `AuthModelColumn.buildPolicyDefinition`
+- [Authentication Usage](./usage) - route protection, `IAuthService`, JWKS, service assertions, and entity column helpers
+- [Authentication Reference](./api) - binding keys, option tables, services, and registry methods
+- [Authentication Errors](./errors) - startup and runtime errors, codes, and fixes
