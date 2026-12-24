@@ -443,18 +443,36 @@ export class RouteConfigResolver {
       return authorize;
     }
 
-    if ('skip' in authorize && authorize.skip === true) {
-      return undefined;
+    // Two steps, so the types keep `{ skip: true }` out of what is returned.
+    if ('action' in authorize) {
+      return 'skip' in authorize && authorize.skip === true ? undefined : authorize;
     }
 
-    if (!('action' in authorize && 'resource' in authorize)) {
+    // `skip: false` names no spec: the empty list makes the route refuse it, naming itself.
+    return authorize.skip === true ? undefined : [];
+  }
+
+  /**
+   * The specs one route or RPC runs. An empty list, or an entry without `action` and `resource`, is refused at boot:
+   * it would leave the route with no check. `name` opens the error message.
+   */
+  static toAuthorizeSpecs(opts: {
+    authorize: IAuthorizationSpec | IAuthorizationSpec[];
+    name: string;
+  }): IAuthorizationSpec[] {
+    const { authorize, name } = opts;
+    const specs = Array.isArray(authorize) ? authorize : [authorize];
+    const isNamed = specs.every((spec) => {
+      return Boolean(spec?.action && spec.resource);
+    });
+
+    if (specs.length === 0 || !isNamed) {
       throw getError({
-        message:
-          '[RouteConfigResolver.resolveAuthorize] An authorize config is { skip: true } or names action and resource',
+        message: `${name}: authorize names no spec | give each one action and resource, or remove authorize (a generated route takes { skip: true })`,
       });
     }
 
-    return authorize;
+    return specs;
   }
 
   /**

@@ -248,6 +248,14 @@ export declare class RouteConfigResolver {
         endpoint?: TRouteAuthConfig;
     }): IAuthorizationSpec | IAuthorizationSpec[] | undefined;
     /**
+     * The specs one route or RPC runs. An empty list, or an entry without `action` and `resource`, is refused at boot:
+     * it would leave the route with no check. `name` opens the error message.
+     */
+    static toAuthorizeSpecs(opts: {
+        authorize: IAuthorizationSpec | IAuthorizationSpec[];
+        name: string;
+    }): IAuthorizationSpec[];
+    /**
      * Generates the route configurations of a CRUD controller: one for each route listed in `routes`, none for
      * the rest. `serverStampedKeys` - the keys the default write bodies leave out.
      */
@@ -598,9 +606,6 @@ export declare class RouteConfigResolver {
                         where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<import("@venizia/ignis-filter").TWhere, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TWhere, unknown>>>>]>>;
                         fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.core.$ZodBranded<z.ZodArray<z.ZodString>, "ParsedFieldNames", "out">]>>;
                         include: z.ZodOptional<z.ZodArray<z.ZodObject<{
-                            relation: z.ZodString;
-                            scope: z.ZodOptional<z.ZodLazy<z.ZodType<import("@venizia/ignis-filter").TFilter | undefined, unknown, z.core.$ZodTypeInternals<import("@venizia/ignis-filter").TFilter | undefined, unknown>>>>;
-                        }, z.core.$strict>>>;
 // ... cut
 ```
 
