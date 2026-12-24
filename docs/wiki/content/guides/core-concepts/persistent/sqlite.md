@@ -1,53 +1,53 @@
+---
+title: SQLite
+description: Use SQLite with LibSQLDriver, handle behavior differences from PostgreSQL, and configure begin modes and migrations.
+difficulty: intermediate
+---
+
 # SQLite
 
-IGNIS ships a **SQLite connector** at `@venizia/ignis-connectors/sqlite`, driven by libsql. It is the second engine on the engine-neutral relational tier, so `@model`, `@repository`, `@datasource`, filters, transactions and soft delete all mean the same thing they mean on Postgres.
+**Building a local-file app, in-memory store, or Turso service with IGNIS repositories?** `@venizia/ignis-connectors/sqlite` brings `@model`, `@repository`, `@datasource`, filters, relations, soft delete, and transactions to SQLite via `@libsql/client`.
 
-They do not all *do* the same thing. Read this table first - it is what a Postgres user needs before anything else.
+Think of it like driving a right-hand-drive version of the same car: the controls match PostgreSQL, but several rules differ silently unless you check them first.
 
-| Capability | PostgreSQL | SQLite | What happens |
+## Differences from PostgreSQL
+
+| Capability | PostgreSQL | SQLite | Effect |
 | :--- | :--- | :--- | :--- |
-| `ilike` | native `ILIKE` | none | Maps onto `LIKE`, which already folds ASCII case |
-| `like` | case-**sensitive** | case-**insensitive** | Silently matches more rows than on Postgres |
-| `regexp`, `iregexp` | native | none | Throws `501` `core.not_supported` |
-| `contains`, `containedBy`, `overlaps` | array operators | no array type | Throws `501` `core.not_supported` |
-| `lock` (`SELECT ... FOR UPDATE`) | row locks | file locks only | Throws `501` `core.not_supported` |
-| Isolation levels | three (`IsolationLevels`) | none | `isolationLevel` throws; pass `beginMode` instead |
-| Storage classes | ~28 types | five | `jsonb` -> json-mode `text`, `bytea` -> `blob`, `boolean` -> 0/1 `integer` |
-| JSON paths | `col #>> '{"a","b"}'` | `json_extract(col, '$."a"."b"')` | Same filter syntax, different SQL |
-| Timestamps | `timestamptz` | no date type | ISO 8601 UTC strings in a `text` column |
-| NULL sort order | NULL sorts **high** | NULL sorts **low** | `order: ['score ASC']` puts NULLs last on Postgres, first here |
+| `like` / `nlike` | Case-**sensitive** | ASCII case-**insensitive** | Silent: `{ like: 'wid%' }` matches `Widget`; `{ nlike: 'alpha' }` drops `Alpha` |
+| `ilike` / `nilike` | Native `ILIKE` | Maps to `LIKE` | ASCII only (`'ÉCOLE' LIKE 'é%'` is false) |
+| `regexp`, `iregexp` | Native | None | Throws `501` (`core.not_supported`) |
+| `contains`, `containedBy`, `overlaps` | Array operators | No array type | Throws `501` (`core.not_supported`) |
+| `lock` (`SELECT ... FOR UPDATE`) | Row locks | File locks only | Throws `501` (`core.not_supported`) |
+| Transaction option | `isolationLevel` | `beginMode` | Passing `isolationLevel` throws `501` (`core.not_supported`) |
+| Column types | `jsonb`, `boolean`, `timestamptz` | `text`, `integer`, `text` | Use `text(..., { mode: 'json' })`, `integer(..., { mode: 'boolean' })`, `SqliteTzEnricher` |
+| JSON paths | `col #>> '{"a","b"}'` | `json_extract(col, '$."a"."b"')` | Same dot syntax; no numeric cast needed |
+| `NULL` sort order | Sorts **high** (last in `ASC`) | Sorts **low** (first in `ASC`) | Silent: `order: ['score ASC']` puts `NULL` first |
 
-Every refusal throws `501 Not Implemented` with `normalized.code: 'core.not_supported'`. None of them silently emits different SQL.
+Never enable `PRAGMA case_sensitive_like=ON`; it breaks `ilike` as well.
 
-The two divergences that do not throw are the dangerous ones. `like` widens, and `nlike` narrows - on SQLite `{ nlike: 'alpha' }` **drops** the row holding `Alpha`. NULL ordering inverts. Both are pinned per engine by the conformance suite.
+## Setup
 
-> [!IMPORTANT] Optional peer dependency
-> `@libsql/client` is an optional peer, and the connector never reaches the `@venizia/ignis` root barrel. Import from the sub-path.
->
-> ```bash
-> bun add @libsql/client
-> ```
+Install the optional peer (`bun add @libsql/client`). `@venizia/ignis` does not re-export SQLite; import from `@venizia/ignis-connectors/sqlite` and `@venizia/ignis-connectors/sqlite/libsql`.
 
-## What does work
+### Datasource
 
-- **Every CRUD verb**, including `.returning()` on insert, update and delete. MySQL cannot do that, so nothing here is emulated with a read-then-write.
-- **Real transactions**, with `commit()`, `rollback()` and the same transaction object your services already pass around.
-- **The whole filter vocabulary** minus the four operators above - `and`/`or`, `between`, `inq`, `nin`, `gt`, `like`, null handling, nested logical groups.
-- **JSON path filtering and JSON path updates**, through `json_extract` and `json_set`.
-- **Relations, hidden properties, default filters, soft delete, `count`, `skip`/`limit`.**
-- **One driver for four deployments**: `:memory:`, a local file, a remote Turso database and an embedded replica.
+Extend `BaseSqliteDataSource` with `@datasource({ driver: LibSQLDriver })`. `ISqliteDataSourceSettings` accepts `{ url, authToken? }` (`:memory:`, `file:./data.db`, `libsql://<host>`, or an embedded-replica URL). `getConnectionString()` is inherited and returns `settings.url`. Create missing parent directories for `file:` URLs before `createClient`, because libsql otherwise fails with `SQLITE_CANTOPEN`:
 
-## Wiring the datasource
-
-```typescript
-import { createClient } from '@libsql/client';
-import type { Client } from '@libsql/client';
-import { datasource } from '@venizia/ignis';
-import type { TAnyDataSourceSchema, TValueOrPromise } from '@venizia/ignis';
-import { BaseSqliteDataSource } from '@venizia/ignis-connectors/sqlite';
-import type { ISqliteDataSourceSettings } from '@venizia/ignis-connectors/sqlite';
+```ts
+// src/datasources/sqlite.datasource.ts
+import { type Client, createClient } from '@libsql/client';
+import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis';
+import {
+  BaseSqliteDataSource,
+  type ISqliteDataSourceSettings,
+} from '@venizia/ignis-connectors/sqlite';
 import { LibSQLDriver } from '@venizia/ignis-connectors/sqlite/libsql';
 import { AppEnvs } from '@venizia/ignis-helpers';
+import { drizzle } from 'drizzle-orm/libsql';
+import { migrate } from 'drizzle-orm/libsql/migrator';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 @datasource({ driver: LibSQLDriver })
 export class SqliteDataSource extends BaseSqliteDataSource<
@@ -59,35 +59,46 @@ export class SqliteDataSource extends BaseSqliteDataSource<
   constructor() {
     super({
       name: SqliteDataSource.name,
-      config: { url: AppEnvs.get('APP_ENV_SQLITE_URL') ?? 'file:./data.db' },
+      config: {
+        url: AppEnvs.get('APP_ENV_SQLITE_URL', { defaultValue: 'file:./data/app.db' }),
+      },
     });
   }
 
-  override configure(): TValueOrPromise<void> {
-    this.client = createClient(this.settings);
+  override async configure(): Promise<void> {
+    const filePath = this.settings.url.replace(/^file:/, '');
+
+    if (filePath !== this.settings.url) {
+      mkdirSync(dirname(filePath), { recursive: true });
+    }
+
+    const client = createClient(this.settings);
+
+    try {
+      await migrate(drizzle({ client }), { migrationsFolder: './migrations' });
+    } catch (error) {
+      client.close();
+      throw error;
+    }
+
+    this.client = client;
   }
 }
 ```
 
-There is no `getConnectionString()` override. SQLite inherits one that returns `settings.url` - the libsql URL **is** the connection string. Postgres leaves the method abstract because no framework code can guess a `postgresql://` URL.
+### Models and repositories
 
-| Setting | Type | Meaning |
-| :--- | :--- | :--- |
-| `url` | `string` | `:memory:`, `file:./data.db`, `libsql://<host>`, or an embedded-replica URL |
-| `authToken` | `string` | Turso credential; omit for a local file |
+Use `sqliteTable`, SQLite enrichers, and `DefaultSqliteRepository` (alongside `ReadableSqliteRepository`, `PersistableSqliteRepository`, and `SoftDeletableSqliteRepository`):
 
-## Models
-
-Same decorators, `sqliteTable` instead of `pgTable`, and the enrichers come from `@venizia/ignis-connectors/sqlite`:
-
-```typescript
+```ts
+// src/models/product.model.ts
 import { model } from '@venizia/ignis';
 import {
+  ModelFactory,
   SqliteIdEnricher,
   SqliteTzEnricher,
-  ModelFactory,
+  type TEntityObject,
 } from '@venizia/ignis-connectors/sqlite';
-import type { TEntityObject } from '@venizia/ignis-connectors/sqlite';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const productTable = sqliteTable('Product', {
@@ -104,142 +115,73 @@ export class Product extends ModelFactory.defineEntity({ table: productTable }) 
 export type TProduct = TEntityObject<typeof Product>;
 ```
 
-Three column choices differ from the Postgres twin:
-
-- **JSON is a json-mode `text` column.** Declare the mode. A JSON path on a plain `text` column is rejected rather than compiled into a `json_extract` that quietly returns `NULL`.
-- **Booleans are `integer(..., { mode: 'boolean' })`** - SQLite stores 0 and 1.
-- **Timestamps are ISO 8601 strings.** `SqliteTzEnricher.generateColumnDefs()` handles this, defaulting to `(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`. Comparisons stay lexicographic, so ordering by a timestamp still works.
-
-`SqliteIdEnricher.generateColumnDefs` accepts `dataType: 'string'` and `dataType: 'number'`. There is no `'big-number'` - an integer primary key in SQLite is already the 64-bit rowid.
-
-## Repositories
-
-`DefaultSqliteRepository` is the base most repositories want. `ReadableSqliteRepository`, `PersistableSqliteRepository` and `SoftDeletableSqliteRepository` sit beside it, mirroring the Postgres chain.
-
-```typescript
+```ts
+// src/repositories/product.repository.ts
 import { repository } from '@venizia/ignis';
 import { DefaultSqliteRepository } from '@venizia/ignis-connectors/sqlite';
+import { SqliteDataSource } from '#src/datasources/sqlite.datasource';
+import { Product, type productTable } from '#src/models/product.model';
 
 @repository({ model: Product, dataSource: SqliteDataSource })
 export class ProductRepository extends DefaultSqliteRepository<typeof productTable> {}
 ```
 
-Reads look exactly like Postgres reads:
+Column rules that differ from PostgreSQL:
 
-```typescript
-await this.productRepository.find({
-  filter: {
-    where: { and: [{ isActive: true }, { name: { like: 'wid%' } }] },
-    order: ['createdAt DESC'],
-    limit: 20,
-  },
-});
-```
-
-Remember that `like` is case-insensitive here, so `{ like: 'wid%' }` also matches `Widget`. Non-ASCII is not folded, so `'ÉCOLE' LIKE 'é%'` is still false. Never set `PRAGMA case_sensitive_like=ON` - it would break `ilike` too.
-
-JSON paths use the same dot notation as Postgres and compile to SQLite syntax:
-
-```typescript
-{ where: { 'metadata.tier': { eq: 'gold' } } }
-// SQL: json_extract("Product"."metadata", '$."tier"') = ?
-
-{ where: { 'metadata.score': { gt: 50 } } }
-// SQL: json_extract("Product"."metadata", '$."score"') > ?  -- no cast; json_extract is already typed
-```
-
-The column is qualified with the table (`"Product"`) exactly like a plain column - `json_extract` takes the same Drizzle column object a `where`/`order` on a non-JSON field would.
-
-Postgres needs a numeric cast because `#>>` always returns text. SQLite does not, because `json_extract` hands back a JSON number as `INTEGER` or `REAL`. See [JSON/JSONB Filtering](/references/base/filter-system/json-filtering) for the path grammar.
+- **JSON:** declare `text(name, { mode: 'json' })`. Plain `text` and `blob(name, { mode: 'json' })` throw on JSON-path filters. At most 4 all-digit segments are allowed per filter key.
+- **IDs:** `SqliteIdEnricher` accepts `'number'` (default, 64-bit rowid) or `'string'`; other types throw `501`.
+- **Timestamps:** `SqliteTzEnricher` stores ISO 8601 UTC text defaulting to `(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`, preserving chronological string sort.
 
 ## Transactions
 
-SQLite has no isolation levels. Every SQLite transaction is already serializable, so the axis is a **locking mode**:
+Every SQLite transaction is serializable, so pass `beginMode` instead of `isolationLevel`: `SqliteBeginModes.IMMEDIATE` (default), `DEFERRED`, or `EXCLUSIVE` (blocks readers too). Unknown or lowercase values throw because `BEGIN <mode>` runs verbatim.
 
-| `beginMode` | Statement | Takes the write lock |
-| :--- | :--- | :--- |
-| `SqliteBeginModes.IMMEDIATE` (default) | `BEGIN IMMEDIATE` | At `BEGIN` |
-| `SqliteBeginModes.DEFERRED` | `BEGIN DEFERRED` | At the first write |
-| `SqliteBeginModes.EXCLUSIVE` | `BEGIN EXCLUSIVE` | At `BEGIN`, blocking readers too |
+IGNIS defaults to `IMMEDIATE` instead of SQLite's `DEFERRED`: `DEFERRED` takes the write lock on the first write and fails immediately with `SQLITE_BUSY` on contention, whereas `IMMEDIATE` takes the lock at `BEGIN` and waits on the busy timeout.
 
-```typescript
+```ts
+// src/services/product.service.ts
+import { BaseService, inject, service } from '@venizia/ignis';
 import { SqliteBeginModes } from '@venizia/ignis-connectors/sqlite';
+import { ProductRepository } from '#src/repositories/product.repository';
 
-const transaction = await this.dataSource.beginTransaction({
-  beginMode: SqliteBeginModes.IMMEDIATE,
-});
-
-try {
-  await this.productRepository.create({ data: { name: 'widget' }, options: { transaction } });
-  await transaction.commit();
-} catch (error) {
-  // Nested: a first rollback that itself fails throws, and would replace the original error.
-  try {
-    await transaction.rollback();
-  } catch (rollbackError) {
-    this.logger.error('Rollback failed | %s', rollbackError);
+@service()
+export class ProductService extends BaseService {
+  constructor(
+    @inject({ target: ProductRepository })
+    private readonly productRepository: ProductRepository,
+  ) {
+    super({ scope: ProductService.name });
   }
 
-  throw error;
+  async createProduct(opts: { name: string }) {
+    return this.productRepository.runInTransaction({
+      transactionOptions: { beginMode: SqliteBeginModes.IMMEDIATE },
+      execute: async ({ transaction }) => {
+        const { data } = await this.productRepository.create({
+          data: { name: opts.name },
+          options: { transaction },
+        });
+
+        return data;
+      },
+    });
+  }
 }
 ```
 
-`commit()` and `rollback()` throw on failure, exactly as they do on Postgres. See [Transactions](./transactions) for the full contract.
+> [!WARNING] Explicit transactions require a local database
+> `beginTransaction()` and `runInTransaction()` throw `501` (`core.not_supported`) on non-`file:` clients (such as remote `libsql://` or HTTP Turso URLs), because each statement opens its own stream and `BEGIN` cannot hold. Use `file:`, `:memory:`, or an embedded replica.
 
-The default is `IMMEDIATE`, not SQLite's own `DEFERRED`. A deferred transaction takes its write lock at the first write, and that upgrade fails outright with `SQLITE_BUSY` when another writer got there first. `IMMEDIATE` waits on the busy timeout instead.
+`LibSQLDriver` shares one connection behind a 1-slot pool (default `acquireTimeout: 30 s`; `maxWaitingClients` defaults to **unlimited**):
 
-Passing `isolationLevel` throws rather than being ignored. Ignoring it would leave you believing `SERIALIZABLE` was honoured.
+- Concurrent transactions serialize; an unreleased transaction fails later callers with `[LibSQLDriver][acquire] Could not borrow the single libsql connection | ...`. Override `acquireTimeout` or `maxWaitingClients` via `this.useDriver({ driver: new LibSQLDriver({ client, acquireTimeout }), schema: this.getSchema() })` in `configure()` (`size` is pinned at `1`; see [DataSources Reference](/references/base/datasources-reference#tpglitedriveroptions-and-tlibsqldriveroptions)).
+- A query on the pooled connector while a transaction is open runs **inside** that transaction. Pass `options: { transaction }` when work belongs to it, and use `driver.acquire()` for work that must stay outside it.
 
-A `beginMode` outside those three throws too. The mode is written straight into the `BEGIN` statement, which the driver runs verbatim, so it has to come from the closed set. Matching is exact - `'immediate'` is refused, because nothing upper-cases it for you.
+## Migrations
 
-### One connection, so writes serialise
+Generate SQL with `drizzle-kit` using `dialect: 'sqlite'` (or `dialect: 'turso'` with `authToken` for remote Turso), and apply migrations in `configure()` via `drizzle-orm/libsql/migrator` as shown above:
 
-`beginTransaction()` borrows the single libsql connection from a 1-slot pool. A second transaction waits. SQLite allows one writer at a time regardless, so this costs no throughput SQLite was going to give.
-
-Reads are the part to watch. A query on the pooled connector while a transaction is open runs **inside** that transaction. Pass `options.transaction` when the work belongs to the transaction, and route work that must stay outside through the driver's `acquire()`.
-
-> [!WARNING] Transactions need a local database
-> `beginTransaction()` throws `501` when the libsql client is not a `file:` or `:memory:` one. A remote client opens a stream per statement and closes it, so `BEGIN` would neither hold nor error - the transaction would silently not exist. Use a local file or an embedded replica.
-
-### The acquire timeout
-
-A transaction that never commits holds the one slot forever. Without a bound, every later `beginTransaction()` in the process hangs silently. So the wait is bounded:
-
-| Option | Type | Default | Meaning |
-| :--- | :--- | :--- | :--- |
-| `acquireTimeout` | `IDuration` | `LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT` (`{ value: 30, unit: DurationUnits.SECOND }`) | Max time to wait for the connection before rejecting |
-| `maxWaitingClients` | `number` | unlimited | Max queued waiters; over the limit, `acquire()` rejects immediately |
-| `scope` | `string` | `'LibSQLDriver'` | Logger scope |
-| `client` | `Client` | required | The libsql client the driver borrows |
-
-The timeout bounds the **wait for the connection**, never the transaction itself. It fires only under contention, so a migration or a bulk seed running alone never trips it. When it does fire you get a named error, not a dead process:
-
-```
-[LibSQLDriver][acquire] Could not borrow the single libsql connection
-| [acquire] Acquire timed out after 30000ms.
-| An unreleased transaction still holds it - commit/rollback it, or raise `acquireTimeout`
-```
-
-To change any of these, construct the driver yourself with `useDriver()`. That assigns the driver and builds the connector in one step, and bypasses `@datasource({ driver })`:
-
-```typescript
-override configure(): void {
-  const client = createClient(this.settings);
-
-  this.useDriver({
-    driver: new LibSQLDriver({ client, acquireTimeout: { value: 2, unit: DurationUnits.MINUTE } }),
-    schema: this.getSchema(),
-  });
-}
-```
-
-`size` is not an option. One slot **is** the mutual exclusion the single connection lacks, so it is pinned at 1.
-
-## Schema and migrations
-
-drizzle-kit, with the `sqlite` dialect:
-
-```typescript
+```ts
 // drizzle.config.ts
 import { defineConfig } from 'drizzle-kit';
 
@@ -247,60 +189,26 @@ export default defineConfig({
   dialect: 'sqlite',
   schema: './src/models/**/*.model.ts',
   out: './migrations',
-  dbCredentials: { url: 'file:./data.db' },
+  dbCredentials: { url: 'file:./data/app.db' },
 });
 ```
 
-Use `dialect: 'turso'` instead for a remote database - it adds `authToken` to `dbCredentials`.
+## Components that require PostgreSQL
 
-```bash
-bun run drizzle-kit generate
-```
-
-Apply them at boot, before the first repository call:
-
-```typescript
-import { drizzle } from 'drizzle-orm/libsql';
-import { migrate } from 'drizzle-orm/libsql/migrator';
-
-export const applyMigrations = async (opts: { dataSource: SqliteDataSource }): Promise<void> => {
-  const client = opts.dataSource.getClient();
-
-  await migrate(drizzle({ client }), { migrationsFolder: './migrations' });
-};
-```
-
-## Out of scope in this release
-
-Three components declare their models as `pgTable` and are Postgres-only for now. A SQLite datasource cannot back them:
-
-| Component | Why |
+| Component / helper | Reason |
 | :--- | :--- |
-| **Authentication** | `User`, `Role`, `Permission` and `PolicyDefinition` are `pgTable` models |
-| **Authorization** | The Casbin adapters type their connector as Drizzle's `PgDatabase` |
-| **StaticAssetComponent** | Its base model is a `pgTable` with `jsonb` and Postgres indexes |
+| `AuthModelColumn` (`buildUser`, `buildRole`, `buildPermission`, `buildPolicyDefinition`) | Builds `drizzle-orm/pg-core` columns (`buildRole` uses `text`/`integer`; the other helpers use `jsonb` and Postgres `isoTimestamp`) |
+| `Authorization` (Casbin adapters) | Types the policy connector as Drizzle's `PgDatabase` |
+| `StaticAssetComponent` | `BaseMetaLinkModel` uses `pgTable` with `jsonb` and Postgres indexes |
 
-Everything else - your own models, repositories, services, controllers, REST routes - works on either engine.
+Queries with `include` also require a UTF-8 SQLite database (SQLite's default); a UTF-16 database throws HTTP `500` (`A UTF-16 SQLite database cannot be read with include`).
 
-### Not in a compiled binary
+## Not in a compiled binary
 
-A SQLite application does not run as a `bun build --compile` binary out of the box. libsql loads its native addon through a computed `require`, which Bun cannot follow, so the binary stops at start-up with `Cannot find module @libsql/linux-x64-gnu`. The migrations folder is not embedded either, and a relative `migrationsFolder` resolves against the working directory. Ship a binary on [Postgres](./datasources.md); run SQLite from source.
+A SQLite app does not run as a `bun build --compile` binary out of the box. `@libsql/client` loads its native addon through a computed `require`, so startup fails with `Cannot find module @libsql/linux-x64-gnu` (or the target platform's package), and a relative `migrationsFolder` is not embedded. Use [Postgres](./datasources) for compiled binaries; run SQLite from source.
 
-## Runnable example
+## See also
 
-`examples/sqlite-quickstart/` is this page as an app: a `sqliteTable` model with a `text` id and `text({ mode: 'json' })` metadata, `SqliteTzEnricher.generateColumnDefs` for the timestamp default, and the same repository and controller the PGlite example uses.
-
-```bash
-cd examples/sqlite-quickstart
-bun install
-bun run server:dev        # http://localhost:3000/api/notes
-```
-
-## See Also
-
-- [PGlite](./pglite) - the other embedded engine, with real Postgres semantics
-- [Postgres Drivers & Supabase](./postgres-drivers) - the driver seam
-- [DataSources](./datasources) - schema auto-discovery and `configure()`
-- [Transactions](./transactions) - the transaction object and connection safety
-- [JSON/JSONB Filtering](/references/base/filter-system/json-filtering) - the JSON path grammar
-- [Connectors](/references/base/connectors) - the engine-neutral contract
+- [PGlite](./pglite)
+- [DataSources](./datasources)
+- [DataSources Reference](/references/base/datasources-reference)

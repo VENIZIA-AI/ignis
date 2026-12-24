@@ -1,48 +1,67 @@
+---
+title: Persistent Layer
+description: Connect databases, declare Drizzle models, and run type-safe repository operations in IGNIS.
+difficulty: beginner
+---
+
 # Persistent Layer
 
-The persistent layer manages data using [Drizzle ORM](https://orm.drizzle.team/) for type-safe database access and the Repository pattern for data abstraction.
+**How does an IGNIS app turn database tables into type-safe queries without hand-written SQL?** Through three layers that divide the work: models, datasources, and repositories.
 
-> [!NOTE] Connectors
-> This page and the ones below it focus on the **PostgreSQL connector** (Drizzle + relational tables), the default and most common engine. The persistence layer also ships a **SQLite connector** (see [SQLite](./sqlite)) and a **typesense connector** for search (see [Search & Typesense](./search-typesense)). All three share the same engine-neutral `AbstractRepository`/`AbstractDataSource`/`AbstractEntity` contracts - see [Connectors](/references/base/connectors) for the architecture.
+Picture a warehouse: models are the box labels describing each item's shape, datasources are the loading docks holding the connection, and repositories are the forklifts moving rows safely. Without that split, connection setup, table schemas, and query rules tangle inside business logic.
 
-## Architecture Overview
+This section focuses on PostgreSQL with [Drizzle ORM](https://orm.drizzle.team/). IGNIS also ships SQLite, search (Typesense and Meilisearch), and raw-SQL connectors behind the same engine-neutral contracts; see [Connectors Reference](/references/base/connectors).
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                     Application                          │
-├─────────────────────────────────────────────────────────┤
-│  Controllers  →  Services  →  Repositories  →  Database │
-└─────────────────────────────────────────────────────────┘
-                                     ▲
-                                     │
-                    ┌────────────────┴────────────────┐
-                    │                                 │
-              ┌─────┴─────┐                   ┌───────┴───────┐
-              │  Models   │                   │  DataSources  │
-              │ (Schema)  │                   │ (Connection)  │
-              └───────────┘                   └───────────────┘
+## How the layers connect
+
+```mermaid
+graph LR
+    A["Controller"] --> B["Service"]
+    B --> C["Repository"]
+    D["Model (Schema)"] --> C
+    E["DataSource (Connection)"] --> C
+    C --> F[("Database")]
 ```
 
-## Core Components
+## Guides in this section
 
-| Component | Description | Learn More |
-|-----------|-------------|------------|
-| **Models** | Define data structure with Drizzle schemas and relations | [Models Guide](./models.md) |
-| **Model settings** | Hidden columns, default filter, row scope and write guard, limits, authorization name | [Model Settings Guide](./model-settings.md) |
-| **DataSources** | Manage database connections with auto-discovery | [DataSources Guide](./datasources.md) |
-| **Repositories** | Provide type-safe CRUD operations | [Repositories Guide](./repositories.md) |
-| **Transactions** | Handle atomic multi-step operations (both SQL engines) | [Transactions Guide](./transactions.md) |
-| **Search & Typesense** | Full-text/faceted search over documents | [Search & Typesense Guide](./search-typesense.md) |
-| **PGlite** | Postgres compiled to WebAssembly, running in-process | [PGlite Guide](./pglite.md) |
-| **SQLite** | The second SQL engine, via libsql | [SQLite Guide](./sqlite.md) |
-| **Raw SQL engines** | An analytics engine that only runs SQL and returns rows | [Raw SQL Engines](./raw-sql.md) |
+| Topic | What you learn | Guide |
+|---|---|---|
+| **Models** | Declare Drizzle tables, relations, enrichers, and unique keys | [Models](./models) |
+| **Model settings** | Hide columns, set default filters, row access scopes, and limits | [Model Settings](./model-settings) |
+| **DataSources** | Configure database connections and schema auto-discovery | [DataSources](./datasources) |
+| **Repositories** | Run CRUD reads, batch writes, upserts, and soft deletes | [Repositories](./repositories) |
+| **Transactions** | Coordinate atomic writes and row locks | [Transactions](./transactions) |
+| **PGlite** | Run PostgreSQL in-process for tests and embedded apps | [PGlite](./pglite) |
+| **SQLite** | Use libSQL and understand SQLite limits | [SQLite](./sqlite) |
+| **Raw SQL** | Run queries directly on SQL-only engines | [Raw SQL Engines](./raw-sql) |
+| **Search** | Index and query full-text search collections | [Search & Typesense](./search-typesense) |
 
-## Quick Example
+## End-to-end example
 
-```typescript
-import { AppEnvs, Parser } from '@venizia/ignis-helpers';
+Declare a table and model, configure a datasource, bind them with a repository, and let `AutoArtifacts` register all three at boot:
 
-// 1. Define a Model: a Drizzle table, then the model class built from it
+```ts
+import AutoArtifacts from '@venizia/ignis-boot/auto';
+import {
+  datasource,
+  DefaultCRUDRepository,
+  type IApplicationConfigs,
+  model,
+  repository,
+  type TValueOrPromise,
+} from '@venizia/ignis';
+import {
+  BasePostgresDataSource,
+  ModelFactory,
+  PostgresIdEnricher,
+} from '@venizia/ignis-connectors/postgres';
+import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
+import { AppEnvs } from '@venizia/ignis-helpers';
+import { pgTable, text } from 'drizzle-orm/pg-core';
+import { Pool } from 'pg';
+
+// 1. Model
 export const userTable = pgTable('User', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
   name: text('name').notNull(),
@@ -52,87 +71,44 @@ export const userTable = pgTable('User', {
 @model()
 export class User extends ModelFactory.defineEntity({ table: userTable }) {}
 
-// 2. Create a DataSource
+// 2. DataSource
+interface IPostgresConfig {
+  connectionString: string;
+}
+
 @datasource({ driver: NodePostgresDriver })
-export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfigs> {
+export class PostgresDataSource extends BasePostgresDataSource<IPostgresConfig> {
   constructor() {
     super({
       name: PostgresDataSource.name,
       config: {
-        host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
-        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
-          transform: raw => Parser.toNumber({ input: raw }),
-          defaultValue: 5432,
-        }),
-        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',
-        user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
-        password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
+        connectionString: AppEnvs.getRequired('APP_ENV_POSTGRES_URL'),
       },
     });
   }
 
   override configure(): TValueOrPromise<void> {
-    this.client = new Pool(this.settings); // NodePostgresDriver above wires the driver + connector
+    this.client = new Pool(this.settings);
   }
 
   override getConnectionString(): TValueOrPromise<string> {
-    const { host, port, user, password, database } = this.settings;
-    return `postgresql://${user}:${password}@${host}:${port}/${database}`;
+    return this.settings.connectionString;
   }
 }
 
-// 3. Create a Repository
+// 3. Repository
 @repository({ model: User, dataSource: PostgresDataSource })
-export class UserRepository extends DefaultCRUDRepository<typeof userTable> {
-  async findByEmail(opts: { email: string }) {
-    return this.findOne({ filter: { where: { email: opts.email } } });
-  }
-}
+export class UserRepository extends DefaultCRUDRepository<typeof userTable> {}
 
-// 4. Register through the application config
-import AutoArtifacts from '@venizia/ignis-boot/auto';
-
+// 4. Auto-registration (src/application.ts)
 export const configs: IApplicationConfigs = {
   path: { base: '/api', isStrict: true },
   artifacts: AutoArtifacts,
 };
 ```
 
-## Next Steps
+## See also
 
-1. **[Models](./models.md)** - Learn how to define your data structure
-2. **[DataSources](./datasources.md)** - Configure database connections
-3. **[Repositories](./repositories.md)** - Master CRUD operations and queries
-4. **[Transactions](./transactions.md)** - Handle atomic operations
-
-> **Deep Dive:** See [Repository Reference](../../../references/base/repositories/) for advanced filtering, relations, and operators.
-
-## See Also
-
-- **Persistent Layer Topics:**
-  - [Models](./models) - Entity definitions and schemas
-  - [DataSources](./datasources) - Database connections
-  - [Repositories](./repositories) - Data access layer
-  - [Transactions](./transactions) - Atomic operations
-  - [PGlite](./pglite) - Postgres in-process, for tests and embedded deployment
-  - [SQLite](./sqlite) - The second SQL engine, and what it refuses
-  - [Raw SQL Engines](./raw-sql) - An engine that only runs SQL and returns rows
-  - [Search & Typesense](./search-typesense) - The typesense connector
-
-- **Related Concepts:**
-  - [Services](/guides/core-concepts/services) - Use repositories for business logic
-  - [Application](/guides/core-concepts/application/) - Registering persistent resources
-
-- **References:**
-  - [Connectors API](/references/base/connectors) - Base-vs-connectors architecture
-  - [Models API](/references/base/models) - Complete models reference
-  - [DataSources API](/references/base/datasources) - Complete datasources reference
-  - [Repositories API](/references/base/repositories/) - Complete repositories reference
-  - [Filter System](/references/base/filter-system/) - Query operators
-
-- **External Resources:**
-  - [Drizzle ORM Documentation](https://orm.drizzle.team/) - ORM guide
-
-- **Tutorials:**
-  - [Building a CRUD API](/guides/tutorials/building-a-crud-api) - Complete persistence example
-  - [E-commerce API](/guides/tutorials/ecommerce-api) - Advanced persistence patterns
+- [Connectors Reference](/references/base/connectors)
+- [Repositories Reference](/references/base/repositories/)
+- [Filter System](/references/base/filter-system/)

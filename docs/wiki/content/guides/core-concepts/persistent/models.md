@@ -1,18 +1,30 @@
+---
+title: Models
+description: Declare Drizzle table schemas, entity relations, enrichers, unique keys, authorization subjects, and migration markers in IGNIS.
+difficulty: beginner
+---
+
 # Models
 
-Models define your data structure with Drizzle ORM tables. You declare the table, then build the model class from it with `ModelFactory.defineEntity`. The `settings` of `@model` (hidden columns, default filter, row scope, limits) have their own guide: [Model Settings](./model-settings).
+**What connects a Drizzle database table to repositories, OpenAPI validation, and access rules?** A model class built with `ModelFactory.defineEntity` and decorated with `@model()`.
 
-## Creating a Basic Model
+Think of a model as the spec sheet clipped to a database table: Drizzle and `drizzle-kit` read the plain table for SQL and migrations, while IGNIS reads the model class for relations, Zod schemas, hidden columns, and access rules. Without models, every repository and route would repeat column lists, relation joins, and validation schemas.
 
-```typescript
+For `@model({ settings })` rules such as hidden columns, default filters, row access scopes, and page limits, see [Model Settings](./model-settings).
+
+## Your first model
+
+Export a plain Drizzle table first, then wrap it in a model class and derive the row type with `TEntityObject`:
+
+```ts
 // src/models/entities/user.model.ts
 import { model } from '@venizia/ignis';
 import {
+  ModelFactory,
   PostgresIdEnricher,
   PostgresTzEnricher,
-  ModelFactory,
+  type TEntityObject,
 } from '@venizia/ignis-connectors/postgres';
-import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 
 export const userTable = pgTable('User', {
@@ -28,248 +40,107 @@ export class User extends ModelFactory.defineEntity({ table: userTable }) {}
 export type TUser = TEntityObject<typeof User>;
 ```
 
-**Key points:**
+- `userTable` is an ordinary exported Drizzle table, so `drizzle-kit` reads it directly.
+- The SQL table name and schema come from the Drizzle table. `@model({ name })` changes the IGNIS model name (default: the class name), not the SQL table name.
+- `TEntityObject<typeof User>` infers the row type plus any declared relations.
 
-- The table is a plain, exported drizzle table - drizzle-kit reads it for migrations
-- The SQL table name and schema are read from the table; the model's name is the class name unless `@model({ name })` is given
-- The id is a UUID v7 text key, from `PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } })`
-- `TEntityObject<typeof User>` is the row type
+## Relations
 
-## Creating a Model with Relations
+Pass a `relations` thunk to `ModelFactory.defineEntity` using `one` and `many`. Each relation points at a **table**, never at another model class, so mutually related models avoid circular imports:
 
-```typescript
+```ts
 // src/models/entities/configuration.model.ts
 import { model } from '@venizia/ignis';
 import {
-  PostgresDataTypeEnricher,
-  PostgresIdEnricher,
-  PostgresTzEnricher,
-  PostgresUserAuditEnricher,
   ModelFactory,
   one,
+  PostgresIdEnricher,
+  PostgresUserAuditEnricher,
 } from '@venizia/ignis-connectors/postgres';
-import { foreignKey, index, pgTable, text, unique } from 'drizzle-orm/pg-core';
+import { pgTable, text } from 'drizzle-orm/pg-core';
 import { userTable } from './user.model';
 
-export const configurationTable = pgTable(
-  'Configuration',
-  {
-    ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-    ...PostgresTzEnricher.generateColumnDefs(),
-    ...PostgresDataTypeEnricher.generateColumnDefs(),
-    ...PostgresUserAuditEnricher.generateColumnDefs({
-      created: { dataType: 'string', columnName: 'created_by' },
-      modified: { dataType: 'string', columnName: 'modified_by' },
-    }),
-    code: text('code').notNull(),
-    description: text('description'),
-    group: text('group').notNull(),
-  },
-  def => [
-    unique('UQ_Configuration_code').on(def.code),
-    index('IDX_Configuration_group').on(def.group),
-    foreignKey({
-      columns: [def.createdBy],
-      foreignColumns: [userTable.id],
-      name: 'FK_Configuration_createdBy_User_id',
-    }),
-  ],
-);
+export const configurationTable = pgTable('Configuration', {
+  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
+  ...PostgresUserAuditEnricher.generateColumnDefs({
+    created: { dataType: 'string', columnName: 'created_by' },
+    modified: { dataType: 'string', columnName: 'modified_by' },
+  }),
+  code: text('code').notNull(),
+  group: text('group').notNull(),
+  description: text('description'),
+});
 
 @model()
 export class Configuration extends ModelFactory.defineEntity({
   table: configurationTable,
-  relations: () => ({
-    creator: one(userTable, {
-      fields: [configurationTable.createdBy],
-      references: [userTable.id],
-    }),
-    modifier: one(userTable, {
-      fields: [configurationTable.modifiedBy],
-      references: [userTable.id],
-    }),
-  }),
+  relations: () => {
+    return {
+      creator: one(userTable, {
+        fields: [configurationTable.createdBy],
+        references: [userTable.id],
+      }),
+      modifier: one(userTable, {
+        fields: [configurationTable.modifiedBy],
+        references: [userTable.id],
+      }),
+    };
+  },
 }) {}
 ```
 
-**Key points:**
+The keys (`creator`, `modifier`) are the names passed to `include` in repository queries. When a table has only one foreign key to a target table, `one(targetTable)` reads `fields` and `references` from that foreign key automatically; specify both when two columns point to the same table. See [Model Factory Reference](/references/base/models-reference/model-factory) for `many`, inverse one-to-one pairing, and `one` column resolution.
 
-- Relations are keyed by name - `creator` and `modifier` are the names you pass to `include`
-- Each relation points at a **table** (`userTable`), never at another model class, so two models that relate both ways never import each other
-- Both relations point at `userTable` through two different columns, so each names its `fields` and `references`. A `one` with exactly one foreign key to its target needs neither - see [How `one` finds its columns](/references/base/models-reference#how-one-finds-its-columns)
+## Enrichers
 
-## Understanding Enrichers
+Enrichers generate standard Drizzle column definitions (`PostgresIdEnricher`, `PostgresTzEnricher`, `PostgresUserAuditEnricher`, `PostgresPrincipalEnricher`, `PostgresDataTypeEnricher`, plus `Sqlite*` twins) to spread into a table.
 
-Enrichers are helper functions that generate common database columns automatically.
+Watch two surprising defaults:
 
-**Without enrichers:**
+- **`PostgresIdEnricher`** defaults to an integer identity column (`dataType: 'number'`). Pass `{ id: { dataType: 'string' } }` for a text primary key with a time-ordered UUID v7 default.
+- **`PostgresUserAuditEnricher`** defaults `createdBy` and `modifiedBy` to `dataType: 'number'` and `allowAnonymous: true` (stores `null` when no user context exists). Pass `dataType: 'string'` for text user ids, and `allowAnonymous: false` when writes without an authenticated user or frame user must throw.
 
-```typescript
-static override schema = pgTable('User', {
-  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  modifiedAt: timestamp('modified_at', { withTimezone: true }).notNull().defaultNow(),
-  createdBy: text('created_by'),
-  modifiedBy: text('modified_by'),
-  // ... your fields
-});
-```
-
-**With enrichers:**
-
-```typescript
-static override schema = pgTable('User', {
-  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),   // id (text with UUID default)
-  ...PostgresTzEnricher.generateColumnDefs(),                                 // createdAt, modifiedAt
-  ...PostgresUserAuditEnricher.generateColumnDefs({
-    created: { dataType: 'string', columnName: 'created_by' },
-    modified: { dataType: 'string', columnName: 'modified_by' },
-  }),                                                        // createdBy, modifiedBy
-  // ... your fields
-});
-```
-
-### Available Enrichers
-
-| Enricher | Columns Added | Use Case |
-|----------|---------------|----------|
-| `PostgresIdEnricher.generateColumnDefs()` | `id` (text or number) | Every table |
-| `PostgresTzEnricher.generateColumnDefs()` | `createdAt`, `modifiedAt` | Track timestamps |
-| `PostgresUserAuditEnricher.generateColumnDefs()` | `createdBy`, `modifiedBy` | Track who created/updated |
-| `PostgresDataTypeEnricher.generateColumnDefs()` | `dataType`, `tValue`, `nValue`, etc. | Configuration tables |
-
-The functions these classes replace (`generateIdColumnDefs`, `generateTzColumnDefs`, ...) are removed. SQLite has the same classes under `Sqlite*` names.
-
-:::note User Audit Options
-The `PostgresUserAuditEnricher` enricher defaults both columns to `dataType: 'number'` (integer user ids) - pass `dataType: 'string'` for text ids. It also supports an `allowAnonymous` option (default: `true`). Set to `false` to require authenticated user context and throw errors for anonymous operations:
-```typescript
-...PostgresUserAuditEnricher.generateColumnDefs({
-  created: { dataType: 'string', columnName: 'created_by', allowAnonymous: false },
-  modified: { dataType: 'string', columnName: 'modified_by', allowAnonymous: false },
-})
-```
-:::
-
-:::tip
-For a complete list of enrichers and options, see the [Schema Enrichers Reference](../../../references/base/models-reference.md#schema-enrichers).
-:::
-
-## Hidden Properties
-
-Protect sensitive data by configuring properties that are **never returned** through repository queries. Hidden properties are excluded at the SQL level for maximum security and performance.
-
-```typescript
-import { model } from '@venizia/ignis';
-import { PostgresIdEnricher, ModelFactory } from '@venizia/ignis-connectors/postgres';
-import { pgTable, text } from 'drizzle-orm/pg-core';
-
-export const userTable = pgTable('User', {
-  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-  email: text('email').notNull(),
-  password: text('password'), // Hidden from queries
-  secret: text('secret'), // Hidden from queries
-});
-
-@model({
-  settings: {
-    properties: { hidden: ['password', 'secret'] }, // Never returned via repository
-  },
-})
-export class User extends ModelFactory.defineEntity({ table: userTable }) {}
-```
-
-**Behavior:**
-
-| Operation | Behavior |
-|-----------|----------|
-| `find()`, `findOne()`, `findById()` | Hidden excluded from SELECT |
-| `create()`, `updateById()`, `deleteById()` | Hidden excluded from RETURNING |
-| Where clause filtering | Hidden fields **can** be used in filters by server code on the repository |
-| Direct connector query | Hidden fields **included** (bypasses repository) |
-
-A generated controller refuses a request filter that names a hidden field (`400`).
-
-When you need to access hidden data, use the connector directly:
-
-```typescript
-// Repository query - excludes hidden
-const user = await userRepo.findById({ id: '123' });
-// { id: '123', email: 'john@example.com' }
-
-// Connector query - includes all fields
-const connector = userRepo.connector;
-const [fullUser] = await connector
-  .select()
-  .from(userTable)
-  .where(eq(userTable.id, '123'));
-// { id: '123', email: 'john@example.com', password: '...', secret: '...' }
-```
-
-:::tip
-For complete hidden properties documentation, see the [Models Reference](../../../references/base/models-reference.md#hidden-properties).
-:::
-
-## Default Filter
-
-Apply automatic filters to all repository queries. This is commonly used for soft-delete patterns:
-
-```typescript
-@model({
-  settings: {
-    query: { filter: { where: { isDeleted: false } } },
-    properties: { hidden: ['deletedAt'] },
-  },
-})
-export class Article extends ModelFactory.defineEntity({ table: articleTable }) {}
-```
-
-The default filter (set with `settings.query.filter`) is applied automatically to all read operations. Bypass it with `shouldSkipDefaultFilter: true` in the options:
-
-```typescript
-// Normal query - auto-filters out soft-deleted records
-const articles = await articleRepo.find({ filter: {} });
-
-// Include deleted records
-const allArticles = await articleRepo.find({
-  filter: {},
-  options: { shouldSkipDefaultFilter: true },
-});
-```
+See [Enrichers Reference](/references/base/models-reference/enrichers) for all five enrichers, options, and SQLite differences.
 
 ## Unique Keys
 
-A repository's `upsert` finds the existing row by a unique key. Declare the key once, as a handle on the table's unique index, and keep it on the entity as `static keys`:
+`repository.upsert({ on })` identifies an existing row by a unique key. Declare each key once with `UniqueKey.of` and keep it on the model class as `static readonly keys`:
 
-```typescript
+```ts
 // src/models/entities/self-order-cache.model.ts
 import { model, ScopeWriteGuards } from '@venizia/ignis';
-import { ModelFactory } from '@venizia/ignis-connectors/postgres';
+import { ModelFactory, PostgresIdEnricher } from '@venizia/ignis-connectors/postgres';
 import { UniqueKey } from '@venizia/ignis-connectors/relational';
 import { sql } from 'drizzle-orm';
-import { jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { currentMerchantId } from '#src/utilities/merchant';
 
 export const selfOrderCacheTable = pgTable(
   'SelfOrderCache',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
     merchantId: text('merchant_id').notNull(),
     cacheKey: text('cache_key').notNull(),
     value: jsonb('value').notNull(),
-    expiresAt: timestamp('expires_at'),
-    deletedAt: timestamp('deleted_at'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
-  (t) => [
-    uniqueIndex('self_order_cache_merchant_key')
-      .on(t.merchantId, t.cacheKey)
-      .where(sql`${t.deletedAt} is null`),
-  ],
+  (table) => {
+    return [
+      uniqueIndex('self_order_cache_merchant_key')
+        .on(table.merchantId, table.cacheKey)
+        .where(sql`${table.deletedAt} is null`),
+    ];
+  },
 );
 
 @model({
   settings: {
     access: {
-      resolve: () => ({ merchantId: currentMerchantId() }),
+      resolve: () => {
+        const merchantId = currentMerchantId();
+        return merchantId ? { merchantId } : null;
+      },
       write: { mode: ScopeWriteGuards.ASSIGN },
     },
   },
@@ -284,24 +155,23 @@ export class SelfOrderCache extends ModelFactory.defineEntity({ table: selfOrder
 }
 ```
 
-`UniqueKey.of` reads the index from the Drizzle declaration when the module loads. It throws at boot when:
+`UniqueKey.of` reads the Drizzle declaration at module load and throws at boot if:
 
-- no index, unique constraint or `.unique()` column of the table has that name;
+- no named index, unique constraint, or named `.unique()` column matches `index`;
 - the index is not unique;
-- one of its entries is an expression (`lower(email)`), not a column;
-- the table is neither a Postgres nor a SQLite table.
+- any entry is an expression (such as `lower(email)`) instead of a column;
+- the table is neither a PostgreSQL nor a SQLite table.
 
-The handle carries the key's columns, typed as the table's properties, and the table itself. A handle of another table is a compile error where this table's key is expected. A partial index keeps its `where`, and a unique constraint keeps `nullsNotDistinct`. Write a partial index predicate with literals (`` sql`${t.status} = 'live'` ``), not a bound value (`` sql`${t.status} = ${status}` ``): SQLite cannot match a partial index from a bound parameter, and refuses the upsert. The primary key needs no handle: `upsert` uses it when `on` is omitted.
+A handle from another table fails to compile where this table's key is expected. Write partial-index predicates with SQL literals (for example ``sql`${table.deletedAt} is null` ``), not bound parameters: SQLite cannot match a partial index from a bound parameter and refuses the upsert. Omit `on` in `upsert` to conflict on the primary key. `static readonly keys` is a convention, not read by IGNIS; see [Upsert](./repositories#upsert).
 
-`static keys` is a convention, not a setting: the framework does not read it. It keeps every key of the table in one place, next to the model. See [Upsert](./repositories#upsert) for the call.
+## Authorization settings
 
-## Authorization Settings
+Set `settings.authorize.principal` to name the model as an authorization resource, then pass `Article.AUTHORIZATION_SUBJECT` in route configs instead of repeating strings:
 
-Declare your model's authorization principal directly in `@model` settings. `AUTHORIZATION_SUBJECT` is a `string`: the decorator sets it from the principal you give, and a model without one answers its class name. Give a principal to any model a rule names (a minified build renames classes). Use it for type-safe references in route configs:
-
-```typescript
-import { AuthorizationActions, model } from '@venizia/ignis';
-import { PostgresIdEnricher, ModelFactory } from '@venizia/ignis-connectors/postgres';
+```ts
+// src/models/entities/article.model.ts
+import { model } from '@venizia/ignis';
+import { ModelFactory, PostgresIdEnricher } from '@venizia/ignis-connectors/postgres';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 
 export const articleTable = pgTable('Article', {
@@ -315,70 +185,36 @@ export const articleTable = pgTable('Article', {
   },
 })
 export class Article extends ModelFactory.defineEntity({ table: articleTable }) {}
-
-// Use in route configs - no hardcoded strings
-authorize: {
-  action: AuthorizationActions.READ,
-  resource: Article.AUTHORIZATION_SUBJECT, // 'article'
-}
 ```
 
-:::tip
-For full authorization integration details, see the [Authorization Usage Reference](../../../extensions/components/authorization/usage#model-based-resource-references).
-:::
-
-## Model Metadata Types
-
-The `@model` decorator accepts the following metadata:
-
-| Field | Type | Description |
-| :--- | :--- | :--- |
-| `type` | `'entity'` | Optional; `ModelTypes.ENTITY` is the only value and the default |
-| `name` | `string` | Optional model name (default: the class name). Not the SQL table name |
-| `migration.use` | `boolean` | Default `true`. `false` marks the model for your migration tooling to skip (see [Migrations](#migrations)) |
-| `settings.properties.hidden` | `string[]` | Properties excluded from all query results |
-| `settings.properties.stamped` | `ReadonlyArray<string> \| ReadonlySet<string>` | Properties the generated create and update bodies leave out (see below) |
-| `settings.query.filter` | `TFilter` | Default filter auto-applied to all queries |
-| `settings.query.limit.default` | `number` | Default row limit when a query omits `limit` (must be a positive integer; falls back to `10`) |
-| `settings.authorize.principal` | `string` | Authorization subject name for this model |
-
-`settings.properties.stamped` defaults to `createdBy`, `modifiedBy`, `createdAt`, `modifiedAt` and `deletedAt`.
+Without `authorize.principal`, `AUTHORIZATION_SUBJECT` falls back to the parent class's value or the class name. Always declare a principal on any model named in authorization rules, because minified builds rename classes. See [Authorization Usage](/extensions/components/authorization/usage#model-based-resource-references).
 
 ## Migrations
 
-IGNIS generates no migrations. `drizzle-kit` reads the schema file you give it (`migration-schema.ts` in the examples) and writes the SQL; the framework only applies the files at startup. `migration: { use: false }` on a model is a marker in the public registry for tooling of yours that decides which models to migrate. IGNIS itself does not read it. A model that leaves out `migration`, or its `use`, is migrated; `migration: false`, `null` or a `use` that is not a boolean throws when the class is declared.
+IGNIS does not generate SQL migrations. `drizzle-kit` generates SQL from your schema file, and IGNIS only applies migration files at startup.
 
-```typescript
+Setting `@model({ migration: { use: false } })` stores a marker in `MetadataRegistry` for your own migration scripts; IGNIS ignores it at runtime. Omitting `migration` leaves `entry.metadata.migration` `undefined`, passing `migration: {}` fills `use: true`, and a non-object `migration` (such as `false` or `null`) or non-boolean `use` throws at decoration time:
+
+```ts
 // scripts/migrated-tables.ts
 import { MetadataRegistry } from '@venizia/ignis';
-import '#src/models/entities'; // importing the models registers them
+import '#src/models/entities';
 
 const migrated = [...MetadataRegistry.getInstance().models.list()]
-  .filter(([, entry]) => entry.metadata?.migration?.use !== false)
-  .map(([tableName]) => tableName);
+  .filter(([, entry]) => {
+    return entry.metadata?.migration?.use !== false;
+  })
+  .map(([modelName]) => {
+    return modelName;
+  });
 
 console.log(migrated.join('\n'));
 ```
 
-Feed that list to whatever builds your `drizzle-kit` schema file. `examples/vert` lists its tables by hand in `src/migration-schema.ts`, and that is the simplest way. The registry entry carries `migration: { use }`; the old `skipMigrate` field is gone.
+For all `@model` options, virtual columns, stamped fields, and the hand-written `BaseEntity` compatibility form, see [Decorators and Entities](/references/base/models-reference/decorators-and-entities).
 
-## Model Template
+## See also
 
-```typescript
-import { model } from '@venizia/ignis';
-import { PostgresIdEnricher, ModelFactory } from '@venizia/ignis-connectors/postgres';
-import type { TEntityObject } from '@venizia/ignis-connectors/postgres';
-import { pgTable, text } from 'drizzle-orm/pg-core';
-
-export const myModelTable = pgTable('MyModel', {
-  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-  name: text('name').notNull(),
-});
-
-@model()
-export class MyModel extends ModelFactory.defineEntity({ table: myModelTable }) {}
-
-export type TMyModel = TEntityObject<typeof MyModel>;
-```
-
-The class form - `BaseEntity` with a static `schema` - still works. See [Definition patterns](../../../references/base/models-reference.md#definition-patterns) and the [`defineEntity` reference](../../../references/base/models-reference.md#modelfactory-defineentity).
+- [Model Settings](./model-settings)
+- [Repositories](./repositories)
+- [Models Reference](/references/base/models-reference)
