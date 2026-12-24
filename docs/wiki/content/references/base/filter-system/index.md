@@ -101,7 +101,11 @@ At the type level, `TIsoTimestamp` columns accept `Date` in `where`. At runtime,
 - **Strict keys** reject unknown keys at any depth with HTTP `422` `unrecognized_keys`. A request `filter` allows only `where`, `fields`, `include`, `order`, `limit`, `offset`, and `skip`; an `include` entry allows only `relation` and `scope` (`shouldSkipDefaultFilter` is excluded).
 
 > [!WARNING] Validate untrusted payloads before calling a repository
-> Socket, queue, and Kafka payloads never pass a route schema. Type them as `unknown` and parse them with Zod, because `where` reads a plain object as an operator. With `where: { ownerId: payload.ownerId }`, a client that sends `{ "ownerId": { "ne": null } }` matches every owner's rows. The same goes for an id: `updateById({ id: { inq: [...] } })` can modify several rows.
+> Socket, queue, and Kafka payloads never pass a route schema. Type them as `unknown` and parse them with Zod, because `where` reads a plain object as an operator. With `where: { ownerId: payload.ownerId }`, a client that sends `{ "ownerId": { "ne": null } }` matches every owner's rows. By-id methods such as `findById`, `updateById` and `deleteById` refuse an id that is not a string, a number or a bigint; a `where` still reads the object.
+
+> [!WARNING] A key whose value is undefined is dropped
+> `updateBy` and `deleteBy` with `where: { status, ownerId: undefined }` write every owner's rows with that status, also when the key sits inside `and`. Only a `where` that ends up wholly empty is refused. Check each value before the call.
+> `{ eq: undefined }`, an `undefined` item in `inq`, and an `or` clause holding only an `undefined` key match nothing.
 
 ### Default filter
 
