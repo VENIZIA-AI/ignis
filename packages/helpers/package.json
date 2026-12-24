@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis-helpers",
-  "version": "0.5.2-0",
+  "version": "0.5.2-1",
   "description": "Logging, Redis, queues, storage, encryption, dates, IDs and networking for any Bun project.",
   "keywords": [
     "aes",
