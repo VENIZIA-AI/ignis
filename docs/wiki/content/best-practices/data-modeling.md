@@ -85,27 +85,42 @@ export const configurationTable = pgTable(
 Use `PostgresPrincipalEnricher.generateColumnDefs` when a record can reference different entity types (for example a `Comment` belonging to a `Post` or `Product`):
 
 ```typescript
+import { Post, Product } from '#src/models';
 import { PostgresIdEnricher, PostgresPrincipalEnricher } from '@venizia/ignis';
-import { pgTable, text } from 'drizzle-orm/pg-core';
+import { inArray } from 'drizzle-orm';
+import { check, index, pgTable, type PgTableExtraConfigValue, text } from 'drizzle-orm/pg-core';
 
-export const commentTable = pgTable('Comment', {
-  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-  ...PostgresPrincipalEnricher.generateColumnDefs({
-    discriminator: 'commentable',
-    polymorphicIdType: 'string',
-    defaultPolymorphic: 'Post',
-    isNullableDiscriminator: false,
-  }),
-  content: text('content').notNull(),
-});
+export const commentTable = pgTable(
+  'Comment',
+  {
+    ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
+    ...PostgresPrincipalEnricher.generateColumnDefs({
+      polymorphicIdType: 'string',
+      isNullableDiscriminator: false,
+    }),
+    content: text('content').notNull(),
+  },
+  (table): PgTableExtraConfigValue[] => {
+    return [
+      check(
+        'CHK_Comment_principalType',
+        inArray(table.principalType, [
+          Post.AUTHORIZATION_SUBJECT,
+          Product.AUTHORIZATION_SUBJECT,
+        ]).inlineParams(),
+      ),
+      index('IDX_Comment_principal').on(table.principalType, table.principalId),
+    ];
+  },
+);
 ```
 
-By default, `isNullableDiscriminator` is `true` (leaving `{discriminator}Type` nullable with default `''`). Set `isNullableDiscriminator: false` to enforce `NOT NULL`. Query polymorphic rows with an explicit `limit`:
+By default, `isNullableDiscriminator` is `true` (leaving `{discriminator}Type` nullable with default `''`). Set `isNullableDiscriminator: false` to enforce `NOT NULL`. Store each target model's `AUTHORIZATION_SUBJECT` (declared via `settings.authorize.principal`, never a hand-typed string), and annotate the table callback with `PgTableExtraConfigValue[]` so mutual model imports compile. Query polymorphic rows with an explicit `limit`:
 
 ```typescript
 const comments = await commentRepository.find({
   filter: {
-    where: { commentableType: 'Post', commentableId: postId },
+    where: { principalType: Post.AUTHORIZATION_SUBJECT, principalId: postId },
     limit: 50,
   },
 });
@@ -308,13 +323,14 @@ During rolling deploys, old and new versions run concurrently. Split breaking ch
 Declare partial indexes and checks in the table callback with `.inlineParams()` so `drizzle-kit` emits literal SQL instead of `$1` placeholders:
 
 ```typescript
+import { Statuses } from '@venizia/ignis';
 import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
 import { eq, inArray } from 'drizzle-orm';
 import { check, index, pgTable, text } from 'drizzle-orm/pg-core';
 
 export class MemberStatuses extends ConstClass {
-  static readonly ACTIVE = 'ACTIVE';
-  static readonly BLOCKED = 'BLOCKED';
+  static readonly ACTIVATED = Statuses.ACTIVATED;
+  static readonly BLOCKED = Statuses.BLOCKED;
 }
 
 export type TMemberStatus = TConstValue<typeof MemberStatuses>;
@@ -330,7 +346,7 @@ export const memberTable = pgTable(
     return [
       index('IDX_Member_email_active')
         .on(table.email)
-        .where(eq(table.status, MemberStatuses.ACTIVE).inlineParams()),
+        .where(eq(table.status, MemberStatuses.ACTIVATED).inlineParams()),
       check('CHK_Member_status', inArray(table.status, MemberStatuses.values()).inlineParams()),
     ];
   },

@@ -47,14 +47,15 @@ Extend `ConstClass` for runtime `.values()` and `.isValid(value)` narrowing, and
 
 ```typescript
 import { ConstClass, type TConstValue } from '@venizia/ignis-helpers';
+import { Statuses } from '@venizia/ignis-kernel/statuses';
 
 class OrderStatuses extends ConstClass {
-  static readonly DRAFT = 'draft';
-  static readonly PAID = 'paid';
+  static readonly DRAFT = Statuses.DRAFT;
+  static readonly COMPLETED = Statuses.COMPLETED;
 }
 
-type TOrderStatus = TConstValue<typeof OrderStatuses>; // 'draft' | 'paid'
-OrderStatuses.values(); // readonly ['draft', 'paid']
+type TOrderStatus = TConstValue<typeof OrderStatuses>; // '001_DRAFT' | '303_COMPLETED'
+OrderStatuses.values(); // readonly ['001_DRAFT', '303_COMPLETED']
 ```
 
 > [!WARNING]

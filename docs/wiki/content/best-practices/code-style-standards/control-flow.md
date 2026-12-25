@@ -10,12 +10,13 @@ Why does a missing brace or an empty `catch` block create the hardest bugs to tr
 - **Flat nesting (`max-depth: 3`):** Return early or extract a helper before a fourth nested block.
 
 ```typescript
+import { Statuses } from '@venizia/ignis';
 import { ConstClass, HTTP, type TConstValue } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 
 class AccountStatuses extends ConstClass {
-  static readonly ACTIVE = 'ACTIVE';
-  static readonly SUSPENDED = 'SUSPENDED';
+  static readonly ACTIVATED = Statuses.ACTIVATED;
+  static readonly SUSPENDED = Statuses.SUSPENDED;
 }
 
 type TAccountStatus = TConstValue<typeof AccountStatuses>;
@@ -24,7 +25,7 @@ const describeStatus = (opts: { status: TAccountStatus }): string => {
   const { status } = opts;
 
   switch (status) {
-    case AccountStatuses.ACTIVE: {
+    case AccountStatuses.ACTIVATED: {
       return 'enabled';
     }
     case AccountStatuses.SUSPENDED: {

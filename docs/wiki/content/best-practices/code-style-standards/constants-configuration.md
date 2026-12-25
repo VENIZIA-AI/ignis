@@ -8,16 +8,17 @@ Represent every enumerable string set as a class extending `ConstClass` (`@veniz
 
 - `values()` returns a cached non-empty tuple of all string statics (inherited values first) and throws if none exist.
 - `isValid(value)` validates at runtime and narrows `value` to `TConstValue<typeof X>`.
-- New const classes use `UPPER_CASE` values matching their keys (`ACTIVE = 'ACTIVE'`). Existing framework classes keep their stored values.
+- New const classes use `UPPER_CASE` values matching their keys (`ROLLED_BACK = 'ROLLED_BACK'`); status classes take their values from `Statuses` (see [Statuses](/references/utilities/statuses)). Existing framework classes keep their stored values.
 
 ```typescript
+import { Statuses } from '@venizia/ignis';
 import { ConstClass, HTTP, type TConstValue } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 
 export class UserStatuses extends ConstClass {
-  static readonly ACTIVE = 'ACTIVE';
-  static readonly INACTIVE = 'INACTIVE';
-  static readonly PENDING = 'PENDING';
+  static readonly ACTIVATED = Statuses.ACTIVATED;
+  static readonly DEACTIVATED = Statuses.DEACTIVATED;
+  static readonly PENDING = Statuses.PENDING;
 }
 
 export type TUserStatus = TConstValue<typeof UserStatuses>;
