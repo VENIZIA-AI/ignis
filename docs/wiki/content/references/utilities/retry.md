@@ -15,6 +15,7 @@ Import `Retry`, `RetryBackoffStrategies`, `RetryJitterModes`, `IRetryBackoffOpti
 ```typescript
 import { DurationUnits } from '@venizia/ignis-helpers';
 import { Retry } from '@venizia/ignis-helpers/core';
+import { Statuses } from '@venizia/ignis-kernel/statuses';
 
 // Retry when execution throws
 const data = await Retry.run({
@@ -33,7 +34,7 @@ const order = await Retry.until({
     return orderRepository.findById({ id: orderId });
   },
   until: (result) => {
-    return result?.status === 'PAID';
+    return result?.status === Statuses.CONFIRMED;
   },
   maxAttempts: 5,
 });

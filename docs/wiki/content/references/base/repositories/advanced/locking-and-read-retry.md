@@ -72,6 +72,7 @@ Pass `options.retry` on `find`, `findOne`, or `findById` to re-read with backoff
 
 ```typescript
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { Statuses } from '@venizia/ignis-kernel/statuses';
 
 const paid = await orderRepository.findById({
   id: 42,
@@ -83,7 +84,7 @@ const paid = await orderRepository.findById({
         maxDelay: { value: 300, unit: DurationUnits.MILLISECOND },
       },
       until: (result) => {
-        return result?.status === 'PAID';
+        return result?.status === Statuses.CONFIRMED;
       },
     },
   },
