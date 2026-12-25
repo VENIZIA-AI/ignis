@@ -43,25 +43,32 @@ Guard **both** `isCompleted` (`3xx`) and `isFailed` (`5xx`) before mutating a te
 
 ## Traps and Subtle Differences
 
-- **Format check vs set membership:** `Statuses.isValid(status)` only tests `/^[0-5]\d{2}_[A-Z0-9_]+$/`, so custom subclass codes (and made-up values like `'299_FOO'`) pass. Call `Statuses.SCHEME_SET.has(status)` to accept only the 43 built-in codes.
+- **Format check vs set membership:** `Statuses.isValid(status)` only tests `/^[0-5]\d{2}_[A-Z0-9_]+$/`, so custom codes (and made-up values like `'299_FOO'`) pass. Call `Statuses.SCHEME_SET.has(status)` to accept only the 43 built-in codes.
 - **Phase helpers check one character only:** `isInitial` through `isFailed` call `status.startsWith('0')`..`status.startsWith('5')` without checking the `'NNN_NAME'` shape (so `'2abc'` returns `true` for `isActive`). Do not use them on domain classes whose prefixes are ordinal steps like `900_*`.
-- **Subsets check membership:** Unlike `Statuses.isValid`, `MigrationStatuses` (`UNKNOWN`, `SUCCESS`, `FAIL`) and `CommonStatuses` (`UNKNOWN`, `ACTIVATED`, `DEACTIVATED`, `BLOCKED`, `ARCHIVED`), plus inherited `UserStatuses` and `RoleStatuses`, check `SCHEME_SET.has(scheme)`.
+- **Subsets check membership:** Unlike `Statuses.isValid`, `MigrationStatuses` (`UNKNOWN`, `SUCCESS`, `FAIL`) and `CommonStatuses` (`UNKNOWN`, `ACTIVATED`, `DEACTIVATED`, `BLOCKED`, `ARCHIVED`), plus inherited `UserStatuses` and `RoleStatuses`, check `SCHEME_SET.has(scheme)` (they have no `values()`, so checks and schemas read `[...CommonStatuses.SCHEME_SET]`).
 - **Empty subclasses:** `UserStatuses` and `RoleStatuses` extend `CommonStatuses` with no additions.
 - **`UserTypes` is not a status class:** It extends `ConstClass` (`values()`, `isValid(value: unknown)`), has no `SCHEME_SET`, and classifies user origin (`SYSTEM`, `LINKED`).
 
 ## Custom Status Classes
 
-Extend `Statuses` and keep `0xx`-`5xx` prefixes so inherited phase checks stay accurate:
+When a model needs its own subset, extend `ConstClass` with members pointing at `Statuses` (adding a free `0xx`-`5xx` code only for a state `Statuses` lacks), and call `Statuses.isActive(...)` and its siblings for phase checks:
 
 ```typescript
+import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
 import { Statuses } from '@venizia/ignis-kernel/statuses';
 
-class OrderStatuses extends Statuses {
+export class OrderStatuses extends ConstClass {
+  static readonly DRAFT = Statuses.DRAFT;
+  static readonly PROCESSING = Statuses.PROCESSING;
   static readonly SHIPPING = '209_SHIPPING';
+  static readonly COMPLETED = Statuses.COMPLETED;
+  static readonly CANCELLED = Statuses.CANCELLED;
 }
 
-OrderStatuses.isActive(OrderStatuses.SHIPPING); // true
+export type TOrderStatus = TConstValue<typeof OrderStatuses>;
+
 OrderStatuses.isValid(OrderStatuses.SHIPPING); // true
+Statuses.isActive(OrderStatuses.SHIPPING); // true
 ```
 
 ## See also

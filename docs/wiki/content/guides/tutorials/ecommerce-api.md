@@ -119,7 +119,7 @@ Create `src/models/order.model.ts`:
 
 ```typescript
 // src/models/order.model.ts
-import { model } from '@venizia/ignis';
+import { model, Statuses } from '@venizia/ignis';
 import {
   many,
   ModelFactory,
@@ -133,9 +133,9 @@ import { decimal, integer, jsonb, pgTable, text, varchar } from 'drizzle-orm/pg-
 import { productTable } from './product.model';
 
 export class OrderStatuses extends ConstClass {
-  static readonly PENDING_PAYMENT = 'PENDING_PAYMENT';
-  static readonly PAID = 'PAID';
-  static readonly CANCELLED = 'CANCELLED';
+  static readonly PENDING = Statuses.PENDING;
+  static readonly CONFIRMED = Statuses.CONFIRMED;
+  static readonly CANCELLED = Statuses.CANCELLED;
 }
 
 export type TOrderStatus = TConstValue<typeof OrderStatuses>;
@@ -145,7 +145,10 @@ export const orderTable = pgTable('Order', {
   ...PostgresTzEnricher.generateColumnDefs(),
   userId: text('user_id').notNull(),
   email: varchar('email', { length: 255 }).notNull(),
-  status: varchar('status', { length: 50 }).default(OrderStatuses.PENDING_PAYMENT).notNull(),
+  status: varchar('status', { length: 50 })
+    .$type<TOrderStatus>()
+    .default(OrderStatuses.PENDING)
+    .notNull(),
   subtotal: decimal('subtotal', { precision: 10, scale: 2 }).notNull(),
   tax: decimal('tax', { precision: 10, scale: 2 }).default('0.00').notNull(),
   shipping: decimal('shipping', { precision: 10, scale: 2 }).default('0.00').notNull(),
@@ -653,7 +656,7 @@ export class OrderService extends BaseService {
           data: {
             userId: opts.userId,
             email: opts.email,
-            status: OrderStatuses.PENDING_PAYMENT,
+            status: OrderStatuses.PENDING,
             subtotal: totals.subtotal,
             tax: totals.tax,
             shipping: totals.shipping,
@@ -694,7 +697,7 @@ export class OrderService extends BaseService {
     });
 
     // External HTTP call runs after commit so DB row locks are never held across network I/O.
-    // In production, expire unpaid PENDING_PAYMENT orders in a background job to release stock.
+    // In production, expire unpaid PENDING orders in a background job to release stock.
     const paymentIntent = await this.paymentService.createPaymentIntent({
       orderId: order.id,
       amountCents: totalCents,
@@ -744,11 +747,11 @@ export class OrderService extends BaseService {
           throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'Order not found' });
         }
 
-        if (locked.status === OrderStatuses.PAID) {
+        if (locked.status === OrderStatuses.CONFIRMED) {
           return locked;
         }
 
-        if (locked.status !== OrderStatuses.PENDING_PAYMENT) {
+        if (locked.status !== OrderStatuses.PENDING) {
           throw getError({
             statusCode: HTTP.ResultCodes.RS_4.Conflict,
             message: 'Order can no longer be paid',
@@ -757,7 +760,7 @@ export class OrderService extends BaseService {
 
         const { data } = await this.orderRepository.updateById({
           id: locked.id,
-          data: { status: OrderStatuses.PAID },
+          data: { status: OrderStatuses.CONFIRMED },
           options: { transaction },
         });
 
